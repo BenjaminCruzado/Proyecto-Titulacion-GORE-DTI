@@ -1,0 +1,25 @@
+services:
+  postgres:
+    image: postgres:18.6
+    container_name: gore-dti-postgres
+    restart: unless-stopped
+    env_file:
+      - path: "C:/Users/jared/AppData/Local/GORE-DTI/database/.env"
+        required: true
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: postgres
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql
+      - ./init/10-create-app.sh:/docker-entrypoint-initdb.d/10-create-app.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+volumes:
+  postgres_data:
+    name: gore_dti_postgres_data

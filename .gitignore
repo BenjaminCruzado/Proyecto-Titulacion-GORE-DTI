@@ -1,0 +1,22 @@
+**/target/
+*.class
+hs_err_pid*
+replay_pid*
+**/node_modules/
+**/dist/
+**/.angular/
+**/coverage/
+.idea/
+*.iml
+.env
+.env.*
+!.env.example
+**/*.local.yml
+**/*.local.yaml
+*.log
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editor-specific settings
+.vscode/
