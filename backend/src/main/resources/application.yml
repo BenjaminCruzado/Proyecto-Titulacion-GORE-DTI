@@ -2,13 +2,13 @@ spring:
   application:
     name: gore-dti-api
   datasource:
-    url: jdbc:postgresql://\${DB_HOST:127.0.0.1}:\${DB_PORT:5432}/\${DB_NAME:gore_dti}
-    username: \${DB_USER:gore_dti_app}
-    password: \${GORE_DTI_APP_PASSWORD}
+    url: jdbc:postgresql://${DB_HOST:127.0.0.1}:${DB_PORT:5432}/${DB_NAME:gore_dti}
+    username: ${DB_USER:gore_dti_app}
+    password: ${GORE_DTI_APP_PASSWORD}
   jpa:
     hibernate:
       ddl-auto: none
     open-in-view: false
 
 server:
-  port: \${SERVER_PORT:8080}
+  port: ${SERVER_PORT:8080}

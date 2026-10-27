@@ -4,11 +4,12 @@ services:
     container_name: gore-dti-postgres
     restart: unless-stopped
     env_file:
-      - path: "C:/Users/jared/AppData/Local/GORE-DTI/database/.env"
+      - path: .env
         required: true
     environment:
       POSTGRES_USER: postgres
       POSTGRES_DB: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_SUPERUSER_PASSWORD:?Define POSTGRES_SUPERUSER_PASSWORD en database/.env}
     ports:
       - "127.0.0.1:5432:5432"
     volumes:
