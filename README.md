@@ -4,9 +4,9 @@ Prototipo funcional de un sistema web para la gestión centralizada de informaci
 
 ## Tecnologías y requisitos
 
-- Java 21 y Maven 3.6.3 o superior para el backend.
-- Docker Desktop con Docker Compose 2.24 o superior para PostgreSQL.
-- Node.js compatible con Angular 22 (Node 22.22.3 o superior de la serie 22, o Node 24.15 o superior de la serie 24) y npm 8 o superior.
+- Java 21 y Maven 3.6.3 o superior para el backend local.
+- Docker Desktop con Docker Compose 2.24 o superior.
+- Node.js compatible con Angular 22 (Node 22.22.3 o superior de la serie 22, o Node 24.15 o superior de la serie 24) y npm 8 o superior para el frontend local.
 - Git.
 
 ## Clonar y preparar las variables locales
@@ -22,23 +22,43 @@ if (-not (Test-Path database/.env)) {
 notepad database/.env
 ```
 
-En `database/.env`, reemplaza ambos marcadores de contraseña por valores locales distintos y únicos. No compartas ese archivo ni lo agregues a Git; está excluido por `.gitignore`. La plantilla solo contiene marcadores, no credenciales funcionales.
+En `database/.env`, reemplaza ambos marcadores de contraseña por valores locales distintos y únicos. No compartas ese archivo ni lo agregues a Git; está excluido por `.gitignore`.
 
-## Iniciar la base de datos
+## Ejecutar los tres servicios con Docker Compose
 
-Desde la raíz del repositorio:
+Desde la raíz del repositorio, construye e inicia la base de datos, el backend y el frontend:
 
 ```powershell
-docker compose --env-file database/.env -f database/compose.yaml up -d
+docker compose --env-file database/.env -f database/compose.yaml up --build -d
 ```
 
-Compose pasa `POSTGRES_SUPERUSER_PASSWORD` a la variable que requiere la imagen oficial de PostgreSQL. En una base inicializada por primera vez, el script crea el usuario `DB_USER` y la base `DB_NAME`, con valores predeterminados `gore_dti_app` y `gore_dti`. PostgreSQL ejecuta los scripts de inicialización solo cuando el directorio de datos está vacío; cambiar `.env` no cambia credenciales de una base ya inicializada.
+Abre `http://localhost:8081/`. El frontend usa `/api` como URL del backend; Nginx reenvía esas solicitudes al servicio `backend` en el puerto interno 8080. La API aún no tiene endpoints funcionales.
 
-El volumen persistente se llama `gore_dti_postgres_data`. No uses `docker compose down -v` para detener el entorno.
+La base persiste en el volumen `gore_dti_postgres_data`. PostgreSQL se declara saludable cuando responde en `5432`; el backend espera a PostgreSQL, expone un healthcheck de Actuator y el frontend espera a que el backend esté saludable.
 
-## Ejecutar el backend
+Para revisar los registros:
 
-En una terminal PowerShell desde la raíz, carga solo las variables que necesita Spring desde el archivo local en el entorno de esa sesión:
+```powershell
+docker compose --env-file database/.env -f database/compose.yaml logs -f postgres backend frontend
+```
+
+Para detener y retirar los contenedores de este stack sin borrar los datos:
+
+```powershell
+docker compose --env-file database/.env -f database/compose.yaml down
+```
+
+No añadas `-v`: el volumen guarda los datos. La imagen de PostgreSQL ejecuta los scripts de `database/init` solo al inicializar un volumen vacío; cambiar `.env` no cambia credenciales de una base ya inicializada.
+
+## Desarrollo local sin dockerizar la aplicación
+
+La configuración para IntelliJ (`GoreDtiApplication`) y el servidor de desarrollo Angular se mantienen disponibles. Ejecuta PostgreSQL con Compose si aún no está iniciado:
+
+```powershell
+docker compose --env-file database/.env -f database/compose.yaml up -d postgres
+```
+
+En una terminal PowerShell desde la raíz, carga las variables desde la interpretación de Compose, sin mostrarlas, y ejecuta Spring Boot. El valor local de `DB_HOST` debe ser `127.0.0.1` y `DB_PORT` `5432`:
 
 ```powershell
 $composeOutput = docker compose --env-file database/.env -f database/compose.yaml config --format json | Out-String
@@ -65,11 +85,9 @@ $variable = $null
 mvn -f backend/pom.xml spring-boot:run
 ```
 
-También puedes configurar esas variables en la configuración de ejecución `GoreDtiApplication` de IntelliJ. `Current File` no recibe automáticamente el archivo `.env`.
+También puedes mantener `database/.env` configurado como archivo de variables en `GoreDtiApplication` de IntelliJ. Para el contenedor, Compose sustituye `DB_HOST` por el nombre de servicio `postgres`; esta sustitución no cambia los valores locales usados por IntelliJ.
 
-## Ejecutar el frontend
-
-En otra terminal PowerShell:
+En otra terminal PowerShell ejecuta Angular localmente:
 
 ```powershell
 Set-Location frontend
@@ -77,13 +95,13 @@ npm ci
 npm start
 ```
 
-Angular queda disponible en `http://localhost:4200/`.
+El proxy de Angular reenvía `/api` a `http://127.0.0.1:8080`. El frontend local escucha en 4200 y el dockerizado en 8081; el proxy local requiere que el backend local esté ejecutándose en 8080 y no se conecta al servicio `backend` de Compose.
 
 ## Estructura y alcance
 
 - `backend/`: API Spring Boot organizada por módulos y capas.
 - `frontend/`: aplicación Angular standalone organizada por funcionalidades.
 - `database/`: Docker Compose, plantilla de entorno e inicialización de PostgreSQL.
-- `docs/`: arquitectura inicial y guía de desarrollo.
+- `docs/`: arquitectura inicial.
 
-La aplicación Angular es un esqueleto mínimo, sin pantallas ni servicios simulados. Aún están pendientes los requisitos detallados, autenticación institucional, contratos API, modelo de datos y funcionalidades. No se han incorporado entidades de negocio, migraciones ni registros de negocio.
+La aplicación Angular es un esqueleto mínimo, sin pantallas ni servicios simulados. Aún están pendientes los requisitos detallados, autenticación institucional, contratos API, modelo de datos y funcionalidades. No se han incorporado entidades de negocio ni migraciones.
