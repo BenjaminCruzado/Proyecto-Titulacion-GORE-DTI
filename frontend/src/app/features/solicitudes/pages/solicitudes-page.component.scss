@@ -1,0 +1,30 @@
+.requests-page { max-width: 1200px; margin: 0 auto; padding: 2rem; color: #1d2939; }
+.back-link { color: #175cd3; text-decoration: none; }
+.page-header { display: flex; justify-content: space-between; align-items: center; margin: 1.25rem 0 1.5rem; gap: 1rem; }
+.eyebrow { margin: 0 0 .35rem; color: #475467; font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; }
+h1 { margin: 0; font-size: 2rem; }
+.intro, .total { color: #667085; margin: .4rem 0 0; }
+.total { white-space: nowrap; }
+.filters { display: grid; grid-template-columns: minmax(280px, 2fr) minmax(220px, 1fr); gap: 1rem; padding: 1rem; background: #f8fafc; border: 1px solid #eaecf0; border-radius: .75rem; }
+.filters label { display: grid; gap: .4rem; font-weight: 600; }
+input, select { width: 100%; box-sizing: border-box; padding: .7rem .8rem; border: 1px solid #d0d5dd; border-radius: .45rem; background: white; font: inherit; }
+.results { margin-top: 1.25rem; padding: 1rem; border: 1px solid #eaecf0; border-radius: .75rem; }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; text-align: left; }
+th, td { padding: .75rem .6rem; border-bottom: 1px solid #eaecf0; white-space: nowrap; }
+th { color: #475467; font-size: .85rem; font-weight: 600; }
+.code { font-weight: 650; }
+.status-badge { display: inline-block; border-radius: 999px; padding: .25rem .6rem; background: #f2f4f7; color: #344054; }
+.status-badge[data-state="Pendiente"] { background: #fffaeb; color: #93370d; }
+.status-badge[data-state="En Proceso"] { background: #eff8ff; color: #1849a9; }
+.status-badge[data-state="Procesado"] { background: #ecfdf3; color: #027a48; }
+.status-badge[data-state="Rechazado"] { background: #fef3f2; color: #b42318; }
+.open-button, .pagination button, .status button { border: 1px solid #d0d5dd; border-radius: .45rem; background: white; color: #175cd3; padding: .5rem .7rem; cursor: pointer; font: inherit; }
+.status { padding: .8rem 0; color: #475467; }
+.error { color: #b42318; }
+.error p { margin: .35rem 0; }
+.empty-state { padding: 2rem 1rem; text-align: center; color: #667085; }
+.empty-state h2 { color: #344054; font-size: 1.1rem; }
+.pagination { display: flex; align-items: center; justify-content: center; gap: 1rem; margin-top: 1rem; }
+.pagination button:disabled { color: #98a2b3; cursor: default; }
+@media (max-width: 700px) { .requests-page { padding: 1rem; } .filters { grid-template-columns: 1fr; } .page-header { align-items: flex-start; flex-direction: column; } }

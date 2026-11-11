@@ -1,0 +1,130 @@
+@if (modo === 'original' || modo === 'carpetas-original') {
+  @if (gruposOriginales().length) {
+    <div class="groups-read">
+      @for (grupo of gruposOriginales(); track grupo.nombre) {
+        <section class="group-card">
+          <h3>{{ grupo.nombre }}</h3>
+          @for (recurso of grupo.recursos; track recurso.key) {
+            <ng-container [ngTemplateOutlet]="filaOriginal" [ngTemplateOutletContext]="{ $implicit: recurso }" />
+          }
+          @for (subgrupo of grupo.subgrupos; track subgrupo.nombre) {
+            <div class="subgroup-read">
+              <h4>{{ subgrupo.nombre }}</h4>
+              @for (recurso of subgrupo.recursos; track recurso.key) {
+                <ng-container [ngTemplateOutlet]="filaOriginal" [ngTemplateOutletContext]="{ $implicit: recurso }" />
+              }
+            </div>
+          }
+        </section>
+      }
+    </div>
+  } @else {
+    <p class="muted">No hay recursos con código de catálogo para agrupar.</p>
+  }
+} @else if (modo === 'sin-codigo') {
+  @if (elementosSinCodigo().length) {
+    <section class="uncoded-card" aria-label="Recursos solicitados sin código de catálogo">
+      <h3>Elementos recibidos sin código de catálogo</h3>
+      <p class="warning" role="status">Se conservan para revisión y no aparecen como accesos habilitables.</p>
+      @for (elemento of elementosSinCodigo(); track elemento.ruta) {
+        <div class="uncoded-item">
+          <strong>{{ elemento.ruta }}</strong>
+          <dl>@for (campo of elemento.campos; track campo.etiqueta) { <div><dt>{{ campo.etiqueta }}</dt><dd>{{ campo.valor }}</dd></div> }</dl>
+        </div>
+      }
+    </section>
+  }
+} @else {
+  <p class="muted">Las decisiones son temporales y quedan asociadas a cada elemento recibido desde Janis.</p>
+  @if (cargandoCatalogo()) { <p class="status" role="status">Buscando los códigos solicitados en el catálogo…</p> }
+  @if (errorCatalogo()) { <p class="warning" role="alert">{{ errorCatalogo() }} Los elementos encontrados se muestran sin habilitar decisiones hasta completar la consulta.</p> }
+  @if (gruposPreparacion().length) {
+    <div class="groups-edit">
+      @for (grupo of gruposPreparacion(); track grupo.nombre) {
+        <section class="group-card">
+          <h3>{{ grupo.nombre }}</h3>
+          @for (recurso of grupo.recursos; track recurso.key) { <ng-container [ngTemplateOutlet]="filaPreparacion" [ngTemplateOutletContext]="{ $implicit: recurso }" /> }
+          @for (subgrupo of grupo.subgrupos; track subgrupo.nombre) {
+            <div class="subgroup-read">
+              <h4>{{ subgrupo.nombre }}</h4>
+              @for (recurso of subgrupo.recursos; track recurso.key) { <ng-container [ngTemplateOutlet]="filaPreparacion" [ngTemplateOutletContext]="{ $implicit: recurso }" /> }
+            </div>
+          }
+        </section>
+      }
+    </div>
+  } @else if (!cargandoCatalogo()) {
+    <p class="muted">No hay recursos con código para preparar.</p>
+  }
+}
+
+<ng-template #filaPreparacion let-recurso>
+  <div class="prepared-resource" [class.unresolved]="!recurso.sistema">
+    <div class="resource-heading">
+      <span>
+        @if (modo === 'carpetas-preparacion' && !recurso.sistema) {
+          <strong>Sin registro en catálogo</strong>
+        } @else {
+          <strong>{{ recurso.nombre || 'Nombre no informado' }}</strong>
+        }
+        <small>{{ recurso.codigo }} · ID de sistema: {{ recurso.sistema?.idSistema ?? 'Sin coincidencia' }}</small>
+        @if (modo === 'carpetas-preparacion') {
+          @if (recurso.sistema) { <small>Estado del registro: {{ recurso.sistema.estadoSistema }}</small> }
+          <small>Permiso solicitado: {{ recurso.permisoSolicitado || 'No informado' }}</small>
+        }
+        @if (!recurso.sistema) {
+          @if (errorCatalogo()) { <em class="warning">No se pudo verificar este código en el catálogo.</em> }
+          @else { <em class="warning">Código no encontrado en sistema_institucional.</em> }
+        } @else if (recurso.sistema.estadoSistema !== 'Activo') {
+          <em class="warning">Sistema inactivo; no admite decisión.</em>
+        }
+        @if (recurso.sistema?.descripcion) { <small>{{ recurso.sistema.descripcion }}</small> }
+      </span>
+      @if (!recurso.perfiles.length) {
+        <label class="decision-field"><span>Decisión DTI</span>
+          <select [ngModel]="decisionActual(recurso.key)" (ngModelChange)="cambiarDecision(recurso.key, $event)"
+            [disabled]="!recurso.sistema || recurso.sistema.estadoSistema !== 'Activo'" [attr.aria-label]="'Decisión DTI para ' + recurso.nombre">
+            <option value="PENDIENTE">Pendiente de decisión</option><option value="HABILITAR">Habilitar</option><option value="NO_HABILITAR">No habilitar</option>
+          </select>
+        </label>
+      }
+    </div>
+    @if (recurso.perfiles.length) {
+      <div class="profile-decisions">
+        <h4>Perfiles solicitados</h4>
+        @for (perfil of recurso.perfiles; track perfil.key) {
+          <div class="profile-decision">
+            <span>{{ perfil.perfil }} @if (!perfil.perfilInformado) { <em class="warning">No se recibió un perfil para este recurso.</em> }</span>
+            <label class="decision-field"><span class="visually-hidden">Decisión DTI para {{ perfil.perfil }}</span>
+              <select [ngModel]="decisionActual(perfil.key)" (ngModelChange)="cambiarDecision(perfil.key, $event)"
+                [disabled]="!perfil.perfilInformado || !recurso.sistema || recurso.sistema.estadoSistema !== 'Activo'" [attr.aria-label]="'Decisión DTI para ' + perfil.perfil + ' (' + recurso.codigo + ')'" [attr.data-request-key]="perfil.key">
+                <option value="PENDIENTE">Pendiente de decisión</option><option value="HABILITAR">Habilitar</option><option value="NO_HABILITAR">No habilitar</option>
+              </select>
+            </label>
+          </div>
+        }
+      </div>
+    }
+  </div>
+</ng-template>
+
+<ng-template #filaOriginal let-recurso>
+  @if (modo === 'carpetas-original') {
+    <div class="folder-original-row">
+      <dl>
+        <div><dt>Código</dt><dd>{{ recurso.codigo || 'No informado' }}</dd></div>
+        <div><dt>Grupo</dt><dd>{{ recurso.grupo || 'No informado' }}</dd></div>
+        <div><dt>Subgrupo</dt><dd>{{ recurso.subgrupo || 'No informado' }}</dd></div>
+        <div><dt>Recurso</dt><dd>{{ recurso.nombre || 'No informado' }}</dd></div>
+        <div><dt>Permiso solicitado</dt><dd>{{ recurso.permiso || 'No informado' }}</dd></div>
+      </dl>
+    </div>
+  } @else {
+    <div class="resource-row">
+      <span><strong>{{ recurso.nombre || 'Nombre no informado' }}</strong><small>{{ recurso.codigo }} · {{ recurso.fuentes.join(', ') }}</small></span>
+      @if (recurso.perfiles.length) {
+        <ul class="profile-list"><li><strong>Perfiles solicitados</strong></li>@for (perfil of recurso.perfiles; track $index) { <li>{{ perfil }}</li> }</ul>
+      }
+    </div>
+  }
+</ng-template>

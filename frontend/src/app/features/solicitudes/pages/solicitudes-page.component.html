@@ -1,0 +1,65 @@
+<main class="requests-page">
+  <a class="back-link" routerLink="/funcionarios">← Volver al Módulo 1</a>
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">Módulo 1</p>
+      <h1>Solicitudes recibidas</h1>
+      <p class="intro">Solicitudes almacenadas recibidas desde Janis.</p>
+    </div>
+    @if (resultados(); as page) { <span class="total">{{ page.totalElementos }} solicitudes</span> }
+  </header>
+
+  <section class="filters" aria-label="Filtros de solicitudes">
+    <label>
+      <span>Buscar por código, RUT o nombre</span>
+      <input type="search" [value]="q()" (input)="onBusqueda($event)" placeholder="Ej.: ACC-20261109-0002" />
+    </label>
+    <label>
+      <span>Tipo de solicitud</span>
+      <select [value]="tipo()" (change)="seleccionarTipo($any($event.target).value)">
+        <option value="">Todos los tipos</option>
+        @for (item of tipos; track item.valor) { <option [value]="item.valor">{{ item.etiqueta }}</option> }
+      </select>
+    </label>
+  </section>
+
+  <section class="results" aria-live="polite">
+    @if (cargando()) {
+      <p class="status" role="status">Cargando solicitudes…</p>
+    } @else if (error()) {
+      <div class="status error" role="alert">
+        <p>No se pudieron cargar las solicitudes.</p>
+        <p>Comprueba que la API esté disponible y que la consulta esté habilitada en el entorno.</p>
+        <button type="button" (click)="reintentar()">Intentar nuevamente</button>
+      </div>
+    } @else if (resultados(); as page) {
+      @if (page.contenido.length) {
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Código</th><th>Tipo</th><th>RUT</th><th>Funcionario</th><th>Recepción</th><th>Estado</th><th></th></tr></thead>
+            <tbody>
+              @for (solicitud of page.contenido; track solicitud.idSolicitud) {
+                <tr>
+                  <td class="code">{{ solicitud.codigoSolicitud }}</td>
+                  <td>{{ etiquetaTipo(solicitud.tipoSolicitud) }}</td>
+                  <td>{{ solicitud.rutFuncionario || 'No informado' }}</td>
+                  <td>{{ solicitud.nombreFuncionario || 'No informado' }}</td>
+                  <td>{{ solicitud.fechaRecepcion | date:'dd-MM-yyyy HH:mm' }}</td>
+                  <td><span class="status-badge" [attr.data-state]="solicitud.estadoSolicitud">{{ solicitud.estadoSolicitud }}</span></td>
+                  <td><button class="open-button" type="button" (click)="abrir(solicitud)">Ver solicitud</button></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <nav class="pagination" aria-label="Paginación de solicitudes">
+          <button type="button" (click)="cambiarPagina(pagina() - 1)" [disabled]="pagina() === 0">Anterior</button>
+          <span>Página {{ page.pagina + 1 }} de {{ page.totalPaginas }}</span>
+          <button type="button" (click)="cambiarPagina(pagina() + 1)" [disabled]="pagina() + 1 >= page.totalPaginas">Siguiente</button>
+        </nav>
+      } @else {
+        <div class="empty-state"><h2>No hay solicitudes para mostrar</h2><p>No se encontraron solicitudes con estos filtros.</p></div>
+      }
+    }
+  </section>
+</main>

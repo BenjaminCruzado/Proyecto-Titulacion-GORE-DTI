@@ -1,0 +1,208 @@
+package cl.gorearaucania.dti.modules.solicitud.repository;
+
+import java.time.OffsetDateTime;
+import java.util.List;
+import java.util.Optional;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.RowMapper;
+import org.springframework.stereotype.Repository;
+
+@Repository
+public class SolicitudFichaRepository {
+    private final JdbcTemplate jdbc;
+
+    public SolicitudFichaRepository(JdbcTemplate jdbc) {
+        this.jdbc = jdbc;
+    }
+
+    public Optional<SolicitudPersistida> insertarSiNoExiste(String codigo, String tipo, String payloadJson) {
+        List<SolicitudPersistida> insertadas = jdbc.query("""
+                INSERT INTO public.solicitud_ficha
+                    (id_ticket, codigo_solicitud, tipo_solicitud,
+                     datos_json_recibidos, estado_solicitud)
+                VALUES (NULL, ?, CAST(? AS public.solicitud_ficha_tipo),
+                        CAST(? AS jsonb), CAST('Pendiente' AS public.solicitud_ficha_estado))
+                ON CONFLICT (codigo_solicitud) DO NOTHING
+                RETURNING id_solicitud, codigo_solicitud,
+                          tipo_solicitud::text AS tipo_solicitud,
+                          estado_solicitud::text AS estado_solicitud, fecha_recepcion
+                """, SOLICITUD_ROW_MAPPER, codigo, tipo, payloadJson);
+        return insertadas.stream().findFirst();
+    }
+
+    public Optional<SolicitudExistente> buscarPorCodigo(String codigo, String tipo, String payloadJson) {
+        List<SolicitudExistente> existentes = jdbc.query("""
+                SELECT id_solicitud, codigo_solicitud,
+                       tipo_solicitud::text AS tipo_solicitud,
+                       estado_solicitud::text AS estado_solicitud, fecha_recepcion,
+                       (tipo_solicitud = CAST(? AS public.solicitud_ficha_tipo)
+                        AND datos_json_recibidos = CAST(? AS jsonb)) AS mismo_contenido
+                FROM public.solicitud_ficha
+                WHERE codigo_solicitud = ?
+                """, SOLICITUD_EXISTENTE_ROW_MAPPER, tipo, payloadJson, codigo);
+        return existentes.stream().findFirst();
+    }
+
+    public long contarSolicitudes(String busqueda, String tipo) {
+        Long total = jdbc.queryForObject("""
+                SELECT COUNT(*)
+                FROM public.solicitud_ficha sf
+                WHERE (?::text IS NULL OR sf.tipo_solicitud::text = ?)
+                  AND (?::text IS NULL
+                    OR sf.codigo_solicitud ILIKE ?
+                    OR COALESCE(sf.datos_json_recibidos #>> '{usuario,rut}',
+                                sf.datos_json_recibidos #>> '{funcionario,rut}', '') ILIKE ?
+                    OR COALESCE(sf.datos_json_recibidos #>> '{usuario,nombre}',
+                                sf.datos_json_recibidos #>> '{usuario,nombreCompleto}',
+                                sf.datos_json_recibidos #>> '{funcionario,nombre}',
+                                sf.datos_json_recibidos #>> '{funcionario,nombreCompleto}', '') ILIKE ?)
+                """, Long.class, tipo, tipo, busqueda, patron(busqueda), patron(busqueda), patron(busqueda));
+        return total == null ? 0 : total;
+    }
+
+    public List<SolicitudResumenRow> listarSolicitudes(String busqueda, String tipo, int limite, long offset) {
+        return jdbc.query("""
+                SELECT sf.id_solicitud, sf.codigo_solicitud,
+                       sf.tipo_solicitud::text AS tipo_solicitud,
+                       COALESCE(NULLIF(BTRIM(sf.datos_json_recibidos #>> '{usuario,rut}'), ''),
+                                NULLIF(BTRIM(sf.datos_json_recibidos #>> '{funcionario,rut}'), '')) AS rut_funcionario,
+                       COALESCE(NULLIF(BTRIM(sf.datos_json_recibidos #>> '{usuario,nombre}'), ''),
+                                NULLIF(BTRIM(sf.datos_json_recibidos #>> '{usuario,nombreCompleto}'), ''),
+                                NULLIF(BTRIM(sf.datos_json_recibidos #>> '{funcionario,nombre}'), ''),
+                                NULLIF(BTRIM(sf.datos_json_recibidos #>> '{funcionario,nombreCompleto}'), '')) AS nombre_funcionario,
+                       sf.estado_solicitud::text AS estado_solicitud,
+                       sf.fecha_recepcion
+                FROM public.solicitud_ficha sf
+                WHERE (?::text IS NULL OR sf.tipo_solicitud::text = ?)
+                  AND (?::text IS NULL
+                    OR sf.codigo_solicitud ILIKE ?
+                    OR COALESCE(sf.datos_json_recibidos #>> '{usuario,rut}',
+                                sf.datos_json_recibidos #>> '{funcionario,rut}', '') ILIKE ?
+                    OR COALESCE(sf.datos_json_recibidos #>> '{usuario,nombre}',
+                                sf.datos_json_recibidos #>> '{usuario,nombreCompleto}',
+                                sf.datos_json_recibidos #>> '{funcionario,nombre}',
+                                sf.datos_json_recibidos #>> '{funcionario,nombreCompleto}', '') ILIKE ?)
+                ORDER BY sf.fecha_recepcion DESC, sf.id_solicitud DESC
+                LIMIT ? OFFSET ?
+                """, (rs, rowNum) -> new SolicitudResumenRow(
+                        rs.getInt("id_solicitud"), rs.getString("codigo_solicitud"),
+                        rs.getString("tipo_solicitud"), rs.getString("rut_funcionario"),
+                        rs.getString("nombre_funcionario"), rs.getString("estado_solicitud"),
+                        rs.getObject("fecha_recepcion", OffsetDateTime.class)),
+                tipo, tipo, busqueda, patron(busqueda), patron(busqueda), patron(busqueda), limite, offset);
+    }
+
+    public Optional<SolicitudDetalleRow> buscarPorId(Integer id) {
+        List<SolicitudDetalleRow> resultados = jdbc.query("""
+                SELECT id_solicitud, codigo_solicitud,
+                       tipo_solicitud::text AS tipo_solicitud,
+                       estado_solicitud::text AS estado_solicitud,
+                       fecha_recepcion, datos_json_recibidos::text AS datos_json_recibidos
+                FROM public.solicitud_ficha
+                WHERE id_solicitud = ?
+                """, (rs, rowNum) -> new SolicitudDetalleRow(
+                        rs.getInt("id_solicitud"), rs.getString("codigo_solicitud"),
+                        rs.getString("tipo_solicitud"), rs.getString("estado_solicitud"),
+                        rs.getObject("fecha_recepcion", OffsetDateTime.class),
+                        rs.getString("datos_json_recibidos")), id);
+        return resultados.stream().findFirst();
+    }
+
+    public Optional<String> buscarPreparacion(Integer id) {
+        List<String> resultados = jdbc.query("""
+                SELECT datos_json_preparacion::text
+                FROM public.solicitud_ficha
+                WHERE id_solicitud = ? AND datos_json_preparacion IS NOT NULL
+                """, (rs, rowNum) -> rs.getString(1), id);
+        return resultados.stream().findFirst();
+    }
+
+    public Optional<String> actualizarPreparacion(Integer id, String progresoJson) {
+        List<String> resultados = jdbc.query("""
+                UPDATE public.solicitud_ficha
+                SET datos_json_preparacion = CAST(? AS jsonb)
+                WHERE id_solicitud = ?
+                  AND estado_solicitud NOT IN ('Procesado'::public.solicitud_ficha_estado,
+                                               'Rechazado'::public.solicitud_ficha_estado)
+                RETURNING datos_json_preparacion::text
+                """, (rs, rowNum) -> rs.getString(1), progresoJson, id);
+        return resultados.stream().findFirst();
+    }
+
+    public Optional<String> estadoSolicitud(Integer id) {
+        return jdbc.query("SELECT estado_solicitud::text FROM public.solicitud_ficha WHERE id_solicitud = ?",
+                (rs, rowNum) -> rs.getString(1), id).stream().findFirst();
+    }
+
+    public Optional<SolicitudProcesoRow> bloquearParaProceso(Integer id) {
+        return jdbc.query("""
+                SELECT id_solicitud, codigo_solicitud, tipo_solicitud::text AS tipo_solicitud,
+                       estado_solicitud::text AS estado_solicitud,
+                       datos_json_recibidos::text AS datos_json_recibidos,
+                       datos_json_preparacion::text AS datos_json_preparacion
+                FROM public.solicitud_ficha
+                WHERE id_solicitud = ?
+                FOR UPDATE
+                """, (rs, rowNum) -> new SolicitudProcesoRow(rs.getInt("id_solicitud"),
+                rs.getString("codigo_solicitud"), rs.getString("tipo_solicitud"),
+                rs.getString("estado_solicitud"), rs.getString("datos_json_recibidos"),
+                rs.getString("datos_json_preparacion")), id).stream().findFirst();
+    }
+
+    public int marcarProcesada(Integer id) {
+        return jdbc.update("""
+                UPDATE public.solicitud_ficha
+                SET estado_solicitud = 'Procesado'::public.solicitud_ficha_estado
+                WHERE id_solicitud = ?
+                """, id);
+    }
+
+    private static String patron(String busqueda) {
+        return busqueda == null ? null : "%" + busqueda.replace("\\", "\\\\")
+                .replace("%", "\\%").replace("_", "\\_") + "%";
+    }
+
+    private static final RowMapper<SolicitudPersistida> SOLICITUD_ROW_MAPPER = (rs, rowNum) ->
+            new SolicitudPersistida(
+                    rs.getInt("id_solicitud"), rs.getString("codigo_solicitud"),
+                    rs.getString("tipo_solicitud"), rs.getString("estado_solicitud"),
+                    rs.getObject("fecha_recepcion", OffsetDateTime.class));
+
+    private static final RowMapper<SolicitudExistente> SOLICITUD_EXISTENTE_ROW_MAPPER = (rs, rowNum) ->
+            new SolicitudExistente(
+                    new SolicitudPersistida(
+                            rs.getInt("id_solicitud"), rs.getString("codigo_solicitud"),
+                            rs.getString("tipo_solicitud"), rs.getString("estado_solicitud"),
+                            rs.getObject("fecha_recepcion", OffsetDateTime.class)),
+                    rs.getBoolean("mismo_contenido"));
+
+    public record SolicitudPersistida(
+            Integer idSolicitud,
+            String codigoSolicitud,
+            String tipoSolicitud,
+            String estadoSolicitud,
+            OffsetDateTime fechaRecepcion) {}
+
+    public record SolicitudResumenRow(
+            Integer idSolicitud,
+            String codigoSolicitud,
+            String tipoSolicitud,
+            String rutFuncionario,
+            String nombreFuncionario,
+            String estadoSolicitud,
+            OffsetDateTime fechaRecepcion) {}
+
+    public record SolicitudDetalleRow(
+            Integer idSolicitud,
+            String codigoSolicitud,
+            String tipoSolicitud,
+            String estadoSolicitud,
+            OffsetDateTime fechaRecepcion,
+            String datosJsonRecibidos) {}
+
+    public record SolicitudExistente(SolicitudPersistida solicitud, boolean mismoContenido) {}
+
+    public record SolicitudProcesoRow(Integer idSolicitud, String codigoSolicitud, String tipoSolicitud,
+                                      String estadoSolicitud, String datosJsonRecibidos,
+                                      String datosJsonPreparacion) {}
+}

@@ -1,0 +1,44 @@
+@if (methasysSolicitado()) {
+  <section class="card methasys-card" aria-labelledby="methasys-preparation-title">
+    <h2 id="methasys-preparation-title">Preparación de Methasys</h2>
+    <p class="muted">Los subgrupos organizan los perfiles del catálogo. Cada recurso tiene una decisión temporal independiente.</p>
+    @if (cargando()) { <p class="status" role="status">Consultando los perfiles de Methasys…</p> }
+    @if (error()) { <p class="warning" role="alert">{{ error() }}</p> }
+    @if (!cargando() && !error() && !grupos().length) {
+      <p class="warning" role="status">No se encontraron perfiles de Methasys en el catálogo.</p>
+    }
+    <div class="groups">
+      @for (grupo of grupos(); track grupo.nombre) {
+        <section class="group-card">
+          <h3>{{ grupo.nombre }}</h3>
+          @for (subgrupo of grupo.subgrupos; track subgrupo.nombre) {
+            <details class="subgroup-accordion">
+              <summary>{{ subgrupo.nombre }} <span>{{ subgrupo.perfiles.length }} perfiles</span></summary>
+              <div class="profile-list">
+                @for (perfil of subgrupo.perfiles; track perfil.sistema.idSistema) {
+                  <article class="profile-card">
+                    <div class="profile-heading">
+                      <div>
+                        <strong>{{ perfil.sistema.nombre }}</strong>
+                        <small>{{ perfil.sistema.codigoCatalogo }} · ID {{ perfil.sistema.idSistema }}</small>
+                      </div>
+                      <label class="decision-field">
+                        <span>Decisión DTI</span>
+                        <select [ngModel]="perfil.decision" (ngModelChange)="cambiarDecision(perfil.sistema.idSistema, $event)"
+                          [attr.aria-label]="'Decisión DTI para ' + perfil.sistema.nombre">
+                          <option value="PENDIENTE">Pendiente de decisión</option>
+                          <option value="HABILITAR">Habilitar</option>
+                          <option value="NO_HABILITAR">No habilitar</option>
+                        </select>
+                      </label>
+                    </div>
+                  </article>
+                }
+              </div>
+            </details>
+          }
+        </section>
+      }
+    </div>
+  </section>
+}

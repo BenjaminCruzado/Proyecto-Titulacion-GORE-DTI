@@ -1,0 +1,26 @@
+﻿C:\Users\jared\OneDrive\Documents\Proyecto-Titulacion-GORE-DTI\docs\Prototipado\listado-archivos.txt
+C:\Users\jared\OneDrive\Documents\Proyecto-Titulacion-GORE-DTI\docs\Prototipado\01-Requerimientos\TABLAS FASE 1.xlsx
+C:\Users\jared\OneDrive\Documents\Proyecto-Titulacion-GORE-DTI\docs\Prototipado\02-Modelado\Modelo de Vistas de Arquitectura 4+1.xlsx
+C:\Users\jared\OneDrive\Documents\Proyecto-Titulacion-GORE-DTI\docs\Prototipado\03-Arquitectura\Diagramas 4+1-Copia de Vista Fisica (Despliegue).drawio (1).png
+C:\Users\jared\OneDrive\Documents\Proyecto-Titulacion-GORE-DTI\docs\Prototipado\03-Arquitectura\Diagramas 4+1-CU-MOD-01.drawio.png
+C:\Users\jared\OneDrive\Documents\Proyecto-Titulacion-GORE-DTI\docs\Prototipado\03-Arquitectura\Diagramas 4+1-CU-MOD-02.drawio.png
+C:\Users\jared\OneDrive\Documents\Proyecto-Titulacion-GORE-DTI\docs\Prototipado\03-Arquitectura\Diagramas 4+1-CU-MOD-03.drawio.png
+C:\Users\jared\OneDrive\Documents\Proyecto-Titulacion-GORE-DTI\docs\Prototipado\03-Arquitectura\Diagramas 4+1-CU-MOD-04.drawio.png
+C:\Users\jared\OneDrive\Documents\Proyecto-Titulacion-GORE-DTI\docs\Prototipado\03-Arquitectura\Diagramas 4+1-CU-MOD-05.drawio.png
+C:\Users\jared\OneDrive\Documents\Proyecto-Titulacion-GORE-DTI\docs\Prototipado\03-Arquitectura\Diagramas 4+1-DA-MOD-01.1.drawio.png
+C:\Users\jared\OneDrive\Documents\Proyecto-Titulacion-GORE-DTI\docs\Prototipado\03-Arquitectura\Diagramas 4+1-DA-MOD-01.2.drawio.png
+C:\Users\jared\OneDrive\Documents\Proyecto-Titulacion-GORE-DTI\docs\Prototipado\03-Arquitectura\Diagramas 4+1-DA-MOD-02.1.drawio.png
+C:\Users\jared\OneDrive\Documents\Proyecto-Titulacion-GORE-DTI\docs\Prototipado\03-Arquitectura\Diagramas 4+1-DA-MOD-02.2.drawio.png
+C:\Users\jared\OneDrive\Documents\Proyecto-Titulacion-GORE-DTI\docs\Prototipado\03-Arquitectura\Diagramas 4+1-DA-MOD-03.drawio.png
+C:\Users\jared\OneDrive\Documents\Proyecto-Titulacion-GORE-DTI\docs\Prototipado\03-Arquitectura\Diagramas 4+1-DA-MOD-04.1.drawio.png
+C:\Users\jared\OneDrive\Documents\Proyecto-Titulacion-GORE-DTI\docs\Prototipado\03-Arquitectura\Diagramas 4+1-DA-MOD-04.2.drawio.png
+C:\Users\jared\OneDrive\Documents\Proyecto-Titulacion-GORE-DTI\docs\Prototipado\03-Arquitectura\Diagramas 4+1-DA-MOD-05.drawio.png
+C:\Users\jared\OneDrive\Documents\Proyecto-Titulacion-GORE-DTI\docs\Prototipado\03-Arquitectura\Diagramas 4+1-ER-MOD-01.drawio.png
+C:\Users\jared\OneDrive\Documents\Proyecto-Titulacion-GORE-DTI\docs\Prototipado\03-Arquitectura\Diagramas 4+1-ER-MOD-02.drawio.png
+C:\Users\jared\OneDrive\Documents\Proyecto-Titulacion-GORE-DTI\docs\Prototipado\03-Arquitectura\Diagramas 4+1-ER-MOD-03.drawio.png
+C:\Users\jared\OneDrive\Documents\Proyecto-Titulacion-GORE-DTI\docs\Prototipado\03-Arquitectura\Diagramas 4+1-ER-MOD-04.drawio.png
+C:\Users\jared\OneDrive\Documents\Proyecto-Titulacion-GORE-DTI\docs\Prototipado\03-Arquitectura\Diagramas 4+1-ER-MOD-05.drawio.png
+C:\Users\jared\OneDrive\Documents\Proyecto-Titulacion-GORE-DTI\docs\Prototipado\03-Arquitectura\Diagramas 4+1-Vista de Despliegue_Desarrollo (Paquetes y Componentes).drawio (2).png
+C:\Users\jared\OneDrive\Documents\Proyecto-Titulacion-GORE-DTI\docs\Prototipado\03-Arquitectura\Diagramas 4+1-Vista de Escenarios (CU-GENERAL).drawio.png
+C:\Users\jared\OneDrive\Documents\Proyecto-Titulacion-GORE-DTI\docs\Prototipado\03-Arquitectura\Diagramas 4+1-Vista Fisica (Despliegue).drawio.png
+C:\Users\jared\OneDrive\Documents\Proyecto-Titulacion-GORE-DTI\docs\Prototipado\03-Arquitectura\Diagramas 4+1-Vista Lógica General Metodologico (ER).drawio.png

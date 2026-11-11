@@ -1,0 +1,73 @@
+package cl.gorearaucania.dti.modules.activo.controller;
+
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import cl.gorearaucania.dti.modules.activo.dto.EquipamientoFuncionarioDto;
+import cl.gorearaucania.dti.modules.activo.service.EquipamientoFuncionarioService;
+import cl.gorearaucania.dti.modules.activo.service.HistorialEquipamientoService;
+import cl.gorearaucania.dti.modules.activo.dto.HistorialEquipamientoDto;
+import cl.gorearaucania.dti.modules.funcionario.dto.PaginaDto;
+import java.util.List;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+import org.springframework.web.server.ResponseStatusException;
+
+@ExtendWith(MockitoExtension.class)
+class EquipamientoFuncionarioControllerTest {
+    @Mock private EquipamientoFuncionarioService service;
+    @Mock private HistorialEquipamientoService historialService;
+    private MockMvc mvc;
+
+    @BeforeEach
+    void setUp() { mvc = MockMvcBuilders.standaloneSetup(new EquipamientoFuncionarioController(service, historialService)).build(); }
+
+    @Test
+    void endpointDevuelveEquipamientoAgrupadoIncluyendoColeccionesVacias() throws Exception {
+        when(service.obtener(24)).thenReturn(new EquipamientoFuncionarioDto(24, List.of(), List.of(), 1));
+
+        mvc.perform(get("/api/funcionarios/24/equipamiento"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.funcionarioId").value(24))
+                .andExpect(jsonPath("$.equiposPrincipales").isEmpty())
+                .andExpect(jsonPath("$.accesorios").isEmpty())
+                .andExpect(jsonPath("$.registrosPendientesRevision").value(1));
+
+        verify(service).obtener(24);
+    }
+
+    @Test
+    void endpointPropagaFuncionarioInexistenteComo404() throws Exception {
+        when(service.obtener(99)).thenThrow(new ResponseStatusException(
+                org.springframework.http.HttpStatus.NOT_FOUND, "Funcionario no encontrado"));
+
+        mvc.perform(get("/api/funcionarios/99/equipamiento")).andExpect(status().isNotFound());
+    }
+
+    @Test
+    void endpointHistorialDevuelvePaginaDeEventos() throws Exception {
+        var activo = new HistorialEquipamientoDto.ActivoHistoricoDto(
+                7, "Principal", "Notebook", "Marca", "Modelo", null, null);
+        var responsable = new HistorialEquipamientoDto.ResponsableMovimientoDto(8, "Tecnico DTI", "20-33333333-3");
+        var evento = new HistorialEquipamientoDto(5, java.time.OffsetDateTime.parse("2026-01-01T10:00:00Z"),
+                "Asignación", activo, responsable, null);
+        when(historialService.historial(24, 0, 20)).thenReturn(new PaginaDto<>(List.of(evento), 0, 20, 1, 1));
+
+        mvc.perform(get("/api/funcionarios/24/equipamiento/historial").param("page", "0").param("size", "20"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.contenido[0].idHistorialActivo").value(5))
+                .andExpect(jsonPath("$.contenido[0].tipoEvento").value("Asignación"))
+                .andExpect(jsonPath("$.contenido[0].activo.numeroSerie").doesNotExist())
+                .andExpect(jsonPath("$.totalElementos").value(1));
+
+        verify(historialService).historial(24, 0, 20);
+    }
+}

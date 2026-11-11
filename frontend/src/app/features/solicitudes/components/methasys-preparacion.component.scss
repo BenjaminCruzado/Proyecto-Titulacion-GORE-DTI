@@ -1,0 +1,19 @@
+.methasys-card { margin-top: .85rem; padding: 1.1rem; border: 1px solid #eaecf0; border-radius: .75rem; background: #fff; }
+h2 { margin: 0 0 .45rem; font-size: 1.1rem; }
+.muted, .status { color: #667085; }
+.warning { color: #b54708; }
+.groups { display: grid; gap: .75rem; margin-top: .75rem; }
+.group-card { border: 1px solid #eaecf0; border-radius: .65rem; padding: .9rem 1rem; }
+h3 { margin: 0 0 .5rem; font-size: 1rem; }
+.subgroup-accordion { margin-top: .55rem; border: 1px solid #eaecf0; border-radius: .5rem; }
+.subgroup-accordion > summary { display: flex; justify-content: space-between; gap: .75rem; padding: .7rem .8rem; color: #344054; font-weight: 600; }
+.subgroup-accordion > summary span { color: #667085; font-size: .85rem; font-weight: 400; }
+.profile-list { padding: 0 .8rem .4rem; }
+.profile-card { padding: .7rem .25rem; border-top: 1px solid #f2f4f7; }
+.profile-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+.profile-heading small { display: block; margin-top: .2rem; color: #667085; }
+.decision-field { display: grid; gap: .25rem; min-width: 12rem; color: #475467; font-size: .85rem; }
+.decision-field select { max-width: 100%; padding: .45rem .55rem; border: 1px solid #d0d5dd; border-radius: .4rem; background: #fff; color: #1d2939; font: inherit; }
+details { color: #475467; }
+summary { cursor: pointer; }
+@media (max-width: 600px) { .profile-heading { flex-direction: column; } .decision-field { width: 100%; } }

@@ -36,9 +36,10 @@ services:
       DB_NAME: ${DB_NAME:-gore_dti}
       DB_USER: ${DB_USER:-gore_dti_app}
       GORE_DTI_APP_PASSWORD: ${GORE_DTI_APP_PASSWORD:?Define GORE_DTI_APP_PASSWORD en database/.env}
+      JANIS_SHARED_SECRET: ${JANIS_SHARED_SECRET:?Define JANIS_SHARED_SECRET en database/.env}
       SERVER_PORT: "8080"
-    expose:
-      - "8080"
+    ports:
+      - "8080:8080"
     depends_on:
       postgres:
         condition: service_healthy

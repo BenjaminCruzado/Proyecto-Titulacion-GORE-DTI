@@ -1,0 +1,108 @@
+<div class="user-preparation">
+  <section class="preparation-card" aria-labelledby="funcionario-title">
+    <h3 id="funcionario-title">Tabla funcionario</h3>
+    <div class="form-grid">
+      <div class="field read-only"><span>RUT</span><strong>{{ rutRecibido || 'No informado' }}</strong><small>Solo lectura · recibido desde Janis</small></div>
+      <label class="field"><span>Primer nombre</span><input type="text" [(ngModel)]="primerNombre" autocomplete="off" /></label>
+      <label class="field"><span>Segundo nombre</span><input type="text" [(ngModel)]="segundoNombre" autocomplete="off" /></label>
+      <label class="field"><span>Primer apellido</span><input type="text" [(ngModel)]="primerApellido" autocomplete="off" /></label>
+      <label class="field"><span>Segundo apellido</span><input type="text" [(ngModel)]="segundoApellido" autocomplete="off" /></label>
+      <label class="field"><span>Teléfono personal</span><input type="tel" [(ngModel)]="telefonoPersonal" autocomplete="off" /></label>
+      <label class="field"><span>Correo personal</span><input type="email" [(ngModel)]="correoPersonal" autocomplete="off" /></label>
+      <label class="field"><span>Correo institucional *</span><input type="email" [(ngModel)]="correoInstitucional"
+        (ngModelChange)="validarIdentificadores()" maxlength="100" autocomplete="off" required />
+        @if (correoInstitucionalExistente()) { <small class="warning-text">Este correo institucional ya está asociado a otro funcionario.</small> }
+        @if (correoInstitucional.trim() && !correoInstitucionalValido()) {
+          <small class="warning-text">Ingresa un correo institucional válido.</small>
+        }
+      </label>
+      <label class="field"><span>Fecha de ingreso *</span><input type="date" [(ngModel)]="fechaIngreso" required /></label>
+      <label class="field"><span>Vínculo institucional</span>
+        <select [(ngModel)]="calidadJuridicaPreparada">
+          <option value="">Selecciona un vínculo</option>
+          @for (calidad of calidadesJuridicas; track calidad) { <option [value]="calidad">{{ calidad }}</option> }
+        </select>
+        @if (calidadJuridicaRecibida && !calidadesJuridicas.includes(calidadJuridicaRecibida)) {
+          <small class="warning-text">El valor recibido “{{ calidadJuridicaRecibida }}” debe ser revisado por DTI.</small>
+        }
+      </label>
+      <label class="field"><span>Cargo</span><input type="text" [(ngModel)]="cargo" autocomplete="off" /></label>
+    </div>
+    @if (validandoIdentificadores()) { <p class="status" role="status">Verificando RUT y correo institucional…</p> }
+    @if (errorValidacionIdentificadores()) { <p class="warning-text" role="alert">{{ errorValidacionIdentificadores() }}</p> }
+    @if (identificadoresValidados() && !rutValido()) { <p class="warning-text" role="alert">El RUT recibido no es válido.</p> }
+    @if (rutExistente()) { <p class="warning-text" role="alert">El RUT ya existe. No se puede aprobar esta solicitud de Habilitación.</p> }
+    <p class="muted">Estado operativo al aprobar: Activo (asignado por el backend).</p>
+  </section>
+
+  <section class="preparation-card" aria-labelledby="unidad-title">
+    <h3 id="unidad-title">Relación con unidad_organizacional</h3>
+    <p class="muted">La unidad seleccionada define el ID que se prepararía para funcionario.id_unidad_org.</p>
+    @if (cargandoUnidades()) { <p class="status" role="status">Consultando unidades…</p> }
+    @if (errorUnidades()) { <p class="warning-text" role="alert">No se pudo consultar el catálogo organizacional.</p> }
+    @if (estadoResolucionUnidad()) { <p class="resolved" role="status">{{ estadoResolucionUnidad() }}</p> }
+    @if (advertenciaUnidad()) { <p class="warning-text" role="alert">{{ advertenciaUnidad() }}</p> }
+    @if (unidadSeleccionada(); as unidad) {
+      <dl class="prepared-reference">
+        <div><dt>Unidad preparada</dt><dd>{{ unidad.nombre }}</dd></div>
+        <div><dt>Tipo de nivel</dt><dd>{{ unidad.tipoNivel }}</dd></div>
+        <div><dt>Ruta organizacional</dt><dd>{{ rutaUnidad(unidad) }}</dd></div>
+        <div><dt>ID de unidad organizacional</dt><dd class="identifier">{{ unidad.idUnidad }}</dd></div>
+      </dl>
+    } @else {
+      <p class="unresolved">Unidad organizacional sin resolver.</p>
+    }
+    <label class="field search-field"><span>Buscar en el catálogo organizacional</span>
+      <input type="search" [ngModel]="unidadBusqueda()" (ngModelChange)="buscarUnidad($event)" placeholder="Nombre de unidad o ruta" />
+    </label>
+    @if (unidadesVisibles().length) {
+      <div class="candidate-list" role="listbox" aria-label="Coincidencias de unidades">
+        @for (unidad of unidadesVisibles(); track unidad.idUnidad) {
+          <button type="button" class="candidate" [class.selected]="idUnidadPreparada() === unidad.idUnidad"
+            [attr.aria-selected]="idUnidadPreparada() === unidad.idUnidad" (click)="seleccionarUnidad(unidad)">
+            <strong>{{ unidad.nombre }}</strong>
+            <span>Tipo: {{ unidad.tipoNivel }} · Ruta: {{ rutaUnidad(unidad) }} · ID: {{ unidad.idUnidad }}</span>
+          </button>
+        }
+      </div>
+    } @else if (!cargandoUnidades() && !errorUnidades() && unidadBusqueda().length >= 2) {
+      <p class="muted">No hay unidades que coincidan con la búsqueda.</p>
+    }
+  </section>
+
+  <section class="preparation-card" aria-labelledby="jefe-title">
+    <h3 id="jefe-title">Relación con funcionario</h3>
+    <p class="muted">El ID seleccionado se prepararía para funcionario.id_jefe_directo. La selección es manual.</p>
+    @if (jefeSeleccionado(); as jefe) {
+      <dl class="prepared-reference">
+        <div><dt>Jefe directo seleccionado</dt><dd>{{ jefe.nombreCompleto }}</dd></div>
+        <div><dt>RUT</dt><dd>{{ jefe.rut }}</dd></div>
+        <div><dt>ID de funcionario</dt><dd class="identifier">{{ jefe.id }}</dd></div>
+        <div><dt>Unidad</dt><dd>{{ jefe.unidad.nombre }}</dd></div>
+        <div><dt>Cargo</dt><dd>{{ jefe.cargo }}</dd></div>
+      </dl>
+    } @else {
+      <p class="unresolved">Jefe directo sin resolver. No se ha seleccionado ningún ID.</p>
+    }
+    <label class="field search-field"><span>Buscar jefe directo por nombre o RUT</span>
+      <input type="search" [ngModel]="textoJefe()" (ngModelChange)="cambiarBusquedaJefe($event)" placeholder="Escribe al menos dos caracteres" />
+    </label>
+    @if (cargandoJefes()) { <p class="status" role="status">Buscando funcionarios…</p> }
+    @if (errorJefes(); as error) { <p class="warning-text" role="alert">{{ error }}</p> }
+    @if (jefes().length) {
+      <div class="candidate-list" role="listbox" aria-label="Coincidencias de funcionarios">
+        @for (jefe of jefes(); track jefe.id) {
+          <button type="button" class="candidate" [class.selected]="idJefePreparado() === jefe.id"
+            [attr.aria-selected]="idJefePreparado() === jefe.id" (click)="seleccionarJefe(jefe)">
+            <strong>{{ jefe.nombreCompleto }}</strong>
+            <span>RUT {{ jefe.rut }} · {{ jefe.cargo }} · {{ jefe.unidad.nombre }} · {{ jefe.estadoOperativo }} · ID {{ jefe.id }}</span>
+          </button>
+        }
+      </div>
+    } @else if (textoJefe().trim().length >= 2 && !cargandoJefes() && !errorJefes() && !idJefePreparado()) {
+      <p class="muted">No se encontraron funcionarios.</p>
+    }
+  </section>
+
+  <p class="no-write-note">Estos datos forman parte del progreso de preparación. El funcionario se crea únicamente al aprobar la solicitud.</p>
+</div>

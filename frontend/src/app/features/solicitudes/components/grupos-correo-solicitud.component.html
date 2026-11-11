@@ -1,0 +1,64 @@
+@if (modo === 'original') {
+  @if (originales().length) {
+    <div class="mail-list">
+      @for (grupo of originales(); track grupo.key) {
+        <article class="mail-row">
+          <span class="request-reference">{{ grupo.ruta }}</span>
+          <dl>
+            <div><dt>Nombre</dt><dd>{{ grupo.nombre || 'No informado' }}</dd></div>
+            <div><dt>Correo</dt><dd>{{ grupo.correo || 'No informado' }}</dd></div>
+          </dl>
+        </article>
+      }
+    </div>
+  } @else {
+    <p class="muted">No hay grupos de correo solicitados.</p>
+  }
+} @else {
+  <p class="muted">Las decisiones se mantienen en memoria y se resuelven por coincidencia exacta del correo.</p>
+  @if (cargando()) { <p class="status" role="status">Consultando grupos de correo solicitados…</p> }
+  @if (error()) { <p class="warning" role="alert">{{ error() }} No se habilitarán decisiones hasta poder verificar el catálogo.</p> }
+  @if (preparacion().length) {
+    <div class="mail-list">
+      @for (grupo of preparacion(); track grupo.key) {
+        <article class="mail-row prepared" [class.unresolved]="!grupo.catalogo">
+          @if (grupo.catalogo) {
+            <div class="mail-heading">
+              <span><strong>{{ grupo.catalogo.nombre }}</strong><small>{{ grupo.catalogo.correo }} · ID: {{ grupo.catalogo.idGrupoCorreo }}</small></span>
+              <label class="decision-field"><span>Decisión DTI</span>
+                <select [ngModel]="grupo.decision" (ngModelChange)="cambiarDecision(grupo.key, $event)"
+                  [attr.aria-label]="'Decisión para el grupo de correo ' + grupo.catalogo.nombre">
+                  <option value="PENDIENTE">Pendiente de decisión</option><option value="HABILITAR">Habilitar</option><option value="NO_HABILITAR">No habilitar</option>
+                </select>
+              </label>
+            </div>
+          } @else {
+            <strong>{{ grupo.referencias.length ? (grupo.referencias[0].nombre || 'Nombre no informado') : 'Grupo solicitado' }}</strong>
+            @if (grupo.correoSolicitado) {
+              <p class="request-email">{{ grupo.correoSolicitado }}</p>
+              @if (error()) { <p class="warning">No se pudo verificar este correo en el catálogo.</p> }
+              @else { <p class="warning">No existe una coincidencia exacta en el catálogo de grupos de correo.</p> }
+            } @else {
+              <p class="warning">La solicitud no contiene un correo para consultar; no se puede tomar una decisión.</p>
+            }
+          }
+
+          @if (grupo.referencias.length > 1) {
+            <div class="duplicate-note" role="status">
+              Correo repetido en {{ grupo.referencias.length }} elementos originales. Se muestra una sola decisión para este correo, ignorando mayúsculas y minúsculas.
+            </div>
+          }
+          @if (grupo.referencias.length) {
+            <ul class="references">
+              @for (referencia of grupo.referencias; track referencia.key) {
+                <li>{{ referencia.ruta }} · {{ referencia.nombre || 'Nombre no informado' }} · {{ referencia.correo || 'Correo no informado' }}</li>
+              }
+            </ul>
+          }
+        </article>
+      }
+    </div>
+  } @else if (!cargando()) {
+    <p class="muted">No hay grupos de correo para preparar.</p>
+  }
+}
