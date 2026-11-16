@@ -10,9 +10,12 @@ h1 { margin: 0; font-size: 2rem; }
 input, select { width: 100%; box-sizing: border-box; padding: .7rem .8rem; border: 1px solid #d0d5dd; border-radius: .45rem; background: white; font: inherit; }
 .unit-picker, .results { margin-top: 1.25rem; padding: 1rem; border: 1px solid #eaecf0; border-radius: .75rem; }
 .unit-heading, .results-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.unit-level { margin-top: .9rem; padding: .85rem; border-radius: .6rem; background: #f8fafc; }
+.level-title { margin: 0; color: #475467; font-size: .9rem; font-weight: 600; }
 h2 { margin: 0; font-size: 1.15rem; }
 h3 { margin: 1rem 0 .25rem; font-size: 1rem; }
 .unit-list { display: flex; flex-wrap: wrap; gap: .55rem; margin-top: 1rem; }
+.unit-level .unit-list { margin-top: .65rem; }
 .unit-option, .pagination button { border: 1px solid #d0d5dd; border-radius: .5rem; background: white; color: #344054; padding: .6rem .8rem; cursor: pointer; font: inherit; }
 .unit-option:hover, .unit-option.selected { border-color: #175cd3; background: #eff8ff; color: #1849a9; }
 .children-list { margin-top: 1rem; padding-top: .75rem; border-top: 1px solid #eaecf0; }
@@ -26,6 +29,10 @@ table { width: 100%; border-collapse: collapse; text-align: left; }
 th, td { padding: .75rem .6rem; border-bottom: 1px solid #eaecf0; }
 th { color: #475467; font-size: .85rem; font-weight: 600; }
 td a { color: #175cd3; text-decoration: none; }
+.view-link { display: inline-grid; width: 2.25rem; height: 2.25rem; place-items: center; border-radius: .45rem; }
+.view-link:hover { background: #eff8ff; }
+.view-link:focus-visible, .unit-option:focus-visible, .text-button:focus-visible { outline: 3px solid #84caff; outline-offset: 2px; }
+.view-link svg { width: 1.25rem; height: 1.25rem; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .pagination { display: flex; align-items: center; justify-content: center; gap: 1rem; margin-top: 1rem; }
 .pagination button:disabled { color: #98a2b3; cursor: default; }
 @media (max-width: 700px) { .directory { padding: 1rem; } .filters { grid-template-columns: 1fr; } .unit-heading, .results-heading { align-items: flex-start; flex-direction: column; } .page-header { align-items: flex-start; flex-direction: column; gap: 1rem; } }

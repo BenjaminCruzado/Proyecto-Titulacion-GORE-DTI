@@ -1,1 +1,11 @@
+@if (auth.usuario(); as usuario) {
+  <header class="auth-header">
+    <a routerLink="/funcionarios" class="brand">GORE DTI</a>
+    <div class="account">
+      <span>{{ usuario.nombre }}</span>
+      <small>{{ usuario.rol }}</small>
+    </div>
+    <button type="button" (click)="cerrarSesion()">Cerrar sesión</button>
+  </header>
+}
 <router-outlet />

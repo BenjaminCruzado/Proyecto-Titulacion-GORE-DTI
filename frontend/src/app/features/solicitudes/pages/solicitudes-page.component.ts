@@ -5,11 +5,12 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
 import { FiltroTipoSolicitud, SolicitudPagina, SolicitudResumen, TipoSolicitud } from '../models/solicitud.model';
 import { SolicitudesApiService } from '../services/solicitudes-api.service';
+import { RutFormatPipe } from '../../../shared/pipes/rut-format.pipe';
 
 @Component({
   selector: 'app-solicitudes-page',
   standalone: true,
-  imports: [CommonModule, DatePipe, RouterLink],
+  imports: [CommonModule, DatePipe, RouterLink, RutFormatPipe],
   templateUrl: './solicitudes-page.component.html',
   styleUrl: './solicitudes-page.component.scss',
 })

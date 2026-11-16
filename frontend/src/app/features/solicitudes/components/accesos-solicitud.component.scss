@@ -19,6 +19,8 @@ h4 { margin: .6rem 0 .35rem; color: #475467; font-size: .92rem; }
 .decision-field { display: grid; gap: .25rem; min-width: 12rem; color: #475467; font-size: .85rem; }
 .decision-field select { max-width: 100%; padding: .45rem .55rem; border: 1px solid #d0d5dd; border-radius: .4rem; background: #fff; color: #1d2939; font: inherit; }
 .decision-field select:disabled { background: #f2f4f7; color: #667085; }
+.folder-permission-field { margin: .35rem .25rem .2rem; }
+.folder-no-permission { margin: .35rem .25rem .2rem; color: #667085; font-size: .9rem; }
 .profile-decisions { margin: .55rem 0 0 1rem; padding-left: .75rem; border-left: 2px solid #eaecf0; }
 .profile-decision { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .5rem .2rem; border-top: 1px solid #f2f4f7; }
 .profile-decision > span { min-width: 0; overflow-wrap: anywhere; }

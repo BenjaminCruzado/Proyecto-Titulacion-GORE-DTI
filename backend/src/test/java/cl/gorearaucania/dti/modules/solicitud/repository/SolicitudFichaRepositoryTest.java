@@ -55,4 +55,50 @@ class SolicitudFichaRepositoryTest {
         assertTrue(sql.getValue().contains("datos_json_recibidos = CAST(? AS jsonb)"));
         assertTrue(sql.getValue().contains("WHERE codigo_solicitud = ?"));
     }
+
+    @Test
+    void actualizaSoloUsuarioYComparaRevisionEsperada() {
+        when(jdbc.query(anyString(), any(RowMapper.class), any(Object[].class))).thenReturn(List.of());
+
+        repository.actualizarUsuarioPreparacion(12, 4, "{\"cargo\":\"Analista\"}");
+
+        ArgumentCaptor<String> sql = ArgumentCaptor.forClass(String.class);
+        ArgumentCaptor<Object[]> args = ArgumentCaptor.forClass(Object[].class);
+        verify(jdbc).query(sql.capture(), any(RowMapper.class), args.capture());
+        assertTrue(sql.getValue().contains("jsonb_set(COALESCE(datos_json_preparacion"));
+        assertTrue(sql.getValue().contains("'{usuario}'"));
+        assertTrue(sql.getValue().contains("'{revision}'"));
+        assertTrue(sql.getValue().contains("COALESCE((datos_json_preparacion->>'revision')::integer, 0) = ?"));
+        assertTrue(sql.getValue().contains("estado_solicitud NOT IN"));
+        org.junit.jupiter.api.Assertions.assertArrayEquals(
+                new Object[] {"{\"cargo\":\"Analista\"}", 5, 12, 4}, args.getValue());
+    }
+
+    @Test
+    void guardadoCompletoTambienEsCondicionalALaRevision() {
+        when(jdbc.query(anyString(), any(RowMapper.class), any(Object[].class))).thenReturn(List.of());
+
+        repository.actualizarPreparacion(12, 4, "{\"schemaVersion\":1,\"revision\":4}");
+
+        ArgumentCaptor<String> sql = ArgumentCaptor.forClass(String.class);
+        ArgumentCaptor<Object[]> args = ArgumentCaptor.forClass(Object[].class);
+        verify(jdbc).query(sql.capture(), any(RowMapper.class), args.capture());
+        assertTrue(sql.getValue().contains("AND COALESCE((datos_json_preparacion->>'revision')::integer, 0) = ?"));
+        org.junit.jupiter.api.Assertions.assertArrayEquals(
+                new Object[] {"{\"schemaVersion\":1,\"revision\":4}", 5, 12, 4}, args.getValue());
+    }
+
+    @Test
+    void consultaSnapshotSoloDeLaAuditoriaDeAprobacionMasReciente() {
+        when(jdbc.query(anyString(), any(RowMapper.class), any(Object[].class))).thenReturn(List.of());
+
+        repository.buscarSnapshotAprobacion(12);
+
+        ArgumentCaptor<String> sql = ArgumentCaptor.forClass(String.class);
+        verify(jdbc).query(sql.capture(), any(RowMapper.class), org.mockito.ArgumentMatchers.eq(12));
+        assertTrue(sql.getValue().contains("FROM public.auditoria_ficha"));
+        assertTrue(sql.getValue().contains("WHERE id_solicitud = ?"));
+        assertTrue(sql.getValue().contains("Aprobacion_Habilitacion"));
+        assertTrue(sql.getValue().contains("ORDER BY fecha_procesamiento DESC, id_auditoria DESC"));
+    }
 }

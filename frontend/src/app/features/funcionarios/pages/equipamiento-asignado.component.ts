@@ -3,22 +3,24 @@ import { Component, DestroyRef, Input, OnChanges, OnInit, SimpleChanges, inject,
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { EquipamientoFuncionario, EventoHistorialActivo, Pagina } from '../models/funcionario.model';
 import { FuncionarioApiService } from '../services/funcionario-api.service';
+import { RutFormatPipe } from '../../../shared/pipes/rut-format.pipe';
+import { AuthService } from '../../../core/auth/auth.service';
 
 @Component({
   selector: 'app-equipamiento-asignado',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, RutFormatPipe],
   template: `
     <section class="equipment-section" aria-labelledby="equipment-title">
       <div class="heading">
         <div><h2 id="equipment-title">{{ viendoHistorial() ? 'Historial de activos' : 'Equipamiento asignado' }}</h2><p>{{ viendoHistorial() ? 'Movimientos de asignación y devolución registrados para este funcionario.' : 'Activos con custodia vigente para este funcionario.' }}</p></div>
-        @if (!viendoHistorial()) {
+        @if (!viendoHistorial() && puedeConsultarHistorial()) {
           <button type="button" class="history-button" (click)="abrirHistorial()">Ver historial</button>
-        } @else {
+        } @else if (viendoHistorial() && puedeConsultarHistorial()) {
           <button type="button" class="history-button" (click)="volverAEquipamiento()">Volver a equipamiento</button>
         }
       </div>
-      @if (viendoHistorial()) {
+      @if (viendoHistorial() && puedeConsultarHistorial()) {
         @if (cargandoHistorial()) { <p role="status">Cargando historial…</p> }
         @if (errorHistorial()) { <p class="error" role="alert">No se pudo cargar el historial de activos.</p><button class="retry" type="button" (click)="cargarHistorial(paginaActual())">Reintentar</button> }
         @if (historial(); as pagina) {
@@ -37,9 +39,9 @@ import { FuncionarioApiService } from '../services/funcionario-api.service';
                     <dt>Categoría</dt><dd>{{ evento.activo.categoriaEquipo }}</dd>
                     @if (evento.activo.numeroSerie) { <dt>Número de serie</dt><dd>{{ evento.activo.numeroSerie }}</dd> }
                     @if (evento.activo.codigoInventario) { <dt>Código de inventario</dt><dd>{{ evento.activo.codigoInventario }}</dd> }
-                    <dt>Responsable</dt><dd>{{ evento.responsable.nombreCompleto }}@if (evento.responsable.rut) { · {{ evento.responsable.rut }} }</dd>
+                    <dt>Responsable</dt><dd>{{ evento.responsable.nombreCompleto }}@if (evento.responsable.rut) { · {{ evento.responsable.rut | rutFormat }} }</dd>
+                    <dt>Observación</dt><dd>{{ observacionVisible(evento.observacion) }}</dd>
                   </dl>
-                  @if (evento.observacion?.trim()) { <details class="observation"><summary>Ver observación</summary><p>{{ evento.observacion }}</p></details> }
                 </li>
               }
             </ol>
@@ -86,11 +88,8 @@ import { FuncionarioApiService } from '../services/funcionario-api.service';
             <h4>{{ activo.tipoEquipo }}</h4>
             <p>{{ activo.marca }} {{ activo.modelo }}</p>
             @if (activo.numeroSerie || activo.identificadorVisual) {
-              <p class="asset-identifier">
-                @if (activo.numeroSerie) { Serie: {{ activo.numeroSerie }} }
-                @if (activo.numeroSerie && activo.identificadorVisual) { · }
-                @if (activo.identificadorVisual) { Identificador: {{ activo.identificadorVisual }} }
-              </p>
+              @if (activo.identificadorVisual) { <p class="asset-identifier">Etiqueta: {{ activo.identificadorVisual }}</p> }
+              @if (activo.numeroSerie) { <p class="asset-identifier">S/N: {{ activo.numeroSerie }}</p> }
             }
           </div>
           <span class="operational-state">{{ activo.estadoOperativo }}</span>
@@ -101,8 +100,6 @@ import { FuncionarioApiService } from '../services/funcionario-api.service';
         </button>
         @if (activoAbierto(activo.idActivo)) {
           <dl class="metadata">
-            <dt>ID activo</dt><dd>{{ activo.idActivo }}</dd>
-            <dt>Categoría</dt><dd>{{ activo.categoria }}</dd>
             <dt>Fecha de ingreso</dt><dd>{{ activo.fechaIngreso | date:'yyyy-MM-dd' }}</dd>
             <dt>Fecha de entrega</dt><dd>{{ activo.fechaEntrega | date:'yyyy-MM-dd HH:mm' }}</dd>
             @if (activo.ubicacionBodega) { <dt>Ubicación de bodega</dt><dd>{{ activo.ubicacionBodega }}</dd> }
@@ -176,6 +173,7 @@ export class EquipamientoAsignadoComponent implements OnInit, OnChanges {
   @Input({ required: true }) funcionarioId!: number;
 
   private readonly api = inject(FuncionarioApiService);
+  private readonly auth = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
   readonly equipamiento = signal<EquipamientoFuncionario | null>(null);
   readonly cargando = signal(true);
@@ -186,6 +184,8 @@ export class EquipamientoAsignadoComponent implements OnInit, OnChanges {
   readonly cargandoHistorial = signal(false);
   readonly errorHistorial = signal(false);
   readonly paginaActual = signal(0);
+
+  puedeConsultarHistorial(): boolean { return this.auth.usuario()?.rol === 'PersonalDTI'; }
 
   ngOnInit(): void { this.cargar(); }
 
@@ -206,6 +206,7 @@ export class EquipamientoAsignadoComponent implements OnInit, OnChanges {
   }
 
   abrirHistorial(): void {
+    if (!this.puedeConsultarHistorial()) return;
     this.viendoHistorial.set(true);
     this.paginaActual.set(0);
     this.historial.set(null);
@@ -219,6 +220,7 @@ export class EquipamientoAsignadoComponent implements OnInit, OnChanges {
   }
 
   cargarHistorial(pagina: number): void {
+    if (!this.puedeConsultarHistorial()) return;
     if (pagina < 0) return;
     this.paginaActual.set(pagina);
     this.cargandoHistorial.set(true);
@@ -231,6 +233,8 @@ export class EquipamientoAsignadoComponent implements OnInit, OnChanges {
   }
 
   maxPaginas(total: number): number { return Math.max(total, 1); }
+
+  observacionVisible(value: string | null): string { return value?.trim() || '—'; }
 
   activoAbierto(idActivo: number): boolean { return this.abiertos().has(idActivo); }
 

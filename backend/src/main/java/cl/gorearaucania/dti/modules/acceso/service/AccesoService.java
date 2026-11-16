@@ -4,6 +4,10 @@ import cl.gorearaucania.dti.modules.acceso.dto.AccesoDtos.ActualizacionAccesosDt
 import cl.gorearaucania.dti.modules.acceso.dto.AccesoDtos.AccesosFuncionarioDto;
 import cl.gorearaucania.dti.modules.acceso.dto.AccesoDtos.CambioAccesoDto;
 import cl.gorearaucania.dti.modules.acceso.dto.AccesoDtos.CambioSolicitadoDto;
+import cl.gorearaucania.dti.modules.acceso.dto.AccesoDtos.CambioPerfilesDto;
+import cl.gorearaucania.dti.modules.acceso.dto.AccesoDtos.CambioPerfilesHistorialDto;
+import cl.gorearaucania.dti.modules.acceso.dto.AccesoDtos.CambioPermisoCarpetaDto;
+import cl.gorearaucania.dti.modules.acceso.dto.AccesoDtos.CambioPermisoCarpetaHistorialDto;
 import cl.gorearaucania.dti.modules.acceso.dto.AccesoDtos.EventoHistorialAccesoDto;
 import cl.gorearaucania.dti.modules.acceso.dto.AccesoDtos.GrupoCorreoAprobadoDto;
 import cl.gorearaucania.dti.modules.acceso.dto.AccesoDtos.GrupoSistemaDto;
@@ -12,6 +16,7 @@ import cl.gorearaucania.dti.modules.acceso.dto.AccesoDtos.SubgrupoSistemaDto;
 import cl.gorearaucania.dti.modules.acceso.dto.AccesoDtos.SistemaDto;
 import cl.gorearaucania.dti.modules.acceso.dto.AccesoDtos.ActualizarAccesosRequest;
 import cl.gorearaucania.dti.modules.acceso.repository.AccesoRepository;
+import cl.gorearaucania.dti.security.ActorActual;
 import cl.gorearaucania.dti.modules.acceso.repository.AccesoRepository.AccesoActualRow;
 import cl.gorearaucania.dti.modules.acceso.repository.AccesoRepository.AuditoriaInsertada;
 import cl.gorearaucania.dti.modules.acceso.repository.AccesoRepository.HistorialRawRow;
@@ -28,6 +33,9 @@ import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.LinkedHashSet;
+import java.util.LinkedHashMap;
+import java.util.Objects;
+import java.util.Comparator;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -36,9 +44,16 @@ import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class AccesoService {
-    private static final String RUT_RESPONSABLE_TECNICO = "20354384-1";
     private static final int MAX_PAGE_SIZE = 100;
-
+    private static final String PREFIJO_PERFILES = "Perfiles habilitados:";
+    private static final Map<String, Integer> ORDEN_GRUPOS = Map.of(
+            "Accesos generales", 0,
+            "Intranet institucional", 1,
+            "Methasys", 2,
+            "Plataformas institucionales", 3,
+            "Otras plataformas institucionales", 4);
+    private static final Map<Integer, String> PLATAFORMAS_PERFILES = Map.of(
+            97, "APP-001", 98, "APP-002", 100, "APP-004", 101, "APP-005", 102, "APP-006");
     private final AccesoRepository repository;
     private final ObjectMapper objectMapper;
 
@@ -65,11 +80,29 @@ public class AccesoService {
 
     private ActualizacionAccesosDto actualizarTransaccional(Integer funcionarioId, ActualizarAccesosRequest request) {
         validarFuncionario(funcionarioId);
-        List<CambioSolicitadoDto> solicitudes = request.cambios();
+        List<CambioSolicitadoDto> solicitudes = request.cambios() == null ? List.of() : request.cambios();
+        List<CambioPerfilesDto> solicitudesPerfiles = request.perfiles() == null ? List.of() : request.perfiles();
+        List<CambioPermisoCarpetaDto> solicitudesPermisos = request.permisosCarpeta() == null
+                ? List.of() : request.permisosCarpeta();
+        if (solicitudes.isEmpty() && solicitudesPerfiles.isEmpty() && solicitudesPermisos.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Debe indicar cambios de acceso o perfiles.");
+        }
         Set<Integer> idsUnicos = new HashSet<>();
         for (CambioSolicitadoDto cambio : solicitudes) {
             if (!idsUnicos.add(cambio.idSistema())) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "idSistema no puede repetirse en cambios");
+            }
+        }
+        Set<Integer> idsPerfilesUnicos = new HashSet<>();
+        for (CambioPerfilesDto cambio : solicitudesPerfiles) {
+            if (!idsPerfilesUnicos.add(cambio.idSistema())) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "idSistema no puede repetirse en perfiles");
+            }
+        }
+        Set<Integer> idsAccesoUnicos = new HashSet<>();
+        for (CambioPermisoCarpetaDto cambio : solicitudesPermisos) {
+            if (!idsAccesoUnicos.add(cambio.idAcceso())) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "idAcceso no puede repetirse en permisosCarpeta");
             }
         }
 
@@ -77,9 +110,63 @@ public class AccesoService {
         Map<Integer, SistemaAccesoRow> sistemas = new HashMap<>();
         catalogo.forEach(sistema -> sistemas.put(sistema.idSistema(), sistema));
         for (CambioSolicitadoDto cambio : solicitudes) {
+            SistemaAccesoRow sistema = sistemas.get(cambio.idSistema());
+            if (sistema == null) {
+                throw new ResponseStatusException(HttpStatus.NOT_FOUND,
+                        "No existe el sistema " + cambio.idSistema());
+            }
+            boolean cambiaEstado = !cambio.estadoAnterior().equals(cambio.estadoNuevo());
+            if (!sistema.esCarpetaCompartida() && cambio.permisoCarpetaNuevo() != null) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        "Solo una carpeta compartida puede recibir un permiso de carpeta.");
+            }
+            if (sistema.esCarpetaCompartida() && cambiaEstado) {
+                if ("Habilitado".equals(cambio.estadoNuevo()) && !permisoCarpetaValido(cambio.permisoCarpetaNuevo())) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                            "Selecciona LECTURA o LECTURA Y ESCRITURA para habilitar " + sistema.nombreSistema() + ".");
+                }
+                if ("Deshabilitado".equals(cambio.estadoNuevo()) && cambio.permisoCarpetaNuevo() != null) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                            "Al deshabilitar una carpeta su permiso debe quedar vacío.");
+                }
+            } else if (cambio.permisoCarpetaNuevo() != null) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        "El permiso de carpeta solo se entrega al cambiar el estado de una carpeta.");
+            }
+        }
+        for (CambioPerfilesDto cambio : solicitudesPerfiles) {
             if (!sistemas.containsKey(cambio.idSistema())) {
                 throw new ResponseStatusException(HttpStatus.NOT_FOUND,
                         "No existe el sistema " + cambio.idSistema());
+            }
+        }
+
+        Map<Integer, SistemaAccesoRow> sistemasPorAcceso = new HashMap<>();
+        catalogo.stream().filter(sistema -> sistema.idAcceso() != null)
+                .forEach(sistema -> sistemasPorAcceso.put(sistema.idAcceso(), sistema));
+        List<CambioPermisoCarpetaHistorialDto> permisosEfectivos = new ArrayList<>();
+        for (CambioPermisoCarpetaDto solicitud : solicitudesPermisos) {
+            SistemaAccesoRow sistema = sistemasPorAcceso.get(solicitud.idAcceso());
+            if (sistema == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND,
+                    "No existe un permiso de carpeta para el funcionario indicado con idAcceso " + solicitud.idAcceso() + ".");
+            if (sistema.permisoCarpeta() == null) throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "El acceso no tiene un permiso de carpeta declarado y no admite edición directa.");
+            if (!permisoCarpetaValido(solicitud.permisoAnterior())
+                    || !permisoCarpetaValido(solicitud.permisoNuevo())) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        "El permiso de carpeta debe ser LECTURA o LECTURA Y ESCRITURA.");
+            }
+            if (!sistema.permisoCarpeta().equals(solicitud.permisoAnterior())) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT,
+                        "El permiso de " + sistema.nombreSistema() + " cambió; recarga los accesos antes de guardar.");
+            }
+            if (!solicitud.permisoAnterior().equals(solicitud.permisoNuevo())) {
+                if (!sistema.esCarpetaCompartida() || !"Habilitado".equals(sistema.estadoAcceso())) {
+                    throw new ResponseStatusException(HttpStatus.CONFLICT,
+                            "Solo se puede editar el permiso de una carpeta compartida habilitada.");
+                }
+                permisosEfectivos.add(new CambioPermisoCarpetaHistorialDto(sistema.idAcceso(), sistema.idSistema(),
+                        sistema.nombreSistema(), solicitud.permisoAnterior(), solicitud.permisoNuevo()));
             }
         }
 
@@ -102,19 +189,126 @@ public class AccesoService {
             cambiosEfectivos.add(new CambioAccesoDto(sistema.idSistema(), sistema.nombreSistema(),
                     actual, solicitud.estadoNuevo()));
         }
-
-        if (cambiosEfectivos.isEmpty()) {
-            return new ActualizacionAccesosDto(funcionarioId, null, null, List.of());
+        Set<Integer> sistemasConCambioEstado = cambiosEfectivos.stream().map(CambioAccesoDto::idSistema)
+                .collect(java.util.stream.Collectors.toSet());
+        for (CambioPermisoCarpetaDto solicitud : solicitudesPermisos) {
+            SistemaAccesoRow sistema = sistemasPorAcceso.get(solicitud.idAcceso());
+            if (sistema != null && sistemasConCambioEstado.contains(sistema.idSistema())) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        "No envíes un cambio directo de permiso junto con el cambio de estado de la misma carpeta.");
+            }
         }
 
-        Integer responsableId = repository.resolverFuncionarioTecnico(RUT_RESPONSABLE_TECNICO);
-        if (responsableId == null) {
-            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,
-                    "No se pudo identificar de forma inequívoca al funcionario técnico configurado.");
+        List<CambioPerfilesDto> perfilesEfectivos = new ArrayList<>();
+        Map<Integer, String> observacionesAnteriores = new HashMap<>();
+        Map<Integer, CambioPerfilesDto> perfilesPorSistema = new HashMap<>();
+        for (CambioPerfilesDto solicitud : solicitudesPerfiles) {
+            SistemaAccesoRow sistema = sistemas.get(solicitud.idSistema());
+            String codigoEsperado = PLATAFORMAS_PERFILES.get(solicitud.idSistema());
+            if (codigoEsperado == null || !codigoEsperado.equals(sistema.codigoCatalogo())) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        "El sistema no corresponde a una de las plataformas configuradas para perfiles.");
+            }
+            if (!"Activo".equals(sistema.estadoSistema())) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT,
+                        "El sistema " + sistema.nombreSistema() + " está inactivo y no puede modificarse.");
+            }
+            List<String> permitidos = PlataformaPerfilCatalogo.perfiles(codigoEsperado);
+            if (sistema.observaciones() != null && !sistema.observaciones().isBlank()
+                    && !sistema.observaciones().startsWith(PREFIJO_PERFILES)) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT,
+                        "El contenido almacenado no usa el formato de perfiles de Janis y no se modificó.");
+            }
+            List<String> actualesPerfiles = parsearPerfiles(sistema.observaciones());
+            validarPerfilesCatalogo(actualesPerfiles, permitidos, "almacenados");
+            validarPerfilesCatalogo(solicitud.perfilesAnteriores(), permitidos, "originales");
+            validarPerfilesCatalogo(solicitud.perfilesNuevos(), permitidos, "seleccionados");
+            if (!normalizarPerfiles(actualesPerfiles, permitidos)
+                    .equals(normalizarPerfiles(solicitud.perfilesAnteriores(), permitidos))) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT,
+                        "Los perfiles de " + sistema.nombreSistema() + " cambiaron; recarga la ficha antes de guardar.");
+            }
+            List<String> antes = normalizarPerfiles(actualesPerfiles, permitidos);
+            List<String> despues = normalizarPerfiles(solicitud.perfilesNuevos(), permitidos);
+            perfilesPorSistema.put(solicitud.idSistema(), new CambioPerfilesDto(solicitud.idSistema(), antes, despues));
+            if (!antes.equals(despues)) {
+                perfilesEfectivos.add(new CambioPerfilesDto(solicitud.idSistema(), antes, despues));
+                observacionesAnteriores.put(solicitud.idSistema(), sistema.observaciones());
+            }
         }
+
+        Set<Integer> plataformasAfectadas = new HashSet<>();
+        solicitudes.forEach(cambio -> {
+            if (esPlataformaConPerfiles(sistemas.get(cambio.idSistema()))) plataformasAfectadas.add(cambio.idSistema());
+        });
+        solicitudesPerfiles.forEach(cambio -> plataformasAfectadas.add(cambio.idSistema()));
+        for (Integer idSistema : plataformasAfectadas) {
+            SistemaAccesoRow sistema = sistemas.get(idSistema);
+            String codigo = PLATAFORMAS_PERFILES.get(idSistema);
+            if (sistema == null || codigo == null || !codigo.equals(sistema.codigoCatalogo())) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        "El sistema no corresponde a una de las plataformas configuradas para perfiles.");
+            }
+            if (sistema.observaciones() != null && !sistema.observaciones().isBlank()
+                    && !sistema.observaciones().startsWith(PREFIJO_PERFILES)) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT,
+                        "El contenido almacenado no usa el formato de perfiles de Janis y no se modificó.");
+            }
+            List<String> perfilesActuales = parsearPerfiles(sistema.observaciones());
+            validarPerfilesCatalogo(perfilesActuales, PlataformaPerfilCatalogo.perfiles(codigo), "almacenados");
+            String estadoActual = sistema.estadoAcceso();
+            CambioAccesoDto estadoEfectivo = cambiosEfectivos.stream()
+                    .filter(cambio -> cambio.idSistema().equals(idSistema)).findFirst().orElse(null);
+            String estadoFinal = estadoEfectivo == null ? estadoActual : estadoEfectivo.estadoNuevo();
+            CambioPerfilesDto perfilesFinales = perfilesPorSistema.get(idSistema);
+            List<String> perfilesFinalesLista = perfilesFinales == null ? perfilesActuales : perfilesFinales.perfilesNuevos();
+
+            if ("Habilitado".equals(estadoFinal) && perfilesFinalesLista.isEmpty()) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        "Para habilitar " + sistema.nombreSistema() + ", debes seleccionar al menos un perfil.");
+            }
+            if ("Deshabilitado".equals(estadoFinal) && !perfilesFinalesLista.isEmpty()) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        "Para deshabilitar " + sistema.nombreSistema() + ", debes quitar todos sus perfiles.");
+            }
+        }
+
+        if (cambiosEfectivos.isEmpty() && perfilesEfectivos.isEmpty() && permisosEfectivos.isEmpty()) {
+            return new ActualizacionAccesosDto(funcionarioId, null, null, List.of(), List.of());
+        }
+
+        Integer responsableId = ActorActual.idFuncionario();
 
         for (CambioAccesoDto cambio : cambiosEfectivos) {
             AccesoActualRow acceso = actuales.get(cambio.idSistema());
+            SistemaAccesoRow sistema = sistemas.get(cambio.idSistema());
+            if (sistema.esCarpetaCompartida()) {
+                CambioSolicitadoDto solicitud = solicitudes.stream()
+                        .filter(item -> item.idSistema().equals(cambio.idSistema())).findFirst().orElseThrow();
+                String permisoNuevo = "Habilitado".equals(cambio.estadoNuevo()) ? solicitud.permisoCarpetaNuevo() : null;
+                if (acceso == null) {
+                    if (!"Habilitado".equals(cambio.estadoNuevo())) {
+                        throw new ResponseStatusException(HttpStatus.CONFLICT,
+                                "No se puede deshabilitar " + sistema.nombreSistema() + " porque no tiene un acceso registrado.");
+                    }
+                    Integer idAccesoCreado = repository.crearCarpetaCompartida(funcionarioId, sistema.idSistema(),
+                            responsableId, permisoNuevo);
+                    permisosEfectivos.add(new CambioPermisoCarpetaHistorialDto(idAccesoCreado, sistema.idSistema(),
+                            sistema.nombreSistema(), null, permisoNuevo));
+                    continue;
+                }
+                if (sistema.idAcceso() == null || !sistema.idAcceso().equals(acceso.idAcceso())) {
+                    throw new ResponseStatusException(HttpStatus.CONFLICT,
+                            "El acceso de " + sistema.nombreSistema() + " cambió; recarga los accesos antes de guardar.");
+                }
+                permisosEfectivos.add(new CambioPermisoCarpetaHistorialDto(acceso.idAcceso(), sistema.idSistema(),
+                        sistema.nombreSistema(), sistema.permisoCarpeta(), permisoNuevo));
+                int actualizadas = repository.actualizarEstadoPermisoCarpeta(funcionarioId, sistema.idAcceso(),
+                        responsableId, cambio.estadoAnterior(), cambio.estadoNuevo(), sistema.permisoCarpeta(), permisoNuevo);
+                if (actualizadas != 1) throw new ResponseStatusException(HttpStatus.CONFLICT,
+                        "El acceso o permiso de " + sistema.nombreSistema() + " cambió; recarga los accesos antes de guardar.");
+                continue;
+            }
             if (acceso == null) {
                 // Una fila se crea solo al habilitar por primera vez; ausencia equivale a Deshabilitado.
                 if ("Habilitado".equals(cambio.estadoNuevo())) {
@@ -125,17 +319,41 @@ public class AccesoService {
             }
         }
 
+        for (CambioPerfilesDto cambio : perfilesEfectivos) {
+            String observacionesNuevas = cambio.perfilesNuevos().isEmpty()
+                    ? null : PREFIJO_PERFILES + " " + String.join("; ", cambio.perfilesNuevos());
+            int actualizadas = repository.actualizarPerfiles(funcionarioId, cambio.idSistema(), responsableId,
+                    observacionesAnteriores.get(cambio.idSistema()), observacionesNuevas);
+            if (actualizadas != 1) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT,
+                        "Los perfiles de " + sistemas.get(cambio.idSistema()).nombreSistema()
+                                + " cambiaron; recarga la ficha antes de guardar.");
+            }
+        }
+
+        for (CambioPermisoCarpetaHistorialDto cambio : permisosEfectivos) {
+            if (cambiosEfectivos.stream().anyMatch(estado -> estado.idSistema().equals(cambio.idSistema()))) continue;
+            int actualizadas = repository.actualizarPermisoCarpeta(funcionarioId, cambio.idAcceso(),
+                    cambio.permisoAnterior(), cambio.permisoNuevo());
+            if (actualizadas != 1) throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "El permiso de " + cambio.nombreSistema() + " cambió; recarga los accesos antes de guardar.");
+        }
+
         String json;
         try {
-            json = objectMapper.writeValueAsString(Map.of(
-                    "tipo", "ActualizacionAccesos",
-                    "cambios", cambiosEfectivos));
+            Map<String, Object> resumen = new LinkedHashMap<>();
+            resumen.put("tipo", "ActualizacionAccesos");
+            resumen.put("cambios", cambiosEfectivos);
+            if (!perfilesEfectivos.isEmpty()) resumen.put("perfiles", perfilesEfectivos);
+            if (!permisosEfectivos.isEmpty()) resumen.put("permisosCarpeta", permisosEfectivos);
+            json = objectMapper.writeValueAsString(resumen);
         } catch (JsonProcessingException exception) {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,
                     "No se pudo preparar el registro de auditoría.", exception);
         }
         AuditoriaInsertada auditoria = repository.insertarAuditoria(funcionarioId, responsableId, json);
-        return new ActualizacionAccesosDto(funcionarioId, auditoria.idAuditoria(), auditoria.fecha(), cambiosEfectivos);
+        return new ActualizacionAccesosDto(funcionarioId, auditoria.idAuditoria(), auditoria.fecha(),
+                cambiosEfectivos, permisosEfectivos);
     }
 
     @Transactional(readOnly = true)
@@ -147,21 +365,24 @@ public class AccesoService {
         long total = repository.contarEventosHistorial(funcionarioId);
         long offset = (long) page * size;
         List<HistorialRawRow> filas = repository.listarHistorial(funcionarioId, size, offset);
-        Map<Integer, String> nombres = repository.buscarNombresSistemas(idsSistemasAprobados(filas));
+        Map<Integer, String> nombres = repository.buscarNombresSistemas(idsSistemasEnHistorial(filas));
         List<EventoHistorialAccesoDto> eventos = filas.stream().map(fila -> aEvento(fila, nombres)).toList();
         int paginas = (int) ((total + size - 1) / size);
         return new PaginaDto<>(eventos, page, size, total, paginas);
     }
 
-    private List<Integer> idsSistemasAprobados(List<HistorialRawRow> filas) {
+    private List<Integer> idsSistemasEnHistorial(List<HistorialRawRow> filas) {
         Set<Integer> ids = new LinkedHashSet<>();
         try {
             for (HistorialRawRow fila : filas) {
-                if (!"Aprobacion_Habilitacion".equals(fila.accion())) continue;
-                JsonNode accesos = objectMapper.readTree(fila.resumenJson()).path("accesos");
-                if (accesos.isArray()) for (JsonNode acceso : accesos) {
-                    if (acceso.path("idSistema").canConvertToInt() && acceso.path("idSistema").asInt() > 0) {
-                        ids.add(acceso.path("idSistema").asInt());
+                JsonNode resumen = objectMapper.readTree(fila.resumenJson());
+                for (String clave : List.of("accesos", "perfiles", "permisosCarpeta")) {
+                    JsonNode elementos = resumen.path(clave);
+                    if (!elementos.isArray()) continue;
+                    for (JsonNode elemento : elementos) {
+                        if (elemento.path("idSistema").canConvertToInt() && elemento.path("idSistema").asInt() > 0) {
+                            ids.add(elemento.path("idSistema").asInt());
+                        }
                     }
                 }
             }
@@ -176,6 +397,8 @@ public class AccesoService {
         try {
             JsonNode root = objectMapper.readTree(raw.resumenJson());
             List<CambioAccesoDto> cambios = new ArrayList<>();
+            List<CambioPerfilesHistorialDto> perfiles = new ArrayList<>();
+            List<CambioPermisoCarpetaHistorialDto> permisosCarpeta = new ArrayList<>();
             List<SistemaAprobadoDto> sistemasAprobados = new ArrayList<>();
             List<GrupoCorreoAprobadoDto> gruposCorreo = new ArrayList<>();
             boolean aprobacion = "Aprobacion_Habilitacion".equals(raw.accion());
@@ -217,15 +440,48 @@ public class AccesoService {
                                 cambio.path("estadoNuevo").asText()));
                     }
                 }
+                JsonNode cambiosPerfil = root.path("perfiles");
+                if (cambiosPerfil.isArray()) {
+                    for (JsonNode cambio : cambiosPerfil) {
+                        Integer idSistema = cambio.path("idSistema").canConvertToInt()
+                                ? cambio.path("idSistema").asInt() : null;
+                        List<String> anteriores = listaTextos(cambio.path("perfilesAnteriores"));
+                        List<String> nuevos = listaTextos(cambio.path("perfilesNuevos"));
+                        List<String> agregados = nuevos.stream().filter(perfil -> !anteriores.contains(perfil)).toList();
+                        List<String> eliminados = anteriores.stream().filter(perfil -> !nuevos.contains(perfil)).toList();
+                        perfiles.add(new CambioPerfilesHistorialDto(idSistema,
+                                idSistema == null ? null : nombresSistemas.get(idSistema), agregados, eliminados));
+                    }
+                }
+                JsonNode cambiosPermisos = root.path("permisosCarpeta");
+                if (cambiosPermisos.isArray()) {
+                    for (JsonNode cambio : cambiosPermisos) {
+                        Integer idSistema = cambio.path("idSistema").canConvertToInt()
+                                ? cambio.path("idSistema").asInt() : null;
+                        permisosCarpeta.add(new CambioPermisoCarpetaHistorialDto(
+                                cambio.path("idAcceso").canConvertToInt() ? cambio.path("idAcceso").asInt() : null,
+                                idSistema,
+                                idSistema == null ? cambio.path("nombreSistema").asText(null) : nombresSistemas.get(idSistema),
+                                cambio.path("permisoAnterior").asText(null),
+                                cambio.path("permisoNuevo").asText(null)));
+                    }
+                }
             }
             return new EventoHistorialAccesoDto(raw.idAuditoria(), raw.fecha(),
                     raw.idFuncionarioTecnico(), raw.funcionarioTecnico(),
                     aprobacion ? "APROBACION_SOLICITUD" : "EDICION_DIRECTA", raw.accion(),
-                    raw.codigoSolicitud(), raw.tipoSolicitud(), cambios, sistemasAprobados, gruposCorreo);
+                    raw.codigoSolicitud(), raw.tipoSolicitud(), cambios, perfiles, permisosCarpeta,
+                    sistemasAprobados, gruposCorreo);
         } catch (JsonProcessingException exception) {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,
                     "No se pudo leer un registro del historial de accesos.", exception);
         }
+    }
+
+    private static List<String> listaTextos(JsonNode nodo) {
+        if (!nodo.isArray()) return List.of();
+        return java.util.stream.StreamSupport.stream(nodo.spliterator(), false)
+                .map(JsonNode::asText).toList();
     }
 
     private static List<String> perfilesDesdeObservaciones(String observaciones) {
@@ -245,9 +501,11 @@ public class AccesoService {
     }
 
     private static AccesosFuncionarioDto agrupar(Integer funcionarioId, List<SistemaAccesoRow> sistemas) {
-        Map<String, List<SistemaAccesoRow>> porGrupo = new TreeMap<>();
+        Map<String, List<SistemaAccesoRow>> porGrupo = new LinkedHashMap<>();
         sistemas.forEach(sistema -> porGrupo.computeIfAbsent(sistema.grupo(), ignored -> new ArrayList<>()).add(sistema));
-        List<GrupoSistemaDto> grupos = porGrupo.entrySet().stream().map(entry -> {
+        List<GrupoSistemaDto> grupos = porGrupo.entrySet().stream()
+                .sorted(Comparator.comparingInt(entry -> ORDEN_GRUPOS.getOrDefault(entry.getKey(), Integer.MAX_VALUE)))
+                .map(entry -> {
             List<SistemaDto> directos = entry.getValue().stream()
                     .filter(sistema -> sistema.subgrupo() == null)
                     .map(AccesoService::aSistema).toList();
@@ -264,7 +522,41 @@ public class AccesoService {
     }
 
     private static SistemaDto aSistema(SistemaAccesoRow sistema) {
-        return new SistemaDto(sistema.idSistema(), sistema.codigoCatalogo(), sistema.nombreSistema(),
-                sistema.descripcion(), sistema.estadoSistema(), sistema.estadoAcceso());
+        return new SistemaDto(sistema.idAcceso(), sistema.idSistema(), sistema.codigoCatalogo(), sistema.nombreSistema(),
+                sistema.descripcion(), sistema.estadoSistema(), sistema.estadoAcceso(),
+                perfilesDeSistema(sistema), sistema.permisoCarpeta(), sistema.esCarpetaCompartida());
+    }
+
+    private static List<String> perfilesDeSistema(SistemaAccesoRow sistema) {
+        if (!Objects.equals(PLATAFORMAS_PERFILES.get(sistema.idSistema()), sistema.codigoCatalogo())) return List.of();
+        return parsearPerfiles(sistema.observaciones());
+    }
+
+    private static boolean esPlataformaConPerfiles(SistemaAccesoRow sistema) {
+        return sistema != null && Objects.equals(PLATAFORMAS_PERFILES.get(sistema.idSistema()), sistema.codigoCatalogo());
+    }
+
+    private static List<String> parsearPerfiles(String observaciones) {
+        if (observaciones == null || observaciones.isBlank()) return List.of();
+        if (!observaciones.startsWith(PREFIJO_PERFILES)) return List.of();
+        return java.util.Arrays.stream(observaciones.substring(PREFIJO_PERFILES.length()).split(";"))
+                .map(String::trim).filter(perfil -> !perfil.isBlank()).toList();
+    }
+
+    private static boolean permisoCarpetaValido(String permiso) {
+        return "LECTURA".equals(permiso) || "LECTURA Y ESCRITURA".equals(permiso);
+    }
+
+    private static void validarPerfilesCatalogo(List<String> perfiles, List<String> permitidos, String tipo) {
+        if (perfiles == null || perfiles.stream().anyMatch(perfil -> !permitidos.contains(perfil))
+                || new HashSet<>(perfiles).size() != perfiles.size()) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Hay perfiles " + tipo + " que no coinciden con el catálogo definido; no se modificó la información.");
+        }
+    }
+
+    private static List<String> normalizarPerfiles(List<String> perfiles, List<String> ordenCatalogo) {
+        Set<String> seleccionados = new HashSet<>(perfiles);
+        return ordenCatalogo.stream().filter(seleccionados::contains).toList();
     }
 }

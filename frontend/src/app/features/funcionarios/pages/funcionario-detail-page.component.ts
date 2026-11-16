@@ -7,19 +7,30 @@ import { catchError, map, of, switchMap } from 'rxjs';
 import {
   AccesosFuncionario,
   CambioAcceso,
+  CambioPermisoCarpeta,
   FuncionarioDetalle,
+  GrupoSistema,
+  SubgrupoSistema,
   SistemaAcceso,
 } from '../models/funcionario.model';
 import { FuncionarioApiService } from '../services/funcionario-api.service';
 import { EquipamientoAsignadoComponent } from './equipamiento-asignado.component';
+import { RutFormatPipe } from '../../../shared/pipes/rut-format.pipe';
+import { ordenarGruposAcceso } from '../../../shared/utils/acceso-order.util';
+import { AuthService } from '../../../core/auth/auth.service';
 
 type EstadoAcceso = SistemaAcceso['estadoAcceso'];
+type PermisoCarpeta = Exclude<SistemaAcceso['permisoCarpeta'], null>;
+interface CambioPermisoCarpetaVista extends CambioPermisoCarpeta {
+  idSistema: number;
+  nombreSistema: string;
+}
 type PestanaFicha = 'generales' | 'accesos' | 'equipamiento';
 
 @Component({
   selector: 'app-funcionario-detail-page',
   standalone: true,
-  imports: [CommonModule, RouterLink, EquipamientoAsignadoComponent],
+  imports: [CommonModule, RouterLink, EquipamientoAsignadoComponent, RutFormatPipe],
   template: `
     <main class="detail-page">
       <a routerLink="/funcionarios">← Volver al directorio</a>
@@ -31,7 +42,7 @@ type PestanaFicha = 'generales' | 'accesos' | 'equipamiento';
         <header>
           <p>Ficha de funcionario</p>
           <h1>{{ nombreCompleto(item) }}</h1>
-          <p>{{ item.rut }} · {{ item.cargo }}</p>
+          <p>{{ item.rut | rutFormat }} · {{ item.cargo }}</p>
         </header>
 
         <nav class="tabs" aria-label="Secciones de la ficha">
@@ -51,26 +62,33 @@ type PestanaFicha = 'generales' | 'accesos' | 'equipamiento';
 
         @if (pestana() === 'generales') {
           <dl>
-            <dt>Nombre</dt><dd>{{ nombreCompleto(item) }}</dd>
-            <dt>Cargo</dt><dd>{{ item.cargo }}</dd>
-            <dt>Unidad</dt><dd>{{ item.unidad.nombre }}</dd>
-            <dt>Correo institucional</dt><dd>{{ item.correoInstitucional }}</dd>
-            <dt>Vínculo institucional</dt><dd>{{ item.vinculoInstitucional }}</dd>
-            <dt>Estado</dt><dd>{{ item.estadoOperativo }}</dd>
-            <dt>Rol del sistema</dt><dd>{{ item.rolSistema ?? 'Sin rol asignado' }}</dd>
-            <dt>Fecha de ingreso</dt><dd>{{ item.fechaIngreso }}</dd>
-            <dt>Ubicación</dt><dd>{{ item.pisoUbicacion ?? 'No informada' }}</dd>
-            <dt>Jefatura directa</dt><dd>{{ item.jefeDirecto?.nombreCompleto ?? 'No informada' }}</dd>
-            @if (item.codigoMethasys !== null) { <dt>Código Methasys</dt><dd>{{ item.codigoMethasys }}</dd> }
+            <dt>Nombre</dt><dd>{{ textoVisible(nombreCompleto(item)) }}</dd>
+            <dt>Cargo</dt><dd>{{ textoVisible(item.cargo) }}</dd>
+            <dt>Código Methasys</dt><dd>{{ codigoVisible(item.codigoMethasys) }}</dd>
+            <dt>Teléfono personal</dt><dd>{{ textoVisible(item.telefonoPersonal) }}</dd>
+            <dt>Correo personal</dt><dd>{{ textoVisible(item.correoPersonal) }}</dd>
+            <dt>Unidad</dt><dd>{{ textoVisible(item.unidad?.nombre) }}</dd>
+            <dt>Sigla</dt><dd>{{ textoVisible(item.unidad?.sigla) }}</dd>
+            <dt>Dependencia jerárquica</dt><dd>{{ textoVisible(item.dependenciaJerarquica) }}</dd>
+            <dt>Sigla de dependencia jerárquica</dt><dd>{{ textoVisible(item.siglaDependenciaJerarquica) }}</dd>
+            <dt>Correo institucional</dt><dd>{{ textoVisible(item.correoInstitucional) }}</dd>
+            <dt>Vínculo institucional</dt><dd>{{ textoVisible(item.vinculoInstitucional) }}</dd>
+            <dt>Estado operativo</dt><dd>{{ textoVisible(item.estadoOperativo) }}</dd>
+            <dt>Rol del sistema</dt><dd>{{ textoVisible(item.rolSistema) }}</dd>
+            <dt>Fecha de ingreso</dt><dd>{{ textoVisible(item.fechaIngreso) }}</dd>
+            <dt>Ubicación</dt><dd>{{ ubicacionVisible(item.pisoUbicacion) }}</dd>
+            <dt>Jefatura directa</dt><dd>{{ textoVisible(item.jefeDirecto?.nombreCompleto) }}</dd>
           </dl>
         } @else if (pestana() === 'accesos') {
           <section class="access-section" aria-labelledby="access-title">
             <div class="section-heading">
-              <div><h2 id="access-title">Accesos institucionales</h2><p>Se muestran los recursos habilitados para este funcionario.</p></div>
+              <div><h2 id="access-title">Accesos institucionales</h2><p>Se muestran los accesos, perfiles y permisos registrados para este funcionario.</p></div>
               <div class="actions">
-                <a class="button secondary" [routerLink]="['/funcionarios', item.id, 'accesos', 'historial']"
-                   [queryParams]="{ tab: 'accesos' }">Ver historial</a>
-                @if (!editando()) {
+                @if (puedeGestionar()) {
+                  <a class="button secondary" [routerLink]="['/funcionarios', item.id, 'accesos', 'historial']"
+                     [queryParams]="{ tab: 'accesos' }">Ver historial</a>
+                }
+                @if (puedeGestionar() && !editando()) {
                   <button class="button primary" type="button" (click)="iniciarEdicion(item.id)" [disabled]="cargandoAccesos()">
                     Editar accesos
                   </button>
@@ -83,25 +101,40 @@ type PestanaFicha = 'generales' | 'accesos' | 'equipamiento';
             @if (cargandoAccesos()) { <p role="status">Cargando accesos…</p> }
 
             @if (!editando() && accesos(); as consulta) {
-              @if (!tieneSistemas(consulta)) {
+              @if (!tieneSistemas(consulta) && !carpetasCompartidasHabilitadas(consulta).length) {
                 <p class="empty">Este funcionario no tiene accesos habilitados.</p>
-              } @else {
+              } @else if (tieneSistemas(consulta)) {
                 <div class="groups-read">
                   @for (grupo of consulta.grupos; track grupo.nombre) {
-                    @if (grupo.sistemas.length || grupo.subgrupos.length) {
+                    @if (grupoTieneRecursosVisibles(grupo)) {
                       <section class="group-card">
                         <h3>{{ grupo.nombre }}</h3>
-                        @for (sistema of grupo.sistemas; track sistema.idSistema) { <p class="enabled">{{ sistema.nombre }} <span>Habilitado</span></p> }
+                        @for (sistema of grupo.sistemas; track sistema.idSistema) {
+                          @if (!esCarpeta(sistema)) { <ng-container *ngTemplateOutlet="accesoLectura; context: { $implicit: sistema }"></ng-container> }
+                        }
                         @for (subgrupo of grupo.subgrupos; track subgrupo.nombre) {
-                          <div class="subgroup-read"><h4>{{ subgrupo.nombre }}</h4>
-                            @for (sistema of subgrupo.sistemas; track sistema.idSistema) { <p class="enabled">{{ sistema.nombre }} <span>Habilitado</span></p> }
-                          </div>
+                          @if (subgrupoTieneRecursosVisibles(subgrupo)) {
+                            <div class="subgroup-read"><h4>{{ subgrupo.nombre }}</h4>
+                              @for (sistema of subgrupo.sistemas; track sistema.idSistema) {
+                                @if (!esCarpeta(sistema)) { <ng-container *ngTemplateOutlet="accesoLectura; context: { $implicit: sistema }"></ng-container> }
+                              }
+                            </div>
+                          }
                         }
                       </section>
                     }
                   }
                 </div>
               }
+              <section class="group-card" aria-labelledby="drive-folders-title">
+                <h3 id="drive-folders-title">Carpetas compartidas en Drive</h3>
+                @for (carpeta of carpetasCompartidasHabilitadas(consulta); track carpeta.idAcceso ?? carpeta.idSistema) {
+                  <div class="enabled"><span>{{ carpeta.nombre }}</span><small>Permiso: {{ carpeta.permisoCarpeta }}</small></div>
+                }
+                @if (!carpetasCompartidasHabilitadas(consulta).length) {
+                  <p class="empty">No hay carpetas compartidas habilitadas.</p>
+                }
+              </section>
             }
 
             @if (editando() && catalogo(); as editor) {
@@ -109,9 +142,12 @@ type PestanaFicha = 'generales' | 'accesos' | 'equipamiento';
                 <p>Expande grupos y subgrupos para revisar los recursos. Los sistemas inactivos no se pueden modificar.</p>
                 <div class="actions">
                   <button class="button secondary" type="button" (click)="cancelarEdicion()" [disabled]="guardando()">Cancelar</button>
-                  <button class="button primary" type="button" (click)="abrirConfirmacion(item)" [disabled]="guardando() || !cambiosPendientes().length">Guardar cambios</button>
+                  <button class="button primary" type="button" (click)="abrirConfirmacion(item)" [disabled]="guardando() || !hayCambiosPendientes() || validacionesEstadoPerfiles().length > 0">Guardar cambios</button>
                 </div>
               </div>
+              @for (validacion of validacionesEstadoPerfiles(); track validacion) {
+                <p class="profile-warning" role="alert">{{ validacion }}</p>
+              }
               <div class="groups-edit">
                 @for (grupo of editor.grupos; track grupo.nombre) {
                   <section class="edit-group">
@@ -145,29 +181,68 @@ type PestanaFicha = 'generales' | 'accesos' | 'equipamiento';
       }
 
       <ng-template #recurso let-sistema>
-        <label class="system-row" [class.inactive]="sistema.estadoSistema !== 'Activo'">
-          <span><strong>{{ sistema.nombre }}</strong><small>{{ sistema.codigoCatalogo }} · {{ sistema.estadoSistema === 'Activo' ? 'Activo' : 'Inactivo (solo consulta)' }}</small></span>
-          <span class="toggle-wrap"><span>{{ estadoBorrador(sistema.idSistema) }}</span>
-            <label class="switch" [attr.aria-label]="'Acceso ' + sistema.nombre">
-              <input type="checkbox" [checked]="estadoBorrador(sistema.idSistema) === 'Habilitado'"
-                     [disabled]="sistema.estadoSistema !== 'Activo' || guardando()"
-                     [attr.aria-label]="'Acceso ' + sistema.nombre"
-                     (change)="cambiarEstado(sistema, $event)">
-              <span class="slider" aria-hidden="true"></span>
+        <div class="system-container">
+          <div class="system-row" [class.inactive]="sistema.estadoSistema !== 'Activo'">
+            <span><strong>{{ sistema.nombre }}</strong><small>{{ sistema.codigoCatalogo }}@if (sistema.estadoSistema !== 'Activo') { · Inactivo (solo consulta) }</small></span>
+            <span class="toggle-wrap"><span>{{ estadoBorrador(sistema.idSistema) }}</span>
+              <label class="switch" [attr.aria-label]="'Acceso ' + sistema.nombre">
+                <input type="checkbox" [checked]="estadoBorrador(sistema.idSistema) === 'Habilitado'"
+                       [disabled]="sistema.estadoSistema !== 'Activo' || guardando() || (perfilesDisponibles(sistema).length > 0 && perfilesDesconocidos(sistema).length > 0)"
+                       [attr.aria-label]="'Acceso ' + sistema.nombre"
+                       (change)="cambiarEstado(sistema, $event)">
+                <span class="slider" aria-hidden="true"></span>
+              </label>
+            </span>
+          </div>
+          @if (perfilesDisponibles(sistema).length) {
+            <fieldset class="profile-editor" [disabled]="sistema.estadoSistema !== 'Activo' || guardando() || perfilesDesconocidos(sistema).length > 0">
+              <legend>Perfiles habilitados</legend>
+              @for (perfil of perfilesDisponibles(sistema); track perfil) {
+                <label><input type="checkbox" [checked]="perfilSeleccionado(sistema.idSistema, perfil)"
+                  (change)="cambiarPerfil(sistema, perfil, $event)"> {{ perfil }}</label>
+              }
+              @if (perfilesDesconocidos(sistema).length) {
+                <p class="profile-warning" role="status">Hay perfiles almacenados fuera del catálogo vigente: {{ perfilesDesconocidos(sistema).join(', ') }}. No se modificaron para proteger esos datos.</p>
+              }
+            </fieldset>
+          }
+          @if (mostrarSelectorPermiso(sistema)) {
+            <label class="folder-permission-editor"><span>Permiso de carpeta</span>
+              <select [value]="permisoCarpetaBorrador(sistema)"
+                (change)="cambiarPermisoCarpeta(sistema, $event)" [disabled]="guardando()"
+                [attr.aria-label]="'Permiso de carpeta para ' + sistema.nombre">
+                <option value="LECTURA">LECTURA</option>
+                <option value="LECTURA Y ESCRITURA">LECTURA Y ESCRITURA</option>
+              </select>
             </label>
-          </span>
-        </label>
+          }
+        </div>
+      </ng-template>
+
+      <ng-template #accesoLectura let-sistema>
+        <div class="enabled"><span>{{ sistema.nombre }} <small>{{ sistema.estadoAcceso }}</small></span>
+          @if (sistema.permisoCarpeta) { <small>Permiso: {{ sistema.permisoCarpeta }}</small> }
+          @if (sistema.perfilesHabilitados.length) { <small>Perfiles: {{ sistema.perfilesHabilitados.join(', ') }}</small> }
+        </div>
       </ng-template>
 
       @if (confirmacion(); as confirm) {
         <div class="overlay" role="presentation">
           <section class="confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
             <h2 id="confirm-title">Confirmar cambios de acceso</h2>
-            <p>Funcionario: <strong>{{ nombreCompleto(confirm) }}</strong> · {{ confirm.rut }}</p>
+            <p>Funcionario: <strong>{{ nombreCompleto(confirm) }}</strong> · {{ confirm.rut | rutFormat }}</p>
             <p>Se aplicarán estos cambios:</p>
             <ul>
               @for (cambio of cambiosPendientes(); track cambio.idSistema) {
-                <li><strong>{{ cambio.nombreSistema }}</strong>: {{ cambio.estadoAnterior }} → {{ cambio.estadoNuevo }}</li>
+                <li><strong>{{ cambio.nombreSistema }}</strong>: {{ cambio.estadoAnterior }} → {{ cambio.estadoNuevo }}
+                  @if (permisoCarpetaCambioEstado(cambio); as permisoCambio) { <small> · Permiso: {{ permisoCambio }}</small> }
+                </li>
+              }
+              @for (cambio of perfilesPendientes(); track cambio.idSistema) {
+                <li><strong>{{ nombreSistema(cambio.idSistema) }}</strong>: perfiles {{ cambio.perfilesAnteriores.join(', ') || 'ninguno' }} → {{ cambio.perfilesNuevos.join(', ') || 'ninguno' }}</li>
+              }
+              @for (cambio of cambiosPermisosCarpetaPendientes(); track cambio.idAcceso) {
+                <li><strong>{{ cambio.nombreSistema }}</strong>: {{ cambio.permisoAnterior }} → {{ cambio.permisoNuevo }}</li>
               }
             </ul>
             @if (errorAccesos()) { <p class="error" role="alert">{{ errorAccesos() }}</p> }
@@ -208,7 +283,10 @@ type PestanaFicha = 'generales' | 'accesos' | 'equipamiento';
     .tree-toggle { display: flex; align-items: center; gap: .55rem; width: 100%; border: 0; background: transparent; color: #1d2939; cursor: pointer; font: inherit; text-align: left; padding: .4rem 0; }
     .group-toggle { font-weight: 650; } .subgroup-toggle { color: #475467; margin-left: .9rem; width: calc(100% - .9rem); }
     .edit-subgroup { border-left: 2px solid #eaecf0; margin-left: .6rem; padding-left: .5rem; }
-    .system-row { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .65rem .6rem; margin-left: 1.25rem; border-top: 1px solid #f2f4f7; }
+    .system-row { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .65rem .6rem; border-top: 1px solid #f2f4f7; }
+    .system-container { margin-left: 1.25rem; }
+    .profile-editor { display: flex; flex-wrap: wrap; gap: .5rem; margin: .3rem .6rem; padding: .5rem; border: 1px solid #eaecf0; }
+    .profile-warning { flex-basis: 100%; color: #b54708; }
     .system-row strong, .system-row small { display: block; } .system-row small { margin-top: .2rem; color: #667085; }
     .system-row.inactive { color: #667085; background: #f9fafb; }
     .toggle-wrap { display: flex; align-items: center; gap: .6rem; white-space: nowrap; }
@@ -228,6 +306,7 @@ type PestanaFicha = 'generales' | 'accesos' | 'equipamiento';
   `],
 })
 export class FuncionarioDetailPageComponent implements OnInit {
+  private readonly auth = inject(AuthService);
   private readonly route = inject(ActivatedRoute);
   private readonly api = inject(FuncionarioApiService);
   private readonly destroyRef = inject(DestroyRef);
@@ -236,6 +315,8 @@ export class FuncionarioDetailPageComponent implements OnInit {
   readonly cargando = signal(true);
   readonly error = signal(false);
   readonly pestana = signal<PestanaFicha>('generales');
+
+  puedeGestionar(): boolean { return this.auth.usuario()?.rol === 'PersonalDTI'; }
   readonly accesos = signal<AccesosFuncionario | null>(null);
   readonly catalogo = signal<AccesosFuncionario | null>(null);
   readonly cargandoAccesos = signal(false);
@@ -246,6 +327,17 @@ export class FuncionarioDetailPageComponent implements OnInit {
   readonly confirmacion = signal<FuncionarioDetalle | null>(null);
   readonly original = signal(new Map<number, EstadoAcceso>());
   readonly borrador = signal(new Map<number, EstadoAcceso>());
+  readonly perfilesOriginales = signal(new Map<number, string[]>());
+  readonly perfilesBorrador = signal(new Map<number, string[]>());
+  readonly permisosCarpetaOriginales = signal(new Map<number, PermisoCarpeta>());
+  readonly permisosCarpetaBorrador = signal(new Map<number, PermisoCarpeta>());
+  readonly catalogoPerfiles: Readonly<Record<string, readonly string[]>> = {
+    'APP-002': ['Administrador', 'Oficina de Partes', 'Ver reservados'],
+    'APP-001': ['Sujeto pasivo', 'Sujeto activo', 'Administrador', 'Asistente técnico'],
+    'APP-004': ['Administrador', 'Usuario'],
+    'APP-005': ['Encargado Transparencia', 'Generador', 'Revisor'],
+    'APP-006': ['Administrador', 'Analista ejecutor', 'Encargado otorgante', 'Ministro de fe', 'Analista otorgante', 'Encargado ejecutor', 'Perfil Lectura'],
+  };
   readonly gruposAbiertos = signal(new Set<string>());
   readonly subgruposAbiertos = signal(new Set<string>());
 
@@ -279,10 +371,22 @@ export class FuncionarioDetailPageComponent implements OnInit {
     this.cargandoAccesos.set(true);
     this.api.obtenerAccesos(id, 'edicion').pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (catalogo) => {
-        const estados = this.estados(catalogo);
-        this.catalogo.set(catalogo);
+        const ordenado = this.ordenarAccesos(catalogo);
+        const estados = this.estados(ordenado);
+        const perfiles = this.perfilesDe(ordenado);
+        const permisos = this.permisosCarpetaDe(ordenado);
+        for (const sistema of this.sistemasDe(ordenado)) {
+          if (this.esCarpeta(sistema) && sistema.estadoAcceso === 'Deshabilitado') {
+            permisos.set(sistema.idSistema, 'LECTURA');
+          }
+        }
+        this.catalogo.set(ordenado);
         this.original.set(new Map(estados));
         this.borrador.set(new Map(estados));
+        this.perfilesOriginales.set(new Map([...perfiles].map(([id, valores]) => [id, [...valores]])));
+        this.perfilesBorrador.set(new Map([...perfiles].map(([id, valores]) => [id, [...valores]])));
+        this.permisosCarpetaOriginales.set(new Map(permisos));
+        this.permisosCarpetaBorrador.set(new Map(permisos));
         this.gruposAbiertos.set(new Set());
         this.subgruposAbiertos.set(new Set());
         this.editando.set(true);
@@ -298,11 +402,20 @@ export class FuncionarioDetailPageComponent implements OnInit {
     this.catalogo.set(null);
     this.original.set(new Map());
     this.borrador.set(new Map());
+    this.perfilesOriginales.set(new Map());
+    this.perfilesBorrador.set(new Map());
+    this.permisosCarpetaOriginales.set(new Map());
+    this.permisosCarpetaBorrador.set(new Map());
     this.errorAccesos.set('');
   }
 
   abrirConfirmacion(item: FuncionarioDetalle): void {
-    if (this.cambiosPendientes().length) {
+    const validaciones = this.validacionesEstadoPerfiles();
+    if (validaciones.length) {
+      this.errorAccesos.set(validaciones[0]);
+      return;
+    }
+    if (this.hayCambiosPendientes()) {
       this.errorAccesos.set('');
       this.confirmacion.set(item);
     }
@@ -311,14 +424,30 @@ export class FuncionarioDetailPageComponent implements OnInit {
   cerrarConfirmacion(): void { if (!this.guardando()) this.confirmacion.set(null); }
 
   confirmarYGuardar(id: number): void {
+    const validaciones = this.validacionesEstadoPerfiles();
+    if (validaciones.length) {
+      this.errorAccesos.set(validaciones[0]);
+      return;
+    }
     const cambios = this.cambiosPendientes();
-    if (!cambios.length) { this.cancelarEdicion(); return; }
+    const cambiosPerfiles = this.perfilesPendientes();
+    const cambiosPermisos = this.cambiosPermisosCarpetaPendientes();
+    if (!cambios.length && !cambiosPerfiles.length && !cambiosPermisos.length) { this.cancelarEdicion(); return; }
+    const cambiosEstado = cambios.map((cambio) => {
+      const sistema = this.sistemaPorId(cambio.idSistema);
+      const permiso = sistema && this.esCarpeta(sistema) && cambio.estadoNuevo === 'Habilitado'
+        ? this.permisoCarpetaBorrador(sistema) : '';
+      return {
+        idSistema: cambio.idSistema,
+        estadoAnterior: cambio.estadoAnterior,
+        estadoNuevo: cambio.estadoNuevo,
+        permisoCarpetaNuevo: permiso || null,
+      };
+    });
     this.guardando.set(true);
     this.errorAccesos.set('');
-    this.api.actualizarAccesos(id, cambios.map((cambio) => ({
-      idSistema: cambio.idSistema,
-      estadoAnterior: cambio.estadoAnterior,
-      estadoNuevo: cambio.estadoNuevo,
+    this.api.actualizarAccesos(id, cambiosEstado, cambiosPerfiles, cambiosPermisos.map(({ idAcceso, permisoAnterior, permisoNuevo }) => ({
+      idAcceso, permisoAnterior, permisoNuevo,
     }))).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (respuesta) => {
         this.guardando.set(false);
@@ -326,16 +455,19 @@ export class FuncionarioDetailPageComponent implements OnInit {
         this.editando.set(false);
         this.catalogo.set(null);
         this.accesos.set(null);
-        this.mensaje.set(respuesta.cambios.length
-          ? `Se guardaron ${respuesta.cambios.length} cambio(s) de acceso.`
-          : 'No había cambios que guardar.');
+        const partes: string[] = [];
+        if (respuesta.cambios.length) partes.push(`${respuesta.cambios.length} cambio(s) de estado`);
+        if (cambiosPerfiles.length) partes.push(`${cambiosPerfiles.length} cambio(s) de perfiles`);
+        const permisosGuardados = respuesta.permisosCarpeta?.length ?? cambiosPermisos.length;
+        if (permisosGuardados) partes.push(`${permisosGuardados} permiso(s) de carpeta`);
+        this.mensaje.set(partes.length ? `Se guardaron ${partes.join(' y ')}.` : 'No había cambios que guardar.');
         this.cargarConsulta();
       },
       error: (error: HttpErrorResponse) => {
         this.guardando.set(false);
-        this.errorAccesos.set(error.status === 409
-          ? (error.error?.detail ?? error.error?.message ?? 'Los datos cambiaron o el sistema no admite modificaciones. Recarga los accesos e inténtalo nuevamente.')
-          : 'No se pudieron guardar los accesos. Los cambios pendientes se conservaron para que puedas corregirlos o cancelar.');
+        this.errorAccesos.set(error.error?.detail ?? error.error?.message ?? (error.status === 409
+          ? 'Los datos cambiaron o el sistema no admite modificaciones. Recarga los accesos e inténtalo nuevamente.'
+          : 'No se pudieron guardar los accesos. Los cambios pendientes se conservaron para que puedas corregirlos o cancelar.'));
       },
     });
   }
@@ -346,18 +478,32 @@ export class FuncionarioDetailPageComponent implements OnInit {
     this.cargandoAccesos.set(true);
     this.errorAccesos.set('');
     this.api.obtenerAccesos(item.id, 'consulta').pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (accesos) => { this.accesos.set(accesos); this.cargandoAccesos.set(false); },
+      next: (accesos) => { this.accesos.set(this.ordenarAccesos(accesos)); this.cargandoAccesos.set(false); },
       error: () => { this.cargandoAccesos.set(false); this.errorAccesos.set('No se pudieron cargar los accesos institucionales.'); },
     });
   }
 
   cambiarEstado(sistema: SistemaAcceso, event: Event): void {
-    if (sistema.estadoSistema !== 'Activo') return;
+    if (sistema.estadoSistema !== 'Activo' || this.perfilesDesconocidos(sistema).length) return;
     const habilitado = (event.target as HTMLInputElement).checked;
     const nuevo = habilitado ? 'Habilitado' : 'Deshabilitado';
     const estados = new Map(this.borrador());
     estados.set(sistema.idSistema, nuevo);
     this.borrador.set(estados);
+    if (habilitado && this.esCarpeta(sistema)) {
+      const permisos = new Map(this.permisosCarpetaBorrador());
+      const originalDeshabilitado = this.original().get(sistema.idSistema) === 'Deshabilitado';
+      const vigente = permisos.get(sistema.idSistema) ?? sistema.permisoCarpeta;
+      permisos.set(sistema.idSistema, originalDeshabilitado || !this.esPermisoCarpetaValido(vigente)
+        ? 'LECTURA' : vigente);
+      this.permisosCarpetaBorrador.set(permisos);
+    }
+    if (!habilitado && this.perfilesDisponibles(sistema).length) {
+      const perfiles = new Map(this.perfilesBorrador());
+      perfiles.set(sistema.idSistema, []);
+      this.perfilesBorrador.set(perfiles);
+    }
+    this.errorAccesos.set('');
   }
 
   estadoBorrador(idSistema: number): EstadoAcceso { return this.borrador().get(idSistema) ?? 'Deshabilitado'; }
@@ -381,17 +527,172 @@ export class FuncionarioDetailPageComponent implements OnInit {
     });
   }
 
+  esCarpeta(sistema: SistemaAcceso): boolean {
+    return sistema.esCarpetaCompartida === true
+      || sistema.permisoCarpeta === 'LECTURA' || sistema.permisoCarpeta === 'LECTURA Y ESCRITURA';
+  }
+
+  esCarpetaEditable(sistema: SistemaAcceso): boolean {
+    return this.esCarpeta(sistema) && Number.isInteger(sistema.idSistema) && sistema.idSistema > 0;
+  }
+
+  mostrarSelectorPermiso(sistema: SistemaAcceso): boolean {
+    return this.esCarpetaEditable(sistema) && this.estadoBorrador(sistema.idSistema) === 'Habilitado';
+  }
+
+  permisoCarpetaBorrador(sistema: SistemaAcceso): PermisoCarpeta | '' {
+    return this.permisosCarpetaBorrador().get(sistema.idSistema)
+      ?? sistema.permisoCarpeta ?? '';
+  }
+
+  cambiarPermisoCarpeta(sistema: SistemaAcceso, event: Event): void {
+    if (!this.esCarpetaEditable(sistema)) return;
+    const permiso = (event.target as HTMLSelectElement).value;
+    if (permiso !== 'LECTURA' && permiso !== 'LECTURA Y ESCRITURA') return;
+    const borrador = new Map(this.permisosCarpetaBorrador());
+    borrador.set(sistema.idSistema, permiso);
+    this.permisosCarpetaBorrador.set(borrador);
+    this.errorAccesos.set('');
+  }
+
+  cambiosPermisosCarpetaPendientes(): CambioPermisoCarpetaVista[] {
+    return this.sistemasDeCatalogo().flatMap((sistema) => {
+      const idAcceso = sistema.idAcceso;
+      if (idAcceso == null) return [];
+      if (this.estadoBorrador(sistema.idSistema) !== 'Habilitado') return [];
+      const anterior = this.permisosCarpetaOriginales().get(sistema.idSistema);
+      const nuevo = this.permisosCarpetaBorrador().get(sistema.idSistema);
+      return anterior && nuevo && anterior !== nuevo
+        ? [{ idAcceso, idSistema: sistema.idSistema, nombreSistema: sistema.nombre,
+            permisoAnterior: anterior, permisoNuevo: nuevo }]
+        : [];
+    });
+  }
+
+  perfilesDisponibles(sistema: SistemaAcceso): readonly string[] {
+    return this.catalogoPerfiles[sistema.codigoCatalogo] ?? [];
+  }
+
+  perfilesDesconocidos(sistema: SistemaAcceso): string[] {
+    const permitidos = this.perfilesDisponibles(sistema);
+    return (this.perfilesOriginales().get(sistema.idSistema) ?? [])
+      .filter((perfil) => !permitidos.includes(perfil));
+  }
+
+  perfilSeleccionado(idSistema: number, perfil: string): boolean {
+    return this.perfilesBorrador().get(idSistema)?.includes(perfil) ?? false;
+  }
+
+  cambiarPerfil(sistema: SistemaAcceso, perfil: string, event: Event): void {
+    if (sistema.estadoSistema !== 'Activo' || this.perfilesDesconocidos(sistema).length) return;
+    const seleccion = new Set(this.perfilesBorrador().get(sistema.idSistema) ?? []);
+    if ((event.target as HTMLInputElement).checked) seleccion.add(perfil); else seleccion.delete(perfil);
+    const copia = new Map(this.perfilesBorrador());
+    const perfilesFinales = this.perfilesDisponibles(sistema).filter((nombre) => seleccion.has(nombre));
+    copia.set(sistema.idSistema, perfilesFinales);
+    this.perfilesBorrador.set(copia);
+    const estados = new Map(this.borrador());
+    estados.set(sistema.idSistema, perfilesFinales.length ? 'Habilitado' : 'Deshabilitado');
+    this.borrador.set(estados);
+    this.errorAccesos.set('');
+  }
+
+  perfilesPendientes(): { idSistema: number; perfilesAnteriores: string[]; perfilesNuevos: string[] }[] {
+    return [...this.perfilesOriginales()].flatMap(([idSistema, anteriores]) => {
+      const sistema = this.sistemaPorId(idSistema);
+      const nuevos = this.perfilesBorrador().get(idSistema) ?? [];
+      return sistema && JSON.stringify(anteriores) !== JSON.stringify(nuevos)
+        ? [{ idSistema, perfilesAnteriores: [...anteriores], perfilesNuevos: [...nuevos] }] : [];
+    });
+  }
+
+  hayCambiosPendientes(): boolean {
+    return this.cambiosPendientes().length > 0 || this.perfilesPendientes().length > 0
+      || this.cambiosPermisosCarpetaPendientes().length > 0;
+  }
+
+  validacionesEstadoPerfiles(): string[] {
+    const originales = this.perfilesOriginales();
+    const estadosOriginales = this.original();
+    const mensajes: string[] = [];
+    for (const sistema of this.sistemasDeCatalogo()) {
+      if (this.esCarpeta(sistema) && this.estadoBorrador(sistema.idSistema) === 'Habilitado'
+          && !this.esPermisoCarpetaValido(this.permisoCarpetaBorrador(sistema))) {
+        mensajes.push(`Para habilitar ${sistema.nombre}, selecciona LECTURA o LECTURA Y ESCRITURA.`);
+      }
+      if (!this.perfilesDisponibles(sistema).length) continue;
+      const perfiles = this.perfilesBorrador().get(sistema.idSistema) ?? [];
+      const estado = this.estadoBorrador(sistema.idSistema);
+      const perfilesIniciales = originales.get(sistema.idSistema) ?? [];
+      const estadoInicial = estadosOriginales.get(sistema.idSistema) ?? 'Deshabilitado';
+      const modificado = estado !== estadoInicial || JSON.stringify(perfiles) !== JSON.stringify(perfilesIniciales);
+      if (!modificado) continue;
+      if (estado === 'Habilitado' && perfiles.length === 0) {
+        mensajes.push(`Para habilitar ${sistema.nombre}, selecciona al menos un perfil.`);
+      } else if (estado === 'Deshabilitado' && perfiles.length > 0) {
+        mensajes.push(`Para deshabilitar ${sistema.nombre}, quita todos sus perfiles.`);
+      }
+    }
+    return mensajes;
+  }
+
+  nombreSistema(idSistema: number): string {
+    return this.sistemaPorId(idSistema)?.nombre ?? `Sistema ${idSistema}`;
+  }
+
   grupoExpandido(nombre: string): boolean { return this.gruposAbiertos().has(nombre); }
   subgrupoExpandido(grupo: string, subgrupo: string): boolean { return this.subgruposAbiertos().has(`${grupo}::${subgrupo}`); }
   alternarGrupo(nombre: string): void { this.alternarSet(this.gruposAbiertos, nombre); }
   alternarSubgrupo(grupo: string, subgrupo: string): void { this.alternarSet(this.subgruposAbiertos, `${grupo}::${subgrupo}`); }
 
   tieneSistemas(accesos: AccesosFuncionario): boolean {
-    return accesos.grupos.some((grupo) => grupo.sistemas.length > 0 || grupo.subgrupos.some((subgrupo) => subgrupo.sistemas.length > 0));
+    return accesos.grupos.some((grupo) => [...grupo.sistemas, ...grupo.subgrupos.flatMap((subgrupo) => subgrupo.sistemas)]
+      .some((sistema) => !this.esCarpeta(sistema)
+        && (sistema.estadoAcceso === 'Habilitado' || sistema.perfilesHabilitados.length > 0)));
+  }
+
+  grupoTieneRecursosVisibles(grupo: GrupoSistema): boolean {
+    return grupo.sistemas.some((sistema) => !this.esCarpeta(sistema))
+      || grupo.subgrupos.some((subgrupo) => this.subgrupoTieneRecursosVisibles(subgrupo));
+  }
+
+  subgrupoTieneRecursosVisibles(subgrupo: SubgrupoSistema): boolean {
+    return subgrupo.sistemas.some((sistema) => !this.esCarpeta(sistema));
+  }
+
+  carpetasCompartidasHabilitadas(accesos: AccesosFuncionario): SistemaAcceso[] {
+    return this.sistemasDe(accesos).filter((sistema) => this.esCarpeta(sistema)
+      && sistema.estadoAcceso === 'Habilitado');
+  }
+
+  permisoCarpetaCambioEstado(cambio: CambioAcceso): string | null {
+    const sistema = this.sistemaPorId(cambio.idSistema);
+    if (!sistema || !this.esCarpeta(sistema)) return null;
+    const anterior = sistema.permisoCarpeta ?? 'sin permiso';
+    const nuevo = cambio.estadoNuevo === 'Habilitado' ? this.permisoCarpetaBorrador(sistema) : 'sin permiso';
+    return `${anterior} → ${nuevo}`;
   }
 
   nombreCompleto(item: FuncionarioDetalle): string {
     return [item.primerNombre, item.segundoNombre, item.primerApellido, item.segundoApellido].filter(Boolean).join(' ');
+  }
+
+  textoVisible(value: string | null | undefined): string {
+    return value?.trim() || '—';
+  }
+
+  codigoVisible(value: number | null | undefined): string {
+    const codigo = value == null ? '' : String(value).trim();
+    return codigo || '—';
+  }
+
+  ubicacionVisible(value: string | null | undefined): string {
+    const piso = value?.trim();
+    if (!piso) return '—';
+    const coincidencia = piso.match(/^(?:piso\s*)?(\d+)$/i);
+    if (!coincidencia) return piso;
+    const normalizado = coincidencia[1].replace(/^0+(?=\d)/, '');
+    return normalizado === '0' ? 'Oficina de Partes' : `Piso ${normalizado}`;
   }
 
   private estados(accesos: AccesosFuncionario): Map<number, EstadoAcceso> {
@@ -400,6 +701,46 @@ export class FuncionarioDetailPageComponent implements OnInit {
       ...grupo.subgrupos.flatMap((subgrupo) => subgrupo.sistemas),
     ]);
     return new Map(sistemas.map((sistema) => [sistema.idSistema, sistema.estadoAcceso]));
+  }
+
+  private perfilesDe(accesos: AccesosFuncionario): Map<number, string[]> {
+    const sistemas = accesos.grupos.flatMap((grupo) => [
+      ...grupo.sistemas,
+      ...grupo.subgrupos.flatMap((subgrupo) => subgrupo.sistemas),
+    ]);
+    return new Map(sistemas.filter((sistema) => this.catalogoPerfiles[sistema.codigoCatalogo])
+      .map((sistema) => [sistema.idSistema, [...(sistema.perfilesHabilitados ?? [])]]));
+  }
+
+  private permisosCarpetaDe(accesos: AccesosFuncionario): Map<number, PermisoCarpeta> {
+    const sistemas = this.sistemasDe(accesos);
+    return new Map(sistemas.filter((sistema): sistema is SistemaAcceso & { idAcceso: number; permisoCarpeta: PermisoCarpeta } =>
+      Number.isInteger(sistema.idSistema) && sistema.idSistema > 0
+        && (sistema.permisoCarpeta === 'LECTURA' || sistema.permisoCarpeta === 'LECTURA Y ESCRITURA'))
+      .map((sistema) => [sistema.idSistema, sistema.permisoCarpeta]));
+  }
+
+  private sistemaPorId(idSistema: number): SistemaAcceso | undefined {
+    return this.sistemasDeCatalogo().find((sistema) => sistema.idSistema === idSistema);
+  }
+
+  private sistemasDeCatalogo(): SistemaAcceso[] {
+    return this.catalogo() ? this.sistemasDe(this.catalogo()!) : [];
+  }
+
+  private sistemasDe(accesos: AccesosFuncionario): SistemaAcceso[] {
+    return accesos.grupos.flatMap((grupo) => [
+      ...grupo.sistemas,
+      ...grupo.subgrupos.flatMap((subgrupo) => subgrupo.sistemas),
+    ]);
+  }
+
+  private esPermisoCarpetaValido(permiso: string | null | undefined): permiso is PermisoCarpeta {
+    return permiso === 'LECTURA' || permiso === 'LECTURA Y ESCRITURA';
+  }
+
+  private ordenarAccesos(accesos: AccesosFuncionario): AccesosFuncionario {
+    return { ...accesos, grupos: ordenarGruposAcceso(accesos.grupos) };
   }
 
   private alternarSet(signalSet: WritableSignal<Set<string>>, valor: string): void {

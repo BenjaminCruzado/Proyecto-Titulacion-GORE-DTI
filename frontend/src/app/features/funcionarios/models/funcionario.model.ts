@@ -15,6 +15,8 @@ export interface FuncionarioResumen {
   cargo: string;
   correoInstitucional: string;
   unidad: UnidadOrganizacional;
+  codigoMethasys: number | null;
+  pisoUbicacion: string | null;
   estadoOperativo: string;
 }
 
@@ -26,6 +28,8 @@ export interface FuncionarioDetalle {
   primerApellido: string;
   segundoApellido: string | null;
   codigoMethasys: number | null;
+  telefonoPersonal: string | null;
+  correoPersonal: string | null;
   correoInstitucional: string;
   cargo: string;
   rolSistema: string | null;
@@ -34,6 +38,8 @@ export interface FuncionarioDetalle {
   pisoUbicacion: string | null;
   fechaIngreso: string;
   unidad: UnidadOrganizacional;
+  dependenciaJerarquica: string | null;
+  siglaDependenciaJerarquica: string | null;
   jefeDirecto: { id: number; nombreCompleto: string } | null;
 }
 
@@ -62,12 +68,16 @@ export interface SubgrupoSistema {
 }
 
 export interface SistemaAcceso {
+  idAcceso?: number | null;
   idSistema: number;
   codigoCatalogo: string;
   nombre: string;
   descripcion: string | null;
   estadoSistema: 'Activo' | 'Inactivo';
   estadoAcceso: 'Habilitado' | 'Deshabilitado';
+  perfilesHabilitados: string[];
+  permisoCarpeta: 'LECTURA' | 'LECTURA Y ESCRITURA' | null;
+  esCarpetaCompartida?: boolean;
 }
 
 export interface SistemaCatalogo {
@@ -91,6 +101,7 @@ export interface CambioAcceso {
   nombreSistema: string;
   estadoAnterior: 'Habilitado' | 'Deshabilitado';
   estadoNuevo: 'Habilitado' | 'Deshabilitado';
+  permisoCarpetaNuevo?: 'LECTURA' | 'LECTURA Y ESCRITURA' | null;
 }
 
 export interface ActualizacionAccesos {
@@ -98,6 +109,21 @@ export interface ActualizacionAccesos {
   idAuditoria: number | null;
   fecha: string | null;
   cambios: CambioAcceso[];
+  permisosCarpeta?: CambioPermisoCarpetaHistorial[];
+}
+
+export interface CambioPermisoCarpeta {
+  idAcceso: number;
+  permisoAnterior: 'LECTURA' | 'LECTURA Y ESCRITURA';
+  permisoNuevo: 'LECTURA' | 'LECTURA Y ESCRITURA';
+}
+
+export interface CambioPermisoCarpetaHistorial {
+  idAcceso: number | null;
+  idSistema: number | null;
+  nombreSistema: string | null;
+  permisoAnterior: 'LECTURA' | 'LECTURA Y ESCRITURA' | null;
+  permisoNuevo: 'LECTURA' | 'LECTURA Y ESCRITURA' | null;
 }
 
 export interface EventoHistorialAcceso {
@@ -110,8 +136,17 @@ export interface EventoHistorialAcceso {
   codigoSolicitud: string | null;
   tipoSolicitud: string | null;
   cambios: CambioAcceso[];
+  perfiles?: CambioPerfilesHistorial[];
+  permisosCarpeta?: CambioPermisoCarpetaHistorial[];
   sistemasAprobados: SistemaAprobadoHistorial[];
   gruposCorreo: GrupoCorreoAprobadoHistorial[];
+}
+
+export interface CambioPerfilesHistorial {
+  idSistema: number | null;
+  nombreSistema: string | null;
+  perfilesAgregados: string[];
+  perfilesEliminados: string[];
 }
 
 export interface SistemaAprobadoHistorial {

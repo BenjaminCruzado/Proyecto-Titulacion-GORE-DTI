@@ -1,10 +1,16 @@
 .user-preparation { display: grid; gap: .85rem; }
+.field small { color: #667085; font-size: .8rem; font-weight: 400; overflow-wrap: anywhere; }
+.field input:disabled, .field select:disabled { background: #f8fafc; color: #344054; opacity: 1; }
+.reference-line { display: block; margin-top: .4rem; color: #667085; font-size: .85rem; }
 .preparation-card { min-width: 0; padding: 1rem; border: 1px solid #eaecf0; border-radius: .75rem; background: #fff; }
 h3 { margin: 0 0 .45rem; font-size: 1rem; }
 .muted { margin: 0 0 .75rem; color: #667085; font-size: .9rem; }
 .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .8rem; margin-top: .8rem; }
+.name-reference { grid-column: 1 / -1; margin: 0; padding: .65rem; border-radius: .45rem; background: #f8fafc; color: #475467; font-size: .86rem; font-weight: 400; }
 .field { display: grid; align-content: start; gap: .4rem; min-width: 0; color: #344054; font-weight: 600; }
 .field input, .field select { width: 100%; min-height: 2.55rem; box-sizing: border-box; padding: .55rem .65rem; border: 1px solid #d0d5dd; border-radius: .45rem; background: #fff; color: #1d2939; font: inherit; font-weight: 400; }
+.field input[type='number'] { appearance: textfield; }
+.field input[type='number']::-webkit-inner-spin-button, .field input[type='number']::-webkit-outer-spin-button { margin: 0; appearance: none; }
 .field input:focus, .field select:focus { outline: 2px solid #84caff; outline-offset: 1px; }
 .read-only { align-content: center; min-height: 3.65rem; border: 1px solid #eaecf0; border-radius: .45rem; padding: .45rem .65rem; background: #f8fafc; }
 .read-only small { color: #667085; font-size: .78rem; font-weight: 400; }

@@ -1,7 +1,6 @@
 package cl.gorearaucania.dti.modules.acceso.dto;
 
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
@@ -18,19 +17,54 @@ public final class AccesoDtos {
     public record SubgrupoSistemaDto(String nombre, List<SistemaDto> sistemas) {}
 
     public record SistemaDto(
+            Integer idAcceso,
             Integer idSistema,
             String codigoCatalogo,
             String nombre,
             String descripcion,
             String estadoSistema,
-            String estadoAcceso) {}
+            String estadoAcceso,
+            List<String> perfilesHabilitados,
+            String permisoCarpeta,
+            boolean esCarpetaCompartida) {
+        public SistemaDto(Integer idSistema, String codigoCatalogo, String nombre, String descripcion,
+                String estadoSistema, String estadoAcceso, List<String> perfilesHabilitados, String permisoCarpeta) {
+            this(null, idSistema, codigoCatalogo, nombre, descripcion, estadoSistema, estadoAcceso,
+                    perfilesHabilitados, permisoCarpeta, permisoCarpeta != null);
+        }
+    }
 
-    public record ActualizarAccesosRequest(@NotEmpty List<@Valid CambioSolicitadoDto> cambios) {}
+    public record ActualizarAccesosRequest(
+            List<@Valid CambioSolicitadoDto> cambios,
+            List<@Valid CambioPerfilesDto> perfiles,
+            List<@Valid CambioPermisoCarpetaDto> permisosCarpeta) {
+        public ActualizarAccesosRequest(List<CambioSolicitadoDto> cambios) {
+            this(cambios, null, null);
+        }
+        public ActualizarAccesosRequest(List<CambioSolicitadoDto> cambios, List<CambioPerfilesDto> perfiles) {
+            this(cambios, perfiles, null);
+        }
+    }
+
+    public record CambioPermisoCarpetaDto(
+            @NotNull @Positive Integer idAcceso,
+            @NotNull @Pattern(regexp = "LECTURA|LECTURA Y ESCRITURA") String permisoAnterior,
+            @NotNull @Pattern(regexp = "LECTURA|LECTURA Y ESCRITURA") String permisoNuevo) {}
+
+    public record CambioPerfilesDto(
+            @NotNull @Positive Integer idSistema,
+            @NotNull List<@jakarta.validation.constraints.NotBlank String> perfilesAnteriores,
+            @NotNull List<@jakarta.validation.constraints.NotBlank String> perfilesNuevos) {}
 
     public record CambioSolicitadoDto(
             @NotNull @Positive Integer idSistema,
             @NotNull @Pattern(regexp = "Habilitado|Deshabilitado") String estadoAnterior,
-            @NotNull @Pattern(regexp = "Habilitado|Deshabilitado") String estadoNuevo) {}
+            @NotNull @Pattern(regexp = "Habilitado|Deshabilitado") String estadoNuevo,
+            @Pattern(regexp = "LECTURA|LECTURA Y ESCRITURA") String permisoCarpetaNuevo) {
+        public CambioSolicitadoDto(Integer idSistema, String estadoAnterior, String estadoNuevo) {
+            this(idSistema, estadoAnterior, estadoNuevo, null);
+        }
+    }
 
     public record CambioAccesoDto(
             Integer idSistema,
@@ -42,7 +76,13 @@ public final class AccesoDtos {
             Integer funcionarioId,
             Integer idAuditoria,
             OffsetDateTime fecha,
-            List<CambioAccesoDto> cambios) {}
+            List<CambioAccesoDto> cambios,
+            List<CambioPermisoCarpetaHistorialDto> permisosCarpeta) {
+        public ActualizacionAccesosDto(Integer funcionarioId, Integer idAuditoria, OffsetDateTime fecha,
+                List<CambioAccesoDto> cambios) {
+            this(funcionarioId, idAuditoria, fecha, cambios, List.of());
+        }
+    }
 
     public record EventoHistorialAccesoDto(
             Integer idAuditoria,
@@ -54,8 +94,23 @@ public final class AccesoDtos {
             String codigoSolicitud,
             String tipoSolicitud,
             List<CambioAccesoDto> cambios,
+            List<CambioPerfilesHistorialDto> perfiles,
+            List<CambioPermisoCarpetaHistorialDto> permisosCarpeta,
             List<SistemaAprobadoDto> sistemasAprobados,
             List<GrupoCorreoAprobadoDto> gruposCorreo) {}
+
+    public record CambioPerfilesHistorialDto(
+            Integer idSistema,
+            String nombreSistema,
+            List<String> perfilesAgregados,
+            List<String> perfilesEliminados) {}
+
+    public record CambioPermisoCarpetaHistorialDto(
+            Integer idAcceso,
+            Integer idSistema,
+            String nombreSistema,
+            String permisoAnterior,
+            String permisoNuevo) {}
 
     public record SistemaAprobadoDto(
             Integer idSistema,

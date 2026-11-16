@@ -10,15 +10,18 @@ import {
   UnidadOrganizacional,
 } from '../models/funcionario.model';
 import { FuncionarioApiService } from '../services/funcionario-api.service';
+import { RutFormatPipe } from '../../../shared/pipes/rut-format.pipe';
+import { AuthService } from '../../../core/auth/auth.service';
 
 @Component({
   selector: 'app-funcionarios-page',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, RutFormatPipe],
   templateUrl: './funcionarios-page.component.html',
   styleUrl: './funcionarios-page.component.scss',
 })
 export class FuncionariosPageComponent implements OnInit {
+  readonly auth = inject(AuthService);
   private readonly api = inject(FuncionarioApiService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly busquedaEntrada = new Subject<string>();
@@ -180,5 +183,14 @@ export class FuncionariosPageComponent implements OnInit {
 
   nombreCategoria(categoria: UnidadCategoria): string {
     return this.categorias.find((item) => item.id === categoria)?.nombre ?? '';
+  }
+
+  ubicacionVisible(value: string | null | undefined): string {
+    const piso = value?.trim();
+    if (!piso) return '—';
+    const coincidencia = piso.match(/^(?:piso\s*)?(\d+)$/i);
+    if (!coincidencia) return piso;
+    const normalizado = coincidencia[1].replace(/^0+(?=\d)/, '');
+    return normalizado === '0' ? 'Oficina de Partes' : `Piso ${normalizado}`;
   }
 }

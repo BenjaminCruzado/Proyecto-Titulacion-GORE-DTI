@@ -8,8 +8,11 @@ import cl.gorearaucania.dti.modules.funcionario.dto.ValidacionIdentificadoresFun
 import cl.gorearaucania.dti.modules.funcionario.entity.FuncionarioEntity;
 import cl.gorearaucania.dti.modules.funcionario.entity.UnidadOrganizacionalEntity;
 import cl.gorearaucania.dti.modules.funcionario.repository.FuncionarioRepository;
+import java.text.Normalizer;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -39,16 +42,13 @@ public class FuncionarioService {
         if (unidadId != null && unidadId < 1) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "unidadId debe ser positivo");
         }
-        String texto = q == null ? null : q.trim();
-        if (texto != null && texto.isEmpty()) texto = null;
+        List<String> terminos = terminosBusqueda(q);
+        String texto = terminos.isEmpty() ? null : String.join(" ", terminos);
         if (texto != null && texto.length() > MAX_QUERY_LENGTH) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "q no puede superar 100 caracteres");
         }
-        boolean buscarTexto = texto != null;
-        String patron = buscarTexto ? "%" + texto + "%" : "%";
-
         Pageable pageable = PageRequest.of(page, size, sort(sort));
-        Page<FuncionarioResumenDto> resultados = repository.buscar(buscarTexto, patron, unidadId, pageable)
+        Page<FuncionarioResumenDto> resultados = repository.findAll(especificacionBusqueda(terminos, unidadId), pageable)
                 .map(FuncionarioService::aResumen);
         return PaginaDto.desde(resultados);
     }
@@ -57,7 +57,7 @@ public class FuncionarioService {
         if (page < 0 || size < 1 || size > MAX_PAGE_SIZE) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Paginación inválida");
         }
-        String texto = q == null ? "" : q.trim().replaceAll("\\s+", " ");
+        String texto = q == null ? "" : normalizarBusqueda(q.trim().replaceAll("\\s+", " "));
         if (texto.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "q es obligatorio");
         }
@@ -76,15 +76,19 @@ public class FuncionarioService {
         }
         FuncionarioEntity funcionario = repository.findWithUnidadAndJefeDirectoByIdFuncionario(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Funcionario no encontrado"));
+        UnidadOrganizacionalEntity unidad = funcionario.getUnidadOrganizacional();
+        UnidadOrganizacionalEntity unidadPadre = unidad.getUnidadPadre();
         FuncionarioDetalleDto.FuncionarioJefaturaDto jefe = funcionario.getJefeDirecto() == null ? null
                 : new FuncionarioDetalleDto.FuncionarioJefaturaDto(
                         funcionario.getJefeDirecto().getIdFuncionario(), nombreCompleto(funcionario.getJefeDirecto()));
         return new FuncionarioDetalleDto(funcionario.getIdFuncionario(), funcionario.getRut(),
                 funcionario.getPrimerNombre(), funcionario.getSegundoNombre(), funcionario.getPrimerApellido(),
-                funcionario.getSegundoApellido(), funcionario.getCodigoMethasys(), funcionario.getCorreoInstitucional(),
-                funcionario.getCargo(), funcionario.getRolSistema(), funcionario.getVinculoInstitucional(),
+                funcionario.getSegundoApellido(), funcionario.getCodigoMethasys(), funcionario.getTelefonoPersonal(),
+                funcionario.getCorreoPersonal(), funcionario.getCorreoInstitucional(), funcionario.getCargo(),
+                funcionario.getRolSistema(), funcionario.getVinculoInstitucional(),
                 funcionario.getEstadoOperativo(), funcionario.getPisoUbicacion(), funcionario.getFechaIngreso(),
-                unidadDto(funcionario.getUnidadOrganizacional()), jefe);
+                unidadDto(unidad), unidadPadre == null ? null : unidadPadre.getNombreUnidadOrg(),
+                unidadPadre == null ? null : unidadPadre.getSigla(), jefe);
     }
 
     public ValidacionIdentificadoresFuncionarioDto validarIdentificadores(String rut, String correoInstitucional) {
@@ -153,7 +157,54 @@ public class FuncionarioService {
     private static FuncionarioResumenDto aResumen(FuncionarioEntity funcionario) {
         return new FuncionarioResumenDto(funcionario.getIdFuncionario(), funcionario.getRut(),
                 nombreCompleto(funcionario), funcionario.getCargo(), funcionario.getCorreoInstitucional(),
-                unidadDto(funcionario.getUnidadOrganizacional()), funcionario.getEstadoOperativo());
+                unidadDto(funcionario.getUnidadOrganizacional()), funcionario.getCodigoMethasys(),
+                funcionario.getPisoUbicacion(), funcionario.getEstadoOperativo());
+    }
+
+    private static String normalizarBusqueda(String texto) {
+        return Normalizer.normalize(texto, Normalizer.Form.NFD)
+                .replaceAll("\\p{M}+", "");
+    }
+
+    static Specification<FuncionarioEntity> especificacionBusqueda(List<String> terminos, Integer unidadId) {
+        return (root, query, builder) -> {
+            List<jakarta.persistence.criteria.Predicate> criterios = new ArrayList<>();
+            if (unidadId != null) {
+                criterios.add(builder.equal(root.get("unidadOrganizacional").get("idUnidadOrg"), unidadId));
+            }
+            if (!terminos.isEmpty()) {
+                for (String termino : terminos) {
+                    String patron = "%" + termino.toLowerCase(Locale.ROOT) + "%";
+                    List<jakarta.persistence.criteria.Predicate> campos = new ArrayList<>();
+                    for (String campo : List.of("primerNombre", "segundoNombre", "primerApellido", "segundoApellido")) {
+                        var nombre = builder.lower(builder.coalesce(root.<String>get(campo), ""));
+                        var nombreSinTildes = builder.function("translate", String.class, nombre,
+                                builder.literal("áéíóúüñ"), builder.literal("aeiouun"));
+                        campos.add(builder.like(nombreSinTildes, patron));
+                    }
+                    String rutTermino = termino.replaceAll("[.\\s-]", "").toUpperCase(Locale.ROOT);
+                    if (!rutTermino.isEmpty()) {
+                        var rutSinSeparadores = builder.function("regexp_replace", String.class,
+                                builder.upper(root.<String>get("rut")),
+                                builder.literal("[.[:space:]-]"), builder.literal(""), builder.literal("g"));
+                        campos.add(builder.like(rutSinSeparadores, "%" + rutTermino + "%"));
+                    }
+                    var codigoTexto = builder.function("concat", String.class,
+                            root.get("codigoMethasys"), builder.literal(""));
+                    campos.add(builder.like(builder.lower(codigoTexto), patron));
+                    criterios.add(builder.or(campos.toArray(jakarta.persistence.criteria.Predicate[]::new)));
+                }
+            }
+            return criterios.isEmpty()
+                    ? builder.conjunction()
+                    : builder.and(criterios.toArray(jakarta.persistence.criteria.Predicate[]::new));
+        };
+    }
+
+    static List<String> terminosBusqueda(String texto) {
+        if (texto == null || texto.isBlank()) return List.of();
+        String normalizado = normalizarBusqueda(texto.trim().replaceAll("\\s+", " "));
+        return normalizado.isEmpty() ? List.of() : List.of(normalizado.split(" "));
     }
 
     private static UnidadOrganizacionalDto unidadDto(UnidadOrganizacionalEntity unidad) {

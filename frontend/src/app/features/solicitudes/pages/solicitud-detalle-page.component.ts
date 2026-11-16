@@ -8,15 +8,25 @@ import { GruposCorreoSolicitudComponent } from '../components/grupos-correo-soli
 import { MethasysPreparacionComponent } from '../components/methasys-preparacion.component';
 import { SolicitudDetalle, JsonValue, SolicitudPreparacion } from '../models/solicitud.model';
 import { SolicitudesApiService } from '../services/solicitudes-api.service';
+import { RutFormatPipe } from '../../../shared/pipes/rut-format.pipe';
 
 interface CampoJson { key: string; value: JsonValue | undefined; }
 interface SeccionJson { titulo: string; campos: { key: string; etiqueta: string }[]; }
+interface CarpetaEvaluadaSnapshot {
+  claveOrigen: string;
+  codigoCatalogo: string;
+  nombreSistema: string;
+  permisoOriginal: string | null;
+  permisoSeleccionado: string | null;
+  decision: 'HABILITAR' | 'NO_HABILITAR';
+  permisoAplicado: string | null;
+}
 
 @Component({
   selector: 'app-solicitud-detalle-page',
   standalone: true,
   imports: [CommonModule, DatePipe, RouterLink, UsuarioPreparacionComponent, AccesosSolicitudComponent,
-    GruposCorreoSolicitudComponent, MethasysPreparacionComponent],
+    GruposCorreoSolicitudComponent, MethasysPreparacionComponent, RutFormatPipe],
   templateUrl: './solicitud-detalle-page.component.html',
   styleUrl: './solicitud-detalle-page.component.scss',
 })
@@ -35,6 +45,8 @@ export class SolicitudDetallePageComponent implements OnInit {
   readonly mensajeAprobacion = signal('');
   readonly errorAprobacion = signal('');
   readonly progreso = signal<SolicitudPreparacion | null>(null);
+  readonly jsonOriginalVisible = signal(false);
+  readonly mensajeCopiaJsonOriginal = signal('');
   readonly idInvalido = signal(false);
   readonly queryBandeja = signal<{ page: number; q: string | null; tipo: string | null }>({ page: 0, q: null, tipo: null });
   private firmaProgresoGuardado: string | null = null;
@@ -92,7 +104,7 @@ export class SolicitudDetallePageComponent implements OnInit {
         this.api.obtenerProgreso(id).subscribe({
           next: (respuesta) => {
             this.progreso.set(respuesta.datosJsonPreparacion);
-            this.firmaProgresoGuardado = JSON.stringify(respuesta.datosJsonPreparacion);
+            this.firmaProgresoGuardado = this.firmaPreparacion(respuesta.datosJsonPreparacion);
             this.cargando.set(false);
           },
           error: (error: unknown) => {
@@ -141,12 +153,12 @@ export class SolicitudDetallePageComponent implements OnInit {
     this.api.guardarProgreso(id, progreso).subscribe({
       next: (respuesta) => {
         this.progreso.set(respuesta.datosJsonPreparacion);
-        this.firmaProgresoGuardado = JSON.stringify(progreso);
+        this.firmaProgresoGuardado = this.firmaPreparacion(respuesta.datosJsonPreparacion);
         this.mensajeProgreso.set('Progreso guardado correctamente.');
         this.guardandoProgreso.set(false);
       },
-      error: () => {
-        this.errorGuardarProgreso.set('No se pudo guardar el progreso. Tus cambios actuales siguen en pantalla.');
+      error: (error: unknown) => {
+        this.errorGuardarProgreso.set(this.mensajeErrorGuardar(error));
         this.guardandoProgreso.set(false);
       },
     });
@@ -157,20 +169,39 @@ export class SolicitudDetallePageComponent implements OnInit {
         || !this.gruposCorreoPreparacion || !this.methasysPreparacion) return true;
     const actual = this.construirPreparacion();
     return !actual || this.firmaProgresoGuardado === null
-      || JSON.stringify(actual) !== this.firmaProgresoGuardado;
+      || this.firmaPreparacion(actual) !== this.firmaProgresoGuardado;
   }
 
   puedeAprobar(): boolean {
+    return this.motivosAprobacion().length === 0;
+  }
+
+  motivosAprobacion(): string[] {
     const solicitud = this.detalle();
-    if (!solicitud || solicitud.tipoSolicitud !== 'Habilitacion'
-        || !['Pendiente', 'En Proceso'].includes(solicitud.estadoSolicitud)
-        || this.cambiosSinGuardar() || !this.preparacionLista()) return false;
-    return Boolean(this.usuarioPreparacion?.funcionarioValidoParaAprobar()
-      && this.accesosPreparacion?.validarParaAprobacion()
-      && this.carpetasPreparacion?.validarParaAprobacion()
-      && this.gruposCorreoPreparacion?.validarParaAprobacion()
-      && this.methasysPreparacion?.validarParaAprobacion()
-      && !this.hayDecisionesContradictorias());
+    if (!solicitud) return ['No se pudo cargar la solicitud.'];
+    if (solicitud.tipoSolicitud !== 'Habilitacion') return ['La aprobación está disponible solo para solicitudes de Habilitación.'];
+    if (!['Pendiente', 'En Proceso'].includes(solicitud.estadoSolicitud)) {
+      return [`La solicitud está en estado «${solicitud.estadoSolicitud}» y no admite aprobación.`];
+    }
+
+    const motivos: string[] = [];
+    if (this.cambiosSinGuardar()) motivos.push('Guarda la preparación completa antes de aprobar.');
+    if (!this.usuarioPreparacion) motivos.push('No se inicializó la sección de información del funcionario.');
+    else motivos.push(...this.usuarioPreparacion.motivosValidacionAprobacion());
+    if (!this.accesosPreparacion) motivos.push('No se inicializó la sección de accesos.');
+    else motivos.push(...this.accesosPreparacion.motivosValidacionAprobacion());
+    if (!this.carpetasPreparacion) motivos.push('No se inicializó la sección de carpetas.');
+    else motivos.push(...this.carpetasPreparacion.motivosValidacionAprobacion());
+    if (!this.gruposCorreoPreparacion) motivos.push('No se inicializó la sección de grupos de correo.');
+    else motivos.push(...this.gruposCorreoPreparacion.motivosValidacionAprobacion());
+    if (!this.methasysPreparacion) motivos.push('No se inicializó la sección Methasys.');
+    else motivos.push(...this.methasysPreparacion.motivosValidacionAprobacion());
+    if (this.usuarioPreparacion && this.accesosPreparacion && this.carpetasPreparacion
+        && this.gruposCorreoPreparacion && this.methasysPreparacion && !this.preparacionLista()) {
+      motivos.push('Hay consultas de catálogos o validaciones todavía en curso o con error. Revisa los avisos de cada sección.');
+    }
+    if (this.hayDecisionesContradictorias()) motivos.push('Hay decisiones contradictorias para un mismo sistema o permisos de carpeta.');
+    return [...new Set(motivos)];
   }
 
   private hayDecisionesContradictorias(): boolean {
@@ -190,7 +221,7 @@ export class SolicitudDetallePageComponent implements OnInit {
     for (const item of carpetas.carpetas) {
       if (item.idSistema === null || item.decision !== 'HABILITAR') continue;
       const set = permisos.get(item.idSistema) ?? new Set<string>();
-      set.add(item.permisoSolicitado);
+      set.add(item.permisoPreparado ?? item.permisoSolicitado);
       permisos.set(item.idSistema, set);
     }
     return [...permisos.values()].some((items) => items.size > 1);
@@ -206,8 +237,9 @@ export class SolicitudDetallePageComponent implements OnInit {
       next: (resultado) => {
         const actual = this.detalle();
         if (actual) this.detalle.set({ ...actual, estadoSolicitud: resultado.estadoSolicitud });
-        this.mensajeAprobacion.set(`Solicitud aprobada. Se creó el funcionario ID ${resultado.idFuncionario}.`);
+        this.mensajeAprobacion.set('Solicitud aprobada. Se creó el funcionario correctamente.');
         this.aprobando.set(false);
+        this.api.obtener(id).subscribe({ next: (detalle) => this.detalle.set(detalle), error: () => undefined });
       },
       error: (error: unknown) => {
         this.errorAprobacion.set(this.mensajeError(error));
@@ -227,6 +259,7 @@ export class SolicitudDetallePageComponent implements OnInit {
     const estadoCarpetas = carpetas.exportarPreparacion();
     return {
       schemaVersion: 1,
+      revision: this.progreso()?.revision ?? 0,
       usuario: usuario.exportarPreparacion(),
       accesos: estadoAccesos.accesos,
       intranets: estadoAccesos.intranets,
@@ -237,6 +270,19 @@ export class SolicitudDetallePageComponent implements OnInit {
     };
   }
 
+  private firmaPreparacion(valor: unknown): string {
+    const ordenar = (item: unknown): unknown => {
+      if (Array.isArray(item)) return item.map(ordenar);
+      if (item !== null && typeof item === 'object') {
+        return Object.fromEntries(Object.entries(item as Record<string, unknown>)
+          .sort(([claveA], [claveB]) => claveA.localeCompare(claveB))
+          .map(([clave, contenido]) => [clave, ordenar(contenido)]));
+      }
+      return item;
+    };
+    return JSON.stringify(ordenar(valor));
+  }
+
   private mensajeError(error: unknown): string {
     if (error instanceof HttpErrorResponse) {
       const detalle = error.error?.detail ?? error.error?.message;
@@ -244,6 +290,17 @@ export class SolicitudDetallePageComponent implements OnInit {
         : `No se pudo aprobar la solicitud (HTTP ${error.status || 'sin conexión'}).`;
     }
     return 'No se pudo aprobar la solicitud por un error inesperado.';
+  }
+
+  private mensajeErrorGuardar(error: unknown): string {
+    if (error instanceof HttpErrorResponse) {
+      const detalle = error.error?.detail ?? error.error?.message;
+      if (error.status === 409) return typeof detalle === 'string'
+        ? `${detalle} Los cambios locales se mantienen; recarga antes de volver a guardar.`
+        : 'El progreso cambió desde otra operación. Recarga la solicitud antes de guardar.';
+      return typeof detalle === 'string' ? detalle : `No se pudo guardar la información (HTTP ${error.status || 'sin conexión'}).`;
+    }
+    return 'No se pudo guardar la información del funcionario.';
   }
 
   get payload(): Record<string, JsonValue> {
@@ -265,28 +322,151 @@ export class SolicitudDetallePageComponent implements OnInit {
     const value = seccion.titulo === 'Datos del solicitante' ? this.solicitante() : this.funcionario();
     if (!this.esObjeto(value)) return [];
     const conocidos = new Set(seccion.campos.map((campo) => campo.key));
-    return Object.entries(value).filter(([key]) => !conocidos.has(key))
+    return Object.entries(value).filter(([key]) => !conocidos.has(key) && !this.esIdSistemaInterno(key))
       .map(([key, item]) => ({ key: this.etiquetaCampo(key), value: item }));
   }
 
   camposAdicionales(): CampoJson[] {
-    return Object.entries(this.payload).filter(([key]) => !this.raicesConocidas.has(key))
+    return Object.entries(this.payload).filter(([key]) => !this.raicesConocidas.has(key) && !this.esIdSistemaInterno(key))
       .map(([key, value]) => ({ key: this.etiquetaCampo(key), value }));
   }
 
   valorLista(key: string): JsonValue | undefined { return this.payload[key]; }
   listaVacia(value: JsonValue | undefined): boolean { return Array.isArray(value) && value.length === 0; }
   entradas(value: JsonValue | undefined): CampoJson[] {
-    return this.esObjeto(value) ? Object.entries(value).map(([key, item]) => ({ key: this.etiquetaCampo(key), value: item })) : [];
+    return this.esObjeto(value) ? Object.entries(value)
+      .filter(([key]) => !this.esIdSistemaInterno(key))
+      .map(([key, item]) => ({ key: this.etiquetaCampo(key), value: item })) : [];
+  }
+  private entradasSnapshotAccesos(value: JsonValue | undefined): CampoJson[] {
+    return this.esObjeto(value) ? Object.entries(value)
+      .filter(([key]) => !this.esIdSistemaInterno(key))
+      .map(([key, item]) => ({ key, value: item })) : [];
+  }
+  entradasJson(value: JsonValue | undefined, snapshotAccesos = false): CampoJson[] {
+    return snapshotAccesos ? this.entradasSnapshotAccesos(value) : this.entradas(value);
   }
   esObjeto(value: JsonValue | undefined): value is { [key: string]: JsonValue } {
     return value !== null && typeof value === 'object' && !Array.isArray(value);
   }
+  resultadoAprobacion(): Record<string, JsonValue> | null {
+    const value = this.detalle()?.resultadoProcesado;
+    return this.esObjeto(value) ? value : null;
+  }
+  esHabilitacionProcesada(): boolean {
+    const item = this.detalle();
+    return item?.tipoSolicitud === 'Habilitacion' && item.estadoSolicitud === 'Procesado';
+  }
+  snapshotFuncionario(): Record<string, JsonValue> | null {
+    const value = this.resultadoAprobacion()?.['funcionario'];
+    return this.esObjeto(value) ? value : null;
+  }
+  snapshotCompleto(): boolean {
+    const version = this.resultadoAprobacion()?.['snapshotVersion'];
+    return (version === 1 || version === 2) && this.snapshotFuncionario() !== null;
+  }
+  camposSnapshotFuncionario(): CampoJson[] {
+    const value = this.snapshotFuncionario();
+    if (!value) return [];
+    const etiquetas: Record<string, string> = {
+      rut: 'RUT', nombreCompleto: 'Nombre completo',
+      codigoMethasys: 'Código Methasys', pisoUbicacion: 'Piso/ubicación',
+      telefonoPersonal: 'Teléfono personal', correoPersonal: 'Correo personal',
+      correoInstitucional: 'Correo institucional', fechaIngreso: 'Fecha de ingreso',
+      calidadJuridica: 'Vínculo institucional', cargo: 'Cargo', unidad: 'Unidad',
+    };
+    return Object.entries(etiquetas).map(([key, etiqueta]) => ({
+      key: etiqueta,
+      value: key === 'nombreCompleto' ? this.nombreCompletoSnapshot(value)
+        : key === 'unidad' ? this.nombreUnidadSnapshot(value[key])
+          : key === 'pisoUbicacion' ? this.ubicacionSnapshot(value[key]) : value[key],
+    }));
+  }
+  nombreUnidadSnapshot(unidad: JsonValue | undefined): JsonValue {
+    if (this.esObjeto(unidad)) return unidad['nombre'] ?? 'No informado';
+    return unidad ?? 'No informado';
+  }
+
+  ubicacionSnapshot(value: JsonValue | undefined): JsonValue {
+    if (typeof value === 'number' && Number.isInteger(value) && value >= 0) {
+      return value === 0 ? 'Oficina de Partes' : `Piso ${value}`;
+    }
+    if (typeof value !== 'string' || !value.trim()) return value ?? 'No informado';
+    const piso = value.trim();
+    const coincidencia = piso.match(/^(?:piso\s*)?(\d+)$/i);
+    if (!coincidencia) return piso;
+    const normalizado = coincidencia[1].replace(/^0+(?=\d)/, '');
+    return normalizado === '0' ? 'Oficina de Partes' : `Piso ${normalizado}`;
+  }
+  nombreCompletoSnapshot(funcionario = this.snapshotFuncionario()): string {
+    if (!funcionario) return 'No informado';
+    const partes = ['primerNombre', 'segundoNombre', 'primerApellido', 'segundoApellido']
+      .map((key) => funcionario[key])
+      .filter((parte): parte is string => typeof parte === 'string')
+      .map((parte) => parte.trim())
+      .filter(Boolean);
+    return partes.join(' ') || 'No informado';
+  }
+  solicitudOriginalDisponible(): boolean {
+    const original = this.detalle()?.datosJsonRecibidos;
+    return original !== null && original !== undefined;
+  }
+  solicitudOriginalFormateada(): string {
+    if (!this.solicitudOriginalDisponible()) return '';
+    return JSON.stringify(this.detalle()!.datosJsonRecibidos, null, 2) ?? '';
+  }
+  abrirSolicitudOriginal(): void {
+    this.mensajeCopiaJsonOriginal.set('');
+    this.jsonOriginalVisible.set(true);
+  }
+  cerrarSolicitudOriginal(): void { this.jsonOriginalVisible.set(false); }
+  async copiarSolicitudOriginal(): Promise<void> {
+    if (!this.solicitudOriginalDisponible()) return;
+    try {
+      await navigator.clipboard.writeText(this.solicitudOriginalFormateada());
+      this.mensajeCopiaJsonOriginal.set('JSON original copiado.');
+    } catch {
+      this.mensajeCopiaJsonOriginal.set('No se pudo copiar el JSON original desde este navegador.');
+    }
+  }
+  ocultarCampoSnapshotSinInformacion(key: string, value: JsonValue | undefined): boolean {
+    if (!['observaciones', 'permisoCarpeta'].includes(key)) return false;
+    if (value === null || value === undefined || value === '') return true;
+    return typeof value === 'string' && value.trim().toLocaleLowerCase() === 'no informado';
+  }
+  jefeSnapshot(): JsonValue | undefined { return this.snapshotFuncionario()?.['jefeDirecto']; }
+  accesosSnapshot(): JsonValue | undefined { return this.resultadoAprobacion()?.['accesos']; }
+  gruposSnapshot(): JsonValue | undefined { return this.resultadoAprobacion()?.['gruposCorreo']; }
+  carpetasEvaluadasSnapshot(): CarpetaEvaluadaSnapshot[] {
+    const value = this.resultadoAprobacion()?.['carpetasEvaluadas'];
+    if (!Array.isArray(value)) return [];
+    return value.filter((item): item is { [key: string]: JsonValue } => this.esObjeto(item))
+      .map((item) => ({
+        claveOrigen: typeof item['claveOrigen'] === 'string' ? item['claveOrigen'] : '',
+        codigoCatalogo: typeof item['codigoCatalogo'] === 'string' ? item['codigoCatalogo'] : '',
+        nombreSistema: typeof item['nombreSistema'] === 'string' ? item['nombreSistema'] : '',
+        permisoOriginal: typeof item['permisoOriginal'] === 'string' ? item['permisoOriginal'] : null,
+        permisoSeleccionado: typeof item['permisoSeleccionado'] === 'string' ? item['permisoSeleccionado'] : null,
+        decision: item['decision'] === 'NO_HABILITAR' ? 'NO_HABILITAR' : 'HABILITAR',
+        permisoAplicado: typeof item['permisoAplicado'] === 'string' ? item['permisoAplicado'] : null,
+      }));
+  }
+  permisoCarpetaModificado(carpeta: CarpetaEvaluadaSnapshot): boolean {
+    return carpeta.permisoOriginal !== null && carpeta.permisoSeleccionado !== null
+      && carpeta.permisoOriginal !== carpeta.permisoSeleccionado;
+  }
+  esTexto(value: JsonValue | undefined): value is string { return typeof value === 'string'; }
   esArreglo(value: JsonValue | undefined): value is JsonValue[] { return Array.isArray(value); }
   esBooleano(value: JsonValue | undefined): value is boolean { return typeof value === 'boolean'; }
   esEscalar(value: JsonValue | undefined): value is string | number | boolean { return value !== null && ['string', 'number', 'boolean'].includes(typeof value); }
   noInformado(value: JsonValue | undefined): boolean { return value === undefined || value === null || value === ''; }
-  etiquetaCampo(key: string): string {
+  esCampoRut(key: string | undefined): boolean { return Boolean(key && key.toLocaleLowerCase().includes('rut')); }
+  private esIdSistemaInterno(key: string): boolean {
+    const clave = key.replace(/[_\-\s]/g, '').toLocaleLowerCase();
+    return clave === 'idsistema' || clave === 'idsistemainstitucional';
+  }
+  etiquetaCampo(key: string, contextoSnapshotProcesado = false): string {
+    if (contextoSnapshotProcesado && key === 'permisoCarpeta') return 'Permisos carpeta';
     const conocidas: Record<string, string> = {
       tipoSolicitud: 'Tipo de solicitud', fechaRequerida: 'Fecha requerida', horaRequerida: 'Hora requerida',
       solicitante: 'Solicitante', usuario: 'Funcionario', funcionario: 'Funcionario', rut: 'RUT',

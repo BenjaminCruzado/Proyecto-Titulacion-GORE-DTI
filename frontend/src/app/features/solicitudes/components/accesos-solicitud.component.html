@@ -67,10 +67,14 @@
         } @else {
           <strong>{{ recurso.nombre || 'Nombre no informado' }}</strong>
         }
-        <small>{{ recurso.codigo }} · ID de sistema: {{ recurso.sistema?.idSistema ?? 'Sin coincidencia' }}</small>
+        <small>{{ recurso.codigo }}</small>
         @if (modo === 'carpetas-preparacion') {
           @if (recurso.sistema) { <small>Estado del registro: {{ recurso.sistema.estadoSistema }}</small> }
-          <small>Permiso solicitado: {{ recurso.permisoSolicitado || 'No informado' }}</small>
+          @if (editarPermisoCarpeta) {
+            <small>Permiso original solicitado por Janis: {{ recurso.permisoSolicitado || 'No informado' }}</small>
+          } @else {
+            <small>Permiso solicitado: {{ recurso.permisoSolicitado || 'No informado' }}</small>
+          }
         }
         @if (!recurso.sistema) {
           @if (errorCatalogo()) { <em class="warning">No se pudo verificar este código en el catálogo.</em> }
@@ -89,6 +93,22 @@
         </label>
       }
     </div>
+    @if (modo === 'carpetas-preparacion' && editarPermisoCarpeta) {
+      @if (decisionActual(recurso.key) === 'NO_HABILITAR') {
+        <p class="folder-no-permission">Sin permiso</p>
+      } @else {
+        <label class="decision-field folder-permission-field">
+          <span>Permiso que se aplicará</span>
+          <select [ngModel]="recurso.permisoPreparado" (ngModelChange)="cambiarPermiso(recurso.key, $event)"
+            [disabled]="!recurso.sistema || recurso.sistema.estadoSistema !== 'Activo'"
+            [attr.aria-label]="'Permiso final para carpeta ' + recurso.nombre">
+            <option value="">Selecciona un permiso</option>
+            <option value="LECTURA">LECTURA</option>
+            <option value="LECTURA Y ESCRITURA">LECTURA Y ESCRITURA</option>
+          </select>
+        </label>
+      }
+    }
     @if (recurso.perfiles.length) {
       <div class="profile-decisions">
         <h4>Perfiles solicitados</h4>

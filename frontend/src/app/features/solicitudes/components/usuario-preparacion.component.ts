@@ -8,17 +8,19 @@ import { FuncionarioApiService } from '../../funcionarios/services/funcionario-a
 import { FuncionarioDetalle, FuncionarioResumen, Pagina, UnidadOrganizacional } from '../../funcionarios/models/funcionario.model';
 import { JsonValue } from '../models/solicitud.model';
 import { SolicitudPreparacion } from '../models/solicitud.model';
+import { RutFormatPipe } from '../../../shared/pipes/rut-format.pipe';
 
 @Component({
   selector: 'app-usuario-preparacion',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, RutFormatPipe],
   templateUrl: './usuario-preparacion.component.html',
   styleUrl: './usuario-preparacion.component.scss',
 })
 export class UsuarioPreparacionComponent implements OnInit {
   @Input() usuario: JsonValue | undefined;
   @Input() progreso: SolicitudPreparacion | null = null;
+  @Input() modoHabilitacion = false;
 
   private readonly funcionariosApi = inject(FuncionarioApiService);
   private readonly destroyRef = inject(DestroyRef);
@@ -47,6 +49,7 @@ export class UsuarioPreparacionComponent implements OnInit {
   readonly rutExistente = signal(false);
   readonly correoInstitucionalExistente = signal(false);
   readonly identificadoresValidados = signal(false);
+  private coincidenciasIniciales: Record<string, string | null> = {};
 
   rutRecibido = '';
   telefonoPersonal = '';
@@ -54,6 +57,10 @@ export class UsuarioPreparacionComponent implements OnInit {
   correoInstitucional = '';
   fechaIngreso = '';
   cargo = '';
+  pisoUbicacion: number | null = null;
+  private pisoUbicacionLegadoInvalido: string | null = null;
+  private pisoUbicacionEditado = false;
+  codigoMethasys: number | null = null;
   calidadJuridicaRecibida = '';
   calidadJuridicaPreparada = '';
   primerNombre = '';
@@ -66,7 +73,7 @@ export class UsuarioPreparacionComponent implements OnInit {
   ngOnInit(): void {
     const datos = this.usuarioObjeto();
     const preparado = this.progreso?.usuario;
-    this.rutRecibido = this.normalizarRut(this.texto(datos['rut'])) || this.texto(datos['rut']);
+    this.rutRecibido = preparado?.rut || this.normalizarRut(this.texto(datos['rut'])) || this.texto(datos['rut']);
     this.primerNombre = preparado?.primerNombre ?? '';
     this.segundoNombre = preparado?.segundoNombre ?? '';
     this.primerApellido = preparado?.primerApellido ?? '';
@@ -76,9 +83,16 @@ export class UsuarioPreparacionComponent implements OnInit {
     this.correoInstitucional = preparado?.correoInstitucional ?? '';
     this.fechaIngreso = preparado?.fechaIngreso ?? this.fechaActual();
     this.cargo = preparado?.cargo ?? this.texto(datos['cargo']);
+    this.inicializarPiso(preparado?.pisoUbicacion);
+    this.codigoMethasys = preparado?.codigoMethasys ?? null;
     this.calidadJuridicaRecibida = this.texto(datos['calidadJuridica']);
     this.calidadJuridicaPreparada = preparado?.calidadJuridica ?? (this.calidadesJuridicas.includes(this.calidadJuridicaRecibida)
       ? this.calidadJuridicaRecibida : '');
+    this.coincidenciasIniciales = { ...(preparado?.trazabilidad ? Object.fromEntries(Object.entries(preparado.trazabilidad).map(([key, value]) => [key, value.coincidenciaAutomatica])) : {}) };
+    if (!this.calidadJuridicaPreparada && this.calidadJuridicaRecibida) {
+      this.calidadJuridicaPreparada = this.calidadesJuridicas.find((valor) => this.normalizar(valor) === this.normalizar(this.calidadJuridicaRecibida)) ?? '';
+    }
+    if (this.calidadJuridicaPreparada) this.coincidenciasIniciales['calidadJuridica'] ??= this.calidadJuridicaPreparada;
 
     const jefe = preparado?.busquedaJefe ?? this.texto(datos['jefeDirecto']);
     this.textoJefe.set(jefe);
@@ -156,7 +170,7 @@ export class UsuarioPreparacionComponent implements OnInit {
   }
 
   exportarPreparacion(): SolicitudPreparacion['usuario'] {
-    return {
+    const usuario = {
       rut: this.rutRecibido,
       primerNombre: this.primerNombre,
       segundoNombre: this.segundoNombre,
@@ -168,11 +182,144 @@ export class UsuarioPreparacionComponent implements OnInit {
       fechaIngreso: this.fechaIngreso,
       calidadJuridica: this.calidadJuridicaPreparada,
       cargo: this.cargo,
+      pisoUbicacion: this.pisoPreparadoParaGuardar(),
+      codigoMethasys: this.codigoMethasys,
       busquedaUnidad: this.unidadBusqueda(),
       busquedaJefe: this.textoJefe(),
       idUnidadOrg: this.idUnidadPreparada(),
       idJefeDirecto: this.idJefePreparado(),
     };
+    return { ...usuario, trazabilidad: this.construirTrazabilidad(usuario) };
+  }
+
+  actualizarPiso(value: number | null): void {
+    this.pisoUbicacion = value;
+    this.pisoUbicacionEditado = true;
+    this.pisoUbicacionLegadoInvalido = null;
+  }
+
+  ubicacionPreparacion(): string {
+    if (this.pisoUbicacion === null) return '';
+    return this.pisoUbicacion === 0 ? 'Oficina de Partes' : `Piso ${this.pisoUbicacion}`;
+  }
+
+  pisoInvalidoLegado(): string | null {
+    return this.pisoUbicacionEditado ? null : this.pisoUbicacionLegadoInvalido;
+  }
+
+  private inicializarPiso(value: string | null | undefined): void {
+    this.pisoUbicacionEditado = false;
+    this.pisoUbicacionLegadoInvalido = null;
+    const original = value?.trim() ?? '';
+    if (!original) {
+      this.pisoUbicacion = null;
+      return;
+    }
+    const coincidencia = original.match(/^(?:piso\s*)?(\d+)$/i);
+    if (!coincidencia) {
+      this.pisoUbicacion = null;
+      this.pisoUbicacionLegadoInvalido = original;
+      return;
+    }
+    const normalizado = Number(coincidencia[1]);
+    if (!Number.isSafeInteger(normalizado) || normalizado < 0) {
+      this.pisoUbicacion = null;
+      this.pisoUbicacionLegadoInvalido = original;
+      return;
+    }
+    this.pisoUbicacion = normalizado;
+  }
+
+  private pisoValido(): boolean {
+    return this.pisoUbicacion === null
+      ? !(this.pisoUbicacionLegadoInvalido && !this.pisoUbicacionEditado)
+      : Number.isSafeInteger(this.pisoUbicacion) && this.pisoUbicacion >= 0
+        && String(this.pisoUbicacion).length <= 30;
+  }
+
+  private pisoPreparadoParaGuardar(): string | null {
+    if (this.pisoUbicacionLegadoInvalido && !this.pisoUbicacionEditado) return this.pisoUbicacionLegadoInvalido;
+    return this.pisoUbicacion === null ? null : String(this.pisoUbicacion);
+  }
+
+  valorOriginal(key: string): string {
+    const datos = this.usuarioObjeto();
+    const alias: Record<string, string[]> = {
+      primerNombre: ['primerNombre', 'nombre1'], segundoNombre: ['segundoNombre', 'nombre2'],
+      primerApellido: ['primerApellido', 'apellido1'], segundoApellido: ['segundoApellido', 'apellido2'],
+    };
+    const value = alias[key]?.map((name) => datos[name]).find((item) => item !== undefined) ?? datos[key];
+    if (value !== undefined) return this.texto(value) || 'No informado';
+    if (['primerNombre', 'segundoNombre', 'primerApellido', 'segundoApellido'].includes(key)) {
+      return 'No informado por separado';
+    }
+    return 'No informado';
+  }
+
+  etiquetaReferencia(key: string): string {
+    return 'Dato original';
+  }
+
+  valorReferencia(key: string): string {
+    if (['primerNombre', 'segundoNombre', 'primerApellido', 'segundoApellido'].includes(key)) {
+      return this.nombreCompletoOriginal();
+    }
+    const trazabilidad = this.progreso?.usuario?.trazabilidad?.[key];
+    const inicial = trazabilidad?.coincidenciaAutomatica ?? this.coincidenciasIniciales[key];
+    if (inicial) return inicial;
+    const valor = this.valorOriginal(key);
+    return valor === 'No informado por separado' ? 'No informado' : valor;
+  }
+
+  nombreCompletoOriginal(): string {
+    const datos = this.usuarioObjeto();
+    const nombreCompleto = ['nombreCompleto', 'nombre completo', 'nombre', 'funcionario']
+      .map((key) => this.texto(datos[key]).trim()).find(Boolean);
+    if (nombreCompleto) return nombreCompleto;
+    const nombres = this.texto(datos['nombres']).trim()
+      || ['primerNombre', 'nombre1', 'segundoNombre', 'nombre2'].map((key) => this.texto(datos[key]).trim()).filter(Boolean).join(' ');
+    const apellidos = this.texto(datos['apellidos']).trim()
+      || ['primerApellido', 'apellido1', 'segundoApellido', 'apellido2'].map((key) => this.texto(datos[key]).trim()).filter(Boolean).join(' ');
+    return [nombres, apellidos].filter(Boolean).join(' ') || 'No informado';
+  }
+
+  private construirTrazabilidad(actual: Omit<SolicitudPreparacion['usuario'], 'trazabilidad'>): NonNullable<SolicitudPreparacion['usuario']['trazabilidad']> {
+    const preparados = this.progreso?.usuario?.trazabilidad ?? {};
+    const valoresOriginales: Record<string, string | null> = {
+      rut: this.texto(this.usuarioObjeto()['rut']) || null,
+      primerNombre: this.nombreCompletoOriginal(),
+      segundoNombre: this.nombreCompletoOriginal(),
+      primerApellido: this.nombreCompletoOriginal(),
+      segundoApellido: this.nombreCompletoOriginal(),
+      telefonoPersonal: this.texto(this.usuarioObjeto()['telefonoPersonal']) || null,
+      correoPersonal: this.texto(this.usuarioObjeto()['correoPersonal']) || null,
+      calidadJuridica: this.calidadJuridicaRecibida || null,
+      cargo: this.texto(this.usuarioObjeto()['cargo']) || null,
+      pisoUbicacion: null,
+      codigoMethasys: null,
+      unidad: this.texto(this.usuarioObjeto()['unidad']) || null,
+      jefeDirecto: this.texto(this.usuarioObjeto()['jefeDirecto']) || null,
+    };
+    const finales: Record<string, string | null> = {
+      rut: actual.rut, primerNombre: actual.primerNombre, segundoNombre: actual.segundoNombre,
+      primerApellido: actual.primerApellido, segundoApellido: actual.segundoApellido,
+      telefonoPersonal: actual.telefonoPersonal, correoPersonal: actual.correoPersonal,
+      correoInstitucional: actual.correoInstitucional, fechaIngreso: actual.fechaIngreso,
+      calidadJuridica: actual.calidadJuridica, cargo: actual.cargo,
+      pisoUbicacion: this.pisoPreparadoParaGuardar(),
+      codigoMethasys: actual.codigoMethasys == null ? null : String(actual.codigoMethasys),
+      unidad: this.unidadSeleccionada()?.nombre ?? null,
+      jefeDirecto: this.jefeSeleccionado()?.nombreCompleto ?? null,
+    };
+    const keys = Object.keys(valoresOriginales);
+    return Object.fromEntries(keys.map((key) => {
+      const originalJanis = valoresOriginales[key] ?? preparados[key]?.originalJanis ?? null;
+      const valorFinal = finales[key] ?? null;
+      const valorInicial = preparados[key]?.valorInicial ?? originalJanis;
+      const coincidenciaAutomatica = this.coincidenciasIniciales[key] ?? preparados[key]?.coincidenciaAutomatica ?? null;
+      const corregidoManualmente = Boolean(coincidenciaAutomatica && valorFinal && this.normalizar(coincidenciaAutomatica) !== this.normalizar(valorFinal));
+      return [key, { originalJanis, valorInicial, coincidenciaAutomatica, valorFinal, corregidoManualmente }];
+    }));
   }
 
   validarIdentificadores(): void { this.cambiosIdentificadores.next(); }
@@ -192,8 +339,45 @@ export class UsuarioPreparacionComponent implements OnInit {
       && this.segundoApellido.trim().length <= 50 && this.telefonoPersonal.trim().length <= 20
       && this.correoPersonal.trim().length <= 100 && this.cargo.trim().length <= 100 && this.cargo.trim()
       && this.calidadesJuridicas.includes(this.calidadJuridicaPreparada)
+      && this.pisoValido()
+      && (this.codigoMethasys === null || (Number.isInteger(this.codigoMethasys)
+        && this.codigoMethasys >= -2147483648 && this.codigoMethasys <= 2147483647))
       && this.unidadSeleccionada()
       && (this.idJefePreparado() === null || Boolean(this.jefePreparado())));
+  }
+
+  motivosValidacionAprobacion(): string[] {
+    const motivos: string[] = [];
+    if (!this.rutValido()) motivos.push('El RUT debe tener formato y dígito verificador válidos.');
+    if (this.rutExistente()) motivos.push('El RUT ya está asociado a otro funcionario.');
+    if (!this.correoInstitucional.trim() || !this.correoInstitucionalValido()) {
+      motivos.push('Completa un correo institucional válido.');
+    }
+    if (this.correoInstitucionalExistente()) motivos.push('El correo institucional ya está asociado a otro funcionario.');
+    if (this.validandoIdentificadores()) motivos.push('Espera a que termine la validación del RUT y el correo institucional.');
+    else if (!this.identificadoresValidados()) motivos.push(this.errorValidacionIdentificadores() || 'No se pudo validar el RUT y el correo institucional.');
+    if (!this.fechaIngreso || Number.isNaN(Date.parse(`${this.fechaIngreso}T00:00:00`))) motivos.push('Completa una fecha de ingreso válida.');
+    if (!this.primerNombre.trim() || this.primerNombre.trim().length > 50) motivos.push('Completa el primer nombre (máximo 50 caracteres).');
+    if (this.segundoNombre.trim().length > 50) motivos.push('El segundo nombre supera el máximo de 50 caracteres.');
+    if (!this.primerApellido.trim() || this.primerApellido.trim().length > 50) motivos.push('Completa el primer apellido (máximo 50 caracteres).');
+    if (this.segundoApellido.trim().length > 50) motivos.push('El segundo apellido supera el máximo de 50 caracteres.');
+    if (this.telefonoPersonal.trim().length > 20) motivos.push('El teléfono personal supera el máximo de 20 caracteres.');
+    if (this.correoPersonal.trim().length > 100) motivos.push('El correo personal supera el máximo de 100 caracteres.');
+    if (!this.cargo.trim() || this.cargo.trim().length > 100) motivos.push('Completa el cargo (máximo 100 caracteres).');
+    if (!this.pisoValido()) motivos.push(this.pisoUbicacionLegadoInvalido && !this.pisoUbicacionEditado
+      ? 'El valor guardado de Piso/ubicación no es un entero. Ingresa un entero desde 0 o deja el campo vacío.'
+      : 'Piso/ubicación debe ser un entero desde 0.');
+    if (this.codigoMethasys !== null && (!Number.isInteger(this.codigoMethasys)
+        || this.codigoMethasys < -2147483648 || this.codigoMethasys > 2147483647)) {
+      motivos.push('Código Methasys debe ser un entero dentro del rango permitido.');
+    }
+    if (!this.calidadesJuridicas.includes(this.calidadJuridicaPreparada)) motivos.push('Selecciona un vínculo institucional válido.');
+    if (!this.unidadSeleccionada()) motivos.push('Selecciona una unidad organizacional del catálogo.');
+    if (this.idJefePreparado() !== null && !this.jefeSeleccionado()) motivos.push('Confirma la selección del jefe directo.');
+    if (this.cargandoUnidades()) motivos.push('Espera a que termine la carga de unidades.');
+    if (this.errorUnidades()) motivos.push('No se pudo cargar el catálogo de unidades.');
+    if (this.restaurandoJefe()) motivos.push('Espera a que termine la consulta del jefe directo.');
+    return motivos;
   }
 
   usuarioObjeto(): Record<string, JsonValue> {
@@ -281,6 +465,7 @@ export class UsuarioPreparacionComponent implements OnInit {
         this.unidadCoincidencias.set(contextualizadas.length ? contextualizadas : encontradas);
         if (contextualizadas.length === 1) {
           this.idUnidadPreparada.set(contextualizadas[0].idUnidad);
+          this.coincidenciasIniciales['unidad'] ??= contextualizadas[0].nombre;
           this.estadoResolucionUnidad.set('Coincidencia única para usuario.unidad.');
           if (!this.rutaContiene(contextualizadas[0], division) && division) {
             this.advertenciaUnidad.set('La unidad coincide, pero la división recibida no aparece en su jerarquía.');
@@ -298,6 +483,7 @@ export class UsuarioPreparacionComponent implements OnInit {
       this.unidadCoincidencias.set(encontradas);
       if (encontradas.length === 1) {
         this.idUnidadPreparada.set(encontradas[0].idUnidad);
+        this.coincidenciasIniciales['unidad'] ??= encontradas[0].nombre;
         this.estadoResolucionUnidad.set('Sin coincidencia para usuario.unidad; coincidencia única para usuario.division.');
         return;
       }
@@ -368,6 +554,8 @@ export class UsuarioPreparacionComponent implements OnInit {
           cargo: funcionario.cargo,
           correoInstitucional: funcionario.correoInstitucional,
           unidad: funcionario.unidad,
+          codigoMethasys: funcionario.codigoMethasys,
+          pisoUbicacion: funcionario.pisoUbicacion,
           estadoOperativo: funcionario.estadoOperativo,
         };
         this.seleccionarJefe(resumen);

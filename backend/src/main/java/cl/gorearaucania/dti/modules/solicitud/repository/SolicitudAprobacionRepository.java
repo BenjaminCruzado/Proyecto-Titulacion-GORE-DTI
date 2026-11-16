@@ -50,6 +50,13 @@ public class SolicitudAprobacionRepository {
                 rs.getString("nombre"), rs.getString("correo")), correos.toArray());
     }
 
+    public List<GrupoCorreoRow> buscarGruposCorreoPorIds(List<Integer> ids) {
+        if (ids.isEmpty()) return List.of();
+        String marks = ids.stream().map(ignored -> "?").collect(Collectors.joining(","));
+        return jdbc.query("SELECT id_grupo_correo, nombre, correo FROM public.grupo_correo WHERE id_grupo_correo IN (%s)".formatted(marks),
+                (rs, n) -> new GrupoCorreoRow(rs.getInt("id_grupo_correo"), rs.getString("nombre"), rs.getString("correo")), ids.toArray());
+    }
+
     public int contarPorRut(String rut) {
         Integer count = jdbc.queryForObject("""
                 SELECT COUNT(*) FROM public.funcionario
@@ -77,9 +84,19 @@ public class SolicitudAprobacionRepository {
         return count == null ? 0 : count;
     }
 
-    public List<Integer> buscarResponsable(String rut) {
-        return jdbc.query("SELECT id_funcionario FROM public.funcionario WHERE rut = ?",
-                (rs, n) -> rs.getInt(1), rut);
+    public UnidadSnapshot buscarUnidadSnapshot(Integer id) {
+        return jdbc.query("SELECT nombre_unidad_org AS nombre, tipo_nivel::text AS tipo_nivel FROM public.unidad_organizacional WHERE id_unidad_org = ?",
+                (rs, n) -> new UnidadSnapshot(rs.getString("nombre"), rs.getString("tipo_nivel")), id)
+                .stream().findFirst().orElse(null);
+    }
+
+    public FuncionarioSnapshot buscarFuncionarioSnapshot(Integer id) {
+        return jdbc.query("""
+                SELECT rut, CONCAT_WS(' ', NULLIF(primer_nombre, ''), NULLIF(segundo_nombre, ''),
+                    NULLIF(primer_apellido, ''), NULLIF(segundo_apellido, '')) AS nombre_completo, cargo
+                FROM public.funcionario WHERE id_funcionario = ?
+                """, (rs, n) -> new FuncionarioSnapshot(rs.getString("rut"),
+                rs.getString("nombre_completo"), rs.getString("cargo")), id).stream().findFirst().orElse(null);
     }
 
     public Integer crearFuncionario(FuncionarioNuevo f) {
@@ -88,13 +105,14 @@ public class SolicitudAprobacionRepository {
                     id_unidad_org, id_jefe_directo, rut, primer_nombre, segundo_nombre,
                     primer_apellido, segundo_apellido, telefono_personal, correo_personal,
                     correo_institucional, cargo, vinculo_institucional, estado_operativo,
-                    fecha_ingreso
+                    fecha_ingreso, piso_ubicacion, codigo_methasys
                 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
-                    CAST(? AS public.funcionario_vinculo), 'Activo'::public.funcionario_estado_operativo, ?)
+                    CAST(? AS public.funcionario_vinculo), 'Activo'::public.funcionario_estado_operativo, ?, ?, ?)
                 RETURNING id_funcionario
                 """, Integer.class, f.idUnidad(), f.idJefeDirecto(), f.rut(), f.primerNombre(),
                 f.segundoNombre(), f.primerApellido(), f.segundoApellido(), f.telefonoPersonal(),
-                f.correoPersonal(), f.correoInstitucional(), f.cargo(), f.vinculo(), f.fechaIngreso());
+                f.correoPersonal(), f.correoInstitucional(), f.cargo(), f.vinculo(), f.fechaIngreso(),
+                f.pisoUbicacion(), f.codigoMethasys());
     }
 
     public void crearAcceso(Integer funcionarioId, Integer sistemaId, Integer responsableId,
@@ -133,6 +151,9 @@ public class SolicitudAprobacionRepository {
     public record FuncionarioNuevo(Integer idUnidad, Integer idJefeDirecto, String rut, String primerNombre,
                                    String segundoNombre, String primerApellido, String segundoApellido,
                                    String telefonoPersonal, String correoPersonal, String correoInstitucional,
-                                   String cargo, String vinculo, LocalDate fechaIngreso) {}
+                                   String cargo, String vinculo, LocalDate fechaIngreso,
+                                   String pisoUbicacion, Integer codigoMethasys) {}
     public record AuditoriaRow(Integer id, OffsetDateTime fecha) {}
+    public record FuncionarioSnapshot(String rut, String nombreCompleto, String cargo) {}
+    public record UnidadSnapshot(String nombre, String tipoNivel) {}
 }

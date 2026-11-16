@@ -6,6 +6,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FuncionarioApiService } from '../../funcionarios/services/funcionario-api.service';
 import { SistemaCatalogo } from '../../funcionarios/models/funcionario.model';
 import { DecisionPreparacion, JsonValue, PreparacionMethasys, SolicitudPreparacion } from '../models/solicitud.model';
+import { ordenarGruposAcceso } from '../../../shared/utils/acceso-order.util';
 
 type DecisionMethasys = 'PENDIENTE' | 'HABILITAR' | 'NO_HABILITAR';
 
@@ -88,9 +89,23 @@ export class MethasysPreparacionComponent implements OnChanges {
   }
 
   validarParaAprobacion(): boolean {
-    return !this.methasysSolicitado() || (this.grupos().length > 0 && this.grupos().every((grupo) => grupo.subgrupos.every((subgrupo) =>
-      subgrupo.perfiles.every((perfil) => perfil.decision !== 'PENDIENTE'
-        && (perfil.decision !== 'HABILITAR' || perfil.sistema.estadoSistema === 'Activo')))));
+    return this.motivosValidacionAprobacion().length === 0;
+  }
+
+  motivosValidacionAprobacion(): string[] {
+    if (!this.methasysSolicitado()) return [];
+    const motivos: string[] = [];
+    if (this.cargando()) motivos.push('Espera a que termine la consulta de perfiles Methasys.');
+    if (this.error()) motivos.push(this.error());
+    if (!this.grupos().length) motivos.push('No se encontraron perfiles Methasys en el catálogo.');
+    for (const grupo of this.grupos()) for (const subgrupo of grupo.subgrupos) for (const perfil of subgrupo.perfiles) {
+      const nombre = `${perfil.sistema.codigoCatalogo} (${subgrupo.nombre})`;
+      if (perfil.decision === 'PENDIENTE') motivos.push(`Falta decidir el perfil Methasys ${nombre}.`);
+      if (perfil.decision === 'HABILITAR' && perfil.sistema.estadoSistema !== 'Activo') {
+        motivos.push(`El perfil Methasys ${nombre} pertenece a un sistema inactivo.`);
+      }
+    }
+    return motivos;
   }
 
   private valorSolicitado(): boolean {
@@ -114,9 +129,9 @@ export class MethasysPreparacionComponent implements OnChanges {
       perfiles.set(subgrupo, sistemas);
       grupos.set(sistema.grupo, perfiles);
     }
-    return [...grupos.entries()].sort(([a], [b]) => a.localeCompare(b, 'es')).map(([nombre, subgrupos]) => ({
+    return ordenarGruposAcceso([...grupos.entries()].map(([nombre, subgrupos]) => ({
       nombre,
-      subgrupos: [...subgrupos.entries()].sort(([a], [b]) => a.localeCompare(b, 'es')).map(([subgrupo, sistemas]) => ({
+      subgrupos: [...subgrupos.entries()].map(([subgrupo, sistemas]) => ({
         nombre: subgrupo,
         perfiles: sistemas.map((sistema) => ({
           sistema,
@@ -124,7 +139,7 @@ export class MethasysPreparacionComponent implements OnChanges {
             && item.codigo === sistema.codigoCatalogo)?.decision ?? 'PENDIENTE' as const,
         })),
       })),
-    }));
+    })));
   }
 
   private objeto(value: JsonValue | undefined): Record<string, JsonValue> {

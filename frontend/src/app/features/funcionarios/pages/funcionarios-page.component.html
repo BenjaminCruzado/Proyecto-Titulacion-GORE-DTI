@@ -5,7 +5,9 @@
       <h1>Funcionarios</h1>
       <p class="intro">Busca en el directorio o selecciona una unidad organizacional.</p>
     </div>
-    <a class="requests-link" routerLink="/solicitudes">Solicitudes recibidas</a>
+    @if (auth.usuario()?.rol === 'PersonalDTI') {
+      <a class="requests-link" routerLink="/solicitudes">Solicitudes recibidas</a>
+    }
   </header>
 
   <section class="filters" aria-label="Filtros del directorio">
@@ -44,7 +46,9 @@
         }
       </div>
 
-      <div class="unit-list">
+      <div class="unit-level">
+        <h3 class="level-title">{{ categoria() === 'DIVISIONES' ? 'Unidades disponibles' : 'Resultados de la categoría' }}</h3>
+        <div class="unit-list">
         @for (unidad of unidades(); track unidad.idUnidad) {
           <button type="button" class="unit-option"
             [class.selected]="unidadSeleccionada()?.idUnidad === unidad.idUnidad"
@@ -56,6 +60,7 @@
         @if (!unidades().length && !cargandoUnidades()) {
           <p class="status">No hay unidades en esta categoría.</p>
         }
+        </div>
       </div>
 
       @if (hijas().length) {
@@ -99,17 +104,21 @@
         <div class="table-wrap">
           <table>
             <thead>
-              <tr><th>RUT</th><th>Nombre</th><th>Cargo</th><th>Unidad</th><th>Estado</th><th></th></tr>
+              <tr><th>RUT</th><th>Nombre</th><th>Cargo</th><th>Unidad</th><th>Código Methasys</th><th>Piso</th><th></th></tr>
             </thead>
             <tbody>
               @for (funcionario of page.contenido; track funcionario.id) {
                 <tr>
-                  <td>{{ funcionario.rut }}</td>
+                  <td>{{ funcionario.rut | rutFormat }}</td>
                   <td>{{ funcionario.nombreCompleto }}</td>
                   <td>{{ funcionario.cargo }}</td>
                   <td>{{ funcionario.unidad.nombre }}</td>
-                  <td>{{ funcionario.estadoOperativo }}</td>
-                  <td><a [routerLink]="['/funcionarios', funcionario.id]">Ver ficha</a></td>
+                  <td>{{ funcionario.codigoMethasys?.toString().trim() ? funcionario.codigoMethasys : '—' }}</td>
+                  <td>{{ ubicacionVisible(funcionario.pisoUbicacion) }}</td>
+                  <td><a class="view-link" [routerLink]="['/funcionarios', funcionario.id]"
+                    [attr.aria-label]="'Ver ficha de ' + funcionario.nombreCompleto" title="Ver ficha">
+                    <svg aria-hidden="true" viewBox="0 0 24 24" focusable="false"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+                  </a></td>
                 </tr>
               }
             </tbody>

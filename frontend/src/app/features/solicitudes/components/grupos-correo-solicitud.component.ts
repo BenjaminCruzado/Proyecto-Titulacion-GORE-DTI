@@ -66,9 +66,19 @@ export class GruposCorreoSolicitudComponent implements OnChanges {
   }
 
   validarParaAprobacion(): boolean {
-    return this.preparacion().every((grupo) => Boolean(grupo.catalogo)
-      && grupo.decision !== 'PENDIENTE'
-      && grupo.correoSolicitado.trim().length > 0);
+    return this.motivosValidacionAprobacion().length === 0;
+  }
+
+  motivosValidacionAprobacion(): string[] {
+    const motivos: string[] = [];
+    if (this.cargando()) motivos.push('Espera a que termine la consulta del catálogo de grupos de correo.');
+    if (this.error()) motivos.push(this.error());
+    for (const grupo of this.preparacion()) {
+      if (!grupo.correoSolicitado.trim()) motivos.push(`El grupo «${grupo.key}» no tiene un correo informado.`);
+      if (!grupo.catalogo) motivos.push(`El correo ${grupo.correoSolicitado || '(vacío)'} no está en el catálogo de grupos de correo.`);
+      if (grupo.decision === 'PENDIENTE') motivos.push(`Falta decidir el grupo de correo ${grupo.correoSolicitado || '(sin correo)'}.`);
+    }
+    return motivos;
   }
 
   private consultarCatalogo(grupos: GrupoCorreoOriginal[]): void {

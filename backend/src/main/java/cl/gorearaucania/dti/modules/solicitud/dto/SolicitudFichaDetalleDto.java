@@ -9,4 +9,10 @@ public record SolicitudFichaDetalleDto(
         String tipoSolicitud,
         String estadoSolicitud,
         OffsetDateTime fechaRecepcion,
-        JsonNode datosJsonRecibidos) {}
+        JsonNode datosJsonRecibidos,
+        JsonNode resultadoProcesado) {
+    public SolicitudFichaDetalleDto(Integer idSolicitud, String codigoSolicitud, String tipoSolicitud,
+            String estadoSolicitud, OffsetDateTime fechaRecepcion, JsonNode datosJsonRecibidos) {
+        this(idSolicitud, codigoSolicitud, tipoSolicitud, estadoSolicitud, fechaRecepcion, datosJsonRecibidos, null);
+    }
+}

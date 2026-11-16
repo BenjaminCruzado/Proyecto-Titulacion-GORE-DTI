@@ -73,4 +73,32 @@ class SolicitudFichaServiceTest {
         assertEquals("11-1", detalle.datosJsonRecibidos().get("usuario").get("rut").asString());
         assertEquals(2, detalle.datosJsonRecibidos().get("camposExtra").size());
     }
+
+    @Test
+    void detalleProcesadoIncluyeSnapshotHistoricoSinConsultarFuncionarioActual() {
+        String original = "{\"usuario\":{\"rut\":\"11-1\"}}";
+        when(repository.buscarPorId(9)).thenReturn(Optional.of(new SolicitudFichaRepository.SolicitudDetalleRow(
+                9, "JANIS-9", "Habilitacion", "Procesado", OffsetDateTime.parse("2026-11-04T10:00:00Z"), original)));
+        when(repository.buscarSnapshotAprobacion(9)).thenReturn(Optional.of(
+                "{\"snapshotVersion\":1,\"funcionario\":{\"cargo\":\"Analista\"}}"));
+        var consulta = new SolicitudFichaService(repository, tools.jackson.databind.json.JsonMapper.builder().build());
+
+        var detalle = consulta.obtener(9);
+
+        assertEquals("11-1", detalle.datosJsonRecibidos().get("usuario").get("rut").asString());
+        assertEquals("Analista", detalle.resultadoProcesado().get("funcionario").get("cargo").asString());
+        verify(repository).buscarSnapshotAprobacion(9);
+    }
+
+    @Test
+    void detallesNoProcesadosNoSolicitanSnapshotDeAuditoria() {
+        when(repository.buscarPorId(10)).thenReturn(Optional.of(new SolicitudFichaRepository.SolicitudDetalleRow(
+                10, "JANIS-10", "Modificacion", "Pendiente", OffsetDateTime.parse("2026-11-04T10:00:00Z"), "{}")));
+        var consulta = new SolicitudFichaService(repository, tools.jackson.databind.json.JsonMapper.builder().build());
+
+        var detalle = consulta.obtener(10);
+
+        org.junit.jupiter.api.Assertions.assertNull(detalle.resultadoProcesado());
+        org.mockito.Mockito.verify(repository, org.mockito.Mockito.never()).buscarSnapshotAprobacion(10);
+    }
 }

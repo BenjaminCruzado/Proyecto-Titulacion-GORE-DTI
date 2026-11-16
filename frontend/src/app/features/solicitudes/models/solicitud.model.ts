@@ -28,12 +28,14 @@ export interface SolicitudDetalle {
   estadoSolicitud: string;
   fechaRecepcion: string;
   datosJsonRecibidos: JsonValue;
+  resultadoProcesado?: JsonValue | null;
 }
 
 export type DecisionPreparacion = 'PENDIENTE' | 'HABILITAR' | 'NO_HABILITAR';
 
 export interface SolicitudPreparacion {
   schemaVersion: 1;
+  revision?: number;
   usuario: {
     rut: string;
     primerNombre: string;
@@ -46,10 +48,19 @@ export interface SolicitudPreparacion {
     fechaIngreso: string;
     calidadJuridica: string;
     cargo: string;
+    pisoUbicacion?: string | null;
+    codigoMethasys?: number | null;
     busquedaUnidad: string;
     busquedaJefe: string;
     idUnidadOrg: number | null;
     idJefeDirecto: number | null;
+    trazabilidad?: Record<string, {
+      originalJanis: string | null;
+      valorInicial: string | null;
+      coincidenciaAutomatica: string | null;
+      valorFinal: string | null;
+      corregidoManualmente: boolean;
+    }>;
   };
   accesos: PreparacionRecurso[];
   intranets: PreparacionRecurso[];
@@ -58,6 +69,8 @@ export interface SolicitudPreparacion {
   carpetas: PreparacionCarpeta[];
   methasys: PreparacionMethasys[];
 }
+
+export type UsuarioPreparacion = SolicitudPreparacion['usuario'];
 
 export interface PreparacionRecurso {
   claveOrigen: string;
@@ -80,6 +93,8 @@ export interface PreparacionGrupoCorreo {
 
 export interface PreparacionCarpeta extends PreparacionRecurso {
   permisoSolicitado: string;
+  /** Permiso final elegido por DTI. Opcional para leer progresos antiguos. */
+  permisoPreparado?: string;
 }
 
 export interface PreparacionMethasys {

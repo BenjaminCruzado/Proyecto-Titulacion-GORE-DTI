@@ -42,7 +42,7 @@
                 <tr>
                   <td class="code">{{ solicitud.codigoSolicitud }}</td>
                   <td>{{ etiquetaTipo(solicitud.tipoSolicitud) }}</td>
-                  <td>{{ solicitud.rutFuncionario || 'No informado' }}</td>
+                  <td>{{ solicitud.rutFuncionario ? (solicitud.rutFuncionario | rutFormat) : 'No informado' }}</td>
                   <td>{{ solicitud.nombreFuncionario || 'No informado' }}</td>
                   <td>{{ solicitud.fechaRecepcion | date:'dd-MM-yyyy HH:mm' }}</td>
                   <td><span class="status-badge" [attr.data-state]="solicitud.estadoSolicitud">{{ solicitud.estadoSolicitud }}</span></td>

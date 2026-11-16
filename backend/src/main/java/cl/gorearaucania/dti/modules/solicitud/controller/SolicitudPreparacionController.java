@@ -2,6 +2,7 @@ package cl.gorearaucania.dti.modules.solicitud.controller;
 
 import cl.gorearaucania.dti.modules.solicitud.dto.SolicitudPreparacionRequest;
 import cl.gorearaucania.dti.modules.solicitud.dto.SolicitudPreparacionResponse;
+import cl.gorearaucania.dti.modules.solicitud.dto.SolicitudUsuarioPreparacionRequest;
 import cl.gorearaucania.dti.modules.solicitud.service.SolicitudPreparacionService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
@@ -32,5 +33,11 @@ public class SolicitudPreparacionController {
     public SolicitudPreparacionResponse guardar(@PathVariable @Positive Integer id,
             @Valid @RequestBody SolicitudPreparacionRequest request) {
         return service.guardar(id, request.datosJsonPreparacion());
+    }
+
+    @PutMapping("/usuario")
+    public SolicitudPreparacionResponse guardarUsuario(@PathVariable @Positive Integer id,
+            @Valid @RequestBody SolicitudUsuarioPreparacionRequest request) {
+        return service.guardarUsuario(id, request.revision(), request.usuario());
     }
 }

@@ -2,7 +2,9 @@ package cl.gorearaucania.dti.modules.acceso.controller;
 
 import cl.gorearaucania.dti.modules.acceso.dto.SistemaCatalogoDto;
 import cl.gorearaucania.dti.modules.acceso.service.SistemaCatalogoService;
+import cl.gorearaucania.dti.modules.acceso.service.PlataformaPerfilCatalogo;
 import java.util.List;
+import java.util.Map;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -27,5 +29,10 @@ public class SistemaCatalogoController {
     @GetMapping("/methasys")
     public List<SistemaCatalogoDto> listarMethasys() {
         return service.listarMethasys();
+    }
+
+    @GetMapping("/perfiles-plataformas")
+    public Map<String, List<String>> perfilesPlataformas() {
+        return PlataformaPerfilCatalogo.todos();
     }
 }

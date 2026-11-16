@@ -49,14 +49,14 @@ public class SolicitudFichaRepository {
                 FROM public.solicitud_ficha sf
                 WHERE (?::text IS NULL OR sf.tipo_solicitud::text = ?)
                   AND (?::text IS NULL
-                    OR sf.codigo_solicitud ILIKE ?
+                    OR regexp_replace(sf.codigo_solicitud, '[[:space:]-]', '', 'g') ILIKE ?
                     OR COALESCE(sf.datos_json_recibidos #>> '{usuario,rut}',
                                 sf.datos_json_recibidos #>> '{funcionario,rut}', '') ILIKE ?
                     OR COALESCE(sf.datos_json_recibidos #>> '{usuario,nombre}',
                                 sf.datos_json_recibidos #>> '{usuario,nombreCompleto}',
                                 sf.datos_json_recibidos #>> '{funcionario,nombre}',
                                 sf.datos_json_recibidos #>> '{funcionario,nombreCompleto}', '') ILIKE ?)
-                """, Long.class, tipo, tipo, busqueda, patron(busqueda), patron(busqueda), patron(busqueda));
+                """, Long.class, tipo, tipo, busqueda, patronCodigo(busqueda), patron(busqueda), patron(busqueda));
         return total == null ? 0 : total;
     }
 
@@ -75,7 +75,7 @@ public class SolicitudFichaRepository {
                 FROM public.solicitud_ficha sf
                 WHERE (?::text IS NULL OR sf.tipo_solicitud::text = ?)
                   AND (?::text IS NULL
-                    OR sf.codigo_solicitud ILIKE ?
+                    OR regexp_replace(sf.codigo_solicitud, '[[:space:]-]', '', 'g') ILIKE ?
                     OR COALESCE(sf.datos_json_recibidos #>> '{usuario,rut}',
                                 sf.datos_json_recibidos #>> '{funcionario,rut}', '') ILIKE ?
                     OR COALESCE(sf.datos_json_recibidos #>> '{usuario,nombre}',
@@ -89,7 +89,7 @@ public class SolicitudFichaRepository {
                         rs.getString("tipo_solicitud"), rs.getString("rut_funcionario"),
                         rs.getString("nombre_funcionario"), rs.getString("estado_solicitud"),
                         rs.getObject("fecha_recepcion", OffsetDateTime.class)),
-                tipo, tipo, busqueda, patron(busqueda), patron(busqueda), patron(busqueda), limite, offset);
+                tipo, tipo, busqueda, patronCodigo(busqueda), patron(busqueda), patron(busqueda), limite, offset);
     }
 
     public Optional<SolicitudDetalleRow> buscarPorId(Integer id) {
@@ -117,17 +117,47 @@ public class SolicitudFichaRepository {
         return resultados.stream().findFirst();
     }
 
-    public Optional<String> actualizarPreparacion(Integer id, String progresoJson) {
+    public Optional<String> buscarSnapshotAprobacion(Integer id) {
+        return jdbc.query("""
+                SELECT resumen_cambios::text
+                FROM public.auditoria_ficha
+                WHERE id_solicitud = ?
+                  AND accion_realizada = 'Aprobacion_Habilitacion'::public.auditoria_ficha_accion
+                ORDER BY fecha_procesamiento DESC, id_auditoria DESC
+                LIMIT 1
+                """, (rs, rowNum) -> rs.getString(1), id).stream().findFirst();
+    }
+
+    public Optional<String> actualizarPreparacion(Integer id, int revisionEsperada, String progresoJson) {
         List<String> resultados = jdbc.query("""
                 UPDATE public.solicitud_ficha
-                SET datos_json_preparacion = CAST(? AS jsonb)
+                SET datos_json_preparacion = jsonb_set(CAST(? AS jsonb), '{revision}', to_jsonb(?::integer), true)
                 WHERE id_solicitud = ?
                   AND estado_solicitud NOT IN ('Procesado'::public.solicitud_ficha_estado,
                                                'Rechazado'::public.solicitud_ficha_estado)
+                  AND COALESCE((datos_json_preparacion->>'revision')::integer, 0) = ?
                 RETURNING datos_json_preparacion::text
-                """, (rs, rowNum) -> rs.getString(1), progresoJson, id);
+                """, (rs, rowNum) -> rs.getString(1), progresoJson, revisionEsperada + 1, id, revisionEsperada);
         return resultados.stream().findFirst();
     }
+
+    public Optional<String> actualizarUsuarioPreparacion(Integer id, int revisionEsperada, String usuarioJson) {
+        List<String> resultados = jdbc.query("""
+                UPDATE public.solicitud_ficha
+                SET datos_json_preparacion = jsonb_set(
+                    jsonb_set(COALESCE(datos_json_preparacion, '{"schemaVersion":1}'::jsonb),
+                              '{usuario}', CAST(? AS jsonb), true),
+                    '{revision}', to_jsonb(?::integer), true)
+                WHERE id_solicitud = ?
+                  AND estado_solicitud NOT IN ('Procesado'::public.solicitud_ficha_estado,
+                                               'Rechazado'::public.solicitud_ficha_estado)
+                  AND COALESCE((datos_json_preparacion->>'revision')::integer, 0) = ?
+                RETURNING datos_json_preparacion::text
+                """, (rs, rowNum) -> rs.getString(1), usuarioJson, revisionEsperada + 1,
+                id, revisionEsperada);
+        return resultados.stream().findFirst();
+    }
+
 
     public Optional<String> estadoSolicitud(Integer id) {
         return jdbc.query("SELECT estado_solicitud::text FROM public.solicitud_ficha WHERE id_solicitud = ?",
@@ -160,6 +190,12 @@ public class SolicitudFichaRepository {
     private static String patron(String busqueda) {
         return busqueda == null ? null : "%" + busqueda.replace("\\", "\\\\")
                 .replace("%", "\\%").replace("_", "\\_") + "%";
+    }
+
+    private static String patronCodigo(String busqueda) {
+        if (busqueda == null) return null;
+        String normalizado = busqueda.replaceAll("[\\s-]", "");
+        return normalizado.isEmpty() ? null : patron(normalizado);
     }
 
     private static final RowMapper<SolicitudPersistida> SOLICITUD_ROW_MAPPER = (rs, rowNum) ->

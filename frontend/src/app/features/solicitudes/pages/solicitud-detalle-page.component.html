@@ -13,37 +13,40 @@
       <div><p class="eyebrow">Solicitud recibida</p><h1>{{ item.codigoSolicitud }}</h1><p class="intro">{{ item.tipoSolicitud }} · {{ item.estadoSolicitud }}</p></div>
       <div class="header-actions">
         <div class="received"><span>Fecha de recepción</span><strong>{{ item.fechaRecepcion | date:'dd-MM-yyyy HH:mm' }}</strong></div>
-        <button class="save-progress" type="button" (click)="guardarProgreso()"
-          [disabled]="guardandoProgreso() || !preparacionLista() || !['Pendiente', 'En Proceso'].includes(item.estadoSolicitud)">
-          {{ guardandoProgreso() ? 'Guardando…' : 'Guardar progreso' }}
-        </button>
-        <button class="approve-request" type="button" (click)="aprobar()"
-          [disabled]="aprobando() || !puedeAprobar()">
-          {{ aprobando() ? 'Aprobando…' : 'Aprobar y guardar' }}
-        </button>
+        @if (!(item.tipoSolicitud === 'Habilitacion' && item.estadoSolicitud === 'Procesado')) {
+          <button class="save-progress" type="button" (click)="guardarProgreso()"
+            [disabled]="guardandoProgreso() || !preparacionLista() || !['Pendiente', 'En Proceso'].includes(item.estadoSolicitud)">
+            {{ guardandoProgreso() ? 'Guardando…' : 'Guardar progreso' }}
+          </button>
+          <button class="approve-request" type="button" (click)="aprobar()"
+            [disabled]="aprobando() || !puedeAprobar()">
+            {{ aprobando() ? 'Aprobando…' : 'Aprobar y guardar' }}
+          </button>
+        }
       </div>
     </header>
     @if (mensajeProgreso()) { <p class="progress-message success" role="status">{{ mensajeProgreso() }}</p> }
     @if (errorGuardarProgreso()) { <p class="progress-message failure" role="alert">{{ errorGuardarProgreso() }}</p> }
-    @if (item.tipoSolicitud !== 'Habilitacion') {
+    @if (item.tipoSolicitud === 'Habilitacion' && item.estadoSolicitud !== 'Procesado' && motivosAprobacion().length) {
+      <section class="progress-message failure" role="status" aria-labelledby="approval-block-title">
+        <strong id="approval-block-title">No se puede aprobar todavía. Revisa lo siguiente:</strong>
+        <ul>@for (motivo of motivosAprobacion(); track motivo) { <li>{{ motivo }}</li> }</ul>
+      </section>
+    } @else if (item.tipoSolicitud !== 'Habilitacion') {
       <p class="progress-message failure" role="status">El procesamiento definitivo aún está disponible solo para solicitudes de Habilitación.</p>
-    } @else if (cambiosSinGuardar()) {
-      <p class="progress-message failure" role="status">Guarda el progreso actual antes de aprobar.</p>
-    } @else if (!puedeAprobar() && item.tipoSolicitud === 'Habilitacion') {
-      <p class="progress-message failure" role="status">Completa los campos obligatorios y resuelve todas las decisiones y coincidencias de catálogo antes de aprobar.</p>
     }
     @if (mensajeAprobacion()) { <p class="progress-message success" role="status">{{ mensajeAprobacion() }}</p> }
     @if (errorAprobacion()) { <p class="progress-message failure" role="alert">{{ errorAprobacion() }}</p> }
 
-    <div class="detail-columns">
-      <div class="original-column" aria-label="Información original recibida desde Janis">
+    <div class="detail-columns" [class.habilitacion-view]="item.tipoSolicitud === 'Habilitacion'">
+      @if (item.tipoSolicitud !== 'Habilitacion') { <div class="original-column" aria-label="Información original recibida desde Janis">
         <section class="card" aria-labelledby="general-title">
           <h2 id="general-title">Información general de la solicitud</h2>
           <dl class="fields">
             <div><dt>Código</dt><dd>{{ item.codigoSolicitud }}</dd></div>
-            <div><dt>Tipo</dt><dd><ng-container [ngTemplateOutlet]="jsonValue" [ngTemplateOutletContext]="{ $implicit: payload['tipoSolicitud'], depth: 0 }"></ng-container></dd></div>
-            <div><dt>Fecha requerida</dt><dd><ng-container [ngTemplateOutlet]="jsonValue" [ngTemplateOutletContext]="{ $implicit: payload['fechaRequerida'], depth: 0 }"></ng-container></dd></div>
-            <div><dt>Hora requerida</dt><dd><ng-container [ngTemplateOutlet]="jsonValue" [ngTemplateOutletContext]="{ $implicit: payload['horaRequerida'], depth: 0 }"></ng-container></dd></div>
+            <div><dt>Tipo</dt><dd><ng-container [ngTemplateOutlet]="jsonValue" [ngTemplateOutletContext]="{ $implicit: payload['tipoSolicitud'], depth: 0, key: 'tipoSolicitud' }"></ng-container></dd></div>
+            <div><dt>Fecha requerida</dt><dd><ng-container [ngTemplateOutlet]="jsonValue" [ngTemplateOutletContext]="{ $implicit: payload['fechaRequerida'], depth: 0, key: 'fechaRequerida' }"></ng-container></dd></div>
+            <div><dt>Hora requerida</dt><dd><ng-container [ngTemplateOutlet]="jsonValue" [ngTemplateOutletContext]="{ $implicit: payload['horaRequerida'], depth: 0, key: 'horaRequerida' }"></ng-container></dd></div>
             <div><dt>Estado de solicitud</dt><dd>{{ item.estadoSolicitud }}</dd></div>
             <div><dt>Fecha de recepción</dt><dd>{{ item.fechaRecepcion | date:'dd-MM-yyyy HH:mm' }}</dd></div>
           </dl>
@@ -56,12 +59,12 @@
               @for (campo of camposDe(seccion); track campo.key) {
                 <div><dt>{{ campo.key }}</dt><dd>
                   @if (noInformado(campo.value)) { No informado }
-                  @else { <ng-container [ngTemplateOutlet]="jsonValue" [ngTemplateOutletContext]="{ $implicit: campo.value, depth: 0 }"></ng-container> }
+                  @else { <ng-container [ngTemplateOutlet]="jsonValue" [ngTemplateOutletContext]="{ $implicit: campo.value, depth: 0, key: campo.key }"></ng-container> }
                 </dd></div>
               }
               @if (seccion.titulo === 'Datos del solicitante' || seccion.titulo === 'Datos del funcionario') {
                 @for (campo of camposAnidadosAdicionales(seccion); track campo.key) {
-                  <div><dt>{{ campo.key }}</dt><dd><ng-container [ngTemplateOutlet]="jsonValue" [ngTemplateOutletContext]="{ $implicit: campo.value, depth: 0 }"></ng-container></dd></div>
+                  <div><dt>{{ campo.key }}</dt><dd><ng-container [ngTemplateOutlet]="jsonValue" [ngTemplateOutletContext]="{ $implicit: campo.value, depth: 0, key: campo.key }"></ng-container></dd></div>
                 }
               }
             </dl>
@@ -94,7 +97,7 @@
             } @else if (listaVacia(valorLista(lista.key))) {
               <p class="muted">Sin elementos solicitados</p>
             } @else {
-              <ng-container [ngTemplateOutlet]="jsonValue" [ngTemplateOutletContext]="{ $implicit: valorLista(lista.key), depth: 0 }"></ng-container>
+              <ng-container [ngTemplateOutlet]="jsonValue" [ngTemplateOutletContext]="{ $implicit: valorLista(lista.key), depth: 0, key: lista.key }"></ng-container>
             }
           </section>
         }
@@ -104,16 +107,83 @@
             <h2>Otros campos recibidos</h2>
             <dl class="fields">
               @for (campo of camposAdicionales(); track campo.key) {
-                <div><dt>{{ campo.key }}</dt><dd><ng-container [ngTemplateOutlet]="jsonValue" [ngTemplateOutletContext]="{ $implicit: campo.value, depth: 0 }"></ng-container></dd></div>
+              <div><dt>{{ campo.key }}</dt><dd><ng-container [ngTemplateOutlet]="jsonValue" [ngTemplateOutletContext]="{ $implicit: campo.value, depth: 0, key: campo.key }"></ng-container></dd></div>
               }
             </dl>
           </section>
         }
-      </div>
+      </div> }
 
       <aside class="preparation-column" aria-label="Preparación de datos para PostgreSQL">
+        @if (esHabilitacionProcesada()) {
+          <section class="card processed-summary" aria-labelledby="processed-title">
+            <h2 id="processed-title">Resultado aplicado al aprobar</h2>
+            <button class="original-request-button" type="button" (click)="abrirSolicitudOriginal()">Ver solicitud original</button>
+            @if (jsonOriginalVisible()) {
+              <div class="json-modal-backdrop" (click)="cerrarSolicitudOriginal()">
+                <section class="json-modal" role="dialog" aria-modal="true" aria-labelledby="original-json-title"
+                  tabindex="-1" (click)="$event.stopPropagation()" (keydown.escape)="cerrarSolicitudOriginal()">
+                  <header class="json-modal-header">
+                    <h3 id="original-json-title">Solicitud original recibida</h3>
+                    <button type="button" class="json-modal-close" aria-label="Cerrar solicitud original"
+                      (click)="cerrarSolicitudOriginal()">Cerrar</button>
+                  </header>
+                  @if (!solicitudOriginalDisponible()) {
+                    <p class="progress-message failure" role="status">No hay información original disponible para esta solicitud.</p>
+                  } @else {
+                    <p class="muted">JSON recibido originalmente. Vista de solo lectura.</p>
+                    <pre class="original-json"><code>{{ solicitudOriginalFormateada() }}</code></pre>
+                    <div class="json-modal-actions">
+                      <button type="button" class="original-request-button" (click)="copiarSolicitudOriginal()">Copiar JSON</button>
+                      @if (mensajeCopiaJsonOriginal()) { <span role="status">{{ mensajeCopiaJsonOriginal() }}</span> }
+                    </div>
+                  }
+                </section>
+              </div>
+            }
+            @if (snapshotCompleto()) {
+              <p class="muted">Snapshot histórico registrado en la auditoría de aprobación.</p>
+              <h3>Funcionario</h3>
+              <dl class="fields">
+                @for (campo of camposSnapshotFuncionario(); track campo.key) {
+                  <div><dt>{{ campo.key }}</dt><dd>@if (noInformado(campo.value)) { No informado } @else { {{ campo.value }} }</dd></div>
+                }
+                @if (jefeSnapshot(); as jefe) { <div><dt>Jefe directo al aprobar</dt><dd><ng-container [ngTemplateOutlet]="jsonValue" [ngTemplateOutletContext]="{ $implicit: jefe, depth: 0, key: 'jefeDirecto' }"></ng-container></dd></div> }
+              </dl>
+              <h3>Accesos aplicados</h3><ng-container [ngTemplateOutlet]="jsonValue" [ngTemplateOutletContext]="{ $implicit: accesosSnapshot(), depth: 0, key: 'accesos', omitAccessFieldWhenNotInformed: true }"></ng-container>
+              @if (carpetasEvaluadasSnapshot().length) {
+                <h3>Decisiones de carpetas</h3>
+                <dl class="nested-fields folder-audit-list">
+                  @for (carpeta of carpetasEvaluadasSnapshot(); track carpeta.claveOrigen) {
+                    <div>
+                      <dt>{{ carpeta.nombreSistema || carpeta.codigoCatalogo }}</dt>
+                      <dd>
+                        <span>Código: {{ carpeta.codigoCatalogo }}</span>
+                        <span>Permiso original: {{ carpeta.permisoOriginal || 'No informado' }}</span>
+                        <span>Permiso seleccionado: {{ carpeta.permisoSeleccionado || 'No informado' }}</span>
+                        <span>Decisión: {{ carpeta.decision === 'HABILITAR' ? 'Habilitar' : 'No habilitar' }}</span>
+                        <span>Permiso aplicado: {{ carpeta.permisoAplicado || 'No aplicado' }}</span>
+                        @if (permisoCarpetaModificado(carpeta)) {
+                          <strong class="permission-modified">Permiso modificado por DTI</strong>
+                        }
+                      </dd>
+                    </div>
+                  }
+                </dl>
+              }
+              <h3>Grupos de correo aplicados</h3><ng-container [ngTemplateOutlet]="jsonValue" [ngTemplateOutletContext]="{ $implicit: gruposSnapshot(), depth: 0, key: 'gruposCorreo' }"></ng-container>
+            } @else {
+              <p class="progress-message failure" role="status">No existe un snapshot histórico completo para esta solicitud. La preparación guardada no confirma por sí sola todos los valores efectivamente aplicados.</p>
+              @if (progreso()?.usuario; as usuarioPreparado) {
+                <h3>Datos preparados conservados</h3><ng-container [ngTemplateOutlet]="jsonValue" [ngTemplateOutletContext]="{ $implicit: usuarioPreparado, depth: 0, key: 'usuario' }"></ng-container>
+              }
+              @if (resultadoAprobacion(); as auditoria) { <h3>Información disponible en auditoría anterior</h3><ng-container [ngTemplateOutlet]="jsonValue" [ngTemplateOutletContext]="{ $implicit: auditoria, depth: 0, key: 'auditoria' }"></ng-container> }
+            }
+          </section>
+        } @else {
         <h2 class="preparation-heading">Preparación de datos para PostgreSQL</h2>
-        <app-usuario-preparacion [usuario]="funcionario()" [progreso]="progreso()" />
+        <app-usuario-preparacion [usuario]="funcionario()" [progreso]="progreso()"
+          [modoHabilitacion]="item.tipoSolicitud === 'Habilitacion'" />
         <section class="card access-preparation-card">
           <h2>Preparación de accesos</h2>
           <app-accesos-solicitud #accesosPreparacion modo="preparacion" [payload]="payload" [progreso]="progreso()" />
@@ -124,36 +194,41 @@
         </section>
         <section class="card access-preparation-card">
           <h2>Preparación de carpetas</h2>
-          <app-accesos-solicitud #carpetasPreparacion modo="carpetas-preparacion" [payload]="payload" [progreso]="progreso()" />
+          <app-accesos-solicitud #carpetasPreparacion modo="carpetas-preparacion" [payload]="payload" [progreso]="progreso()"
+            [editarPermisoCarpeta]="item.tipoSolicitud === 'Habilitacion'" />
         </section>
         <app-methasys-preparacion [payload]="payload" [progreso]="progreso()" />
+        }
       </aside>
     </div>
   }
 </main>
 
-<ng-template #jsonValue let-value let-depth="depth">
+<ng-template #jsonValue let-value let-depth="depth" let-key="key" let-omitAccessFieldWhenNotInformed="omitAccessFieldWhenNotInformed">
   @if (value === null || value === undefined || value === '') {
     <span class="muted">No informado</span>
   } @else if (esBooleano(value)) {
     {{ value ? 'Sí' : 'No' }}
   } @else if (esEscalar(value)) {
-    {{ value }}
+    @if (esCampoRut(key) && esTexto(value)) { {{ value | rutFormat }} }
+    @else { {{ value }} }
   } @else if (esArreglo(value)) {
     @if (value.length === 0) { <span class="muted">Sin elementos solicitados</span> }
     @else {
       <ol class="array-list">
         @for (elemento of value; track $index) {
-          <li><ng-container [ngTemplateOutlet]="jsonValue" [ngTemplateOutletContext]="{ $implicit: elemento, depth: depth + 1 }"></ng-container></li>
+          <li><ng-container [ngTemplateOutlet]="jsonValue" [ngTemplateOutletContext]="{ $implicit: elemento, depth: depth + 1, key: key, omitAccessFieldWhenNotInformed: omitAccessFieldWhenNotInformed }"></ng-container></li>
         }
       </ol>
     }
   } @else if (esObjeto(value)) {
-    @if (!entradas(value).length) { <span class="muted">No informado</span> }
+    @if (!entradasJson(value, omitAccessFieldWhenNotInformed).length) { <span class="muted">No informado</span> }
     @else {
       <dl class="nested-fields">
-        @for (entrada of entradas(value); track entrada.key) {
-          <div><dt>{{ entrada.key }}</dt><dd><ng-container [ngTemplateOutlet]="jsonValue" [ngTemplateOutletContext]="{ $implicit: entrada.value, depth: depth + 1 }"></ng-container></dd></div>
+        @for (entrada of entradasJson(value, omitAccessFieldWhenNotInformed); track entrada.key) {
+          @if (!(omitAccessFieldWhenNotInformed && ocultarCampoSnapshotSinInformacion(entrada.key, entrada.value))) {
+            <div><dt>{{ etiquetaCampo(entrada.key, omitAccessFieldWhenNotInformed) }}</dt><dd><ng-container [ngTemplateOutlet]="jsonValue" [ngTemplateOutletContext]="{ $implicit: entrada.value, depth: depth + 1, key: entrada.key, omitAccessFieldWhenNotInformed: omitAccessFieldWhenNotInformed }"></ng-container></dd></div>
+          }
         }
       </dl>
     }

@@ -1,0 +1,6 @@
+:host { display: block; min-height: 100vh; }
+.auth-header { display: flex; align-items: center; gap: 1rem; min-height: 4rem; padding: .5rem 2rem; border-bottom: 1px solid #eaecf0; color: #1d2939; }
+.brand { color: #1849a9; font-weight: 700; text-decoration: none; margin-right: auto; }
+.account { display: grid; text-align: right; }
+.account small { color: #667085; }
+.auth-header button { border: 1px solid #d0d5dd; background: white; padding: .5rem .75rem; border-radius: .4rem; cursor: pointer; }

@@ -14,6 +14,8 @@ h1 { margin: 0; font-size: 2rem; overflow-wrap: anywhere; }
 .progress-message { padding: .75rem 1rem; border-radius: .45rem; }
 .progress-message.success { background: #ecfdf3; color: #067647; }
 .progress-message.failure { background: #fef3f2; color: #b42318; }
+.progress-message.failure ul { margin: .5rem 0 0; padding-left: 1.25rem; }
+.progress-message.failure li + li { margin-top: .25rem; }
 .card, .state-card { margin-top: 1rem; padding: 1.1rem; border: 1px solid #eaecf0; border-radius: .75rem; background: #fff; }
 h2 { margin: 0 0 .8rem; font-size: 1.1rem; }
 .fields, .nested-fields { margin: 0; }
@@ -29,13 +31,41 @@ dd { min-width: 0; margin: 0; overflow-wrap: anywhere; }
 .error { color: #b42318; }
 .state-card p { color: #667085; }
 .detail-columns { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(380px, .95fr); align-items: start; gap: 1rem; }
+.detail-columns.habilitacion-view { grid-template-columns: minmax(0, 1fr); }
 .original-column, .preparation-column { display: grid; align-content: start; gap: .85rem; min-width: 0; }
 .preparation-heading { margin: 0; font-size: 1.2rem; }
+.processed-summary .original-request-button, .processed-summary .json-modal-close {
+  padding: .55rem .85rem; border: 1px solid #175cd3; border-radius: .45rem; background: #fff;
+  color: #175cd3; font: inherit; font-weight: 600; cursor: pointer;
+}
+.processed-summary .json-modal-backdrop {
+  position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center;
+  padding: 1rem; background: rgb(16 24 40 / 65%);
+}
+.processed-summary .json-modal {
+  display: grid; gap: .8rem; width: min(900px, 100%); max-height: min(85vh, 900px);
+  overflow: auto; padding: 1.25rem; border: 1px solid #eaecf0; border-radius: .75rem; background: #fff;
+  box-shadow: 0 24px 48px rgb(16 24 40 / 25%);
+}
+.processed-summary .json-modal-header, .processed-summary .json-modal-actions {
+  display: flex; align-items: center; justify-content: space-between; gap: .75rem;
+}
+.processed-summary .json-modal-header h3 { margin: 0; }
+.processed-summary .original-json {
+  max-height: 60vh; margin: 0; overflow: auto; padding: 1rem; border-radius: .5rem;
+  background: #101828; color: #f2f4f7; font: .85rem/1.5 ui-monospace, SFMono-Regular, Consolas, monospace;
+  white-space: pre; tab-size: 2;
+}
+.processed-summary .json-modal-actions { justify-content: flex-start; flex-wrap: wrap; }
+.processed-summary .json-modal-actions [role='status'] { color: #475467; }
+.folder-audit-list dd { display: grid; gap: .25rem; }
+.permission-modified { justify-self: start; margin-top: .2rem; padding: .2rem .45rem; border-radius: .3rem; background: #fff4e5; color: #93370d; font-size: .8rem; }
 @media (max-width: 700px) {
   .detail-page { padding: 1rem; }
   .page-header { align-items: flex-start; flex-direction: column; }
   .header-actions { justify-items: start; }
   .fields > div, .nested-fields > div { grid-template-columns: 1fr; gap: .25rem; }
+  .processed-summary .json-modal { padding: .85rem; }
 }
 @media (max-width: 980px) {
   .detail-columns { grid-template-columns: minmax(0, 1fr); }

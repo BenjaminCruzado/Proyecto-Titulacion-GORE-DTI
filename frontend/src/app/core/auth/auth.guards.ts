@@ -1,0 +1,17 @@
+import { inject } from '@angular/core';
+import { CanActivateFn, Router } from '@angular/router';
+import { catchError, map, of } from 'rxjs';
+import { AuthService } from './auth.service';
+
+export const authenticatedGuard: CanActivateFn = (_route, state) => {
+  const auth = inject(AuthService); const router = inject(Router);
+  return auth.cargarUsuario().pipe(map(() => true), catchError(() => of(router.createUrlTree(['/login'], { queryParams: { returnUrl: state.url } }))));
+};
+
+export const personalDtiGuard: CanActivateFn = (_route, state) => {
+  const auth = inject(AuthService); const router = inject(Router);
+  return auth.cargarUsuario().pipe(
+    map(user => user.rol === 'PersonalDTI' ? true : router.createUrlTree(['/funcionarios'])),
+    catchError(() => of(router.createUrlTree(['/login'], { queryParams: { returnUrl: state.url } }))),
+  );
+};

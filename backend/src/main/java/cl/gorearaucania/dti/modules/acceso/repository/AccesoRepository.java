@@ -26,13 +26,18 @@ public class AccesoRepository {
 
     public List<SistemaAccesoRow> listarSistemas(Integer funcionarioId, boolean incluirDeshabilitados) {
         return jdbc.query("""
-                SELECT s.id_sistema, s.codigo_catalogo, s.grupo, s.subgrupo,
+                SELECT a.id_acceso, s.id_sistema, s.codigo_catalogo, s.grupo, s.subgrupo,
                        s.nombre_sistema, s.descripcion, s.estado::text AS estado_sistema,
-                       COALESCE(a.estado_acceso::text, 'Deshabilitado') AS estado_acceso
+                       COALESCE(a.estado_acceso::text, 'Deshabilitado') AS estado_acceso,
+                       a.observaciones,
+                       a.permiso_carpeta::text AS permiso_carpeta,
+                       (s.grupo = 'Carpetas compartidas en Drive') AS es_carpeta_compartida
                 FROM public.sistema_institucional s
                 LEFT JOIN public.acceso_funcionario a
                   ON a.id_sistema = s.id_sistema AND a.id_funcionario = ?
-                WHERE (? = TRUE OR a.estado_acceso = 'Habilitado'::public.acceso_estado)
+                WHERE (? = TRUE OR a.estado_acceso = 'Habilitado'::public.acceso_estado
+                       OR (a.observaciones IS NOT NULL AND btrim(a.observaciones) <> '')
+                       OR s.grupo = 'Carpetas compartidas en Drive')
                 ORDER BY s.grupo, s.subgrupo NULLS FIRST, s.nombre_sistema, s.id_sistema
                 """, SISTEMA_ROW_MAPPER, funcionarioId, incluirDeshabilitados);
     }
@@ -57,12 +62,6 @@ public class AccesoRepository {
         }, args);
     }
 
-    public Integer resolverFuncionarioTecnico(String rut) {
-        List<Integer> ids = jdbc.query(
-                "SELECT id_funcionario FROM public.funcionario WHERE rut = ?", (rs, rowNum) -> rs.getInt(1), rut);
-        return ids.size() == 1 ? ids.getFirst() : null;
-    }
-
     public int actualizar(Integer idAcceso, Integer responsableId, String estado) {
         return jdbc.update("""
                 UPDATE public.acceso_funcionario
@@ -73,12 +72,65 @@ public class AccesoRepository {
                 """, estado, responsableId, idAcceso);
     }
 
+    public int actualizarPermisoCarpeta(Integer funcionarioId, Integer idAcceso,
+                                        String permisoAnterior, String permisoNuevo) {
+        return jdbc.update("""
+                UPDATE public.acceso_funcionario
+                SET permiso_carpeta = CAST(? AS public.permiso_carpeta)
+                WHERE id_acceso = ?
+                  AND id_funcionario = ?
+                  AND estado_acceso = 'Habilitado'::public.acceso_estado
+                  AND permiso_carpeta IS NOT NULL
+                  AND permiso_carpeta = CAST(? AS public.permiso_carpeta)
+                """, permisoNuevo, idAcceso, funcionarioId, permisoAnterior);
+    }
+
+    public int actualizarEstadoPermisoCarpeta(Integer funcionarioId, Integer idAcceso, Integer responsableId,
+                                               String estadoAnterior, String estadoNuevo,
+                                               String permisoAnterior, String permisoNuevo) {
+        return jdbc.update("""
+                UPDATE public.acceso_funcionario
+                SET estado_acceso = CAST(? AS public.acceso_estado),
+                    permiso_carpeta = CAST(? AS public.permiso_carpeta),
+                    id_funcionario_ti_registro = ?,
+                    fecha_actualizacion = NOW()
+                WHERE id_acceso = ? AND id_funcionario = ?
+                  AND estado_acceso = CAST(? AS public.acceso_estado)
+                  AND permiso_carpeta IS NOT DISTINCT FROM CAST(? AS public.permiso_carpeta)
+                """, estadoNuevo, permisoNuevo, responsableId, idAcceso, funcionarioId,
+                estadoAnterior, permisoAnterior);
+    }
+
+    public Integer crearCarpetaCompartida(Integer funcionarioId, Integer sistemaId, Integer responsableId,
+                                           String permiso) {
+        return jdbc.queryForObject("""
+                INSERT INTO public.acceso_funcionario
+                    (id_funcionario, id_sistema, id_funcionario_ti_registro, estado_acceso, permiso_carpeta)
+                VALUES (?, ?, ?, 'Habilitado'::public.acceso_estado, CAST(? AS public.permiso_carpeta))
+                RETURNING id_acceso
+                """, Integer.class, funcionarioId, sistemaId, responsableId, permiso);
+    }
+
     public int crear(Integer funcionarioId, Integer sistemaId, Integer responsableId, String estado) {
         return jdbc.update("""
                 INSERT INTO public.acceso_funcionario
                     (id_funcionario, id_sistema, id_funcionario_ti_registro, estado_acceso)
                 VALUES (?, ?, ?, CAST(? AS public.acceso_estado))
                 """, funcionarioId, sistemaId, responsableId, estado);
+    }
+
+    public int actualizarPerfiles(Integer funcionarioId, Integer sistemaId, Integer responsableId,
+                                  String observacionesAnteriores, String observacionesNuevas) {
+        return jdbc.update("""
+                INSERT INTO public.acceso_funcionario
+                    (id_funcionario, id_sistema, id_funcionario_ti_registro, estado_acceso, observaciones)
+                VALUES (?, ?, ?, 'Deshabilitado'::public.acceso_estado, ?)
+                ON CONFLICT (id_funcionario, id_sistema) DO UPDATE
+                SET observaciones = EXCLUDED.observaciones,
+                    id_funcionario_ti_registro = EXCLUDED.id_funcionario_ti_registro,
+                    fecha_actualizacion = NOW()
+                WHERE acceso_funcionario.observaciones IS NOT DISTINCT FROM ?
+                """, funcionarioId, sistemaId, responsableId, observacionesNuevas, observacionesAnteriores);
     }
 
     public AuditoriaInsertada insertarAuditoria(Integer funcionarioId, Integer responsableId, String jsonCambios) {
@@ -171,13 +223,35 @@ public class AccesoRepository {
     }
 
     private static final RowMapper<SistemaAccesoRow> SISTEMA_ROW_MAPPER = (rs, rowNum) -> new SistemaAccesoRow(
-            rs.getInt("id_sistema"), rs.getString("codigo_catalogo"), rs.getString("grupo"),
+            rs.getObject("id_acceso", Integer.class), rs.getInt("id_sistema"),
+            rs.getString("codigo_catalogo"), rs.getString("grupo"),
             rs.getString("subgrupo"), rs.getString("nombre_sistema"), rs.getString("descripcion"),
-            rs.getString("estado_sistema"), rs.getString("estado_acceso"));
+            rs.getString("estado_sistema"), rs.getString("estado_acceso"), rs.getString("observaciones"),
+            rs.getString("permiso_carpeta"), rs.getBoolean("es_carpeta_compartida"));
 
-    public record SistemaAccesoRow(Integer idSistema, String codigoCatalogo, String grupo, String subgrupo,
+    public record SistemaAccesoRow(Integer idAcceso, Integer idSistema, String codigoCatalogo, String grupo, String subgrupo,
                                    String nombreSistema, String descripcion, String estadoSistema,
-                                   String estadoAcceso) {}
+                                   String estadoAcceso, String observaciones, String permisoCarpeta,
+                                   boolean esCarpetaCompartida) {
+        public SistemaAccesoRow(Integer idAcceso, Integer idSistema, String codigoCatalogo, String grupo,
+                                String subgrupo, String nombreSistema, String descripcion, String estadoSistema,
+                                String estadoAcceso, String observaciones, String permisoCarpeta) {
+            this(idAcceso, idSistema, codigoCatalogo, grupo, subgrupo, nombreSistema, descripcion,
+                    estadoSistema, estadoAcceso, observaciones, permisoCarpeta, permisoCarpeta != null);
+        }
+        public SistemaAccesoRow(Integer idSistema, String codigoCatalogo, String grupo, String subgrupo,
+                                String nombreSistema, String descripcion, String estadoSistema,
+                                String estadoAcceso, String observaciones, String permisoCarpeta) {
+            this(null, idSistema, codigoCatalogo, grupo, subgrupo, nombreSistema, descripcion,
+                    estadoSistema, estadoAcceso, observaciones, permisoCarpeta, permisoCarpeta != null);
+        }
+        public SistemaAccesoRow(Integer idSistema, String codigoCatalogo, String grupo, String subgrupo,
+                                String nombreSistema, String descripcion, String estadoSistema,
+                                String estadoAcceso) {
+            this(null, idSistema, codigoCatalogo, grupo, subgrupo, nombreSistema, descripcion,
+                    estadoSistema, estadoAcceso, null, null, false);
+        }
+    }
     public record AccesoActualRow(Integer idAcceso, String estadoAcceso) {}
     public record AuditoriaInsertada(Integer idAuditoria, OffsetDateTime fecha) {}
     public record HistorialRawRow(Integer idAuditoria, OffsetDateTime fecha, Integer idFuncionarioTecnico,

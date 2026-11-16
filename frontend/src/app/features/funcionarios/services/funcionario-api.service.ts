@@ -6,6 +6,7 @@ import {
   FuncionarioResumen,
   AccesosFuncionario,
   ActualizacionAccesos,
+  CambioPermisoCarpeta,
   EquipamientoFuncionario,
   EventoHistorialAcceso,
   EventoHistorialActivo,
@@ -39,6 +40,10 @@ export class FuncionarioApiService {
     let params = new HttpParams();
     for (const codigo of codigos) params = params.append('codigos', codigo);
     return this.http.get<SistemaCatalogo[]>(this.sistemasUrl, { params });
+  }
+
+  listarPerfilesPlataformas(): Observable<Record<string, string[]>> {
+    return this.http.get<Record<string, string[]>>(`${this.sistemasUrl}/perfiles-plataformas`);
   }
 
   listarPerfilesMethasys(): Observable<SistemaCatalogo[]> {
@@ -100,8 +105,13 @@ export class FuncionarioApiService {
     idSistema: number;
     estadoAnterior: SistemaAcceso['estadoAcceso'];
     estadoNuevo: SistemaAcceso['estadoAcceso'];
-  }[]): Observable<ActualizacionAccesos> {
-    return this.http.patch<ActualizacionAccesos>(`${this.funcionariosUrl}/${id}/accesos`, { cambios });
+    permisoCarpetaNuevo?: SistemaAcceso['permisoCarpeta'];
+  }[], perfiles: {
+    idSistema: number;
+    perfilesAnteriores: string[];
+    perfilesNuevos: string[];
+  }[] = [], permisosCarpeta: CambioPermisoCarpeta[] = []): Observable<ActualizacionAccesos> {
+    return this.http.patch<ActualizacionAccesos>(`${this.funcionariosUrl}/${id}/accesos`, { cambios, perfiles, permisosCarpeta });
   }
 
   historialAccesos(id: number, page: number, size = 20): Observable<Pagina<EventoHistorialAcceso>> {

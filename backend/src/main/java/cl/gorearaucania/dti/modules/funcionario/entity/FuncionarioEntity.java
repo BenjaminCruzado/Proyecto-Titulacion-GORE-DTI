@@ -52,6 +52,9 @@ public class FuncionarioEntity {
     @Column(name = "correo_institucional", nullable = false)
     private String correoInstitucional;
 
+    @Column(name = "password_hash")
+    private String passwordHash;
+
     @Column(name = "cargo", nullable = false)
     private String cargo;
 
@@ -90,8 +93,11 @@ public class FuncionarioEntity {
     public String getTelefonoPersonal() { return telefonoPersonal; }
     public String getCorreoPersonal() { return correoPersonal; }
     public String getCorreoInstitucional() { return correoInstitucional; }
+    public String getPasswordHash() { return passwordHash; }
+    public void setPasswordHash(String passwordHash) { this.passwordHash = passwordHash; }
     public String getCargo() { return cargo; }
     public String getRolSistema() { return rolSistema; }
+    public void setRolSistema(String rolSistema) { this.rolSistema = rolSistema; }
     public String getPisoUbicacion() { return pisoUbicacion; }
     public String getVinculoInstitucional() { return vinculoInstitucional; }
     public String getEstadoOperativo() { return estadoOperativo; }

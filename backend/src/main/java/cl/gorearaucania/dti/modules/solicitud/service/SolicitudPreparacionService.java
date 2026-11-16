@@ -39,13 +39,18 @@ public class SolicitudPreparacionService {
         if (progreso == null || !progreso.isObject()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "datosJsonPreparacion debe ser un objeto JSON.");
         }
+        int revision = progreso.path("revision").asInt(-1);
+        if (revision < 0) throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                "El progreso no incluye una revisión válida.");
         try {
-            String guardado = repository.actualizarPreparacion(id, progreso.toString()).orElse(null);
+            String guardado = repository.actualizarPreparacion(id, revision, progreso.toString()).orElse(null);
             if (guardado == null) {
                 String estado = repository.estadoSolicitud(id).orElse(null);
                 if (estado == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "No existe la solicitud indicada.");
-                throw new ResponseStatusException(HttpStatus.CONFLICT,
+                if ("Procesado".equals(estado) || "Rechazado".equals(estado)) throw new ResponseStatusException(HttpStatus.CONFLICT,
                         "No se puede modificar el progreso de una solicitud " + estado + ".");
+                throw new ResponseStatusException(HttpStatus.CONFLICT,
+                        "El progreso fue modificado por otra operación. Recarga la solicitud antes de guardar.");
             }
             return new SolicitudPreparacionResponse(id, objectMapper.readTree(guardado));
         } catch (DataAccessException exception) {
@@ -54,6 +59,32 @@ public class SolicitudPreparacionService {
         } catch (tools.jackson.core.JacksonException exception) {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,
                     "No se pudo confirmar el progreso guardado.", exception);
+        }
+    }
+
+    @Transactional
+    public SolicitudPreparacionResponse guardarUsuario(Integer id, int revision, JsonNode usuario) {
+        validarId(id);
+        if (revision < 0 || usuario == null || !usuario.isObject()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La revisión o los datos del funcionario no son válidos.");
+        }
+        try {
+            String guardado = repository.actualizarUsuarioPreparacion(id, revision, usuario.toString()).orElse(null);
+            if (guardado == null) {
+                String estado = repository.estadoSolicitud(id).orElse(null);
+                if (estado == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "No existe la solicitud indicada.");
+                if ("Procesado".equals(estado) || "Rechazado".equals(estado)) throw new ResponseStatusException(HttpStatus.CONFLICT,
+                        "No se puede modificar el progreso de una solicitud " + estado + ".");
+                throw new ResponseStatusException(HttpStatus.CONFLICT,
+                        "El progreso fue modificado por otra operación. Recarga la solicitud antes de guardar.");
+            }
+            return new SolicitudPreparacionResponse(id, objectMapper.readTree(guardado));
+        } catch (DataAccessException exception) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,
+                    "No se pudo guardar la información del funcionario.", exception);
+        } catch (tools.jackson.core.JacksonException exception) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,
+                    "No se pudo confirmar la información guardada.", exception);
         }
     }
 

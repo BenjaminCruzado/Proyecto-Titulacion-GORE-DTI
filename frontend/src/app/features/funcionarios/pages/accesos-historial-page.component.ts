@@ -5,11 +5,12 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { catchError, map, of, switchMap } from 'rxjs';
 import { EventoHistorialAcceso, FuncionarioDetalle, Pagina } from '../models/funcionario.model';
 import { FuncionarioApiService } from '../services/funcionario-api.service';
+import { RutFormatPipe } from '../../../shared/pipes/rut-format.pipe';
 
 @Component({
   selector: 'app-accesos-historial-page',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, RutFormatPipe],
   template: `
     <main class="history-page">
       <a [routerLink]="['/funcionarios', funcionarioId()]" [queryParams]="{ tab: 'accesos' }">← Volver a accesos institucionales</a>
@@ -18,7 +19,7 @@ import { FuncionarioApiService } from '../services/funcionario-api.service';
       } @else if (errorFuncionario()) {
         <p role="alert">No se pudo cargar el funcionario.</p>
       } @else if (funcionario(); as item) {
-        <header><p>Ficha de funcionario</p><h1>Historial de accesos</h1><p>{{ nombreCompleto(item) }} · {{ item.rut }}</p></header>
+        <header><p>Ficha de funcionario</p><h1>Historial de accesos</h1><p>{{ nombreCompleto(item) }} · {{ item.rut | rutFormat }}</p></header>
         @if (cargandoHistorial()) { <p role="status">Cargando historial…</p> }
         @if (errorHistorial()) { <p class="error" role="alert">No se pudo cargar el historial. Intenta nuevamente.</p> }
         @if (pagina(); as page) {
@@ -30,9 +31,9 @@ import { FuncionarioApiService } from '../services/funcionario-api.service';
               @for (evento of page.contenido; track evento.idAuditoria) {
                 <article class="event-card" [class.approval-card]="evento.tipoEvento === 'APROBACION_SOLICITUD'">
                   <header class="event-heading">
-                    <div><span class="event-type" [class.approval-type]="evento.tipoEvento === 'APROBACION_SOLICITUD'">
+                    <div><h2 class="event-type" [class.approval-type]="evento.tipoEvento === 'APROBACION_SOLICITUD'">
                       {{ evento.tipoEvento === 'APROBACION_SOLICITUD' ? 'Aprobación de solicitud' : 'Edición directa' }}
-                    </span><h2>Operación {{ evento.idAuditoria }}</h2></div>
+                    </h2></div>
                     <time [attr.datetime]="evento.fecha">{{ evento.fecha | date:'yyyy-MM-dd HH:mm:ss' }}</time>
                   </header>
                   <p class="actor">Responsable DTI: <strong>{{ evento.funcionarioTecnico || 'No disponible' }}</strong></p>
@@ -46,7 +47,6 @@ import { FuncionarioApiService } from '../services/funcionario-api.service';
                         @for (sistema of evento.sistemasAprobados; track sistema.idSistema ?? sistema.codigoCatalogo) {
                           <li class="approved-resource"><div><strong>{{ sistema.nombreSistema || sistema.codigoCatalogo }}</strong>
                             @if (sistema.nombreSistema) { <small>Código: {{ sistema.codigoCatalogo }}</small> }
-                            @if (sistema.idSistema !== null) { <small>ID de sistema: {{ sistema.idSistema }}</small> }
                             @if (sistema.perfilesHabilitados.length) { <small>Perfiles: {{ sistema.perfilesHabilitados.join(', ') }}</small> }
                             @if (sistema.observaciones && !sistema.perfilesHabilitados.length) { <small>{{ sistema.observaciones }}</small> }
                           </div>
@@ -59,16 +59,33 @@ import { FuncionarioApiService } from '../services/funcionario-api.service';
                       <h3>Grupos de correo aprobados</h3>
                       <ul>@for (grupo of evento.gruposCorreo; track grupo.idGrupoCorreo ?? $index) {
                         <li><strong>{{ grupo.nombre || 'Grupo no disponible en catálogo' }}</strong>
-                          <span>{{ grupo.correo || ('ID de grupo: ' + (grupo.idGrupoCorreo ?? 'no disponible')) }}</span>
+                          <span>{{ grupo.correo || 'Correo no disponible' }}</span>
                         </li>
                       }</ul>
                     }
                   } @else {
-                    <ul>
-                      @for (cambio of evento.cambios; track cambio.idSistema) {
-                        <li><strong>{{ cambio.nombreSistema }}</strong><span>{{ cambio.estadoAnterior }} → {{ cambio.estadoNuevo }}</span></li>
-                      }
-                    </ul>
+                    @if (evento.cambios.length || evento.perfiles?.length || evento.permisosCarpeta?.length) {
+                      <h3>Cambios realizados</h3>
+                      <ul>
+                        @for (cambio of evento.cambios; track cambio.idSistema) {
+                          <li><strong>{{ cambio.nombreSistema }}</strong><span>Estado: {{ cambio.estadoAnterior }} → {{ cambio.estadoNuevo }}</span></li>
+                        }
+                        @for (cambio of evento.perfiles ?? []; track cambio.idSistema) {
+                          <li class="profile-change"><strong>{{ cambio.nombreSistema || ('Sistema ' + cambio.idSistema) }}</strong>
+                            <span>
+                              @if (cambio.perfilesAgregados.length) { <span>Perfiles agregados: {{ cambio.perfilesAgregados.join(', ') }}</span> }
+                              @if (cambio.perfilesEliminados.length) { <span>Perfiles eliminados: {{ cambio.perfilesEliminados.join(', ') }}</span> }
+                            </span>
+                          </li>
+                        }
+                        @for (cambio of evento.permisosCarpeta ?? []; track cambio.idAcceso) {
+                          <li class="folder-permission-change">
+                            <strong>{{ cambio.nombreSistema || ('Recurso ' + cambio.idSistema) }}</strong>
+                            <span>Permiso de carpeta: {{ cambio.permisoAnterior ?? 'sin permiso' }} → {{ cambio.permisoNuevo ?? 'sin permiso' }}</span>
+                          </li>
+                        }
+                      </ul>
+                    }
                   }
                 </article>
               }
@@ -98,6 +115,7 @@ import { FuncionarioApiService } from '../services/funcionario-api.service';
     ul { list-style: none; padding: 0; margin: .75rem 0 0; }
     li { display: flex; justify-content: space-between; gap: 1rem; padding: .55rem 0; border-top: 1px solid #f2f4f7; }
     .approved-resource { align-items: flex-start; } .approved-resource small { display: block; margin-top: .2rem; color: #667085; }
+    .profile-change > span { display: grid; gap: .2rem; text-align: right; }
     .pagination { display: flex; align-items: center; justify-content: center; gap: 1rem; margin: 1rem 0; }
     .pagination button { border: 1px solid #d0d5dd; border-radius: .45rem; padding: .55rem .8rem; background: white; font: inherit; cursor: pointer; }
     .pagination button:disabled { color: #98a2b3; cursor: default; }

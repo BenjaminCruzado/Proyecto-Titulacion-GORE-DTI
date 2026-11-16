@@ -53,4 +53,13 @@ class SistemaCatalogoControllerTest {
 
         verify(service).listarMethasys();
     }
+
+    @Test
+    void exponeElCatalogoCanónicoDePerfilesSinDuplicarloEnElFrontend() throws Exception {
+        mvc.perform(get("/api/sistemas-institucionales/perfiles-plataformas"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$['APP-001'][0]").value("Sujeto pasivo"))
+                .andExpect(jsonPath("$['APP-005'][0]").value("Encargado Transparencia"))
+                .andExpect(jsonPath("$['APP-007']").doesNotExist());
+    }
 }

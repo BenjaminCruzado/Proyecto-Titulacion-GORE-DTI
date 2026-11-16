@@ -7,4 +7,6 @@ public record FuncionarioResumenDto(
         String cargo,
         String correoInstitucional,
         UnidadOrganizacionalDto unidad,
+        Integer codigoMethasys,
+        String pisoUbicacion,
         String estadoOperativo) {}

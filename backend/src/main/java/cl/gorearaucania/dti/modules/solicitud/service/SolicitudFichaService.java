@@ -50,12 +50,27 @@ public class SolicitudFichaService {
         var row = repository.buscarPorId(id).orElseThrow(() ->
                 new ResponseStatusException(HttpStatus.NOT_FOUND, "No existe la solicitud solicitada."));
         try {
+            tools.jackson.databind.JsonNode resultado = null;
+            if ("Habilitacion".equals(row.tipoSolicitud()) && "Procesado".equals(row.estadoSolicitud())) {
+                resultado = repository.buscarSnapshotAprobacion(id)
+                        .map(json -> {
+                            try { return objectMapper.readTree(json); }
+                            catch (JacksonException exception) { throw new SnapshotInvalidoException(exception); }
+                        }).orElse(null);
+            }
             return new SolicitudFichaDetalleDto(row.idSolicitud(), row.codigoSolicitud(), row.tipoSolicitud(),
-                    row.estadoSolicitud(), row.fechaRecepcion(), objectMapper.readTree(row.datosJsonRecibidos()));
+                    row.estadoSolicitud(), row.fechaRecepcion(), objectMapper.readTree(row.datosJsonRecibidos()), resultado);
+        } catch (SnapshotInvalidoException exception) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,
+                    "No se pudo leer el snapshot de aprobación.", exception.getCause());
         } catch (JacksonException exception) {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,
                     "No se pudo leer el contenido original de la solicitud.", exception);
         }
+    }
+
+    private static final class SnapshotInvalidoException extends RuntimeException {
+        private SnapshotInvalidoException(Throwable cause) { super(cause); }
     }
 
     static String normalizarFiltroTipo(String tipo) {
