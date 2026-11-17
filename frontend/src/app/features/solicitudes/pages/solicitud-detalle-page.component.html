@@ -10,17 +10,17 @@
     <section class="state-card error" role="alert"><h1>No se pudo recuperar el progreso guardado</h1><p>Por seguridad, la preparación no se inicializó para evitar sobrescribir un progreso existente.</p></section>
   } @else if (detalle(); as item) {
     <header class="page-header">
-      <div><p class="eyebrow">Solicitud recibida</p><h1>{{ item.codigoSolicitud }}</h1><p class="intro">{{ item.tipoSolicitud }} · {{ item.estadoSolicitud }}</p></div>
+      <div><p class="eyebrow"><span class="material-symbols-outlined" aria-hidden="true">inbox</span>Solicitud recibida</p><h1><span class="material-symbols-outlined" aria-hidden="true">description</span>{{ item.codigoSolicitud }}</h1><p class="intro">{{ item.tipoSolicitud }} · {{ item.estadoSolicitud }}</p></div>
       <div class="header-actions">
         <div class="received"><span>Fecha de recepción</span><strong>{{ item.fechaRecepcion | date:'dd-MM-yyyy HH:mm' }}</strong></div>
         @if (!(item.tipoSolicitud === 'Habilitacion' && item.estadoSolicitud === 'Procesado')) {
           <button class="save-progress" type="button" (click)="guardarProgreso()"
             [disabled]="guardandoProgreso() || !preparacionLista() || !['Pendiente', 'En Proceso'].includes(item.estadoSolicitud)">
-            {{ guardandoProgreso() ? 'Guardando…' : 'Guardar progreso' }}
+            <span class="material-symbols-outlined" aria-hidden="true">save</span>{{ guardandoProgreso() ? 'Guardando…' : 'Guardar progreso' }}
           </button>
           <button class="approve-request" type="button" (click)="aprobar()"
             [disabled]="aprobando() || !puedeAprobar()">
-            {{ aprobando() ? 'Aprobando…' : 'Aprobar y guardar' }}
+            <span class="material-symbols-outlined" aria-hidden="true">verified</span>{{ aprobando() ? 'Aprobando…' : 'Aprobar y guardar' }}
           </button>
         }
       </div>
@@ -41,7 +41,7 @@
     <div class="detail-columns" [class.habilitacion-view]="item.tipoSolicitud === 'Habilitacion'">
       @if (item.tipoSolicitud !== 'Habilitacion') { <div class="original-column" aria-label="Información original recibida desde Janis">
         <section class="card" aria-labelledby="general-title">
-          <h2 id="general-title">Información general de la solicitud</h2>
+          <h2 id="general-title"><span class="material-symbols-outlined" aria-hidden="true">info</span>Información general de la solicitud</h2>
           <dl class="fields">
             <div><dt>Código</dt><dd>{{ item.codigoSolicitud }}</dd></div>
             <div><dt>Tipo</dt><dd><ng-container [ngTemplateOutlet]="jsonValue" [ngTemplateOutletContext]="{ $implicit: payload['tipoSolicitud'], depth: 0, key: 'tipoSolicitud' }"></ng-container></dd></div>
@@ -54,7 +54,7 @@
 
         @for (seccion of secciones; track seccion.titulo) {
           <section class="card">
-            <h2>{{ seccion.titulo }}</h2>
+            <h2><span class="material-symbols-outlined" aria-hidden="true">list_alt</span>{{ seccion.titulo }}</h2>
             <dl class="fields">
               @for (campo of camposDe(seccion); track campo.key) {
                 <div><dt>{{ campo.key }}</dt><dd>
@@ -75,17 +75,17 @@
         }
 
         <section class="card">
-          <h2>Accesos, intranets y plataformas solicitados</h2>
+          <h2><span class="material-symbols-outlined" aria-hidden="true">vpn_key</span>Accesos, intranets y plataformas solicitados</h2>
           <app-accesos-solicitud modo="original" [payload]="payload" />
         </section>
 
         <section class="card">
-          <h2>Grupos de correo solicitados</h2>
+          <h2><span class="material-symbols-outlined" aria-hidden="true">mail</span>Grupos de correo solicitados</h2>
           <app-grupos-correo-solicitud modo="original" [payload]="payload" />
         </section>
 
         <section class="card">
-          <h2>Carpetas solicitadas</h2>
+          <h2><span class="material-symbols-outlined" aria-hidden="true">folder_shared</span>Carpetas solicitadas</h2>
           <app-accesos-solicitud modo="carpetas-original" [payload]="payload" />
         </section>
 
@@ -104,7 +104,7 @@
 
         @if (camposAdicionales().length) {
           <section class="card">
-            <h2>Otros campos recibidos</h2>
+            <h2><span class="material-symbols-outlined" aria-hidden="true">data_object</span>Otros campos recibidos</h2>
             <dl class="fields">
               @for (campo of camposAdicionales(); track campo.key) {
               <div><dt>{{ campo.key }}</dt><dd><ng-container [ngTemplateOutlet]="jsonValue" [ngTemplateOutletContext]="{ $implicit: campo.value, depth: 0, key: campo.key }"></ng-container></dd></div>
@@ -117,7 +117,7 @@
       <aside class="preparation-column" aria-label="Preparación de datos para PostgreSQL">
         @if (esHabilitacionProcesada()) {
           <section class="card processed-summary" aria-labelledby="processed-title">
-            <h2 id="processed-title">Resultado aplicado al aprobar</h2>
+            <h2 id="processed-title"><span class="material-symbols-outlined" aria-hidden="true">task_alt</span>Resultado aplicado al aprobar</h2>
             <button class="original-request-button" type="button" (click)="abrirSolicitudOriginal()">Ver solicitud original</button>
             @if (jsonOriginalVisible()) {
               <div class="json-modal-backdrop" (click)="cerrarSolicitudOriginal()">
@@ -181,19 +181,19 @@
             }
           </section>
         } @else {
-        <h2 class="preparation-heading">Preparación de datos para PostgreSQL</h2>
+        <h2 class="preparation-heading"><span class="material-symbols-outlined" aria-hidden="true">database</span>Preparación de datos para PostgreSQL</h2>
         <app-usuario-preparacion [usuario]="funcionario()" [progreso]="progreso()"
           [modoHabilitacion]="item.tipoSolicitud === 'Habilitacion'" />
         <section class="card access-preparation-card">
-          <h2>Preparación de accesos</h2>
+          <h2><span class="material-symbols-outlined" aria-hidden="true">vpn_key</span>Preparación de accesos</h2>
           <app-accesos-solicitud #accesosPreparacion modo="preparacion" [payload]="payload" [progreso]="progreso()" />
         </section>
         <section class="card access-preparation-card">
-          <h2>Preparación de grupos de correo</h2>
+          <h2><span class="material-symbols-outlined" aria-hidden="true">mail</span>Preparación de grupos de correo</h2>
           <app-grupos-correo-solicitud #gruposCorreoPreparacion modo="preparacion" [payload]="payload" [progreso]="progreso()" />
         </section>
         <section class="card access-preparation-card">
-          <h2>Preparación de carpetas</h2>
+          <h2><span class="material-symbols-outlined" aria-hidden="true">folder_shared</span>Preparación de carpetas</h2>
           <app-accesos-solicitud #carpetasPreparacion modo="carpetas-preparacion" [payload]="payload" [progreso]="progreso()"
             [editarPermisoCarpeta]="item.tipoSolicitud === 'Habilitacion'" />
         </section>

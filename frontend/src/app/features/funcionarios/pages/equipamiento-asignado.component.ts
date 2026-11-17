@@ -13,7 +13,7 @@ import { AuthService } from '../../../core/auth/auth.service';
   template: `
     <section class="equipment-section" aria-labelledby="equipment-title">
       <div class="heading">
-        <div><h2 id="equipment-title">{{ viendoHistorial() ? 'Historial de activos' : 'Equipamiento asignado' }}</h2><p>{{ viendoHistorial() ? 'Movimientos de asignación y devolución registrados para este funcionario.' : 'Activos con custodia vigente para este funcionario.' }}</p></div>
+        <div><h2 id="equipment-title"><span class="material-symbols-outlined" aria-hidden="true">{{ viendoHistorial() ? 'history' : 'devices' }}</span>{{ viendoHistorial() ? 'Historial de activos' : 'Equipamiento asignado' }}</h2><p>{{ viendoHistorial() ? 'Movimientos de asignación y devolución registrados para este funcionario.' : 'Activos con custodia vigente para este funcionario.' }}</p></div>
         @if (!viendoHistorial() && puedeConsultarHistorial()) {
           <button type="button" class="history-button" (click)="abrirHistorial()">Ver historial</button>
         } @else if (viendoHistorial() && puedeConsultarHistorial()) {
@@ -63,14 +63,14 @@ import { AuthService } from '../../../core/auth/auth.service';
           <p class="empty">Este funcionario no tiene equipamiento asignado actualmente.</p>
         } @else {
           <section class="asset-group" aria-labelledby="principales-title">
-            <h3 id="principales-title">Equipos principales</h3>
+            <h3 id="principales-title"><span class="material-symbols-outlined" aria-hidden="true">laptop_chromebook</span>Equipos principales</h3>
             @if (!inventario.equiposPrincipales.length) { <p class="empty-section">No hay equipos principales vigentes.</p> }
             <div class="asset-grid">
               @for (activo of inventario.equiposPrincipales; track activo.idActivo) { <ng-container *ngTemplateOutlet="tarjetaActivo; context: { $implicit: activo }"></ng-container> }
             </div>
           </section>
           <section class="asset-group" aria-labelledby="accessories-title">
-            <h3 id="accessories-title">Accesorios y periféricos</h3>
+            <h3 id="accessories-title"><span class="material-symbols-outlined" aria-hidden="true">devices_other</span>Accesorios y periféricos</h3>
             @if (!inventario.accesorios.length) { <p class="empty-section">No hay accesorios ni periféricos vigentes.</p> }
             <div class="asset-grid">
               @for (activo of inventario.accesorios; track activo.idActivo) { <ng-container *ngTemplateOutlet="tarjetaActivo; context: { $implicit: activo }"></ng-container> }

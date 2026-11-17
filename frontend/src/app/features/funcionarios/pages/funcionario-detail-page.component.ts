@@ -39,50 +39,70 @@ type PestanaFicha = 'generales' | 'accesos' | 'equipamiento';
       } @else if (error()) {
         <p role="alert">No se pudo cargar la ficha. Verifica el identificador e intenta nuevamente.</p>
       } @else if (funcionario(); as item) {
-        <header>
-          <p>Ficha de funcionario</p>
-          <h1>{{ nombreCompleto(item) }}</h1>
-          <p>{{ item.rut | rutFormat }} · {{ item.cargo }}</p>
+        <header class="employee-hero">
+          <span class="employee-avatar material-symbols-outlined" aria-hidden="true">person</span>
+          <div class="employee-identity"><p>Ficha de funcionario</p>
+            <h1>{{ nombreCompleto(item) }}</h1>
+            <p>{{ item.rut | rutFormat }} · {{ item.cargo }}</p>
+          </div>
         </header>
 
         <nav class="tabs" aria-label="Secciones de la ficha">
           <button type="button" [class.selected]="pestana() === 'generales'"
                   [attr.aria-selected]="pestana() === 'generales'" (click)="seleccionarPestana('generales')">
+            <span class="material-symbols-outlined" aria-hidden="true">person</span>
             Datos generales
           </button>
           <button type="button" [class.selected]="pestana() === 'accesos'"
                   [attr.aria-selected]="pestana() === 'accesos'" (click)="seleccionarPestana('accesos')">
+            <span class="material-symbols-outlined" aria-hidden="true">vpn_key</span>
             Accesos institucionales
           </button>
           <button type="button" [class.selected]="pestana() === 'equipamiento'"
                   [attr.aria-selected]="pestana() === 'equipamiento'" (click)="seleccionarPestana('equipamiento')">
+            <span class="material-symbols-outlined" aria-hidden="true">devices</span>
             Equipamiento asignado
           </button>
         </nav>
 
         @if (pestana() === 'generales') {
-          <dl>
-            <dt>Nombre</dt><dd>{{ textoVisible(nombreCompleto(item)) }}</dd>
-            <dt>Cargo</dt><dd>{{ textoVisible(item.cargo) }}</dd>
-            <dt>Código Methasys</dt><dd>{{ codigoVisible(item.codigoMethasys) }}</dd>
-            <dt>Teléfono personal</dt><dd>{{ textoVisible(item.telefonoPersonal) }}</dd>
-            <dt>Correo personal</dt><dd>{{ textoVisible(item.correoPersonal) }}</dd>
-            <dt>Unidad</dt><dd>{{ textoVisible(item.unidad?.nombre) }}</dd>
-            <dt>Sigla</dt><dd>{{ textoVisible(item.unidad?.sigla) }}</dd>
-            <dt>Dependencia jerárquica</dt><dd>{{ textoVisible(item.dependenciaJerarquica) }}</dd>
-            <dt>Sigla de dependencia jerárquica</dt><dd>{{ textoVisible(item.siglaDependenciaJerarquica) }}</dd>
-            <dt>Correo institucional</dt><dd>{{ textoVisible(item.correoInstitucional) }}</dd>
-            <dt>Vínculo institucional</dt><dd>{{ textoVisible(item.vinculoInstitucional) }}</dd>
-            <dt>Estado operativo</dt><dd>{{ textoVisible(item.estadoOperativo) }}</dd>
-            <dt>Rol del sistema</dt><dd>{{ textoVisible(item.rolSistema) }}</dd>
-            <dt>Fecha de ingreso</dt><dd>{{ textoVisible(item.fechaIngreso) }}</dd>
-            <dt>Ubicación</dt><dd>{{ ubicacionVisible(item.pisoUbicacion) }}</dd>
-            <dt>Jefatura directa</dt><dd>{{ textoVisible(item.jefeDirecto?.nombreCompleto) }}</dd>
-          </dl>
+          <div class="general-cards">
+            <section class="general-card">
+              <h2><span class="material-symbols-outlined" aria-hidden="true">contact_page</span>Información personal y contacto</h2>
+              <dl>
+                <dt>Nombre completo</dt><dd>{{ textoVisible(nombreCompleto(item)) }}</dd>
+                <dt>Teléfono personal</dt><dd>{{ textoVisible(item.telefonoPersonal) }}</dd>
+                <dt>Correo personal</dt><dd>{{ textoVisible(item.correoPersonal) }}</dd>
+                <dt>Correo institucional</dt><dd>{{ textoVisible(item.correoInstitucional) }}</dd>
+              </dl>
+            </section>
+            <section class="general-card">
+              <h2><span class="material-symbols-outlined" aria-hidden="true">account_tree</span>Estructura y dependencia</h2>
+              <dl>
+                <dt>Cargo funcional</dt><dd>{{ textoVisible(item.cargo) }}</dd>
+                <dt>Código Methasys</dt><dd>{{ codigoVisible(item.codigoMethasys) }}</dd>
+                <dt>Unidad organizacional</dt><dd>{{ textoVisible(item.unidad?.nombre) }}</dd>
+                <dt>Sigla</dt><dd>{{ textoVisible(item.unidad?.sigla) }}</dd>
+                <dt>Dependencia jerárquica</dt><dd>{{ textoVisible(item.dependenciaJerarquica) }}</dd>
+                <dt>Sigla de dependencia jerárquica</dt><dd>{{ textoVisible(item.siglaDependenciaJerarquica) }}</dd>
+                <dt>Jefatura directa</dt><dd>{{ textoVisible(item.jefeDirecto?.nombreCompleto) }}</dd>
+              </dl>
+            </section>
+            <section class="general-card">
+              <h2><span class="material-symbols-outlined" aria-hidden="true">verified_user</span>Estado y contrato</h2>
+              <dl>
+                <dt>Vínculo institucional</dt><dd>{{ textoVisible(item.vinculoInstitucional) }}</dd>
+                <dt>Estado operativo</dt><dd>{{ textoVisible(item.estadoOperativo) }}</dd>
+                <dt>Rol en sistema DTI</dt><dd>{{ textoVisible(item.rolSistema) }}</dd>
+                <dt>Fecha de ingreso al GORE</dt><dd>{{ textoVisible(item.fechaIngreso) }}</dd>
+                <dt>Ubicación física</dt><dd>{{ ubicacionVisible(item.pisoUbicacion) }}</dd>
+              </dl>
+            </section>
+          </div>
         } @else if (pestana() === 'accesos') {
           <section class="access-section" aria-labelledby="access-title">
             <div class="section-heading">
-              <div><h2 id="access-title">Accesos institucionales</h2><p>Se muestran los accesos, perfiles y permisos registrados para este funcionario.</p></div>
+              <div><h2 id="access-title"><span class="material-symbols-outlined" aria-hidden="true">vpn_key</span>Accesos institucionales</h2><p>Se muestran los accesos, perfiles y permisos registrados para este funcionario.</p></div>
               <div class="actions">
                 @if (puedeGestionar()) {
                   <a class="button secondary" [routerLink]="['/funcionarios', item.id, 'accesos', 'historial']"
@@ -127,7 +147,7 @@ type PestanaFicha = 'generales' | 'accesos' | 'equipamiento';
                 </div>
               }
               <section class="group-card" aria-labelledby="drive-folders-title">
-                <h3 id="drive-folders-title">Carpetas compartidas en Drive</h3>
+                <h3 id="drive-folders-title"><span class="material-symbols-outlined" aria-hidden="true">folder_shared</span>Carpetas compartidas en Drive</h3>
                 @for (carpeta of carpetasCompartidasHabilitadas(consulta); track carpeta.idAcceso ?? carpeta.idSistema) {
                   <div class="enabled"><span>{{ carpeta.nombre }}</span><small>Permiso: {{ carpeta.permisoCarpeta }}</small></div>
                 }
@@ -264,8 +284,6 @@ type PestanaFicha = 'generales' | 'accesos' | 'equipamiento';
     .tabs { display: flex; gap: .35rem; border-bottom: 1px solid #d0d5dd; margin: 1.5rem 0; }
     .tabs button { background: none; border: 0; border-bottom: 3px solid transparent; color: #475467; cursor: pointer; font: inherit; padding: .8rem 1rem; }
     .tabs button.selected { border-bottom-color: #175cd3; color: #1849a9; font-weight: 650; }
-    dl { display: grid; grid-template-columns: minmax(170px, 1fr) 2fr; border-top: 1px solid #eaecf0; }
-    dt, dd { margin: 0; padding: .8rem .5rem; border-bottom: 1px solid #eaecf0; } dt { color: #475467; font-weight: 600; }
     .section-heading, .edit-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
     h2 { margin: 0; font-size: 1.2rem; } .section-heading p, .edit-toolbar p { color: #667085; margin: .35rem 0; }
     .actions { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
@@ -302,7 +320,7 @@ type PestanaFicha = 'generales' | 'accesos' | 'equipamiento';
     .error { color: #b42318; } .overlay { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; padding: 1rem; background: #10182899; }
     .confirm-dialog { max-width: 620px; width: 100%; max-height: 85vh; overflow: auto; background: white; border-radius: .8rem; padding: 1.4rem; box-shadow: 0 20px 40px #10182833; }
     .confirm-dialog h2 { margin-bottom: .8rem; } .confirm-dialog li { margin: .45rem 0; } .end { justify-content: flex-end; margin-top: 1.2rem; }
-    @media (max-width: 650px) { .detail-page { padding: 1rem; } .section-heading, .edit-toolbar { align-items: flex-start; flex-direction: column; } dl { grid-template-columns: 1fr; } dd { padding-top: 0; } .system-row { margin-left: .35rem; } }
+    @media (max-width: 650px) { .detail-page { padding: 1rem; } .section-heading, .edit-toolbar { align-items: flex-start; flex-direction: column; } .system-row { margin-left: .35rem; } }
   `],
 })
 export class FuncionarioDetailPageComponent implements OnInit {

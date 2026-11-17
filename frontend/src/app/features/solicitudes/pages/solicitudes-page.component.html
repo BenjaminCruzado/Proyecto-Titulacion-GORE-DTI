@@ -2,7 +2,7 @@
   <a class="back-link" routerLink="/funcionarios">← Volver al Módulo 1</a>
   <header class="page-header">
     <div>
-      <p class="eyebrow">Módulo 1</p>
+      <p class="eyebrow"><span class="material-symbols-outlined" aria-hidden="true">inbox</span>Módulo 1</p>
       <h1>Solicitudes recibidas</h1>
       <p class="intro">Solicitudes almacenadas recibidas desde Janis.</p>
     </div>
@@ -12,14 +12,14 @@
   <section class="filters" aria-label="Filtros de solicitudes">
     <label>
       <span>Buscar por código, RUT o nombre</span>
-      <input type="search" [value]="q()" (input)="onBusqueda($event)" placeholder="Ej.: ACC-20261109-0002" />
+      <span class="field-control"><span class="material-symbols-outlined" aria-hidden="true">search</span><input type="search" [value]="q()" (input)="onBusqueda($event)" placeholder="Ej.: ACC-20261109-0002" /></span>
     </label>
     <label>
       <span>Tipo de solicitud</span>
-      <select [value]="tipo()" (change)="seleccionarTipo($any($event.target).value)">
+      <span class="field-control"><span class="material-symbols-outlined" aria-hidden="true">filter_list</span><select [value]="tipo()" (change)="seleccionarTipo($any($event.target).value)">
         <option value="">Todos los tipos</option>
         @for (item of tipos; track item.valor) { <option [value]="item.valor">{{ item.etiqueta }}</option> }
-      </select>
+      </select></span>
     </label>
   </section>
 

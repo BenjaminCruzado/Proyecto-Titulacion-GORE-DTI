@@ -1,1 +1,347 @@
-/* You can add global styles to this file, and also import other style files */
+:root {
+  color-scheme: light;
+  --civic-navy: #0f294a;
+  --civic-cobalt: #2563eb;
+  --civic-cobalt-hover: #1d4ed8;
+  --civic-background: #f8f9ff;
+  --civic-surface: #fff;
+  --civic-border: #e2e8f0;
+  --civic-ink: #0b1c30;
+  --civic-text: #344054;
+  --civic-muted: #667085;
+  --civic-success-bg: #ecfdf5;
+  --civic-success: #059669;
+  --civic-warning-bg: #fffbeb;
+  --civic-warning: #d97706;
+  --civic-error-bg: #fef2f2;
+  --civic-error: #dc2626;
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { min-width: 320px; min-height: 100%; background: var(--civic-background); }
+body { min-width: 320px; min-height: 100vh; margin: 0; background: var(--civic-background); color: var(--civic-ink); font: 400 14px/1.45 Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+h1, h2, h3, h4, h5 { font-family: "Plus Jakarta Sans", Inter, ui-sans-serif, system-ui, sans-serif; }
+code, pre, .code, .identifier { font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Consolas, monospace; }
+.material-symbols-outlined { font-family: "Material Symbols Outlined"; font-weight: normal; font-style: normal; font-size: 1.2rem; line-height: 1; letter-spacing: normal; text-transform: none; display: inline-block; white-space: nowrap; word-wrap: normal; direction: ltr; font-feature-settings: "liga"; -webkit-font-feature-settings: "liga"; -webkit-font-smoothing: antialiased; }
+button, input, select, textarea { font: inherit; }
+a:focus-visible, button:focus-visible { outline: 3px solid #83aaff; outline-offset: 2px; }
+button:disabled { cursor: not-allowed; }
+
+main.auth-page { display: flex; min-height: 100vh; flex-direction: column; background: var(--civic-background); }
+.auth-masthead { display: flex; flex: 0 0 4rem; align-items: center; width: 100%; padding: 0 clamp(1rem, 3vw, 2rem); background: var(--civic-navy); color: white; box-shadow: 0 1px 8px rgb(0 0 0 / 4%); }
+.auth-brand { display: flex; align-items: center; gap: .75rem; }
+.auth-brand > .material-symbols-outlined { display: grid; width: 2.35rem; height: 2.35rem; place-items: center; border-radius: .55rem; background: white; color: var(--civic-navy); font-size: 1.35rem; }
+.auth-brand > span:last-child { display: grid; gap: .12rem; }
+.auth-brand strong { font-family: "Plus Jakarta Sans", Inter, sans-serif; font-size: .9rem; }
+.auth-brand small { color: #a9bdd8; font-size: .7rem; }
+.auth-content { display: grid; flex: 1; place-items: center; width: 100%; padding: clamp(1rem, 4vw, 3rem); background: radial-gradient(ellipse at 50% 35%, #edf3ff 0, var(--civic-background) 42rem); }
+.auth-card { display: grid; width: min(100%, 36rem); gap: 1.1rem; padding: clamp(1.4rem, 4vw, 2rem); border: 1px solid var(--civic-border); border-radius: .75rem; background: var(--civic-surface); box-shadow: 0 1px 2px rgb(15 23 42 / 5%); }
+.initial-password-card { width: min(100%, 38rem); }
+.auth-card-heading { display: grid; justify-items: center; gap: .45rem; margin-bottom: .35rem; text-align: center; }
+.auth-emblem { display: grid; width: 3.5rem; height: 3.5rem; place-items: center; margin-bottom: .25rem; border-radius: .75rem; background: var(--civic-navy); color: white; font-size: 1.8rem; box-shadow: 0 4px 8px rgb(15 41 74 / 14%); }
+.auth-card h1 { margin: 0; color: var(--civic-navy); font-size: 1.65rem; letter-spacing: -.025em; }
+.auth-card p { margin: 0; color: var(--civic-muted); line-height: 1.55; }
+.auth-card label { display: grid; gap: .4rem; color: #34445c; font-size: .82rem; font-weight: 600; }
+.auth-input { display: flex; align-items: center; gap: .55rem; min-height: 2.65rem; padding: 0 .7rem; border: 1px solid #cbd5e1; border-radius: .5rem; background: #f8faff; color: #64748b; }
+.auth-input:focus-within { border-color: var(--civic-cobalt); outline: 3px solid rgb(37 99 235 / 16%); }
+.auth-input .material-symbols-outlined { flex: 0 0 auto; }
+.auth-card .auth-input input { width: 100%; min-width: 0; min-height: 2.55rem; padding: .55rem 0; border: 0; outline: 0; background: transparent; color: var(--civic-ink); font: inherit; }
+.auth-card .auth-input input:focus { outline: 0; }
+.auth-card button { display: flex; min-height: 2.85rem; align-items: center; justify-content: center; gap: .55rem; padding: .7rem 1rem; border: 1px solid var(--civic-navy); border-radius: .5rem; background: var(--civic-navy); color: white; font: inherit; font-weight: 650; cursor: pointer; transition: background-color .15s ease; }
+.auth-card button:hover:not(:disabled) { border-color: #1e427b; background: #1e427b; }
+.auth-card button:disabled { opacity: .58; cursor: not-allowed; }
+.auth-card a { color: var(--civic-cobalt); font-size: .85rem; font-weight: 600; text-decoration: none; }
+.auth-card a:hover { text-decoration: underline; }
+.auth-card .initial-password-link { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: .7rem; padding: .7rem .8rem; border-radius: .5rem; background: #eff4ff; color: var(--civic-ink); text-align: left; }
+.initial-password-link > span:first-child { display: grid; width: 2rem; height: 2rem; place-items: center; border-radius: .45rem; background: #dbe7ff; color: var(--civic-cobalt); }
+.initial-password-link > span:nth-child(2) { display: grid; gap: .12rem; }
+.initial-password-link strong { font-size: .82rem; }
+.initial-password-link small { color: var(--civic-muted); font-size: .78rem; font-weight: 400; }
+.auth-card .auth-back-link { display: inline-flex; justify-content: center; align-items: center; gap: .4rem; color: #475569; }
+.auth-card .error { color: var(--civic-error); }
+
+/* Presentation overrides scoped to existing Module 1 employee views. */
+app-funcionario-detail-page .detail-page,
+app-accesos-historial-page .history-page { max-width: 1480px; padding: 2rem clamp(1rem, 3vw, 2.5rem); color: var(--civic-ink); }
+app-funcionario-detail-page .detail-page > header { margin: 1rem 0 1.25rem; padding: 1.5rem; border: 1px solid var(--civic-border); border-radius: .85rem; background: #fff; }
+app-funcionario-detail-page .detail-page > .employee-hero { display: flex; align-items: center; gap: 1rem; min-height: 7rem; border-top: 4px solid var(--civic-cobalt); }
+app-funcionario-detail-page .employee-avatar { display: grid; flex: 0 0 4rem; width: 4rem; height: 4rem; place-items: center; border: 4px solid #e6edff; border-radius: 1rem; background: var(--civic-navy); color: #fff; font-size: 2rem; }
+app-funcionario-detail-page .employee-identity { min-width: 0; }
+app-funcionario-detail-page .employee-identity h1 { font-size: clamp(1.4rem, 2.5vw, 1.9rem); }
+app-funcionario-detail-page .employee-identity > p:first-child { color: var(--civic-cobalt); font-size: .72rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+app-funcionario-detail-page .employee-identity p { margin: .3rem 0 0; color: #52647c; }
+app-funcionario-detail-page .detail-page > header p:first-child { margin-top: 0; color: var(--civic-cobalt); font-size: .72rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+app-funcionario-detail-page h1, app-accesos-historial-page h1 { color: var(--civic-navy); letter-spacing: -.03em; }
+app-funcionario-detail-page .tabs { gap: .4rem; margin: 1.25rem 0; padding: .25rem; border: 0; border-radius: .65rem; background: #eff4ff; }
+app-funcionario-detail-page .tabs button { padding: .75rem 1rem; border: 0; border-radius: .5rem; color: #52647c; }
+app-funcionario-detail-page .tabs button { display: inline-flex; align-items: center; gap: .5rem; }
+app-funcionario-detail-page .tabs button .material-symbols-outlined { font-size: 1.15rem; }
+app-funcionario-detail-page .tabs button.selected { border-bottom-color: var(--civic-cobalt); background: var(--civic-cobalt); color: #fff; }
+app-funcionario-detail-page .detail-page > dl { overflow: hidden; border: 1px solid var(--civic-border); border-radius: .75rem; background: #fff; }
+app-funcionario-detail-page .detail-page > dl dt, app-funcionario-detail-page .detail-page > dl dd { padding: .9rem .75rem; border-color: #edf1f7; }
+app-funcionario-detail-page .detail-page > dl dt { color: #53657d; }
+app-funcionario-detail-page .group-card, app-funcionario-detail-page .edit-group { padding: 1.1rem; border-color: var(--civic-border); border-radius: .75rem; background: #fff; }
+app-funcionario-detail-page .group-card h3, app-funcionario-detail-page .edit-group h3 { color: var(--civic-navy); }
+app-funcionario-detail-page .subgroup-read, app-funcionario-detail-page .edit-subgroup { border-color: #d9e4f3; }
+app-funcionario-detail-page .enabled span { color: var(--civic-success); }
+app-funcionario-detail-page .button { border-radius: .5rem; font-weight: 650; }
+app-funcionario-detail-page .primary { border-color: var(--civic-cobalt); background: var(--civic-cobalt); }
+app-funcionario-detail-page .primary:hover:not(:disabled) { border-color: var(--civic-cobalt-hover); background: var(--civic-cobalt-hover); }
+app-funcionario-detail-page .secondary { border-color: #ccd6e4; color: #34445c; }
+app-funcionario-detail-page .empty { border: 1px dashed #d5deeb; background: #f8faff; }
+app-funcionario-detail-page .profile-warning { color: var(--civic-warning); }
+app-funcionario-detail-page .notice { border: 1px solid #a7f3d0; background: var(--civic-success-bg); color: var(--civic-success); }
+app-funcionario-detail-page .overlay { background: rgb(11 28 48 / 58%); }
+app-funcionario-detail-page .confirm-dialog { border: 1px solid var(--civic-border); border-radius: .9rem; }
+
+app-equipamiento-asignado .equipment-section { padding: 1.1rem; border: 1px solid var(--civic-border); border-radius: .8rem; background: #fff; }
+app-equipamiento-asignado .heading h2 { color: var(--civic-navy); }
+app-equipamiento-asignado .heading h2 { display: flex; align-items: center; gap: .55rem; }
+app-equipamiento-asignado .asset-card, app-equipamiento-asignado .history-event { border-color: var(--civic-border); border-radius: .75rem; box-shadow: 0 2px 8px rgb(15 41 74 / 4%); }
+app-equipamiento-asignado .history-event::before { background: var(--civic-success); }
+app-equipamiento-asignado .history-event.return::before { background: var(--civic-warning); }
+app-equipamiento-asignado .event-type { color: var(--civic-success); }
+app-equipamiento-asignado .return .event-type { color: var(--civic-warning); }
+app-equipamiento-asignado .operational-state { background: #eef2f7; color: #34445c; }
+app-equipamiento-asignado .pending-warning { border-color: var(--civic-warning); background: var(--civic-warning-bg); color: #925c00; }
+app-equipamiento-asignado .empty { border: 1px dashed #d5deeb; background: #f8faff; }
+
+app-accesos-historial-page .event-card { border-color: var(--civic-border); border-radius: .75rem; background: #fff; box-shadow: 0 2px 8px rgb(15 41 74 / 4%); }
+app-accesos-historial-page .approval-card { border-left-color: var(--civic-cobalt); }
+app-accesos-historial-page .approval-type { color: var(--civic-cobalt); }
+app-accesos-historial-page .event-type { color: #65758c; }
+app-accesos-historial-page .empty { border: 1px dashed #d5deeb; background: #f8faff; }
+
+@media (max-width: 650px) {
+  app-funcionario-detail-page .detail-page,
+  app-accesos-historial-page .history-page { padding: 1.25rem 1rem; }
+  app-funcionario-detail-page .detail-page > header { padding: 1rem; }
+  app-equipamiento-asignado .equipment-section { padding: .9rem; }
+}
+
+/* Request presentation only: the existing bindings and workflow stay in their components. */
+app-solicitud-detalle-page .detail-page { max-width: 1480px; padding: 2rem clamp(1rem, 3vw, 2.5rem); color: var(--civic-ink); }
+app-solicitud-detalle-page .back-link { color: var(--civic-cobalt); font-size: .84rem; font-weight: 600; }
+app-solicitud-detalle-page h1 { color: var(--civic-navy); letter-spacing: -.03em; }
+app-solicitud-detalle-page .card, app-solicitud-detalle-page .state-card { border-color: var(--civic-border); border-radius: .8rem; box-shadow: 0 2px 8px rgb(15 41 74 / 3%); }
+app-solicitud-detalle-page .card h2, app-solicitud-detalle-page .preparation-heading { color: var(--civic-navy); }
+app-solicitud-detalle-page .save-progress, app-solicitud-detalle-page .approve-request { border-radius: .55rem; font-weight: 700; }
+app-solicitud-detalle-page .save-progress { border-color: var(--civic-cobalt); background: var(--civic-cobalt); }
+app-solicitud-detalle-page .save-progress:hover:not(:disabled) { border-color: var(--civic-cobalt-hover); background: var(--civic-cobalt-hover); }
+app-solicitud-detalle-page .approve-request { border-color: #07875c; background: #07875c; }
+app-solicitud-detalle-page .progress-message { border: 1px solid transparent; border-radius: .55rem; }
+app-solicitud-detalle-page .progress-message.success { border-color: #a7f3d0; background: var(--civic-success-bg); color: var(--civic-success); }
+app-solicitud-detalle-page .progress-message.failure { border-color: #fecaca; background: var(--civic-error-bg); color: var(--civic-error); }
+app-solicitud-detalle-page .status-badge { border-radius: 999px; font-weight: 650; }
+app-solicitud-detalle-page .original-column, app-solicitud-detalle-page .preparation-column { gap: 1rem; }
+app-solicitud-detalle-page .fields > div, app-solicitud-detalle-page .nested-fields > div { border-color: #edf1f7; }
+app-solicitud-detalle-page .processed-summary .original-request-button,
+app-solicitud-detalle-page .processed-summary .json-modal-close { border-color: #c9d7f2; border-radius: .5rem; color: var(--civic-cobalt); }
+app-solicitud-detalle-page .processed-summary .json-modal-header h3 { color: var(--civic-navy); }
+app-solicitud-detalle-page .processed-summary .json-modal { border-color: var(--civic-border); border-radius: .9rem; }
+
+app-solicitud-detalle-page app-usuario-preparacion .preparation-card,
+app-solicitud-detalle-page app-methasys-preparacion .methasys-card { padding: 1.15rem; border-color: var(--civic-border); border-radius: .8rem; box-shadow: 0 2px 8px rgb(15 41 74 / 3%); }
+app-solicitud-detalle-page app-usuario-preparacion .preparation-card h3,
+app-solicitud-detalle-page app-methasys-preparacion h2,
+app-solicitud-detalle-page app-accesos-solicitud h3,
+app-solicitud-detalle-page app-grupos-correo-solicitud h3 { color: var(--civic-navy); }
+app-solicitud-detalle-page app-usuario-preparacion .field,
+app-solicitud-detalle-page app-accesos-solicitud .decision-field,
+app-solicitud-detalle-page app-grupos-correo-solicitud .decision-field,
+app-solicitud-detalle-page app-methasys-preparacion .decision-field { color: #34445c; }
+app-solicitud-detalle-page app-usuario-preparacion .field input,
+app-solicitud-detalle-page app-usuario-preparacion .field select,
+app-solicitud-detalle-page app-accesos-solicitud select,
+app-solicitud-detalle-page app-grupos-correo-solicitud select,
+app-solicitud-detalle-page app-methasys-preparacion select { border-color: #cbd5e1; border-radius: .5rem; }
+app-solicitud-detalle-page app-usuario-preparacion .prepared-reference,
+app-solicitud-detalle-page app-usuario-preparacion .no-write-note { background: #f5f8ff; }
+app-solicitud-detalle-page app-usuario-preparacion .candidate-list,
+app-solicitud-detalle-page app-accesos-solicitud .group-card,
+app-solicitud-detalle-page app-methasys-preparacion .group-card,
+app-solicitud-detalle-page app-methasys-preparacion .subgroup-accordion,
+app-solicitud-detalle-page app-grupos-correo-solicitud .mail-row { border-color: var(--civic-border); border-radius: .65rem; }
+app-solicitud-detalle-page app-usuario-preparacion .candidate:hover,
+app-solicitud-detalle-page app-usuario-preparacion .candidate.selected { background: #edf3ff; }
+app-solicitud-detalle-page app-accesos-solicitud .prepared-resource,
+app-solicitud-detalle-page app-methasys-preparacion .profile-card { border-color: #e8eef6; }
+app-solicitud-detalle-page app-accesos-solicitud .warning,
+app-solicitud-detalle-page app-grupos-correo-solicitud .warning,
+app-solicitud-detalle-page app-methasys-preparacion .warning,
+app-solicitud-detalle-page app-usuario-preparacion .warning-text { color: var(--civic-warning); }
+app-solicitud-detalle-page app-grupos-correo-solicitud .mail-row.unresolved,
+app-solicitud-detalle-page app-accesos-solicitud .prepared-resource.unresolved { border-color: #fde68a; background: var(--civic-warning-bg); }
+app-solicitud-detalle-page app-grupos-correo-solicitud .duplicate-note { background: #eff6ff; color: var(--civic-cobalt); }
+
+@media(max-width:700px){
+  app-solicitud-detalle-page .detail-page{padding:1.25rem 1rem}
+  app-solicitud-detalle-page .card{padding:.9rem}
+}
+
+/* Shared visual finishing for the existing Module 1 screens and their states. */
+app-funcionarios-page .directory,
+app-solicitudes-page .requests-page,
+app-funcionario-detail-page .detail-page,
+app-accesos-historial-page .history-page,
+app-solicitud-detalle-page .detail-page { min-height: 100%; }
+
+app-funcionarios-page .filters,
+app-funcionarios-page .unit-picker,
+app-funcionarios-page .results,
+app-solicitudes-page .filters,
+app-solicitudes-page .results { box-shadow: 0 1px 2px rgb(15 23 42 / 4%); }
+app-funcionarios-page .unit-option,
+app-funcionarios-page .pagination button,
+app-solicitudes-page .open-button,
+app-solicitudes-page .pagination button,
+app-solicitudes-page .status button { transition: border-color .15s ease, background-color .15s ease, color .15s ease; }
+app-funcionarios-page tbody tr:hover,
+app-solicitudes-page tbody tr:hover { background: #f8faff; }
+app-funcionarios-page .table-wrap,
+app-solicitudes-page .table-wrap { box-shadow: 0 1px 2px rgb(15 23 42 / 4%); }
+app-funcionarios-page th,
+app-solicitudes-page th { position: sticky; top: 0; z-index: 1; }
+app-funcionarios-page .eyebrow,
+app-solicitudes-page .eyebrow { display: flex; align-items: center; gap: .45rem; }
+app-funcionarios-page .filters,
+app-solicitudes-page .filters { padding: 1.25rem; border-radius: .75rem; }
+app-funcionarios-page h2 { display: flex; align-items: center; gap: .55rem; }
+app-funcionarios-page .field-control,
+app-solicitudes-page .field-control { display: flex; align-items: center; gap: .55rem; min-width: 0; min-height: 2.65rem; padding: 0 .75rem; border: 1px solid #cbd5e1; border-radius: .5rem; background: #fff; color: #64748b; }
+app-funcionarios-page .field-control:focus-within,
+app-solicitudes-page .field-control:focus-within { border-color: var(--civic-cobalt); outline: 3px solid rgb(37 99 235 / 14%); }
+app-funcionarios-page .field-control > .material-symbols-outlined,
+app-solicitudes-page .field-control > .material-symbols-outlined { flex: 0 0 auto; color: #71819a; }
+app-funcionarios-page .field-control input,
+app-funcionarios-page .field-control select,
+app-solicitudes-page .field-control input,
+app-solicitudes-page .field-control select { min-width: 0; min-height: 2.55rem; padding: .55rem 0; border: 0; outline: 0; background: transparent; box-shadow: none; }
+app-funcionarios-page .field-control input:focus,
+app-funcionarios-page .field-control select:focus,
+app-solicitudes-page .field-control input:focus,
+app-solicitudes-page .field-control select:focus { border: 0; outline: 0; box-shadow: none; }
+app-funcionarios-page .unit-picker { border-radius: .75rem; background: #fff; }
+app-funcionarios-page .unit-level { padding: 1rem; border-color: #dfe8fa; border-radius: .65rem; background: #eff4ff; }
+app-funcionarios-page .results-heading { padding-bottom: .85rem; border-bottom: 1px solid #e8eef6; }
+app-funcionarios-page .table-wrap,
+app-solicitudes-page .table-wrap { border-radius: .65rem; }
+app-funcionarios-page th, app-solicitudes-page th { padding: .7rem 1rem; border-bottom: 2px solid var(--civic-border); }
+app-funcionarios-page td { padding: .75rem 1rem; }
+app-solicitudes-page td { padding: .8rem 1rem; }
+app-funcionarios-page tbody tr:nth-child(even),
+app-solicitudes-page tbody tr:nth-child(even) { background: #fafcff; }
+app-funcionarios-page .view-link { color: var(--civic-cobalt); }
+
+app-funcionario-detail-page .detail-page > a,
+app-accesos-historial-page .history-page > a { display: inline-flex; align-items: center; min-height: 2rem; font-weight: 600; }
+app-funcionario-detail-page .general-card { box-shadow: 0 1px 2px rgb(15 23 42 / 4%); }
+app-funcionario-detail-page .general-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; align-items: stretch; }
+app-funcionario-detail-page .general-card { min-width: 0; padding: 1.1rem; border: 1px solid var(--civic-border); border-radius: .75rem; background: #fff; }
+app-funcionario-detail-page .general-card h2 { display: flex; align-items: center; gap: .6rem; margin: -1.1rem -1.1rem .8rem; padding: .9rem 1.1rem; border-bottom: 1px solid #e5edfa; border-radius: .75rem .75rem 0 0; background: #eff4ff; color: var(--civic-navy); font-size: .98rem; }
+app-funcionario-detail-page .general-card h2 .material-symbols-outlined { display: grid; width: 2.1rem; height: 2.1rem; place-items: center; border-radius: .5rem; background: #dbe7ff; color: var(--civic-cobalt); }
+app-funcionario-detail-page .general-card dl { display: grid; grid-template-columns: minmax(0, 1fr); margin: 0; }
+app-funcionario-detail-page .general-card dt { margin: .55rem 0 .1rem; color: var(--civic-muted); font-size: .78rem; font-weight: 600; }
+app-funcionario-detail-page .general-card dd { min-width: 0; margin: 0; padding: 0 0 .55rem; border-bottom: 1px solid #f0f3f8; color: var(--civic-ink); overflow-wrap: anywhere; }
+app-funcionario-detail-page .general-card dd:last-child { border-bottom: 0; }
+app-funcionario-detail-page .access-section > .section-heading { padding: 1.1rem 1.2rem; border: 1px solid var(--civic-border); border-radius: .8rem; background: #fff; }
+app-funcionario-detail-page .section-heading h2 { display: flex; align-items: center; gap: .55rem; }
+app-funcionario-detail-page .section-heading h2 .material-symbols-outlined,
+app-funcionario-detail-page #drive-folders-title .material-symbols-outlined { color: var(--civic-cobalt); }
+app-funcionario-detail-page .groups-read,
+app-funcionario-detail-page .groups-edit { gap: .9rem; }
+app-funcionario-detail-page .group-card,
+app-funcionario-detail-page .edit-group { box-shadow: 0 1px 2px rgb(15 23 42 / 4%); }
+app-funcionario-detail-page .group-card > h3 { margin: -.2rem -.2rem .7rem; padding: .65rem .7rem; border-bottom: 1px solid #e8eef6; border-radius: .45rem; background: #eff4ff; color: var(--civic-navy); font-size: 1.02rem; }
+app-funcionario-detail-page #drive-folders-title { display: flex; align-items: center; gap: .5rem; }
+app-funcionario-detail-page .enabled { min-height: 2.8rem; align-items: center; gap: .8rem; border-bottom: 1px solid #f0f3f8; }
+app-funcionario-detail-page .enabled:last-child { border-bottom: 0; }
+app-funcionario-detail-page .edit-toolbar { position: sticky; top: .75rem; z-index: 2; padding: .9rem 1rem; border: 1px solid #d6e2f5; border-radius: .75rem; background: rgb(255 255 255 / 96%); box-shadow: 0 2px 4px rgb(15 23 42 / 6%); backdrop-filter: blur(8px); }
+app-funcionario-detail-page .system-container { margin: .55rem 0 .55rem 1.25rem; padding: .4rem .75rem .55rem; border: 1px solid #e8eef6; border-radius: .65rem; background: #fbfcff; }
+app-funcionario-detail-page .system-row { border-color: #edf1f7; }
+app-funcionario-detail-page .profile-editor { border-color: #e1e9f5; border-radius: .5rem; background: #fff; }
+app-funcionario-detail-page .profile-editor label { padding: .25rem .35rem; color: #34445c; }
+app-funcionario-detail-page .folder-permission-editor { display: grid; grid-template-columns: minmax(0, 1fr) minmax(12rem, .8fr); align-items: center; gap: .75rem; margin: .45rem .6rem; color: #34445c; font-size: .84rem; font-weight: 600; }
+app-funcionario-detail-page .folder-permission-editor select { min-height: 2.5rem; padding: .5rem .65rem; border: 1px solid #cbd5e1; border-radius: .5rem; background: white; color: var(--civic-ink); font: inherit; }
+app-funcionario-detail-page .switch input:checked + .slider { background: var(--civic-cobalt); }
+app-funcionario-detail-page .notice,
+app-funcionario-detail-page .profile-warning { padding: .8rem 1rem; border-radius: .6rem; }
+
+app-equipamiento-asignado .heading { padding-bottom: .85rem; border-bottom: 1px solid #e8eef6; }
+app-equipamiento-asignado .asset-group { padding: 1rem; border: 1px solid #e8eef6; border-radius: .75rem; background: #fbfcff; }
+app-equipamiento-asignado .asset-group h3 { color: var(--civic-navy); }
+app-equipamiento-asignado .asset-group h3 { display: flex; align-items: center; gap: .45rem; }
+app-equipamiento-asignado .asset-group h3 .material-symbols-outlined { color: var(--civic-cobalt); }
+app-equipamiento-asignado .history-list { border-left-color: #d6e2f5; }
+app-equipamiento-asignado .history-event { box-shadow: 0 1px 2px rgb(15 23 42 / 4%); }
+app-equipamiento-asignado .history-event { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .9fr); gap: .7rem 1.25rem; padding: 0; }
+app-equipamiento-asignado .history-event .event-heading { grid-column: 1 / -1; padding: .75rem 1rem; border-bottom: 1px solid #e8eef6; background: #f7f9ff; }
+app-equipamiento-asignado .history-event h3 { align-self: center; padding: .25rem .2rem .25rem 1rem; font-size: 1.1rem; }
+app-equipamiento-asignado .history-event .history-metadata { align-self: center; margin: .3rem 1rem .8rem 0; }
+app-accesos-historial-page .history-page > header { margin: 1rem 0 1.25rem; padding: 1.35rem; border: 1px solid var(--civic-border); border-radius: .8rem; background: #fff; }
+app-accesos-historial-page .history-page > header p:first-child { color: var(--civic-cobalt); font-size: .72rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+app-accesos-historial-page .history-page > header h1 { display: flex; align-items: center; gap: .6rem; }
+app-accesos-historial-page .history-page > header h1 .material-symbols-outlined { color: var(--civic-cobalt); font-size: 1.65rem; }
+app-accesos-historial-page .event-heading time { font-size: .82rem; }
+app-accesos-historial-page .event-card > ul > li { align-items: center; }
+app-accesos-historial-page .event-card > h3 { color: var(--civic-navy); }
+
+app-solicitud-detalle-page .page-header { padding: 1.25rem 1.4rem; border: 1px solid var(--civic-border); border-radius: .8rem; background: #fff; box-shadow: 0 1px 2px rgb(15 23 42 / 4%); }
+app-solicitud-detalle-page .received { text-align: right; font-size: .8rem; }
+app-solicitud-detalle-page .page-header h1 { display: flex; align-items: center; gap: .55rem; }
+app-solicitud-detalle-page .page-header h1 .material-symbols-outlined { color: var(--civic-navy); font-size: 1.5rem; }
+app-solicitud-detalle-page .eyebrow { display: flex; align-items: center; gap: .35rem; }
+app-solicitud-detalle-page .card h2 { display: flex; align-items: center; gap: .5rem; padding-bottom: .65rem; border-bottom: 1px solid #e8eef6; }
+app-solicitud-detalle-page .card h2 .material-symbols-outlined,
+app-solicitud-detalle-page .preparation-heading .material-symbols-outlined { color: var(--civic-cobalt); }
+app-solicitud-detalle-page .save-progress, app-solicitud-detalle-page .approve-request { display: inline-flex; align-items: center; justify-content: center; gap: .45rem; }
+app-solicitud-detalle-page .processed-summary h3 { margin-top: 1.15rem; color: var(--civic-navy); }
+app-solicitud-detalle-page .progress-message { line-height: 1.55; }
+app-solicitud-detalle-page app-usuario-preparacion .reference-line,
+app-solicitud-detalle-page app-usuario-preparacion .name-reference { border: 1px solid #e2eaf6; }
+app-solicitud-detalle-page app-usuario-preparacion .field input:disabled,
+app-solicitud-detalle-page app-usuario-preparacion .field select:disabled { border-color: #dce5f1; }
+app-solicitud-detalle-page app-accesos-solicitud .decision-field select,
+app-solicitud-detalle-page app-grupos-correo-solicitud .decision-field select,
+app-solicitud-detalle-page app-methasys-preparacion .decision-field select { min-height: 2.5rem; }
+app-solicitud-detalle-page app-accesos-solicitud .group-card,
+app-solicitud-detalle-page app-methasys-preparacion .group-card,
+app-solicitud-detalle-page app-grupos-correo-solicitud .mail-row { box-shadow: 0 1px 2px rgb(15 23 42 / 4%); }
+app-solicitud-detalle-page app-accesos-solicitud .resource-heading,
+app-solicitud-detalle-page app-accesos-solicitud .resource-row { align-items: center; }
+app-solicitud-detalle-page app-accesos-solicitud .resource-heading strong,
+app-solicitud-detalle-page app-grupos-correo-solicitud .mail-heading strong { color: var(--civic-navy); }
+app-solicitud-detalle-page app-methasys-preparacion .profile-heading { align-items: center; }
+app-solicitud-detalle-page .processed-summary .original-json { border: 1px solid #1e3654; }
+
+@media(max-width:760px) {
+  app-funcionarios-page .directory,
+  app-solicitudes-page .requests-page { padding: 1.25rem 1rem; }
+  app-funcionario-detail-page .access-section > .section-heading { align-items: flex-start; flex-direction: column; }
+  app-funcionario-detail-page .edit-toolbar { position: static; }
+  app-funcionario-detail-page .folder-permission-editor { grid-template-columns: 1fr; }
+  app-accesos-historial-page .event-card > ul > li { align-items: flex-start; }
+  app-solicitud-detalle-page .page-header { padding: 1rem; }
+  app-solicitud-detalle-page .received { text-align: left; }
+  app-funcionarios-page .field-control,
+  app-solicitudes-page .field-control { width: 100%; }
+  app-funcionarios-page .results-heading { align-items: flex-start; }
+  app-solicitudes-page .results { padding: .9rem; }
+  app-equipamiento-asignado .history-event { grid-template-columns: minmax(0, 1fr); gap: .3rem; }
+  app-equipamiento-asignado .history-event .event-heading { grid-column: auto; }
+  app-equipamiento-asignado .history-event h3 { padding: .5rem 1rem 0; }
+  app-equipamiento-asignado .history-event .history-metadata { margin: .3rem 1rem .8rem; }
+}
+@media(max-width:1050px) {
+  app-funcionario-detail-page .general-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  app-funcionario-detail-page .general-card:last-child { grid-column: 1 / -1; }
+}
+@media(max-width:720px) {
+  app-funcionario-detail-page .general-cards { grid-template-columns: 1fr; }
+  app-funcionario-detail-page .general-card:last-child { grid-column: auto; }
+}

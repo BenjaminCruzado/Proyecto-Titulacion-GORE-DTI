@@ -1,11 +1,35 @@
 @if (auth.usuario(); as usuario) {
-  <header class="auth-header">
-    <a routerLink="/funcionarios" class="brand">GORE DTI</a>
-    <div class="account">
-      <span>{{ usuario.nombre }}</span>
-      <small>{{ usuario.rol }}</small>
-    </div>
-    <button type="button" (click)="cerrarSesion()">Cerrar sesión</button>
-  </header>
+  <div class="app-shell">
+    <header class="topbar">
+      <a routerLink="/funcionarios" class="brand" aria-label="GORE DTI, ir al directorio">
+        <span class="brand-mark" aria-hidden="true"><span class="material-symbols-outlined">shield</span></span>
+        <span><strong>Gobierno Regional de La Araucanía</strong><small>Departamento de Tecnologías de la Información (DTI)</small></span>
+      </a>
+      <div class="account">
+        <span class="account-avatar" aria-hidden="true">{{ usuario.nombre.charAt(0) }}</span>
+        <span class="account-details"><strong>{{ usuario.nombre }}</strong><small class="role-badge">{{ usuario.rol }}</small></span>
+        <button class="logout-button" type="button" (click)="cerrarSesion()"><span class="material-symbols-outlined" aria-hidden="true">logout</span><span>Cerrar sesión</span></button>
+      </div>
+    </header>
+
+    <aside class="sidebar" aria-label="Navegación principal">
+      <p class="navigation-label">Módulo 1</p>
+      <nav class="primary-navigation">
+        <a routerLink="/funcionarios" routerLinkActive="active">
+          <span class="navigation-icon material-symbols-outlined" aria-hidden="true">badge</span>
+          <span>Directorio de Funcionarios</span>
+        </a>
+        @if (usuario.rol === 'PersonalDTI') {
+          <a routerLink="/solicitudes" routerLinkActive="active">
+            <span class="navigation-icon material-symbols-outlined" aria-hidden="true">inbox</span>
+            <span>Solicitudes recibidas</span>
+          </a>
+        }
+      </nav>
+    </aside>
+
+    <main class="main-content"><router-outlet /></main>
+  </div>
+} @else {
+  <router-outlet />
 }
-<router-outlet />

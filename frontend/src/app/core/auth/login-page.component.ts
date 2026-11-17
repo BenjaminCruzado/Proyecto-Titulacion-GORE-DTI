@@ -5,15 +5,16 @@ import { Router, RouterLink } from '@angular/router';
 import { AuthService } from './auth.service';
 
 @Component({ standalone: true, imports: [CommonModule, ReactiveFormsModule, RouterLink],
-  template: `<main class="auth-page"><form class="auth-card" [formGroup]="form" (ngSubmit)="ingresar()">
-    <h1>Iniciar sesión</h1><p>Accede con tu correo institucional.</p>
-    <label>Correo institucional<input type="email" formControlName="correo" autocomplete="username"></label>
-    <label>Contraseña<input type="password" formControlName="password" autocomplete="current-password"></label>
+  template: `<main class="auth-page">
+    <header class="auth-masthead"><div class="auth-brand"><span class="material-symbols-outlined" aria-hidden="true">shield</span><span><strong>Gobierno Regional de La Araucanía</strong><small>Departamento de Tecnologías de la Información (DTI)</small></span></div></header>
+    <section class="auth-content"><form class="auth-card login-card" [formGroup]="form" (ngSubmit)="ingresar()">
+    <div class="auth-card-heading"><span class="auth-emblem material-symbols-outlined" aria-hidden="true">shield</span><h1>Iniciar sesión</h1><p>Accede con tu correo institucional.</p></div>
+    <label>Correo institucional<span class="auth-input"><span class="material-symbols-outlined" aria-hidden="true">badge</span><input type="email" formControlName="correo" autocomplete="username"></span></label>
+    <label>Contraseña<span class="auth-input"><span class="material-symbols-outlined" aria-hidden="true">lock</span><input type="password" formControlName="password" autocomplete="current-password"></span></label>
     @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
-    <button type="submit" [disabled]="form.invalid || cargando()">{{ cargando() ? 'Ingresando…' : 'Ingresar' }}</button>
-    <a routerLink="/crear-password">Crear contraseña por primera vez</a>
-  </form></main>`,
-  styles: [`.auth-page{min-height:80vh;display:grid;place-items:center;padding:1rem}.auth-card{width:min(100%,26rem);display:grid;gap:1rem;padding:2rem;border:1px solid #eaecf0;border-radius:.75rem;background:white}.auth-card h1,.auth-card p{margin:0}.auth-card label{display:grid;gap:.4rem;font-weight:600}.auth-card input{padding:.7rem;border:1px solid #d0d5dd;border-radius:.4rem;font:inherit}.auth-card button{padding:.75rem;border:0;border-radius:.4rem;background:#175cd3;color:white;font:inherit;cursor:pointer}.auth-card a{color:#175cd3}.error{color:#b42318}`] })
+    <button type="submit" [disabled]="form.invalid || cargando()">{{ cargando() ? 'Ingresando…' : 'Ingresar' }}<span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span></button>
+    <a class="initial-password-link" routerLink="/crear-password"><span class="material-symbols-outlined" aria-hidden="true">key</span><span><strong>¿Primer acceso institucional?</strong><small>Crear contraseña por primera vez</small></span><span class="material-symbols-outlined" aria-hidden="true">chevron_right</span></a>
+  </form></section></main>` })
 export class LoginPageComponent {
   private readonly fb = inject(FormBuilder); private readonly auth = inject(AuthService); private readonly router = inject(Router);
   readonly form = this.fb.nonNullable.group({ correo: ['', [Validators.required, Validators.email]], password: ['', Validators.required] });

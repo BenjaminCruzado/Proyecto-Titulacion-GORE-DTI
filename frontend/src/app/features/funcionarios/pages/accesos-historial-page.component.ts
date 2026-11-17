@@ -19,7 +19,7 @@ import { RutFormatPipe } from '../../../shared/pipes/rut-format.pipe';
       } @else if (errorFuncionario()) {
         <p role="alert">No se pudo cargar el funcionario.</p>
       } @else if (funcionario(); as item) {
-        <header><p>Ficha de funcionario</p><h1>Historial de accesos</h1><p>{{ nombreCompleto(item) }} · {{ item.rut | rutFormat }}</p></header>
+        <header><p>Ficha de funcionario</p><h1><span class="material-symbols-outlined" aria-hidden="true">history</span>Historial de accesos</h1><p>{{ nombreCompleto(item) }} · {{ item.rut | rutFormat }}</p></header>
         @if (cargandoHistorial()) { <p role="status">Cargando historial…</p> }
         @if (errorHistorial()) { <p class="error" role="alert">No se pudo cargar el historial. Intenta nuevamente.</p> }
         @if (pagina(); as page) {

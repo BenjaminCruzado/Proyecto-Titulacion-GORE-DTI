@@ -1,7 +1,7 @@
 <main class="directory">
   <header class="page-header">
     <div>
-      <p class="eyebrow">Módulo 1</p>
+      <p class="eyebrow"><span class="material-symbols-outlined" aria-hidden="true">badge</span>Módulo 1</p>
       <h1>Funcionarios</h1>
       <p class="intro">Busca en el directorio o selecciona una unidad organizacional.</p>
     </div>
@@ -13,17 +13,17 @@
   <section class="filters" aria-label="Filtros del directorio">
     <label class="search-field">
       <span>Buscar funcionario</span>
-      <input type="search" placeholder="Nombre, apellido, RUT o código Methasys" (input)="onBusqueda($event)" />
+      <span class="field-control"><span class="material-symbols-outlined" aria-hidden="true">search</span><input type="search" placeholder="Nombre, apellido, RUT o código Methasys" (input)="onBusqueda($event)" /></span>
     </label>
 
     <label class="category-field">
       <span>Categoría organizacional</span>
-      <select [value]="categoria() ?? ''" (change)="seleccionarCategoria($any($event.target).value)">
+      <span class="field-control"><span class="material-symbols-outlined" aria-hidden="true">apartment</span><select [value]="categoria() ?? ''" (change)="seleccionarCategoria($any($event.target).value)">
         <option value="">Todas las unidades</option>
         @for (item of categorias; track item.id) {
           <option [value]="item.id">{{ item.nombre }}</option>
         }
-      </select>
+      </select></span>
     </label>
   </section>
 
@@ -38,7 +38,7 @@
     <section class="unit-picker" aria-label="Unidades organizacionales">
       <div class="unit-heading">
         <div>
-          <h2>{{ nombreCategoria(categoria()!) }}</h2>
+          <h2><span class="material-symbols-outlined" aria-hidden="true">account_tree</span>{{ nombreCategoria(categoria()!) }}</h2>
           <p>Selecciona una unidad para filtrar funcionarios asociados directamente a ella.</p>
         </div>
         @if (unidadSeleccionada() && categoria() !== 'UNIDAD_CONTROL') {
@@ -85,7 +85,7 @@
   <section class="results" aria-live="polite">
     <div class="results-heading">
       <div>
-        <h2>Directorio</h2>
+        <h2><span class="material-symbols-outlined" aria-hidden="true">groups</span>Directorio</h2>
         @if (resultados(); as page) {
           <p>{{ page.totalElementos }} funcionarios</p>
         }

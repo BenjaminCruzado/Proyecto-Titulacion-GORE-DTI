@@ -5,21 +5,21 @@ import { Router, RouterLink } from '@angular/router';
 import { AuthService } from './auth.service';
 
 @Component({ standalone: true, imports: [CommonModule, ReactiveFormsModule, RouterLink],
-  template: `<main class="auth-page"><form class="auth-card" [formGroup]="form" (ngSubmit)="enviar()">
-    <h1>Crear contraseña</h1>
-    <p>Modo de prototipo local, sin verificación por correo. Disponible para funcionarios activos que pertenecen directamente al DTI y todavía no tienen contraseña.</p>
-    <label>Correo institucional<input type="email" formControlName="correo" autocomplete="email"></label>
-    <label>Nueva contraseña<input type="password" formControlName="password" autocomplete="new-password"></label>
-    <label>Confirmar contraseña<input type="password" formControlName="confirmacion" autocomplete="new-password"></label>
+  template: `<main class="auth-page">
+    <header class="auth-masthead"><div class="auth-brand"><span class="material-symbols-outlined" aria-hidden="true">shield</span><span><strong>Gobierno Regional de La Araucanía</strong><small>Departamento de Tecnologías de la Información (DTI)</small></span></div></header>
+    <section class="auth-content"><form class="auth-card initial-password-card" [formGroup]="form" (ngSubmit)="enviar()">
+    <div class="auth-card-heading"><span class="auth-emblem material-symbols-outlined" aria-hidden="true">lock_person</span><h1>Crear contraseña</h1><p>Modo de prototipo local, sin verificación por correo. Disponible para funcionarios activos que pertenecen directamente al DTI y todavía no tienen contraseña.</p></div>
+    <label>Correo institucional<span class="auth-input"><span class="material-symbols-outlined" aria-hidden="true">badge</span><input type="email" formControlName="correo" autocomplete="email"></span></label>
+    <label>Nueva contraseña<span class="auth-input"><span class="material-symbols-outlined" aria-hidden="true">key</span><input type="password" formControlName="password" autocomplete="new-password"></span></label>
+    <label>Confirmar contraseña<span class="auth-input"><span class="material-symbols-outlined" aria-hidden="true">lock</span><input type="password" formControlName="confirmacion" autocomplete="new-password"></span></label>
     @if (form.touched && !passwordsCoinciden()) { <p class="error" role="alert">Las contraseñas no coinciden.</p> }
     @if (mensaje()) { <p role="status">{{ mensaje() }}</p> }
     @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
     <button type="submit" [disabled]="form.invalid || !passwordsCoinciden() || cargando()">
-      {{ cargando() ? 'Guardando…' : 'Crear contraseña' }}
+      {{ cargando() ? 'Guardando…' : 'Crear contraseña' }}<span class="material-symbols-outlined" aria-hidden="true">verified</span>
     </button>
-    <a routerLink="/login">Volver al inicio de sesión</a>
-  </form></main>`,
-  styles: [`.auth-page{min-height:80vh;display:grid;place-items:center;padding:1rem}.auth-card{width:min(100%,28rem);display:grid;gap:1rem;padding:2rem;border:1px solid #eaecf0;border-radius:.75rem;background:white}.auth-card h1,.auth-card p{margin:0}.auth-card label{display:grid;gap:.4rem;font-weight:600}.auth-card input{padding:.7rem;border:1px solid #d0d5dd;border-radius:.4rem;font:inherit}.auth-card button{padding:.75rem;border:0;border-radius:.4rem;background:#175cd3;color:white;font:inherit;cursor:pointer}.auth-card button:disabled{opacity:.55;cursor:default}.auth-card a{color:#175cd3}.error{color:#b42318}`] })
+    <a class="auth-back-link" routerLink="/login"><span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>Volver al inicio de sesión</a>
+  </form></section></main>` })
 export class InitialPasswordPageComponent {
   private readonly fb = inject(FormBuilder);
   private readonly auth = inject(AuthService);
