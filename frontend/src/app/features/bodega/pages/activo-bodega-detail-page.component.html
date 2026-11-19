@@ -1,0 +1,48 @@
+<main class="asset-detail-page">
+  <a class="back-link" routerLink="/bodega">← Volver a Bodega</a>
+  @if (cargando()) { <p class="status" role="status">Cargando activo…</p> }
+  @else if (error()) { <section class="state-card" role="alert"><h1>No se pudo abrir el activo</h1><p>{{ error() }}</p><button type="button" (click)="cargar()">Intentar nuevamente</button></section> }
+  @else if (detalle(); as data) {
+    <header class="asset-header"><div><p class="eyebrow">Ficha de activo · Bodega</p><h1>{{ data.activo.tipoEquipo }} · {{ data.activo.marca }} {{ data.activo.modelo }}</h1>
+      <p>{{ data.activo.identificadorVisual || ('Activo ' + data.activo.idActivo) }}@if (data.activo.numeroSerie) { · Serie {{ data.activo.numeroSerie }} }</p></div>
+      <span class="state-badge" [attr.data-state]="data.activo.estadoOperativo">{{ data.activo.etiquetaEstado }}</span>
+    </header>
+    <section class="summary-grid">
+      <article class="detail-card location-card"><h2><span class="material-symbols-outlined">location_on</span>Ubicación física actual</h2><strong>{{ data.activo.ubicacionBodega || 'Fuera de las bodegas registradas' }}</strong>
+        <p>El estado operativo y la ubicación física se muestran por separado.</p></article>
+      <article class="detail-card"><h2><span class="material-symbols-outlined">inventory_2</span>Datos del activo</h2><dl>
+        <dt>Categoría</dt><dd>{{ data.activo.categoriaEquipo }}</dd><dt>Fecha de ingreso</dt><dd>{{ data.activo.fechaIngreso | date:'dd-MM-yyyy' }}</dd>
+        <dt>Estado PostgreSQL</dt><dd>{{ data.activo.estadoOperativo }}</dd><dt>Estado funcional</dt><dd>{{ data.activo.etiquetaEstado }}</dd>
+      </dl></article>
+      @if (data.bajaResolucion) { <article class="detail-card"><h2><span class="material-symbols-outlined">gavel</span>Resolución de baja</h2><dl>
+        <dt>Número</dt><dd>{{ data.bajaResolucion.numeroResolucion }}</dd><dt>Fecha</dt><dd>{{ data.bajaResolucion.fechaResolucion | date:'dd-MM-yyyy' }}</dd></dl>
+        <a [routerLink]="['/activos', data.activo.idActivo, 'historial']">Consultar motivo, destino y comentario en historial</a></article> }
+    </section>
+    @if (data.detalleComputador) { <section class="detail-card technical-card"><h2><span class="material-symbols-outlined">memory</span>Especificaciones de computador</h2><dl>
+      @if (data.detalleComputador.marcaProcesador) { <dt>Marca del procesador</dt><dd>{{ data.detalleComputador.marcaProcesador }}</dd> }
+      @if (data.detalleComputador.modeloFamiliaProcesador) { <dt>Familia</dt><dd>{{ data.detalleComputador.modeloFamiliaProcesador }}</dd> }
+      @if (data.detalleComputador.modeloEspecificoProcesador) { <dt>Modelo específico</dt><dd>{{ data.detalleComputador.modeloEspecificoProcesador }}</dd> }
+      @if (data.detalleComputador.memoriaRamGb !== null) { <dt>Memoria RAM</dt><dd>{{ data.detalleComputador.memoriaRamGb }} GB</dd> }
+      @if (data.detalleComputador.almacenamientoDisco !== null) { <dt>Almacenamiento</dt><dd>{{ data.detalleComputador.almacenamientoDisco }}</dd> }
+      @if (data.detalleComputador.sistemaOperativo) { <dt>Sistema operativo</dt><dd>{{ data.detalleComputador.sistemaOperativo }} {{ data.detalleComputador.versionSo }}</dd> }
+      @if (data.detalleComputador.antivirus) { <dt>Antivirus</dt><dd>{{ data.detalleComputador.antivirus }}</dd> }
+    </dl></section> }
+    @if (data.interfacesRed.length) { <section class="detail-card technical-card"><h2><span class="material-symbols-outlined">wifi</span>Interfaces de red</h2>
+      @for (item of data.interfacesRed; track $index) { <dl><dt>Tipo</dt><dd>{{ item.tipoInterfaz }}</dd>@if (item.direccionMac) { <dt>MAC</dt><dd>{{ item.direccionMac }}</dd> }@if (item.direccionIp) { <dt>IP</dt><dd>{{ item.direccionIp }}</dd> }</dl> }
+    </section> }
+    <section class="detail-actions"><div><h2>Operaciones</h2><p>Las acciones dependen del estado y ubicación actuales.</p></div>
+      @if (puedeGestionar()) {
+      @if (data.activo.estadoOperativo !== 'Dado de Baja') { <a [routerLink]="['/activos']" [queryParams]="{editar: data.activo.idActivo}">Editar información técnica</a> }
+      @if (data.activo.estadoOperativo === 'En Bodega' || data.activo.estadoOperativo === 'Disponible') {
+        <button type="button" (click)="abrir('traslado')">Trasladar bodega</button><button type="button" (click)="abrir('reparacion')">Enviar a reparación</button>
+        <button type="button" (click)="abrir('salida-stock')">Enviar a stock</button><button type="button" class="danger" (click)="abrir('baja')">Procesar baja</button>
+      } @else if (data.activo.estadoOperativo === 'En Mantención') { <button type="button" (click)="abrir('cierre-reparacion')">Finalizar reparación</button><button type="button" (click)="abrir('traslado')">Trasladar bodega</button> }
+      }
+      <a [routerLink]="['/activos', data.activo.idActivo, 'historial']">Ver historial completo</a>
+    </section>
+  }
+  @if (operacion(); as tipo) { @if (detalle(); as data) { <app-operacion-bodega-dialog [tipo]="tipo" [activoId]="data.activo.idActivo"
+    [nombreActivo]="data.activo.tipoEquipo + ' · ' + data.activo.marca + ' ' + data.activo.modelo"
+    [ubicacionActualId]="data.activo.idBodega" [ubicaciones]="catalogos()?.ubicaciones ?? []"
+    (cancelado)="operacion.set(null)" (guardado)="operacionGuardada()" /> } }
+</main>

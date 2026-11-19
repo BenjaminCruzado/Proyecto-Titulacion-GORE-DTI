@@ -1,0 +1,75 @@
+<main class="licenses-page">
+  <header class="page-header">
+    <div><p class="eyebrow">Módulo 2 · Activos TI</p><h1>Licencias y suscripciones</h1>
+      <p>Control de vigencia, renovaciones y alertas institucionales.</p></div>
+    @if(!licenciaId() && puedeGestionar()) { <div class="header-actions"><button class="secondary" type="button" (click)="abrirCambioMasivo()">Cambiar días de alerta de todas las licencias</button><button class="primary" type="button" (click)="abrirCrear()"><span class="material-symbols-outlined">add</span> Registrar licencia</button></div> }
+  </header>
+  @if(aviso()){<p class="notice" role="status">{{aviso()}}</p>}
+  @if(error()&&!formularioAbierto()&&!panelMasivo()){<p class="error-banner" role="alert">{{error()}}</p>}
+
+  @if(licenciaId()) {
+    <button class="back-link" type="button" (click)="volverListado()">← Volver al listado</button>
+    @if(cargando()){<p class="loading" role="status">Cargando ficha…</p>}
+    @if(detalle(); as item){
+      <section class="detail-card">
+        <div class="detail-top"><div><span class="state" [attr.data-state]="item.estadoVigencia">{{item.estadoVigencia}}</span><p class="eyebrow">Licencia #{{item.idLicencia}}</p><h2>{{item.nombreSoftware}}</h2><p>{{item.tipoLicencia}}</p></div>
+          @if(puedeGestionar()){<div class="header-actions"><button class="secondary" type="button" (click)="abrirEditar(item)">Editar</button><button class="primary" type="button" (click)="abrirRenovar(item)">Registrar renovación</button></div>}</div>
+        <dl class="license-data"><div><dt>Proveedor</dt><dd>{{item.proveedor.razonSocial}} · {{item.proveedor.rut}}</dd></div><div><dt>Cantidad total</dt><dd>{{item.cantidadTotal}}</dd></div><div><dt>Inicio</dt><dd>{{item.fechaInicio|date:'dd-MM-yyyy'}}</dd></div><div><dt>Vencimiento</dt><dd>{{item.fechaVencimiento|date:'dd-MM-yyyy'}}</dd></div><div><dt>Días de alerta</dt><dd>{{item.diasAlertaPrevia}}</dd></div><div><dt>Días restantes</dt><dd>{{item.diasRestantes<0?(-item.diasRestantes)+' días vencida':item.diasRestantes+' días'}}</dd></div></dl>
+      </section>
+      <section class="history-card"><header><div><p class="eyebrow">Trazabilidad</p><h2>Historial de la licencia</h2></div></header>
+        @if(eventos()?.contenido?.length){<ol class="timeline">@for(event of eventos()!.contenido;track event.idHistorialLicencia){<li><span class="timeline-dot"></span><div><div class="event-heading"><strong>{{event.tipoEvento.replace('_',' ')}}</strong><time>{{event.fechaEvento|date:'dd-MM-yyyy HH:mm'}}</time></div><p>{{event.detalleObservacion||'Sin observación.'}}</p><small>{{event.funcionario||'Proceso automático'}}</small></div></li>}</ol>}
+        @else if(!cargando()){<p class="empty">No hay eventos de historial.</p>}
+        @if((eventos()?.totalPaginas??0)>1){<nav class="pagination"><button type="button" (click)="cambiarPaginaHistorial(-1)" [disabled]="paginaHistorial()===0">Anterior</button><span>Página {{paginaHistorial()+1}} de {{eventos()?.totalPaginas}}</span><button type="button" (click)="cambiarPaginaHistorial(1)" [disabled]="paginaHistorial()+1 >= (eventos()?.totalPaginas??0)">Siguiente</button></nav>}
+      </section>
+    }
+  } @else {
+    <nav class="view-tabs" aria-label="Vistas de licencias"><button type="button" [class.active]="vista()==='licencias'" (click)="cambiarVista('licencias')">Todas las licencias</button><button type="button" [class.active]="vista()==='alertas'" (click)="cambiarVista('alertas')">Alertas activas <span class="count">{{vista()==='alertas'?(pagina()?.totalElementos??0):''}}</span></button></nav>
+    @if(vista()==='licencias'){<section class="filters" aria-label="Filtros de licencias">
+      <label class="search-field"><span>Buscar</span><input type="search" placeholder="Software, proveedor o RUT" [(ngModel)]="q" name="q" (keyup.enter)="aplicarFiltros()"></label>
+      <label><span>Software</span><input type="search" placeholder="Nombre del software" [(ngModel)]="software" name="software" (keyup.enter)="aplicarFiltros()"></label>
+      <label><span>Proveedor</span><select [(ngModel)]="proveedorId" name="proveedorFiltro"><option [ngValue]="null">Todos los proveedores</option>@for(p of proveedores();track p.idProveedor){<option [ngValue]="p.idProveedor">{{p.razonSocial}}</option>}</select></label>
+      <label><span>Tipo</span><input type="search" placeholder="Tipo de licencia" [(ngModel)]="tipo" name="tipo" (keyup.enter)="aplicarFiltros()"></label>
+      <label><span>Vigencia</span><select [(ngModel)]="estado" name="estado"><option value="">Todos los estados</option><option>Vigente</option><option>Por Vencer</option><option>Vencida</option></select></label>
+      <button class="primary filter-button" type="button" (click)="aplicarFiltros()">Buscar</button>
+    </section>}
+    @if(cargando()){<p class="loading" role="status">Cargando licencias…</p>}
+    @else if(filas().length){<section class="table-card"><div class="table-wrap"><table><thead><tr><th>Software</th><th>Proveedor</th><th>Tipo</th><th>Cantidad</th><th>Vencimiento</th><th>Días restantes</th><th>Estado</th><th>Acciones</th></tr></thead><tbody>
+      @for(item of filas();track item.idLicencia){<tr><td><button class="text-link" type="button" (click)="abrirFicha(item)">{{item.nombreSoftware}}</button><small>Inicio {{item.fechaInicio|date:'dd-MM-yyyy'}}</small></td><td>{{item.proveedor.razonSocial}}<small>{{item.proveedor.rut}}</small></td><td>{{item.tipoLicencia}}</td><td>{{item.cantidadTotal}}</td><td>{{item.fechaVencimiento|date:'dd-MM-yyyy'}}</td><td>{{item.diasRestantes<0?(-item.diasRestantes)+' vencidos':item.diasRestantes}}</td><td><span class="state" [attr.data-state]="item.estadoVigencia">{{item.estadoVigencia}}</span></td><td class="row-actions"><button type="button" (click)="abrirFicha(item)">Ficha e historial</button>@if(puedeGestionar()){<button type="button" (click)="abrirEditar(item)">Editar</button><button type="button" (click)="abrirRenovar(item)">Renovar</button>}</td></tr>}
+    </tbody></table></div><nav class="pagination"><button type="button" (click)="cambiarPagina(-1)" [disabled]="paginaActual()===0">Anterior</button><span>Página {{paginaActual()+1}} de {{pagina()?.totalPaginas||1}} · {{pagina()?.totalElementos??0}} registros</span><button type="button" (click)="cambiarPagina(1)" [disabled]="paginaActual()+1 >= (pagina()?.totalPaginas??0)">Siguiente</button></nav></section>}
+    @else if(!cargando()){<section class="empty"><h2>{{vista()==='alertas'?'No hay alertas activas':'No se encontraron licencias'}}</h2><p>{{vista()==='alertas'?'Las licencias por vencer o vencidas aparecerán aquí.':'Ajusta los filtros o registra una licencia nueva.'}}</p>@if(vista()==='licencias'&&puedeGestionar()){<button class="primary" type="button" (click)="abrirCrear()">Registrar licencia</button>}</section>}
+  }
+
+  @if(formularioAbierto()) {<div class="overlay" role="presentation" (click)="cerrarFormularioSiFondo($event)"><section class="dialog" role="dialog" aria-modal="true"><header><div><p class="eyebrow">Gestión de licencias</p><h2>{{modoFormulario()==='crear'?'Registrar licencia':modoFormulario()==='editar'?'Editar licencia':'Registrar renovación'}}</h2></div><button class="close" type="button" aria-label="Cerrar" (click)="cancelarFormulario()">×</button></header>
+    @if(error()){<p class="error-banner" role="alert">{{error()}}</p>}
+    <form (ngSubmit)="enviarFormulario()" #licenseForm="ngForm">
+      @if(modoFormulario()!=='renovar'){<div class="form-grid"><label><span>Nombre del software *</span><input name="nombreSoftware" maxlength="150" [(ngModel)]="form.nombreSoftware" required></label><label><span>Tipo de licencia *</span><input name="tipoLicencia" maxlength="50" [(ngModel)]="form.tipoLicencia" required></label>
+        @if(modoFormulario()==='crear'||modoFormulario()==='editar'){<div class="supplier-section">
+          <label class="supplier-label"><span>Proveedor *</span>
+            <div class="supplier-combobox" #supplierCombo [class.open]="proveedorDropdownAbierto()">
+              <input type="search" name="qProveedor" [value]="qProveedor" (focus)="abrirSelectorProveedor($event)" (click)="abrirSelectorProveedor($event)" (keydown.escape)="cerrarSelectorProveedor()" (input)="buscarProveedores($any($event.target).value)" placeholder="Buscar por razón social o RUT" role="combobox" aria-autocomplete="list" [attr.aria-expanded]="proveedorDropdownAbierto()">
+              @if(proveedorDropdownAbierto()) {<div class="supplier-options" role="listbox" aria-label="Proveedores encontrados">
+                @if(buscandoProveedores()){<p class="supplier-option-message" role="status">Buscando proveedores…</p>}
+                @else if(proveedores().length){@for(p of proveedores();track p.idProveedor){<button class="supplier-option" type="button" role="option" (click)="seleccionarProveedor(p)"><strong>{{p.razonSocial}}</strong><small>{{p.rut}}</small></button>}}
+                @else{<p class="supplier-option-message">{{errorProveedor()||'No se encontraron proveedores.'}}</p>}
+              </div>}
+            </div>
+          </label>
+          @if(modoFormulario()==='crear'){<button class="field-help" type="button" (click)="abrirAltaProveedor()">+ Registrar proveedor nuevo</button>}
+        </div>
+        @if(modoFormulario()==='crear'&&panelProveedorNuevo()){<section class="supplier-new-panel" aria-label="Registrar proveedor nuevo"><div class="supplier-panel-heading"><span class="material-symbols-outlined" aria-hidden="true">add_business</span><div><h3>Registrar un proveedor nuevo</h3><p>Se asociará a esta licencia al confirmar el registro.</p></div></div><div class="supplier-new-fields"><label><span>RUT *</span><input name="rutProveedor" maxlength="30" [(ngModel)]="form.rutProveedor" required></label><label><span>Razón social *</span><input name="razonSocial" maxlength="150" [(ngModel)]="form.razonSocial" required></label><label><span>Correo de contacto</span><input type="email" name="correoContacto" maxlength="100" [(ngModel)]="form.correoContacto"></label></div>@if(errorProveedor()){<p class="supplier-error" role="alert">{{errorProveedor()}}</p>}<div class="supplier-panel-actions"><button class="primary" type="button" (click)="confirmarAltaProveedor()">Agregar proveedor</button><button class="secondary" type="button" (click)="cancelarAltaProveedor()">Cancelar</button></div></section>}}
+        <label><span>Cantidad total adquirida *</span><input type="number" name="cantidad" min="1" step="1" [(ngModel)]="form.cantidadTotal" required></label>
+        <label><span>Fecha de inicio *</span><input type="date" name="fechaInicio" [(ngModel)]="form.fechaInicio" required></label><label><span>Fecha de vencimiento *</span><input type="date" name="fechaVencimiento" [(ngModel)]="form.fechaVencimiento" required></label>
+        <label><span>Días de alerta previa *</span><input type="number" name="diasAlerta" min="0" step="1" [(ngModel)]="form.diasAlertaPrevia" required><small>Al crear una licencia se propone 30 días. Cada licencia conserva su propio umbral.</small></label>
+      </div>} @else {<div class="form-grid"><label><span>Nueva fecha de inicio *</span><input type="date" name="fechaInicioRenovacion" [(ngModel)]="form.fechaInicio" required></label><label><span>Nueva fecha de vencimiento *</span><input type="date" name="fechaVencimientoRenovacion" [(ngModel)]="form.fechaVencimiento" required></label><label><span>Cantidad total adquirida</span><input type="number" name="cantidadRenovacion" min="1" step="1" [(ngModel)]="form.cantidadTotal"></label><label><span>Días de alerta previa</span><input type="number" name="diasRenovacion" min="0" step="1" [(ngModel)]="form.diasAlertaPrevia"></label></div>}
+      <label class="full-field"><span>Observación</span><textarea name="observacion" rows="3" maxlength="2000" [(ngModel)]="form.observacion" placeholder="Comentario opcional para el historial"></textarea></label>
+      @if(form.fechaInicio&&form.fechaVencimiento&&form.fechaVencimiento<form.fechaInicio){<p class="field-error">La fecha de vencimiento no puede ser anterior al inicio.</p>}
+      <footer><button class="secondary" type="button" (click)="cancelarFormulario()" [disabled]="guardando()">Cancelar</button><button class="primary" type="submit" [disabled]="guardando()||!licenseForm.valid||!formValido()">{{guardando()?'Guardando…':modoFormulario()==='crear'?'Registrar licencia':modoFormulario()==='editar'?'Guardar cambios':'Confirmar renovación'}}</button></footer>
+    </form>
+  </section></div>}
+
+  @if(panelMasivo()) {<div class="overlay" role="presentation" (click)="cancelarMasivo()"><section class="dialog compact" role="dialog" aria-modal="true" aria-labelledby="bulk-title" (click)="$event.stopPropagation()"><header><div><p class="eyebrow">Configuración de alertas</p><h2 id="bulk-title">Cambiar días de alerta de todas las licencias</h2></div></header>
+    @if(error()){<p class="error-banner" role="alert">{{error()}}</p>}
+    @if(!confirmarMasivo()){<p>El valor se aplicará a todas las licencias registradas. Las licencias nuevas seguirán iniciando con 30 días.</p><label><span>Días de anticipación *</span><input type="number" min="0" step="1" [(ngModel)]="diasMasivos" name="diasMasivos"></label><footer><button class="secondary" type="button" (click)="cancelarMasivo()">Cancelar</button><button class="primary" type="button" (click)="prepararCambioMasivo()">Continuar</button></footer>}
+    @else{<div class="confirm-box"><span class="material-symbols-outlined">warning</span><p>Se cambiarán los días de alerta a <strong>{{diasMasivos}}</strong> en todas las licencias existentes que tengan otro valor. Se registrará el cambio en el historial de cada licencia modificada.</p><p>La operación se ejecuta completa o no se aplica.</p></div><footer><button class="secondary" type="button" (click)="confirmarMasivo.set(false)" [disabled]="guardando()">Volver</button><button class="primary" type="button" (click)="confirmarCambioMasivo()" [disabled]="guardando()">{{guardando()?'Aplicando…':'Confirmar cambio masivo'}}</button></footer>}
+  </section></div>}
+</main>

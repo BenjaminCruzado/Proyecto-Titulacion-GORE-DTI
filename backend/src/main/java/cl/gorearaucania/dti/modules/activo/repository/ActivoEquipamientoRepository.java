@@ -36,6 +36,7 @@ public class ActivoEquipamientoRepository {
                        ai.estado_operativo::text AS estado_operativo,
                        ai.fecha_ingreso, ub.nombre_bodega AS ubicacion_bodega,
                        cp.marca AS marca_procesador, cp.modelo_familia AS modelo_familia_procesador,
+                       cp.modelo_especifico AS modelo_especifico_procesador,
                        dc.id_activo AS id_detalle_computador,
                        dc.memoria_ram_gb, dc.almacenamiento_disco,
                        dc.sistema_operativo, dc.version_so, dc.antivirus
@@ -83,6 +84,7 @@ public class ActivoEquipamientoRepository {
                     rs.getString("ubicacion_bodega"),
                     rs.getString("marca_procesador"),
                     rs.getString("modelo_familia_procesador"),
+                    rs.getString("modelo_especifico_procesador"),
                     rs.getObject("id_detalle_computador") != null,
                     (Integer) rs.getObject("memoria_ram_gb"),
                     (Integer) rs.getObject("almacenamiento_disco"),
@@ -110,6 +112,7 @@ public class ActivoEquipamientoRepository {
             String ubicacionBodega,
             String marcaProcesador,
             String modeloFamiliaProcesador,
+            String modeloEspecificoProcesador,
             boolean tieneDetalleComputador,
             Integer memoriaRamGb,
             Integer almacenamientoDisco,

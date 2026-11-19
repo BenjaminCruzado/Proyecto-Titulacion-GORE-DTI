@@ -15,3 +15,12 @@ export const personalDtiGuard: CanActivateFn = (_route, state) => {
     catchError(() => of(router.createUrlTree(['/login'], { queryParams: { returnUrl: state.url } }))),
   );
 };
+
+export const activoConsultaGuard: CanActivateFn = (_route, state) => {
+  const auth = inject(AuthService); const router = inject(Router);
+  return auth.cargarUsuario().pipe(
+    map(user => user.rol === 'PersonalDTI' || user.rol === 'Practicante'
+      ? true : router.createUrlTree(['/funcionarios'])),
+    catchError(() => of(router.createUrlTree(['/login'], { queryParams: { returnUrl: state.url } }))),
+  );
+};

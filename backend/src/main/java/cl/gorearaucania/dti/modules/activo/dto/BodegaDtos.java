@@ -1,0 +1,80 @@
+package cl.gorearaucania.dti.modules.activo.dto;
+
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
+import java.time.LocalDate;
+import java.time.OffsetDateTime;
+import java.util.List;
+
+public final class BodegaDtos {
+    private BodegaDtos() {}
+
+    public record ActivoResumenDto(
+            Integer idActivo, String identificadorVisual, String tipoEquipo, String categoriaEquipo,
+            String marca, String modelo, String numeroSerie, String estadoOperativo, String etiquetaEstado,
+            LocalDate fechaIngreso, Integer idBodega, String ubicacionBodega) {}
+
+    public record ActivoDetalleDto(
+            ActivoResumenDto activo, BajaResolucionDto bajaResolucion,
+            DetalleComputadorDto detalleComputador, List<InterfazRedDto> interfacesRed) {}
+
+    public record BajaResolucionDto(String numeroResolucion, LocalDate fechaResolucion) {}
+
+    public record DetalleComputadorDto(
+            String marcaProcesador, String modeloFamiliaProcesador, String modeloEspecificoProcesador,
+            Integer memoriaRamGb, Integer almacenamientoDisco, String sistemaOperativo,
+            String versionSo, String antivirus) {}
+
+    public record InterfazRedDto(String tipoInterfaz, String direccionMac, String direccionIp) {}
+
+    public record ConteoDto(String nombre, long cantidad) {}
+
+    public record MetricasBodegaDto(
+            List<ConteoDto> porUbicacion, List<ConteoDto> porCategoria, List<ConteoDto> porMarca,
+            long enReparacion, long stockOperativo) {}
+
+    public record CatalogosBodegaDto(List<UbicacionDto> ubicaciones, List<String> categorias) {}
+
+    public record UbicacionDto(Integer id, String nombre, String descripcion) {}
+
+    public record CandidatoIngresoDto(
+            Integer idActivo, String identificadorVisual, String tipoEquipo, String marca,
+            String modelo, String numeroSerie, String estadoOperativo,
+            boolean asignado, String funcionarioActual, boolean asignacionConsistente) {}
+
+    public record OperacionBodegaDto(
+            Integer idActivo, String estadoOperativo, String etiquetaEstado,
+            Integer idBodega, String ubicacionBodega) {}
+
+    public record EventoHistorialActivoDto(
+            Integer idHistorialActivo, OffsetDateTime fechaMovimiento, String tipoMovimiento,
+            String observacion, Integer idBodega, String ubicacionBodega,
+            Integer idFuncionario, String funcionario,
+            Integer idFuncionarioTiRegistro, String responsable,
+            Integer idActivo, String identificadorVisual, String tipoEquipo,
+            String categoriaEquipo, String marca, String modelo, String numeroSerie) {}
+
+    public record IngresoBodegaRequest(
+            @NotNull @Positive Integer idActivo,
+            @NotNull @Positive Integer idBodega,
+            @NotBlank @Size(max = 1000) String motivo,
+            @NotBlank @Size(max = 2000) String observacion) {}
+
+    public record TrasladoBodegaRequest(
+            @NotNull @Positive Integer idBodegaDestino,
+            @NotBlank @Size(max = 1000) String motivo,
+            @NotBlank @Size(max = 2000) String observacion) {}
+
+    public record ObservacionRequest(@NotBlank @Size(max = 2000) String observacion) {}
+
+    public record BajaActivoRequest(
+            @NotBlank @Size(max = 1000) String motivoFormal,
+            @NotBlank @Size(max = 100) String numeroResolucion,
+            @NotNull LocalDate fechaResolucion,
+            @NotBlank @Size(max = 120) String destino,
+            @NotBlank @Size(max = 2000) String observacion) {}
+
+    public record PaginaDto<T>(List<T> contenido, int pagina, int tamano, long totalElementos, int totalPaginas) {}
+}

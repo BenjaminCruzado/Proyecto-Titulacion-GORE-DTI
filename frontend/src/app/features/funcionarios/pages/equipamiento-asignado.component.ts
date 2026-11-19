@@ -1,15 +1,19 @@
 import { CommonModule } from '@angular/common';
+import { RouterLink } from '@angular/router';
 import { Component, DestroyRef, Input, OnChanges, OnInit, SimpleChanges, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { EquipamientoFuncionario, EventoHistorialActivo, Pagina } from '../models/funcionario.model';
 import { FuncionarioApiService } from '../services/funcionario-api.service';
 import { RutFormatPipe } from '../../../shared/pipes/rut-format.pipe';
 import { AuthService } from '../../../core/auth/auth.service';
+import { AsignacionDialogComponent } from '../../activos/components/asignacion-dialog.component';
+import { AsignacionVigente } from '../../activos/models/asignacion.model';
+import { SolicitudCorreccionDialogComponent } from '../../activos/components/solicitud-correccion-dialog.component';
 
 @Component({
   selector: 'app-equipamiento-asignado',
   standalone: true,
-  imports: [CommonModule, RutFormatPipe],
+  imports: [CommonModule, RutFormatPipe, RouterLink, AsignacionDialogComponent, SolicitudCorreccionDialogComponent],
   template: `
     <section class="equipment-section" aria-labelledby="equipment-title">
       <div class="heading">
@@ -19,6 +23,7 @@ import { AuthService } from '../../../core/auth/auth.service';
         } @else if (viendoHistorial() && puedeConsultarHistorial()) {
           <button type="button" class="history-button" (click)="volverAEquipamiento()">Volver a equipamiento</button>
         }
+        @if (!viendoHistorial() && puedeGestionar()) { @if (funcionarioEstado === 'Activo') { <button type="button" class="history-button" (click)="abrirAsignacion()">Asignar activo</button> } @else { <span class="empty-section" title="Solo funcionarios activos pueden recibir equipos">No asignable · {{ funcionarioEstado || 'estado desconocido' }}</span> } }
       </div>
       @if (viendoHistorial() && puedeConsultarHistorial()) {
         @if (cargandoHistorial()) { <p role="status">Cargando historial…</p> }
@@ -80,6 +85,13 @@ import { AuthService } from '../../../core/auth/auth.service';
       }
       }
     </section>
+    @if (dialogo(); as modo) {
+      <app-asignacion-dialog [modo]="modo" [funcionarioId]="funcionarioId" [funcionarioNombre]="nombreFuncionario()"
+        [asignacion]="asignacionSeleccionada()" (cancelado)="cerrarDialogo()" (guardado)="operacionGuardada()" />
+    }
+    @if (solicitudCorreccion(); as asignacionCorreccion) {
+      <app-solicitud-correccion-dialog [asignacion]="asignacionCorreccion" (cancelado)="solicitudCorreccion.set(null)" (creada)="correccionCreada()" />
+    }
 
     <ng-template #tarjetaActivo let-activo>
       <article class="asset-card">
@@ -98,6 +110,9 @@ import { AuthService } from '../../../core/auth/auth.service';
                 (click)="alternarActivo(activo.idActivo)">
           {{ activoAbierto(activo.idActivo) ? 'Ocultar especificaciones' : 'Ver especificaciones' }}
         </button>
+        <a class="asset-history-link" [routerLink]="['/activos', activo.idActivo, 'historial']">Ver historial completo</a>
+        @if (puedeConsultarHistorial()) { <a class="asset-history-link" [routerLink]="['/activos']" [queryParams]="{editar: activo.idActivo}">Editar información técnica</a> }
+        @if (puedeGestionar()) { <button type="button" class="asset-history-link" (click)="abrirDevolucion(activo)">Desasignar</button><button type="button" class="asset-history-link" (click)="abrirCorreccion(activo)">Solicitar corrección</button> }
         @if (activoAbierto(activo.idActivo)) {
           <dl class="metadata">
             <dt>Fecha de ingreso</dt><dd>{{ activo.fechaIngreso | date:'yyyy-MM-dd' }}</dd>
@@ -108,7 +123,8 @@ import { AuthService } from '../../../core/auth/auth.service';
             <h5>Especificaciones de computador</h5>
             <dl class="metadata">
               @if (detalle.marcaProcesador) { <dt>Marca del procesador</dt><dd>{{ detalle.marcaProcesador }}</dd> }
-              @if (detalle.modeloFamiliaProcesador) { <dt>Modelo/familia del procesador</dt><dd>{{ detalle.modeloFamiliaProcesador }}</dd> }
+              @if (detalle.modeloFamiliaProcesador) { <dt>Familia del procesador</dt><dd>{{ detalle.modeloFamiliaProcesador }}</dd> }
+              @if (detalle.modeloEspecificoProcesador) { <dt>Modelo específico del procesador</dt><dd>{{ detalle.modeloEspecificoProcesador }}</dd> }
               @if (detalle.memoriaRamGb !== null) { <dt>Memoria RAM</dt><dd>{{ detalle.memoriaRamGb }} GB</dd> }
               @if (detalle.almacenamientoDisco !== null) { <dt>Almacenamiento</dt><dd>{{ detalle.almacenamientoDisco }}</dd> }
               @if (detalle.sistemaOperativo) { <dt>Sistema operativo</dt><dd>{{ detalle.sistemaOperativo }}</dd> }
@@ -159,7 +175,7 @@ import { AuthService } from '../../../core/auth/auth.service';
     .asset-summary p { margin: .35rem 0 0; color: #475467; }
     .asset-identifier { color: #667085 !important; font-size: .85rem; overflow-wrap: anywhere; }
     .operational-state { flex: none; border-radius: 999px; background: #f2f4f7; color: #344054; padding: .25rem .55rem; font-size: .8rem; }
-    .details-toggle, .retry { margin-top: .85rem; padding: .45rem 0; border: 0; background: none; color: #175cd3; cursor: pointer; font: inherit; font-weight: 600; }
+    .details-toggle, .retry, .asset-history-link { display: inline-block; margin-top: .85rem; margin-right: .8rem; padding: .45rem 0; border: 0; background: none; color: #175cd3; cursor: pointer; font: inherit; font-weight: 600; text-decoration: none; }
     .metadata { display: grid; grid-template-columns: minmax(135px, .8fr) 1.2fr; margin: .65rem 0 0; border-top: 1px solid #eaecf0; }
     .metadata dt, .metadata dd { margin: 0; padding: .45rem .25rem; overflow-wrap: anywhere; }
     .metadata dt { color: #667085; font-size: .88rem; } .metadata dd { font-size: .9rem; }
@@ -171,6 +187,7 @@ import { AuthService } from '../../../core/auth/auth.service';
 })
 export class EquipamientoAsignadoComponent implements OnInit, OnChanges {
   @Input({ required: true }) funcionarioId!: number;
+  @Input() funcionarioEstado = '';
 
   private readonly api = inject(FuncionarioApiService);
   private readonly auth = inject(AuthService);
@@ -184,8 +201,44 @@ export class EquipamientoAsignadoComponent implements OnInit, OnChanges {
   readonly cargandoHistorial = signal(false);
   readonly errorHistorial = signal(false);
   readonly paginaActual = signal(0);
+  readonly dialogo = signal<'asignar' | 'devolver' | null>(null);
+  readonly asignacionSeleccionada = signal<AsignacionVigente | null>(null);
+  readonly solicitudCorreccion = signal<AsignacionVigente | null>(null);
 
   puedeConsultarHistorial(): boolean { return this.auth.usuario()?.rol === 'PersonalDTI'; }
+  puedeGestionar(): boolean { return this.auth.usuario()?.rol === 'PersonalDTI'; }
+  nombreFuncionario(): string { return this.auth.usuario()?.nombre ?? ''; }
+
+  abrirAsignacion(): void {
+    if (!this.puedeGestionar()) return;
+    this.asignacionSeleccionada.set(null);
+    this.dialogo.set('asignar');
+  }
+
+  abrirDevolucion(activo: import('../models/funcionario.model').ActivoAsignado): void {
+    if (!this.puedeGestionar()) return;
+    this.asignacionSeleccionada.set({
+      idAsignacion: activo.idAsignacion, idActivo: activo.idActivo, identificadorVisual: activo.identificadorVisual,
+      tipoEquipo: activo.tipoEquipo, categoriaEquipo: activo.categoria, marca: activo.marca, modelo: activo.modelo,
+      numeroSerie: activo.numeroSerie, idFuncionario: this.funcionarioId, funcionario: this.nombreFuncionario(),
+      rut: '', estadoOperativo: activo.estadoOperativo, fechaEntrega: activo.fechaEntrega,
+    });
+    this.dialogo.set('devolver');
+  }
+
+  abrirCorreccion(activo: import('../models/funcionario.model').ActivoAsignado): void {
+    if (!this.puedeGestionar()) return;
+    this.solicitudCorreccion.set({
+      idAsignacion: activo.idAsignacion, idActivo: activo.idActivo, identificadorVisual: activo.identificadorVisual,
+      tipoEquipo: activo.tipoEquipo, categoriaEquipo: activo.categoria, marca: activo.marca, modelo: activo.modelo,
+      numeroSerie: activo.numeroSerie, idFuncionario: this.funcionarioId, funcionario: this.nombreFuncionario(),
+      rut: '', estadoOperativo: activo.estadoOperativo, fechaEntrega: activo.fechaEntrega,
+    });
+  }
+  correccionCreada(): void { this.solicitudCorreccion.set(null); }
+
+  cerrarDialogo(): void { this.dialogo.set(null); this.asignacionSeleccionada.set(null); }
+  operacionGuardada(): void { this.cerrarDialogo(); this.cargar(); }
 
   ngOnInit(): void { this.cargar(); }
 

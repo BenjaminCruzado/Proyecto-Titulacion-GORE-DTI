@@ -196,7 +196,7 @@ type PestanaFicha = 'generales' | 'accesos' | 'equipamiento';
             }
           </section>
         } @else {
-          <app-equipamiento-asignado [funcionarioId]="item.id" />
+          <app-equipamiento-asignado [funcionarioId]="item.id" [funcionarioEstado]="item.estadoOperativo" />
         }
       }
 

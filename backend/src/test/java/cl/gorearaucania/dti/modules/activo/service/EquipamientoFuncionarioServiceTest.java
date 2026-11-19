@@ -113,7 +113,7 @@ class EquipamientoFuncionarioServiceTest {
                 new ActivoAsignadoRow(1, OffsetDateTime.parse("2026-01-01T09:00:00-03:00"),
                         7, null, "Equipo", true, "Principal", "Marca", "Modelo", null,
                         "Asignado", LocalDate.parse("2025-01-01"), null,
-                        "Procesador", "Modelo CPU", true, 8, 256, null, null, null)));
+                        "Intel", "Core i7", "13700K", true, 8, 256, null, null, null)));
         when(activoRepository.listarInterfaces(List.of(7))).thenReturn(List.of());
         when(activoRepository.contarPendientesRevision(FUNCIONARIO_ID)).thenReturn(0L);
 
@@ -121,7 +121,27 @@ class EquipamientoFuncionarioServiceTest {
 
         assertEquals(8, detalle.memoriaRamGb());
         assertEquals(256, detalle.almacenamientoDisco());
+        assertEquals("Intel", detalle.marcaProcesador());
+        assertEquals("Core i7", detalle.modeloFamiliaProcesador());
+        assertEquals("13700K", detalle.modeloEspecificoProcesador());
         assertNull(detalle.sistemaOperativo());
+    }
+
+    @Test
+    void conservaFamiliaCuandoElModeloEspecificoEsNulo() {
+        when(funcionarioRepository.existsById(FUNCIONARIO_ID)).thenReturn(true);
+        when(activoRepository.listarAsignacionesVigentes(FUNCIONARIO_ID)).thenReturn(List.of(
+                new ActivoAsignadoRow(1, OffsetDateTime.parse("2026-01-01T09:00:00-03:00"),
+                        7, null, "Equipo", true, "Principal", "Marca", "Modelo", null,
+                        "Asignado", LocalDate.parse("2025-01-01"), null,
+                        "Intel", "Core i7", null, true, 8, 256, null, null, null)));
+        when(activoRepository.listarInterfaces(List.of(7))).thenReturn(List.of());
+        when(activoRepository.contarPendientesRevision(FUNCIONARIO_ID)).thenReturn(0L);
+
+        var detalle = service.obtener(FUNCIONARIO_ID).equiposPrincipales().getFirst().detalleComputador();
+
+        assertEquals("Core i7", detalle.modeloFamiliaProcesador());
+        assertNull(detalle.modeloEspecificoProcesador());
     }
 
     @Test
@@ -161,7 +181,8 @@ class EquipamientoFuncionarioServiceTest {
         return new ActivoAsignadoRow(id, OffsetDateTime.parse("2026-01-01T09:00:00-03:00"),
                 id, "Visual-" + id, "Tipo equipo", requiereDetalle, categoria, "Marca", "Modelo",
                 "Serie-" + id, estadoOperativo, LocalDate.parse("2025-01-01"), null,
-                tieneDetalle ? "Procesador" : null, tieneDetalle ? "Familia" : null, tieneDetalle,
+                tieneDetalle ? "Procesador" : null, tieneDetalle ? "Familia" : null,
+                tieneDetalle ? "Modelo específico" : null, tieneDetalle,
                 tieneDetalle ? 16 : null, tieneDetalle ? 512 : null, null, null, null);
     }
 }

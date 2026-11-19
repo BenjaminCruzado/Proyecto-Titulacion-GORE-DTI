@@ -53,6 +53,37 @@ class EquipamientoFuncionarioControllerTest {
     }
 
     @Test
+    void endpointExponeFamiliaYModeloEspecificoDelProcesador() throws Exception {
+        var detalle = new EquipamientoFuncionarioDto.DetalleComputadorDto(
+                "Intel", "Core i7", "13700K", 16, 512, null, null, null);
+        var activo = new EquipamientoFuncionarioDto.ActivoAsignadoDto(
+                7, 2, null, "Notebook", true, "Principal", "Dell", "Modelo", null,
+                "Asignado", null, null, null, detalle, List.of());
+        when(service.obtener(24)).thenReturn(new EquipamientoFuncionarioDto(24, List.of(activo), List.of(), 0));
+
+        mvc.perform(get("/api/funcionarios/24/equipamiento"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.equiposPrincipales[0].detalleComputador.marcaProcesador").value("Intel"))
+                .andExpect(jsonPath("$.equiposPrincipales[0].detalleComputador.modeloFamiliaProcesador").value("Core i7"))
+                .andExpect(jsonPath("$.equiposPrincipales[0].detalleComputador.modeloEspecificoProcesador").value("13700K"));
+    }
+
+    @Test
+    void endpointConservaModeloEspecificoNuloSinTransformarlo() throws Exception {
+        var detalle = new EquipamientoFuncionarioDto.DetalleComputadorDto(
+                "Intel", "Core i7", null, null, null, null, null, null);
+        var activo = new EquipamientoFuncionarioDto.ActivoAsignadoDto(
+                7, 2, null, "Notebook", true, "Principal", "Dell", "Modelo", null,
+                "Asignado", null, null, null, detalle, List.of());
+        when(service.obtener(24)).thenReturn(new EquipamientoFuncionarioDto(24, List.of(activo), List.of(), 0));
+
+        mvc.perform(get("/api/funcionarios/24/equipamiento"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.equiposPrincipales[0].detalleComputador.modeloFamiliaProcesador").value("Core i7"))
+                .andExpect(jsonPath("$.equiposPrincipales[0].detalleComputador.modeloEspecificoProcesador").value(org.hamcrest.Matchers.nullValue()));
+    }
+
+    @Test
     void endpointHistorialDevuelvePaginaDeEventos() throws Exception {
         var activo = new HistorialEquipamientoDto.ActivoHistoricoDto(
                 7, "Principal", "Notebook", "Marca", "Modelo", null, null);

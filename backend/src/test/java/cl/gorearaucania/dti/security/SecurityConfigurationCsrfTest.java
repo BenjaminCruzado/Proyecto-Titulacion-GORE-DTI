@@ -5,6 +5,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
@@ -87,6 +89,48 @@ class SecurityConfigurationCsrfTest {
                 .andExpect(status().isOk());
     }
 
+    @Test
+    void practicantePuedeConsultarAsignacionesVigentesPeroNoPuedeEscribir() throws Exception {
+        mvc.perform(get("/api/asignaciones/vigentes").with(user("practicante").roles("Practicante")))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/funcionarios/10/equipamiento").with(user("practicante").roles("Practicante")))
+                .andExpect(status().isOk());
+        mvc.perform(post("/api/funcionarios/10/equipamiento/asignaciones").with(user("practicante").roles("Practicante")).with(csrf()))
+                .andExpect(status().isForbidden());
+        mvc.perform(post("/api/asignaciones/20/devolucion").with(user("practicante").roles("Practicante")).with(csrf()))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void personalDtiPuedeEjecutarEscriturasDeAsignacion() throws Exception {
+        mvc.perform(post("/api/funcionarios/10/equipamiento/asignaciones").with(user("dti").roles("PersonalDTI")).with(csrf()))
+                .andExpect(status().isOk());
+        mvc.perform(post("/api/asignaciones/20/devolucion").with(user("dti").roles("PersonalDTI")).with(csrf()))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void practicanteSoloConsultaParqueHojaVidaYBandejasDeCorreccion() throws Exception {
+        mvc.perform(get("/api/asignaciones/vigentes").param("soloComputadores","true").with(user("practicante").roles("Practicante")))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/activos/4/hoja-vida").with(user("practicante").roles("Practicante")))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/correcciones-asignacion/pendientes").with(user("practicante").roles("Practicante")))
+                .andExpect(status().isOk());
+        mvc.perform(post("/api/correcciones-asignacion").with(user("practicante").roles("Practicante")).with(csrf()))
+                .andExpect(status().isForbidden());
+        mvc.perform(post("/api/correcciones-asignacion/70/resolver").with(user("practicante").roles("Practicante")).with(csrf()))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    void personalDtiPuedeSolicitarYResolverCorrecciones() throws Exception {
+        mvc.perform(post("/api/correcciones-asignacion").with(user("dti").roles("PersonalDTI")).with(csrf()))
+                .andExpect(status().isOk());
+        mvc.perform(post("/api/correcciones-asignacion/70/resolver").with(user("dti").roles("PersonalDTI")).with(csrf()))
+                .andExpect(status().isOk());
+    }
+
     @Configuration(proxyBeanMethods = false)
     @EnableWebMvc
     @Import(SecurityConfiguration.class)
@@ -121,5 +165,22 @@ class SecurityConfigurationCsrfTest {
         @PostMapping("/api/solicitudes-ficha")
         void janis() {
         }
+
+        @GetMapping("/api/asignaciones/vigentes")
+        void asignacionesVigentes() {}
+
+        @GetMapping("/api/activos/{id}/hoja-vida") void hojaVida() {}
+        @GetMapping("/api/correcciones-asignacion/pendientes") void correccionesPendientes() {}
+        @PostMapping("/api/correcciones-asignacion") void solicitarCorreccion() {}
+        @PostMapping("/api/correcciones-asignacion/{id}/resolver") void resolverCorreccion() {}
+
+        @GetMapping("/api/funcionarios/{id}/equipamiento")
+        void equipamientoFuncionario() {}
+
+        @PostMapping("/api/funcionarios/{id}/equipamiento/asignaciones")
+        void asignar() {}
+
+        @PostMapping("/api/asignaciones/{id}/devolucion")
+        void devolver() {}
     }
 }

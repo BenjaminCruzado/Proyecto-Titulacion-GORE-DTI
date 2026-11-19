@@ -26,6 +26,33 @@
           </a>
         }
       </nav>
+      @if (usuario.rol === 'PersonalDTI' || usuario.rol === 'Practicante') {
+        <p class="navigation-label module-two-label">Módulo 2</p>
+        <nav class="primary-navigation">
+          <a routerLink="/bodega" routerLinkActive="active">
+            <span class="navigation-icon material-symbols-outlined" aria-hidden="true">inventory_2</span>
+            <span>Bodega</span>
+          </a>
+          <a routerLink="/activos" routerLinkActive="active">
+            <span class="navigation-icon material-symbols-outlined" aria-hidden="true">devices</span>
+            <span>Stock operativo</span>
+          </a>
+          <a routerLink="/parque-computacional" routerLinkActive="active">
+            <span class="navigation-icon material-symbols-outlined" aria-hidden="true">laptop_chromebook</span>
+            <span>Parque computacional</span>
+          </a>
+          <a routerLink="/correcciones-asignacion" routerLinkActive="active">
+            <span class="navigation-icon material-symbols-outlined" aria-hidden="true">rule</span>
+            <span>Solicitudes de corrección</span>
+            @if (correccionesPendientes() > 0) { <span class="correction-count">{{ correccionesPendientes() }}</span> }
+          </a>
+          <a routerLink="/licencias" routerLinkActive="active">
+            <span class="navigation-icon material-symbols-outlined" aria-hidden="true">vpn_key</span>
+            <span>Licencias y suscripciones</span>
+            @if (alertasLicencias() > 0) { <span class="correction-count">{{ alertasLicencias() }}</span> }
+          </a>
+        </nav>
+      }
     </aside>
 
     <main class="main-content"><router-outlet /></main>

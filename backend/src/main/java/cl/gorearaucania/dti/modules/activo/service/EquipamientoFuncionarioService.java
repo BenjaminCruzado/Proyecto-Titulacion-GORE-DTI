@@ -47,7 +47,8 @@ public class EquipamientoFuncionarioService {
         for (ActivoAsignadoRow asignacion : asignaciones) {
             DetalleComputadorDto detalle = asignacion.tieneDetalleComputador()
                     ? new DetalleComputadorDto(asignacion.marcaProcesador(), asignacion.modeloFamiliaProcesador(),
-                    asignacion.memoriaRamGb(), asignacion.almacenamientoDisco(), asignacion.sistemaOperativo(),
+                    asignacion.modeloEspecificoProcesador(), asignacion.memoriaRamGb(),
+                    asignacion.almacenamientoDisco(), asignacion.sistemaOperativo(),
                     asignacion.versionSo(), asignacion.antivirus())
                     : null;
             ActivoAsignadoDto activo = new ActivoAsignadoDto(

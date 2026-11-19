@@ -1,0 +1,29 @@
+<main class="asset-history-page">
+  <button type="button" class="back-link" (click)="volver()">← Volver a la sección anterior</button>
+  <header class="page-header"><p class="eyebrow"><span class="material-symbols-outlined">history</span>Activo {{ idActivo() }}</p>
+    <h1>Historial del activo</h1><p>Movimientos de ubicación o custodia, y modificaciones técnicas, consultados desde el historial común.</p></header>
+  <nav class="history-tabs" aria-label="Tipo de historial"><button type="button" [class.active]="clase()==='movimientos'" (click)="cargar(0,'movimientos')">Historial de movimientos</button><button type="button" [class.active]="clase()==='tecnicas'" (click)="cargar(0,'tecnicas')">Historial de modificaciones técnicas</button></nav>
+  @if (cargando()) { <p class="status" role="status">Cargando historial…</p> }
+  @else if (error()) { <section class="state-card" role="alert"><h2>No se pudo cargar el historial</h2><p>Comprueba que el activo exista y vuelve a intentarlo.</p><button type="button" (click)="cargar(paginaActual())">Intentar nuevamente</button></section> }
+  @else if (pagina(); as data) {
+    @if (data.totalElementos === 0) { <div class="empty-state"><h2>{{clase()==='tecnicas'?'Sin modificaciones técnicas':'Sin movimientos registrados'}}</h2><p>{{clase()==='tecnicas'?'El activo no tiene cambios técnicos registrados.':'El activo todavía no tiene eventos de ubicación o custodia.'}}</p></div> }
+    @else { <p class="summary">{{ data.totalElementos }} evento(s) · más recientes primero</p>
+      <ol class="events">
+        @for (evento of data.contenido; track evento.idHistorialActivo) {
+          <li><article class="event-card">
+            <header><div><span class="event-type">{{ evento.tipoMovimiento }}</span><h2>{{ evento.tipoEquipo }} · {{ evento.marca }} {{ evento.modelo }}</h2></div>
+              <time [attr.datetime]="evento.fechaMovimiento">{{ evento.fechaMovimiento | date:'dd-MM-yyyy HH:mm:ss' }}</time></header>
+            <p class="asset-line">{{ evento.identificadorVisual || ('Activo ' + evento.idActivo) }} · {{ evento.categoriaEquipo }}@if (evento.numeroSerie) { · Serie {{ evento.numeroSerie }} }</p>
+            <dl><dt>Responsable DTI</dt><dd>{{ evento.responsable || 'No disponible' }}</dd>
+              @if (evento.funcionario) { <dt>Funcionario relacionado</dt><dd>{{ evento.funcionario }}</dd> }
+              @if (evento.ubicacionBodega) { <dt>Ubicación registrada</dt><dd>{{ evento.ubicacionBodega }}</dd> }</dl>
+            @if(clase()==='tecnicas'&&detalleTecnico(evento.observacion);as tecnico){<section class="technical-changes"><h3>Cambios detectados</h3><dl>@for(cambio of tecnico.cambios;track $index){<dt>{{cambio.etiqueta}}</dt><dd>{{mostrarValor(cambio.valorAnterior)}} <span aria-hidden="true">→</span> <strong>{{mostrarValor(cambio.valorNuevo)}}</strong></dd>}</dl>@if(tecnico.comentario){<p class="observation"><strong>Comentario</strong><span>{{tecnico.comentario}}</span></p>}</section>}
+            @else if (evento.observacion) { <p class="observation"><strong>Detalle</strong><span>{{ evento.observacion }}</span></p> }
+          </article></li>
+        }
+      </ol>
+      <nav class="pagination" aria-label="Paginación del historial"><button type="button" (click)="cargar(data.pagina - 1)" [disabled]="data.pagina <= 0">Anterior</button>
+        <span>Página {{ data.pagina + 1 }} de {{ maxPaginas(data.totalPaginas) }}</span><button type="button" (click)="cargar(data.pagina + 1)" [disabled]="data.pagina + 1 >= data.totalPaginas">Siguiente</button></nav>
+    }
+  }
+</main>

@@ -213,6 +213,7 @@ export interface ActivoAsignado {
 export interface DetalleComputador {
   marcaProcesador: string | null;
   modeloFamiliaProcesador: string | null;
+  modeloEspecificoProcesador: string | null;
   memoriaRamGb: number | null;
   almacenamientoDisco: number | null;
   sistemaOperativo: string | null;

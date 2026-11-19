@@ -1,10 +1,43 @@
 import { Routes } from '@angular/router';
-import { authenticatedGuard, personalDtiGuard } from './core/auth/auth.guards';
+import { activoConsultaGuard, authenticatedGuard, personalDtiGuard } from './core/auth/auth.guards';
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'funcionarios' },
+  {
+    path: 'activos',
+    canActivate: [activoConsultaGuard],
+    loadComponent: () => import('./features/activos/pages/activos-page.component').then(m => m.ActivosPageComponent),
+  },
+  { path: 'licencias', canActivate: [activoConsultaGuard],
+    loadComponent: () => import('./features/licencias/pages/licencias-page.component').then(m => m.LicenciasPageComponent) },
+  { path: 'licencias/:id', canActivate: [activoConsultaGuard],
+    loadComponent: () => import('./features/licencias/pages/licencias-page.component').then(m => m.LicenciasPageComponent) },
+  { path: 'parque-computacional', canActivate: [activoConsultaGuard],
+    loadComponent: () => import('./features/activos/pages/parque-computacional-page.component').then(m => m.ParqueComputacionalPageComponent) },
+  { path: 'parque-computacional/:id', canActivate: [activoConsultaGuard],
+    loadComponent: () => import('./features/activos/pages/computador-detail-page.component').then(m => m.ComputadorDetailPageComponent) },
+  { path: 'correcciones-asignacion', canActivate: [activoConsultaGuard],
+    loadComponent: () => import('./features/activos/pages/correcciones-asignacion-page.component').then(m => m.CorreccionesAsignacionPageComponent) },
   { path: 'login', loadComponent: () => import('./core/auth/login-page.component').then(m => m.LoginPageComponent) },
   { path: 'crear-password', loadComponent: () => import('./core/auth/initial-password-page.component').then(m => m.InitialPasswordPageComponent) },
+  {
+    path: 'bodega/activos/:id',
+    canActivate: [activoConsultaGuard],
+    loadComponent: () => import('./features/bodega/pages/activo-bodega-detail-page.component')
+      .then((module) => module.ActivoBodegaDetailPageComponent),
+  },
+  {
+    path: 'activos/:id/historial',
+    canActivate: [activoConsultaGuard],
+    loadComponent: () => import('./features/activos/pages/activo-historial-page.component')
+      .then((module) => module.ActivoHistorialPageComponent),
+  },
+  {
+    path: 'bodega',
+    canActivate: [activoConsultaGuard],
+    loadComponent: () => import('./features/bodega/pages/bodega-page.component')
+      .then((module) => module.BodegaPageComponent),
+  },
   {
     path: 'funcionarios',
     canActivate: [authenticatedGuard],

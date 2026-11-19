@@ -50,6 +50,7 @@ public class HistorialEquipamientoService {
         String tipo = switch (row.tipoMovimiento()) {
             case "Asignacion" -> "Asignación";
             case "Devolucion" -> "Devolución";
+            case "Ingreso_Bodega" -> "Devolución a Bodega";
             default -> row.tipoMovimiento();
         };
         String nombre = row.responsableNombre();

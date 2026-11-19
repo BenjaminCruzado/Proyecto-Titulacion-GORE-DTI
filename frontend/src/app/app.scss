@@ -42,11 +42,13 @@
 
 .sidebar { grid-area: sidebar; display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 1.5rem .8rem; border-right: 1px solid var(--civic-border); background: #f1f5ff; }
 .navigation-label { margin: 0 .7rem .7rem; color: #586b85; font-size: .68rem; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; }
+.module-two-label { margin-top: 1.35rem; }
 .primary-navigation { display: grid; gap: .35rem; }
 .primary-navigation a { display: flex; align-items: center; gap: .75rem; min-height: 2.85rem; padding: .65rem .75rem; border-radius: .55rem; color: #34445c; font-size: .86rem; font-weight: 600; text-decoration: none; transition: background-color .15s ease, color .15s ease; }
 .primary-navigation a:hover { background: #f1f5fb; color: var(--civic-navy); }
 .primary-navigation a.active { background: #316bf3; color: #fff; box-shadow: 0 3px 8px rgb(29 91 216 / 18%); }
 .navigation-icon { display: grid; flex: 0 0 1.5rem; width: 1.5rem; place-items: center; font-size: 1.2rem; }
+.correction-count { display: inline-grid; min-width: 1.35rem; height: 1.35rem; margin-left: auto; place-items: center; border-radius: 999px; background: #fee2e2; color: #991b1b; font-size: .72rem; font-weight: 750; }
 .main-content { grid-area: content; min-width: 0; min-height: 0; overflow: auto; overscroll-behavior: contain; scroll-behavior: smooth; }
 
 a:focus-visible, button:focus-visible { outline: 3px solid #83aaff; outline-offset: 3px; }

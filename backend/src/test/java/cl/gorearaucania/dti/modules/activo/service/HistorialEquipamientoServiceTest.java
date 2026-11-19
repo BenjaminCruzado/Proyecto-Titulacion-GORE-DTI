@@ -67,6 +67,22 @@ class HistorialEquipamientoServiceTest {
     }
 
     @Test
+    void presentaElIngresoUnicoComoDevolucionABodegaEnElHistorialDelFuncionario() {
+        when(funcionarioRepository.existsById(FUNCIONARIO_ID)).thenReturn(true);
+        when(historialRepository.contarEventos(FUNCIONARIO_ID)).thenReturn(1L);
+        when(historialRepository.listarEventos(FUNCIONARIO_ID, 20, 0)).thenReturn(List.of(
+                evento(10, "Ingreso_Bodega", "SER-9", "INV9", "Técnico DTI", "20-33333333-3",
+                        "Devolución a Bodega desde asignación vigente\nBodega de destino: Bodega DTI")));
+
+        var page = service.historial(FUNCIONARIO_ID, 0, 20);
+
+        assertEquals(1, page.contenido().size());
+        assertEquals("Devolución a Bodega", page.contenido().getFirst().tipoEvento());
+        assertEquals("Devolución a Bodega desde asignación vigente\nBodega de destino: Bodega DTI",
+                page.contenido().getFirst().observacion());
+    }
+
+    @Test
     void funcionarioInexistenteDevuelve404() {
         when(funcionarioRepository.existsById(999)).thenReturn(false);
         ResponseStatusException error = assertThrows(ResponseStatusException.class,

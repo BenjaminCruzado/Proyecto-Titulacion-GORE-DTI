@@ -1,12 +1,15 @@
 package cl.gorearaucania.dti.modules.activo.repository;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
+import java.sql.ResultSet;
+import cl.gorearaucania.dti.modules.activo.repository.ActivoEquipamientoRepository.ActivoAsignadoRow;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -34,6 +37,27 @@ class ActivoEquipamientoRepositoryTest {
         verify(jdbc).query(sql.capture(), any(RowMapper.class), any(Object[].class));
         assertTrue(sql.getValue().contains("aa.estado_custodia = 'Vigente'::public.asignacion_estado_custodia"));
         assertTrue(!sql.getValue().contains("estado_operativo ="));
+        assertTrue(sql.getValue().contains("cp.modelo_especifico AS modelo_especifico_procesador"));
+    }
+
+    @Test
+    void mapperLeeMarcaFamiliaYModeloEspecificoDelProcesador() throws Exception {
+        when(jdbc.query(anyString(), any(RowMapper.class), any(Object[].class))).thenReturn(List.of());
+        repository.listarAsignacionesVigentes(15);
+
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<RowMapper<ActivoAsignadoRow>> mapper = ArgumentCaptor.forClass(RowMapper.class);
+        verify(jdbc).query(anyString(), mapper.capture(), any(Object[].class));
+        ResultSet rs = org.mockito.Mockito.mock(ResultSet.class);
+        org.mockito.Mockito.lenient().when(rs.getString("marca_procesador")).thenReturn("Intel");
+        org.mockito.Mockito.lenient().when(rs.getString("modelo_familia_procesador")).thenReturn("Core i7");
+        org.mockito.Mockito.lenient().when(rs.getString("modelo_especifico_procesador")).thenReturn("13700K");
+
+        ActivoAsignadoRow row = mapper.getValue().mapRow(rs, 0);
+
+        assertEquals("Intel", row.marcaProcesador());
+        assertEquals("Core i7", row.modeloFamiliaProcesador());
+        assertEquals("13700K", row.modeloEspecificoProcesador());
     }
 
     @Test

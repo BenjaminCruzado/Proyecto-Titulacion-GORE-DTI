@@ -30,6 +30,7 @@ public record EquipamientoFuncionarioDto(
     public record DetalleComputadorDto(
             String marcaProcesador,
             String modeloFamiliaProcesador,
+            String modeloEspecificoProcesador,
             Integer memoriaRamGb,
             Integer almacenamientoDisco,
             String sistemaOperativo,

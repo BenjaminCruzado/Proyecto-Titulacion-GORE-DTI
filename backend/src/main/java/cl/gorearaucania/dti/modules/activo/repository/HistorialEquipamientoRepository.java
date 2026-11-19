@@ -21,7 +21,12 @@ public class HistorialEquipamientoRepository {
                 WHERE h.id_funcionario = ?
                   AND h.tipo_movimiento IN (
                       'Asignacion'::public.activo_tipo_movimiento,
-                      'Devolucion'::public.activo_tipo_movimiento)
+                      'Devolucion'::public.activo_tipo_movimiento,
+                      'Ingreso_Bodega'::public.activo_tipo_movimiento)
+                  AND NOT (h.tipo_movimiento='Asignacion'::public.activo_tipo_movimiento
+                      AND EXISTS (SELECT 1 FROM public.solicitud_correccion sc
+                          WHERE sc.id_asignacion=h.id_asignacion
+                            AND sc.estado_solicitud='Aprobada'::public.correccion_estado))
                 """, Long.class, funcionarioId);
         return total == null ? 0 : total;
     }
@@ -29,7 +34,13 @@ public class HistorialEquipamientoRepository {
     public List<EventoRow> listarEventos(Integer funcionarioId, int limit, long offset) {
         return jdbc.query("""
                 SELECT h.id_historial_activo, h.fecha_movimiento,
-                       h.tipo_movimiento::text AS tipo_movimiento, h.observacion,
+                       h.tipo_movimiento::text AS tipo_movimiento,
+                       CASE WHEN h.tipo_movimiento = 'Ingreso_Bodega'::public.activo_tipo_movimiento
+                           THEN CONCAT_WS(CHR(10), NULLIF(h.observacion, ''),
+                               CASE WHEN ub.nombre_bodega IS NOT NULL
+                                   THEN 'Bodega de destino: ' || ub.nombre_bodega END)
+                           ELSE h.observacion
+                       END AS observacion,
                        ai.id_activo, ai.categoria_equipo::text AS categoria_equipo,
                        te.nombre_tipo AS tipo_equipo, ai.marca, ai.modelo,
                        ai.numero_serie, ai.identificador_visual,
@@ -44,12 +55,18 @@ public class HistorialEquipamientoRepository {
                 FROM public.historial_activo h
                 JOIN public.activo_inventario ai ON ai.id_activo = h.id_activo
                 JOIN public.tipo_equipo te ON te.id_tipo_equipo = ai.id_tipo_equipo
+                LEFT JOIN public.ubicacion_bodega ub ON ub.id_bodega = h.id_bodega
                 LEFT JOIN public.funcionario responsable
                        ON responsable.id_funcionario = h.id_funcionario_ti_registro
                 WHERE h.id_funcionario = ?
                   AND h.tipo_movimiento IN (
                       'Asignacion'::public.activo_tipo_movimiento,
-                      'Devolucion'::public.activo_tipo_movimiento)
+                      'Devolucion'::public.activo_tipo_movimiento,
+                      'Ingreso_Bodega'::public.activo_tipo_movimiento)
+                  AND NOT (h.tipo_movimiento='Asignacion'::public.activo_tipo_movimiento
+                      AND EXISTS (SELECT 1 FROM public.solicitud_correccion sc
+                          WHERE sc.id_asignacion=h.id_asignacion
+                            AND sc.estado_solicitud='Aprobada'::public.correccion_estado))
                 ORDER BY h.fecha_movimiento DESC, h.id_historial_activo DESC
                 LIMIT ? OFFSET ?
                 """, EVENTO_ROW_MAPPER, funcionarioId, limit, offset);
