@@ -50,4 +50,14 @@ class GrupoCorreoCatalogoServiceTest {
         assertThrows(ResponseStatusException.class, () -> service.buscarPorCorreosExactos(List.of(" ")));
         assertThrows(ResponseStatusException.class, () -> service.buscarPorCorreosExactos(List.of("a".repeat(256))));
     }
+
+    @Test
+    void delegaElCatalogoCompletoAlRepositorioSinFiltrarCorreosSolicitados() {
+        var todos = List.of(new GrupoCorreoCatalogoDto(1, "gore", "gore@gore.cl"),
+                new GrupoCorreoCatalogoDto(2, "planta", "planta@gore.cl"));
+        when(repository.listarCatalogoCompleto()).thenReturn(todos);
+
+        assertEquals(todos, service.listarCatalogoCompleto());
+        verify(repository).listarCatalogoCompleto();
+    }
 }

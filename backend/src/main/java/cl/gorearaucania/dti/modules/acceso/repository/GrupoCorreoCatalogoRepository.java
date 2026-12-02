@@ -25,4 +25,13 @@ public class GrupoCorreoCatalogoRepository {
                 """.formatted(placeholders), (rs, rowNum) -> new GrupoCorreoCatalogoDto(
                 rs.getInt("id_grupo_correo"), rs.getString("nombre"), rs.getString("correo")), correos.toArray());
     }
+
+    public List<GrupoCorreoCatalogoDto> listarCatalogoCompleto() {
+        return jdbc.query("""
+                SELECT id_grupo_correo, nombre, correo
+                FROM public.grupo_correo
+                ORDER BY correo, nombre, id_grupo_correo
+                """, (rs, rowNum) -> new GrupoCorreoCatalogoDto(
+                rs.getInt("id_grupo_correo"), rs.getString("nombre"), rs.getString("correo")));
+    }
 }

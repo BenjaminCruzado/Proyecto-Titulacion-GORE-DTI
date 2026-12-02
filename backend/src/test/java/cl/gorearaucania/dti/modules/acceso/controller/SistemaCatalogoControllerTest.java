@@ -8,6 +8,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import cl.gorearaucania.dti.modules.acceso.dto.SistemaCatalogoDto;
+import cl.gorearaucania.dti.modules.acceso.dto.AccesoDtos.GrupoSistemaDto;
+import cl.gorearaucania.dti.modules.acceso.dto.AccesoDtos.SistemaDto;
+import cl.gorearaucania.dti.modules.acceso.service.AccesoService;
 import cl.gorearaucania.dti.modules.acceso.service.SistemaCatalogoService;
 import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
@@ -21,10 +24,26 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 @ExtendWith(MockitoExtension.class)
 class SistemaCatalogoControllerTest {
     @Mock private SistemaCatalogoService service;
+    @Mock private AccesoService accesoService;
     private MockMvc mvc;
 
     @BeforeEach
-    void setUp() { mvc = MockMvcBuilders.standaloneSetup(new SistemaCatalogoController(service)).build(); }
+    void setUp() { mvc = MockMvcBuilders.standaloneSetup(new SistemaCatalogoController(service, accesoService)).build(); }
+
+    @Test
+    void exponeElCatalogoCompletoAgrupadoPorElServicioDeAccesosCompartido() throws Exception {
+        when(accesoService.obtenerCatalogoCompleto()).thenReturn(new cl.gorearaucania.dti.modules.acceso.dto.AccesoDtos.AccesosFuncionarioDto(
+                null, List.of(new GrupoSistemaDto("Carpetas compartidas en Drive", List.of(new SistemaDto(null, 9,
+                        "FOL-009", "Carpeta", null, "Activo", "Deshabilitado", List.of(), null, true)), List.of()))));
+
+        mvc.perform(get("/api/sistemas-institucionales/catalogo-completo"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].codigoCatalogo").value("FOL-009"))
+                .andExpect(jsonPath("$[0].grupo").value("Carpetas compartidas en Drive"))
+                .andExpect(jsonPath("$[0].esCarpetaCompartida").value(true));
+
+        verify(accesoService).obtenerCatalogoCompleto();
+    }
 
     @Test
     void consultaSoloLosCodigosSolicitadosMedianteGet() throws Exception {

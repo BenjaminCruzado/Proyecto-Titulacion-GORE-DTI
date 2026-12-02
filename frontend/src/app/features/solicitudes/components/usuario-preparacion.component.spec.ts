@@ -37,7 +37,7 @@ describe('UsuarioPreparacionComponent en Habilitación', () => {
     expect(componente.valorReferencia('segundoNombre')).toBe(referenciaNombre);
     expect(componente.valorReferencia('primerApellido')).toBe(referenciaNombre);
     expect(componente.valorReferencia('segundoApellido')).toBe(referenciaNombre);
-    expect(componente.etiquetaReferencia('rut')).toBe('Dato original');
+    expect(componente.etiquetaReferencia('rut')).toBe('AppScript');
 
     componente.cargo = 'Profesional';
     componente.primerNombre = 'Andrea';
@@ -71,7 +71,7 @@ describe('UsuarioPreparacionComponent en Habilitación', () => {
     fixture.detectChanges();
     fixture.componentInstance.calidadJuridicaPreparada = 'PLANTA';
 
-    expect(fixture.componentInstance.etiquetaReferencia('calidadJuridica')).toBe('Dato original');
+    expect(fixture.componentInstance.etiquetaReferencia('calidadJuridica')).toBe('AppScript');
     expect(fixture.componentInstance.valorReferencia('calidadJuridica')).toBe('CONTRATA');
     expect(fixture.componentInstance.exportarPreparacion().trazabilidad?.['calidadJuridica'].valorFinal).toBe('PLANTA');
     fixture.destroy();

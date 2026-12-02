@@ -157,7 +157,7 @@ public class SolicitudFichaRepository {
         List<PreparacionGuardada> resultados = jdbc.query("""
                 UPDATE public.solicitud_ficha
                 SET datos_json_preparacion = jsonb_set(
-                    jsonb_set(COALESCE(datos_json_preparacion, '{"schemaVersion":1}'::jsonb),
+                    jsonb_set(COALESCE(datos_json_preparacion, '{"schemaVersion":2}'::jsonb),
                               '{usuario}', CAST(? AS jsonb), true),
                     '{revision}', to_jsonb(?::integer), true),
                     estado_solicitud = CASE

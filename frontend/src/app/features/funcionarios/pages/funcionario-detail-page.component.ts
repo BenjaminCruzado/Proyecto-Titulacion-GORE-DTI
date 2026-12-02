@@ -102,7 +102,7 @@ type PestanaFicha = 'generales' | 'accesos' | 'equipamiento';
                 <dt>Vínculo institucional</dt><dd>{{ textoVisible(item.vinculoInstitucional) }}</dd>
                 <dt>Estado operativo</dt><dd>{{ textoVisible(item.estadoOperativo) }}</dd>
                 <dt>Rol en sistema DTI</dt><dd>{{ textoVisible(item.rolSistema) }}</dd>
-                <dt>Fecha de ingreso al GORE</dt><dd>{{ textoVisible(item.fechaIngreso) }}</dd>
+                <dt>Fecha de ingreso de solicitud</dt><dd>{{ textoVisible(item.fechaIngreso) }}</dd>
                 <dt>Ubicación física</dt><dd>{{ ubicacionVisible(item.pisoUbicacion) }}</dd>
               </dl>
             </section>

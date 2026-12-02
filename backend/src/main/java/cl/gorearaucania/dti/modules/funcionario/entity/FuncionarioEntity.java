@@ -70,7 +70,7 @@ public class FuncionarioEntity {
     @Column(name = "estado_operativo", nullable = false, columnDefinition = "funcionario_estado_operativo")
     private String estadoOperativo;
 
-    @Column(name = "fecha_ingreso", nullable = false)
+    @Column(name = "fecha_ingreso")
     private LocalDate fechaIngreso;
 
     @Column(name = "fecha_creacion", nullable = false)

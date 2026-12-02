@@ -30,6 +30,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
 
 @ExtendWith(MockitoExtension.class)
 class SolicitudAprobacionServiceTest {
@@ -73,6 +74,48 @@ class SolicitudAprobacionServiceTest {
         assertTrue(snapshot.path("accesos").isArray());
         assertTrue(snapshot.path("gruposCorreo").isArray());
         verify(solicitudes).marcarProcesada(ID);
+    }
+
+    @Test void creaSoloLosRecursosDirectosAprobadosYLosIncluyeEnLaAuditoria() throws Exception {
+        String original = "{\"tipoSolicitud\":\"Habilitacion\",\"methasysSolicitado\":false,\"usuario\":{},"
+                + "\"accesos\":[],\"intranets\":[],\"plataformas\":[],\"carpetas\":[],\"gruposCorreo\":[]}";
+        String preparacion = "{\"schemaVersion\":2,\"usuario\":" + usuario()
+                + ",\"accesos\":[],\"intranets\":[],\"plataformas\":[],\"carpetas\":[],\"gruposCorreo\":[],"
+                + "\"accesosDirectos\":["
+                + "{\"fuente\":\"accesos\",\"codigo\":\"DTI-APROBAR\",\"idSistema\":31,\"decision\":\"HABILITAR\"},"
+                + "{\"fuente\":\"accesos\",\"codigo\":\"DTI-RECHAZAR\",\"idSistema\":32,\"decision\":\"NO_HABILITAR\"}],"
+                + "\"gruposCorreoDirectos\":["
+                + "{\"nombre\":\"Equipo DTI\",\"correo\":\"equipo@gore.cl\",\"idGrupoCorreo\":5,\"decision\":\"HABILITAR\"},"
+                + "{\"nombre\":\"Archivo DTI\",\"correo\":\"archivo@gore.cl\",\"idGrupoCorreo\":6,\"decision\":\"NO_HABILITAR\"}],"
+                + "\"methasysSeleccion\":{\"idFuncionarioReferencia\":null,\"referencia\":null,"
+                + "\"estadoConsulta\":\"SIN_SELECCION\",\"perfiles\":[],\"decisionGlobal\":null}}";
+        when(solicitudes.bloquearParaProceso(ID)).thenReturn(Optional.of(row("Habilitacion", "Pendiente", original, preparacion)));
+        prepararBaseSinAccesos();
+        when(repository.buscarSistemas(List.of("DTI-APROBAR", "DTI-RECHAZAR"))).thenReturn(List.of(
+                sistema("DTI-APROBAR", 31, "Activo"), sistema("DTI-RECHAZAR", 32, "Activo")));
+        when(repository.buscarGruposCorreo(List.of("equipo@gore.cl", "archivo@gore.cl"))).thenReturn(List.of(
+                new GrupoCorreoRow(5, "Equipo DTI", "equipo@gore.cl"),
+                new GrupoCorreoRow(6, "Archivo DTI", "archivo@gore.cl")));
+        when(repository.buscarGruposCorreoPorIds(List.of(5))).thenReturn(List.of(
+                new GrupoCorreoRow(5, "Equipo DTI", "equipo@gore.cl")));
+        when(repository.crearFuncionario(any())).thenReturn(81);
+        when(repository.crearAuditoria(eq(ID), eq(81), eq(47), any()))
+                .thenReturn(new AuditoriaRow(92, OffsetDateTime.now()));
+        when(solicitudes.marcarProcesada(ID)).thenReturn(1);
+
+        service.aprobar(ID);
+
+        verify(repository).crearAcceso(81, 31, 47, null, null);
+        verify(repository, never()).crearAcceso(81, 32, 47, null, null);
+        verify(repository).crearRelacionGrupo(81, 5);
+        verify(repository, never()).crearRelacionGrupo(81, 6);
+        ArgumentCaptor<String> auditoria = ArgumentCaptor.forClass(String.class);
+        verify(repository).crearAuditoria(eq(ID), eq(81), eq(47), auditoria.capture());
+        JsonNode snapshot = new ObjectMapper().readTree(auditoria.getValue());
+        assertEquals(1, snapshot.path("accesos").size());
+        assertEquals("DTI-APROBAR", snapshot.path("accesos").get(0).path("codigoCatalogo").asString());
+        assertEquals(1, snapshot.path("gruposCorreo").size());
+        assertEquals("equipo@gore.cl", snapshot.path("gruposCorreo").get(0).path("correo").asString());
     }
 
     @Test void permiteAprobarConRutValidoDistintoAlInformadoEnLaSolicitud() throws Exception {
@@ -352,6 +395,95 @@ class SolicitudAprobacionServiceTest {
                 "Perfiles habilitados: Administrador; Oficina de Partes; Ver reservados", null);
         verify(repository).crearAcceso(81, 97, 47,
                 "Perfiles habilitados: Sujeto pasivo; Asistente técnico", null);
+    }
+
+    @Test void combinaPerfilesSolicitadosYDirectosSoloAlAprobarLosPerfilesSeleccionados() throws Exception {
+        String original = "{\"tipoSolicitud\":\"Habilitacion\",\"methasysSolicitado\":false,"
+                + "\"usuario\":{},\"accesos\":[],\"intranets\":[],"
+                + "\"plataformas\":[{\"codigo\":\"APP-001\",\"perfil\":\"SUJETO ACTIVO\"},"
+                + "{\"codigo\":\"APP-001\",\"perfil\":\"Sujeto pasivo\"}],"
+                + "\"carpetas\":[],\"gruposCorreo\":[]}";
+        String preparacion = "{\"schemaVersion\":1,\"usuario\":" + usuario()
+                + ",\"accesos\":[],\"intranets\":[],\"plataformas\":["
+                + "{\"claveOrigen\":\"plataformas:0\",\"codigo\":\"APP-001\",\"idSistema\":97,\"perfil\":\"SUJETO ACTIVO\",\"decision\":\"HABILITAR\"},"
+                + "{\"claveOrigen\":\"plataformas:1\",\"codigo\":\"APP-001\",\"idSistema\":97,\"perfil\":\"Sujeto pasivo\",\"decision\":\"NO_HABILITAR\"}],"
+                + "\"accesosDirectos\":[{\"fuente\":\"plataformas\",\"codigo\":\"APP-001\","
+                + "\"idSistema\":97,\"perfil\":\"Administrador\",\"decision\":\"HABILITAR\"}],"
+                + "\"carpetas\":[],\"gruposCorreo\":[],\"methasys\":[]}";
+        when(solicitudes.bloquearParaProceso(ID)).thenReturn(Optional.of(row("Habilitacion", "Pendiente", original, preparacion)));
+        prepararBaseSinAccesos();
+        when(repository.buscarSistemas(List.of("APP-001"))).thenReturn(List.of(
+                new SistemaRow("APP-001", 97, "Ley de Lobby", "Activo", "Otras plataformas institucionales", "")));
+        when(repository.crearFuncionario(any())).thenReturn(81);
+        when(repository.crearAuditoria(eq(ID), eq(81), eq(47), any()))
+                .thenReturn(new AuditoriaRow(92, OffsetDateTime.now()));
+        when(solicitudes.marcarProcesada(ID)).thenReturn(1);
+
+        service.aprobar(ID);
+
+        verify(repository).crearAcceso(81, 97, 47, "Perfiles habilitados: Sujeto activo; Administrador", null);
+    }
+
+    @Test void rechazaUnPerfilDirectoQueYaFueSolicitadoAunqueCambienMayusculasEspaciosYTildes() throws Exception {
+        String original = "{\"tipoSolicitud\":\"Habilitacion\",\"methasysSolicitado\":false,"
+                + "\"usuario\":{},\"accesos\":[],\"intranets\":[],"
+                + "\"plataformas\":[{\"codigo\":\"APP-001\",\"perfil\":\"ASISTENTE TECNICO\"}],"
+                + "\"carpetas\":[],\"gruposCorreo\":[]}";
+        String preparacion = "{\"schemaVersion\":1,\"usuario\":" + usuario()
+                + ",\"accesos\":[],\"intranets\":[],\"plataformas\":["
+                + "{\"claveOrigen\":\"plataformas:0\",\"codigo\":\"APP-001\",\"idSistema\":97,\"perfil\":\"ASISTENTE TECNICO\",\"decision\":\"HABILITAR\"}],"
+                + "\"accesosDirectos\":[{\"fuente\":\"plataformas\",\"codigo\":\"APP-001\","
+                + "\"idSistema\":97,\"perfil\":\"  Asistente   técnico  \",\"decision\":\"NO_HABILITAR\"}],"
+                + "\"carpetas\":[],\"gruposCorreo\":[],\"methasys\":[]}";
+        when(solicitudes.bloquearParaProceso(ID)).thenReturn(Optional.of(row("Habilitacion", "Pendiente", original, preparacion)));
+        prepararBaseSinAccesos();
+
+        ResponseStatusException error = assertThrows(ResponseStatusException.class, () -> service.aprobar(ID));
+
+        assertEquals(HttpStatus.CONFLICT, error.getStatusCode());
+        verify(repository, never()).crearFuncionario(any());
+        verify(repository, never()).crearAcceso(any(), any(), any(), any(), any());
+    }
+
+    @Test void rechazaUnPerfilDirectoFueraDelCatalogoAutorizado() throws Exception {
+        String original = "{\"tipoSolicitud\":\"Habilitacion\",\"methasysSolicitado\":false,"
+                + "\"usuario\":{},\"accesos\":[],\"intranets\":[],\"plataformas\":[],"
+                + "\"carpetas\":[],\"gruposCorreo\":[]}";
+        String preparacion = "{\"schemaVersion\":1,\"usuario\":" + usuario()
+                + ",\"accesos\":[],\"intranets\":[],\"plataformas\":[],"
+                + "\"accesosDirectos\":[{\"fuente\":\"plataformas\",\"codigo\":\"APP-001\","
+                + "\"idSistema\":97,\"perfil\":\"Perfil no autorizado\",\"decision\":\"HABILITAR\"}],"
+                + "\"carpetas\":[],\"gruposCorreo\":[],\"methasys\":[]}";
+        when(solicitudes.bloquearParaProceso(ID)).thenReturn(Optional.of(row("Habilitacion", "Pendiente", original, preparacion)));
+        prepararBaseSinAccesos();
+
+        ResponseStatusException error = assertThrows(ResponseStatusException.class, () -> service.aprobar(ID));
+
+        assertEquals(HttpStatus.CONFLICT, error.getStatusCode());
+        assertTrue(error.getReason().contains("catálogo autorizado"));
+        verify(repository, never()).crearFuncionario(any());
+        verify(repository, never()).crearAcceso(any(), any(), any(), any(), any());
+    }
+
+    @Test void rechazaUnPerfilDirectoDeUnaCategoriaDistintaAOtrasPlataformas() throws Exception {
+        String original = "{\"tipoSolicitud\":\"Habilitacion\",\"methasysSolicitado\":false,"
+                + "\"usuario\":{},\"accesos\":[],\"intranets\":[],\"plataformas\":[],"
+                + "\"carpetas\":[],\"gruposCorreo\":[]}";
+        String preparacion = "{\"schemaVersion\":1,\"usuario\":" + usuario()
+                + ",\"accesos\":[],\"intranets\":[],\"plataformas\":[],"
+                + "\"accesosDirectos\":[{\"fuente\":\"plataformas\",\"codigo\":\"APP-001\","
+                + "\"idSistema\":97,\"perfil\":\"Sujeto activo\",\"decision\":\"HABILITAR\"}],"
+                + "\"carpetas\":[],\"gruposCorreo\":[],\"methasys\":[]}";
+        when(solicitudes.bloquearParaProceso(ID)).thenReturn(Optional.of(row("Habilitacion", "Pendiente", original, preparacion)));
+        prepararBaseSinAccesos();
+        when(repository.buscarSistemas(List.of("APP-001"))).thenReturn(List.of(
+                new SistemaRow("APP-001", 97, "Ley de Lobby", "Activo", "Plataformas institucionales", "")));
+
+        ResponseStatusException error = assertThrows(ResponseStatusException.class, () -> service.aprobar(ID));
+
+        assertEquals(HttpStatus.CONFLICT, error.getStatusCode());
+        assertTrue(error.getReason().contains("Otras plataformas institucionales"));
+        verify(repository, never()).crearFuncionario(any());
     }
 
     @Test void perfilDesconocidoBloqueaAprobacionSinCrearAccesosNiCambiarEstado() throws Exception {
@@ -648,6 +780,87 @@ class SolicitudAprobacionServiceTest {
 
         assertEquals(HttpStatus.CONFLICT, error.getStatusCode());
         verify(repository, org.mockito.Mockito.times(1)).crearFuncionario(any());
+    }
+
+    @Test void versionDosValidaSetVigentePorIdsYRegistraLaReferenciaMethasys() throws Exception {
+        String raw = "{\"usuario\":{},\"tipoSolicitud\":\"Habilitacion\",\"methasysSolicitado\":true,"
+                + "\"accesos\":[],\"intranets\":[],\"plataformas\":[],\"carpetas\":[],\"gruposCorreo\":[]}";
+        String prep = "{\"schemaVersion\":2,\"usuario\":" + usuario()
+                + ",\"accesos\":[],\"intranets\":[],\"plataformas\":[],\"carpetas\":[],\"gruposCorreo\":[],"
+                + "\"methasysSeleccion\":{\"idFuncionarioReferencia\":300,\"estadoConsulta\":\"COMPLETA\","
+                + "\"perfiles\":[{\"idSistema\":61,\"codigo\":\"M-61\",\"decision\":\"HABILITAR\"}]}}";
+        when(solicitudes.bloquearParaProceso(ID)).thenReturn(Optional.of(row("Habilitacion", "Pendiente", raw, prep)));
+        prepararBaseSinAccesos();
+        when(repository.contarFuncionario(300)).thenReturn(1);
+        var methasys = new SistemaRow("M-61", 61, "Perfil Methasys", "Activo", "Methasys", "RRHH");
+        when(repository.buscarMethasysHabilitados(300)).thenReturn(List.of(methasys));
+        when(repository.buscarSistemas(List.of("M-61"))).thenReturn(List.of(methasys));
+        when(repository.crearFuncionario(any())).thenReturn(81);
+        when(repository.crearAuditoria(eq(ID), eq(81), eq(47), any())).thenReturn(new AuditoriaRow(92, OffsetDateTime.now()));
+        when(solicitudes.marcarProcesada(ID)).thenReturn(1);
+
+        service.aprobar(ID);
+
+        verify(repository).crearAcceso(81, 61, 47, null, null);
+        ArgumentCaptor<String> resumen = ArgumentCaptor.forClass(String.class);
+        verify(repository).crearAuditoria(eq(ID), eq(81), eq(47), resumen.capture());
+        var auditoria = new ObjectMapper().readTree(resumen.getValue()).path("methasysEvaluado");
+        assertEquals(300, auditoria.path("idFuncionarioReferencia").asInt());
+        assertEquals(61, auditoria.path("perfilesVigentes").get(0).path("idSistema").asInt());
+    }
+
+    @Test void versionDosBloqueaAprobacionCuandoElSetVigenteDeMethasysCambio() throws Exception {
+        String raw = "{\"usuario\":{},\"tipoSolicitud\":\"Habilitacion\",\"methasysSolicitado\":true,"
+                + "\"accesos\":[],\"intranets\":[],\"plataformas\":[],\"carpetas\":[],\"gruposCorreo\":[]}";
+        String prep = "{\"schemaVersion\":2,\"usuario\":" + usuario()
+                + ",\"accesos\":[],\"intranets\":[],\"plataformas\":[],\"carpetas\":[],\"gruposCorreo\":[],"
+                + "\"methasysSeleccion\":{\"idFuncionarioReferencia\":300,\"estadoConsulta\":\"SIN_PERFILES\",\"perfiles\":[]}}";
+        when(solicitudes.bloquearParaProceso(ID)).thenReturn(Optional.of(row("Habilitacion", "Pendiente", raw, prep)));
+        prepararBaseSinAccesos();
+        when(repository.contarFuncionario(300)).thenReturn(1);
+        when(repository.buscarMethasysHabilitados(300)).thenReturn(List.of(
+                new SistemaRow("M-61", 61, "Perfil Methasys", "Activo", "Methasys", "RRHH")));
+
+        ResponseStatusException error = assertThrows(ResponseStatusException.class, () -> service.aprobar(ID));
+
+        assertEquals(HttpStatus.CONFLICT, error.getStatusCode());
+        verify(repository, never()).crearFuncionario(any());
+        verify(repository, never()).crearAcceso(any(), any(), any(), any(), any());
+    }
+
+    @Test void versionDosPermiteRechazarMethasysSinReferenciaSinCrearAccesos() throws Exception {
+        String raw = "{\"usuario\":{},\"tipoSolicitud\":\"Habilitacion\",\"methasysSolicitado\":true,"
+                + "\"accesos\":[],\"intranets\":[],\"plataformas\":[],\"carpetas\":[],\"gruposCorreo\":[]}";
+        String prep = "{\"schemaVersion\":2,\"usuario\":" + usuario()
+                + ",\"accesos\":[],\"intranets\":[],\"plataformas\":[],\"carpetas\":[],\"gruposCorreo\":[],"
+                + "\"methasysSeleccion\":{\"idFuncionarioReferencia\":null,\"estadoConsulta\":\"SIN_SELECCION\","
+                + "\"perfiles\":[],\"decisionGlobal\":\"NO_HABILITAR\"}}";
+        when(solicitudes.bloquearParaProceso(ID)).thenReturn(Optional.of(row("Habilitacion", "Pendiente", raw, prep)));
+        prepararBaseSinAccesos();
+        when(repository.crearFuncionario(any())).thenReturn(81);
+        when(repository.crearAuditoria(eq(ID), eq(81), eq(47), any())).thenReturn(new AuditoriaRow(92, OffsetDateTime.now()));
+        when(solicitudes.marcarProcesada(ID)).thenReturn(1);
+
+        service.aprobar(ID);
+
+        verify(repository, never()).buscarMethasysHabilitados(any());
+        verify(repository, never()).crearAcceso(any(), any(), any(), any(), any());
+    }
+
+    @Test void versionDosSinReferenciaNoPuedeAprobarMethasys() throws Exception {
+        String raw = "{\"usuario\":{},\"tipoSolicitud\":\"Habilitacion\",\"methasysSolicitado\":true,"
+                + "\"accesos\":[],\"intranets\":[],\"plataformas\":[],\"carpetas\":[],\"gruposCorreo\":[]}";
+        String prep = "{\"schemaVersion\":2,\"usuario\":" + usuario()
+                + ",\"accesos\":[],\"intranets\":[],\"plataformas\":[],\"carpetas\":[],\"gruposCorreo\":[],"
+                + "\"methasysSeleccion\":{\"idFuncionarioReferencia\":null,\"estadoConsulta\":\"SIN_SELECCION\","
+                + "\"perfiles\":[],\"decisionGlobal\":\"HABILITAR\"}}";
+        when(solicitudes.bloquearParaProceso(ID)).thenReturn(Optional.of(row("Habilitacion", "Pendiente", raw, prep)));
+        prepararBaseSinAccesos();
+
+        ResponseStatusException error = assertThrows(ResponseStatusException.class, () -> service.aprobar(ID));
+
+        assertEquals(HttpStatus.CONFLICT, error.getStatusCode());
+        verify(repository, never()).crearFuncionario(any());
     }
 
     @Test void errorPosteriorALaCreacionDelFuncionarioNoContinuaConAuditoriaNiEstadoFinal() throws Exception {

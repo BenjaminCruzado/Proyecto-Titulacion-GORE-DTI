@@ -35,7 +35,7 @@ export interface SolicitudDetalle {
 export type DecisionPreparacion = 'PENDIENTE' | 'HABILITAR' | 'NO_HABILITAR';
 
 export interface SolicitudPreparacion {
-  schemaVersion: 1;
+  schemaVersion: 1 | 2;
   revision?: number;
   usuario: {
     rut: string;
@@ -46,7 +46,7 @@ export interface SolicitudPreparacion {
     telefonoPersonal: string;
     correoPersonal: string;
     correoInstitucional: string;
-    fechaIngreso: string;
+    fechaIngreso: string | null;
     calidadJuridica: string;
     cargo: string;
     pisoUbicacion?: string | null;
@@ -68,7 +68,14 @@ export interface SolicitudPreparacion {
   plataformas: PreparacionPerfilPlataforma[];
   gruposCorreo: PreparacionGrupoCorreo[];
   carpetas: PreparacionCarpeta[];
-  methasys: PreparacionMethasys[];
+  /** Decisiones sobre recursos del catálogo que DTI incorporó fuera de la solicitud original. */
+  accesosDirectos?: PreparacionAccesoDirecto[];
+  gruposCorreoDirectos?: PreparacionGrupoCorreoDirecto[];
+  /** Solo se usa en progresos históricos con schemaVersion 1. */
+  methasys?: PreparacionMethasys[];
+  methasysDirectos?: PreparacionMethasys[];
+  /** Única fuente de verdad Methasys para schemaVersion 2. */
+  methasysSeleccion?: PreparacionMethasysSeleccion;
 }
 
 export type UsuarioPreparacion = SolicitudPreparacion['usuario'];
@@ -92,6 +99,24 @@ export interface PreparacionGrupoCorreo {
   decision: DecisionPreparacion;
 }
 
+export type FuenteAccesoDirecto = 'accesos' | 'intranets' | 'plataformas' | 'carpetas';
+
+export interface PreparacionAccesoDirecto {
+  fuente: FuenteAccesoDirecto;
+  codigo: string;
+  idSistema: number;
+  perfil?: string;
+  decision: DecisionPreparacion;
+  permisoPreparado?: string;
+}
+
+export interface PreparacionGrupoCorreoDirecto {
+  nombre: string;
+  correo: string;
+  idGrupoCorreo: number;
+  decision: DecisionPreparacion;
+}
+
 export interface PreparacionCarpeta extends PreparacionRecurso {
   permisoSolicitado: string;
   /** Permiso final elegido por DTI. Opcional para leer progresos antiguos. */
@@ -102,4 +127,33 @@ export interface PreparacionMethasys {
   idSistema: number;
   codigo: string;
   decision: DecisionPreparacion;
+}
+
+export type EstadoConsultaMethasys = 'SIN_SELECCION' | 'CARGANDO' | 'COMPLETA' | 'SIN_PERFILES' | 'ERROR';
+
+export interface ReferenciaMethasys {
+  idFuncionario: number;
+  nombreCompleto: string;
+  rut: string;
+  cargo: string;
+  unidad: string;
+}
+
+export interface PerfilMethasysSeleccionado extends PreparacionMethasys {
+  nombre: string;
+  subgrupo: string;
+}
+
+export interface PreparacionMethasysSeleccion {
+  /** Marca que DTI activó manualmente Methasys aunque no venía solicitado por AppScript. */
+  habilitacionDirecta?: boolean;
+  /** Marca que DTI deshabilitó Methasys aunque venía solicitado por AppScript. */
+  deshabilitadoPorDti?: boolean;
+  idFuncionarioReferencia: number | null;
+  referencia: ReferenciaMethasys | null;
+  estadoConsulta: EstadoConsultaMethasys;
+  perfiles: PerfilMethasysSeleccionado[];
+  /** Decisión de sección para casos sin perfiles o sin funcionario de referencia. */
+  decisionGlobal?: Exclude<DecisionPreparacion, 'PENDIENTE'> | null;
+  referenciaEditada?: boolean;
 }

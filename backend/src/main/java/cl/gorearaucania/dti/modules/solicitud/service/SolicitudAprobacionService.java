@@ -11,6 +11,7 @@ import cl.gorearaucania.dti.modules.solicitud.repository.SolicitudFichaRepositor
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeParseException;
+import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -79,7 +80,8 @@ public class SolicitudAprobacionService {
         } catch (JacksonException exception) {
             throw error(HttpStatus.INTERNAL_SERVER_ERROR, "No se pudo leer la solicitud o su preparación guardada.");
         }
-        if (progreso == null || !progreso.isObject() || progreso.path("schemaVersion").asInt(-1) != 1) {
+        int schemaVersion = progreso == null ? -1 : progreso.path("schemaVersion").asInt(-1);
+        if (progreso == null || !progreso.isObject() || (schemaVersion != 1 && schemaVersion != 2)) {
             throw error(HttpStatus.CONFLICT, "La preparación no tiene una versión compatible. Vuelve a guardar el progreso.");
         }
 
@@ -128,7 +130,8 @@ public class SolicitudAprobacionService {
             funcionarioSnapshot.put("telefonoPersonal", funcionario.telefonoPersonal());
             funcionarioSnapshot.put("correoPersonal", funcionario.correoPersonal());
             funcionarioSnapshot.put("correoInstitucional", funcionario.correoInstitucional());
-            funcionarioSnapshot.put("fechaIngreso", funcionario.fechaIngreso().toString());
+            funcionarioSnapshot.put("fechaIngreso", funcionario.fechaIngreso() == null
+                    ? null : funcionario.fechaIngreso().toString());
             funcionarioSnapshot.put("calidadJuridica", funcionario.vinculo());
             funcionarioSnapshot.put("cargo", funcionario.cargo());
             funcionarioSnapshot.put("pisoUbicacion", funcionario.pisoUbicacion());
@@ -153,6 +156,16 @@ public class SolicitudAprobacionService {
                 registro.put("correo", grupo.correo());
                 return registro;
             }).toList());
+            if (recursos.idFuncionarioReferenciaMethasys() != null) {
+                resumenAprobacion.put("methasysEvaluado", Map.of(
+                        "idFuncionarioReferencia", recursos.idFuncionarioReferenciaMethasys(),
+                        "perfilesVigentes", recursos.perfilesMethasysEvaluados().stream().map(s -> Map.of(
+                                "idSistema", s.id(), "codigoCatalogo", s.codigo(), "nombreSistema", s.nombre(),
+                                "subgrupo", s.subgrupo() == null ? "" : s.subgrupo())).toList()));
+            }
+            if (recursos.decisionGlobalMethasys() != null) {
+                resumenAprobacion.put("decisionGlobalMethasys", recursos.decisionGlobalMethasys());
+            }
             resumen = mapper.writeValueAsString(resumenAprobacion);
         } catch (JacksonException exception) {
             throw error(HttpStatus.INTERNAL_SERVER_ERROR, "No se pudo preparar la auditoría de aprobación.");
@@ -190,10 +203,12 @@ public class SolicitudAprobacionService {
         String vinculo = requerido(usuario, "calidadJuridica", 20, "Calidad jurídica").toUpperCase(Locale.ROOT);
         if (!VINCULOS.contains(vinculo)) throw error(HttpStatus.BAD_REQUEST,
                 "La calidad jurídica debe ser PLANTA, CONTRATA, HONORARIOS, PRACTICANTE u OTRO.");
-        String fechaTexto = requerido(usuario, "fechaIngreso", 10, "Fecha de ingreso");
-        LocalDate fecha;
-        try { fecha = LocalDate.parse(fechaTexto); }
-        catch (DateTimeParseException exception) { throw error(HttpStatus.BAD_REQUEST, "La fecha de ingreso debe usar el formato AAAA-MM-DD."); }
+        String fechaTexto = opcional(usuario, "fechaIngreso", 10, "Fecha de ingreso de solicitud");
+        LocalDate fecha = null;
+        if (fechaTexto != null && !fechaTexto.isBlank()) {
+            try { fecha = LocalDate.parse(fechaTexto); }
+            catch (DateTimeParseException exception) { throw error(HttpStatus.BAD_REQUEST, "La fecha de ingreso de solicitud debe usar el formato AAAA-MM-DD."); }
+        }
 
         int unidad = usuario.path("idUnidadOrg").asInt(0);
         if (unidad < 1 || repository.contarUnidad(unidad) != 1) throw error(HttpStatus.BAD_REQUEST,
@@ -214,28 +229,100 @@ public class SolicitudAprobacionService {
         agregarEntradas(original, progreso, "intranets", "intranets", entradas);
         agregarEntradas(original, progreso, "carpetas", "carpetas", entradas);
         agregarEntradas(original, progreso, "plataformas", "plataformas", entradas);
+        agregarAccesosDirectos(original, progreso, entradas);
 
         JsonNode methasysOriginal = progreso.path("methasys");
+        Integer referenciaMethasys = null;
+        String decisionGlobalMethasys = null;
+        List<SistemaRow> perfilesMethasysEvaluados = List.of();
         if (solicitaMethasys(original.path("methasysSolicitado"))) {
-            if (!methasysOriginal.isArray()) throw error(HttpStatus.BAD_REQUEST,
-                    "Falta la preparación de los perfiles Methasys solicitados.");
-            for (JsonNode item : methasysOriginal) {
-                String codigo = texto(item.path("codigo"));
-                String decision = decision(item.path("decision"), "Methasys " + codigo);
-                if (codigo.isBlank()) throw error(HttpStatus.BAD_REQUEST, "Hay un perfil Methasys sin código de catálogo.");
-                entradas.add(new EntradaAcceso("methasys", "methasys:" + codigo, codigo, decision,
-                        "", "", item.path("idSistema").asInt(0), ""));
+            if (progreso.path("schemaVersion").asInt(1) == 1) {
+                if (!methasysOriginal.isArray()) throw error(HttpStatus.BAD_REQUEST,
+                        "Falta la preparación de los perfiles Methasys solicitados.");
+                for (JsonNode item : methasysOriginal) {
+                    String codigo = texto(item.path("codigo"));
+                    String decision = decision(item.path("decision"), "Methasys " + codigo);
+                    if (codigo.isBlank()) throw error(HttpStatus.BAD_REQUEST, "Hay un perfil Methasys sin código de catálogo.");
+                    entradas.add(new EntradaAcceso("methasys", "methasys:" + codigo, codigo, decision,
+                            "", "", item.path("idSistema").asInt(0), ""));
+                }
+                if (methasysOriginal.isEmpty()) throw error(HttpStatus.BAD_REQUEST,
+                        "Methasys está solicitado, pero no hay perfiles del catálogo preparados.");
+            } else {
+                JsonNode seleccion = progreso.path("methasysSeleccion");
+                String decisionGlobalTexto = texto(seleccion.path("decisionGlobal"));
+                if (!decisionGlobalTexto.isBlank() && !Set.of("HABILITAR", "NO_HABILITAR").contains(decisionGlobalTexto))
+                    throw error(HttpStatus.BAD_REQUEST, "La decisión global de Methasys no es válida.");
+                decisionGlobalMethasys = decisionGlobalTexto.isBlank() ? null : decisionGlobalTexto;
+                referenciaMethasys = seleccion.path("idFuncionarioReferencia").isIntegralNumber()
+                        ? seleccion.path("idFuncionarioReferencia").asInt() : null;
+                JsonNode perfiles = seleccion.path("perfiles");
+                if (!perfiles.isArray()) throw error(HttpStatus.CONFLICT, "Falta el conjunto de perfiles Methasys preparado.");
+                Map<Integer, JsonNode> porId = new LinkedHashMap<>();
+                for (JsonNode item : perfiles) {
+                    int idSistema = item.path("idSistema").asInt(0);
+                    if (idSistema < 1 || porId.putIfAbsent(idSistema, item) != null)
+                        throw error(HttpStatus.CONFLICT, "La preparación contiene perfiles Methasys duplicados o sin identificador.");
+                }
+                if (referenciaMethasys == null) {
+                    if (!porId.isEmpty() || !"NO_HABILITAR".equals(decisionGlobalMethasys)
+                            || !"SIN_SELECCION".equals(texto(seleccion.path("estadoConsulta"))))
+                        throw error(HttpStatus.CONFLICT, "Sin funcionario de referencia solo se puede rechazar la sección Methasys.");
+                } else {
+                    if (repository.contarFuncionario(referenciaMethasys) != 1)
+                        throw error(HttpStatus.CONFLICT, "El funcionario de referencia ya no existe.");
+                    String estadoConsulta = texto(seleccion.path("estadoConsulta"));
+                    if (!"COMPLETA".equals(estadoConsulta) && !"SIN_PERFILES".equals(estadoConsulta))
+                        throw error(HttpStatus.CONFLICT, "La consulta Methasys no terminó correctamente. Vuelve a consultar y guardar.");
+                    perfilesMethasysEvaluados = repository.buscarMethasysHabilitados(referenciaMethasys);
+                    if ((perfilesMethasysEvaluados.isEmpty() && !"SIN_PERFILES".equals(estadoConsulta))
+                            || (!perfilesMethasysEvaluados.isEmpty() && !"COMPLETA".equals(estadoConsulta)))
+                        throw error(HttpStatus.CONFLICT, "El estado de consulta Methasys no coincide con los perfiles vigentes.");
+                }
+                Map<Integer, SistemaRow> vigentes = new LinkedHashMap<>();
+                perfilesMethasysEvaluados.forEach(s -> vigentes.put(s.id(), s));
+                if (!porId.keySet().equals(vigentes.keySet()))
+                    throw error(HttpStatus.CONFLICT, "Los perfiles Methasys habilitados del funcionario cambiaron desde la consulta. Actualiza la preparación antes de aprobar.");
+                if (referenciaMethasys != null && porId.isEmpty() && decisionGlobalMethasys == null)
+                    throw error(HttpStatus.BAD_REQUEST, "Decide si rechazar o aprobar la sección Methasys sin perfiles asignados.");
+                for (SistemaRow actual : perfilesMethasysEvaluados) {
+                    JsonNode item = porId.get(actual.id());
+                    if (!actual.codigo().equals(texto(item.path("codigo"))))
+                        throw error(HttpStatus.CONFLICT, "El identificador de un perfil Methasys no coincide con su código actual.");
+                    String decision = decision(item.path("decision"), "Methasys " + actual.codigo());
+                    entradas.add(new EntradaAcceso("methasys", "methasys:" + actual.id(), actual.codigo(), decision,
+                            "", "", actual.id(), ""));
+                }
             }
-            if (methasysOriginal.isEmpty()) throw error(HttpStatus.BAD_REQUEST,
-                    "Methasys está solicitado, pero no hay perfiles del catálogo preparados.");
-        } else if (methasysOriginal.isArray() && !methasysOriginal.isEmpty()) {
+        } else if ((methasysOriginal.isArray() && !methasysOriginal.isEmpty())
+                || (progreso.path("methasysSeleccion").path("perfiles").isArray()
+                    && !progreso.path("methasysSeleccion").path("perfiles").isEmpty())) {
             throw error(HttpStatus.BAD_REQUEST, "La preparación contiene perfiles Methasys aunque Janis no los solicitó.");
+        }
+
+        JsonNode perfilesMethasysDirectos = progreso.path("methasysDirectos");
+        if (!perfilesMethasysDirectos.isMissingNode() && !perfilesMethasysDirectos.isNull()) {
+            if (!perfilesMethasysDirectos.isArray()) throw error(HttpStatus.BAD_REQUEST,
+                    "Los perfiles Methasys directos deben ser una lista.");
+            Set<Integer> idsDirectos = new LinkedHashSet<>();
+            for (JsonNode item : perfilesMethasysDirectos) {
+                int idSistema = item.path("idSistema").asInt(0);
+                String codigo = texto(item.path("codigo"));
+                if (idSistema < 1 || codigo.isBlank() || !idsDirectos.add(idSistema)) throw error(
+                        HttpStatus.BAD_REQUEST, "La preparación contiene un perfil Methasys directo incompleto o duplicado.");
+                if (entradas.stream().anyMatch(e -> "methasys".equals(e.fuente()) && idSistema == (e.idSistema() == null ? 0 : e.idSistema())))
+                    throw error(HttpStatus.CONFLICT, "Un perfil Methasys no puede repetirse entre la solicitud y las asignaciones directas.");
+                String decision = decision(item.path("decision"), "perfil Methasys directo " + codigo);
+                if ("PENDIENTE".equals(decision)) continue;
+                entradas.add(new EntradaAcceso("methasys", "direct:methasys:" + idSistema, codigo,
+                        decision, "", "", idSistema, ""));
+            }
         }
 
         LinkedHashSet<String> codigos = new LinkedHashSet<>();
         entradas.forEach(e -> codigos.add(e.codigo()));
         for (SistemaRow sistema : repository.buscarSistemas(List.copyOf(codigos))) catalogo.put(sistema.codigo(), sistema);
-        if (solicitaMethasys(original.path("methasysSolicitado"))) {
+        if (solicitaMethasys(original.path("methasysSolicitado")) && progreso.path("schemaVersion").asInt(1) == 1) {
             Set<String> preparadosMethasys = new LinkedHashSet<>();
             entradas.stream().filter(e -> "methasys".equals(e.fuente())).forEach(e -> preparadosMethasys.add(e.codigo()));
             Set<String> catalogoMethasys = repository.listarMethasys().stream()
@@ -256,6 +343,12 @@ public class SolicitudAprobacionService {
                     "El código " + entrada.codigo() + " no coincide con el ID de catálogo guardado en la preparación.");
             if ("methasys".equals(entrada.fuente()) && !"methasys".equalsIgnoreCase(sistema.grupo().trim())) {
                 throw error(HttpStatus.CONFLICT, "El perfil " + entrada.codigo() + " no pertenece al grupo Methasys.");
+            }
+            if ("plataformas".equals(entrada.fuente()) && entrada.claveOrigen().startsWith("direct:")
+                    && !entrada.perfil().isBlank()
+                    && !"Otras plataformas institucionales".equals(sistema.grupo().trim())) {
+                throw error(HttpStatus.CONFLICT,
+                        "Los perfiles adicionales solo se permiten en Otras plataformas institucionales.");
             }
             if ("PENDIENTE".equals(entrada.decision())) throw error(HttpStatus.BAD_REQUEST,
                     "Hay una decisión pendiente para " + entrada.codigo() + ".");
@@ -307,9 +400,121 @@ public class SolicitudAprobacionService {
             }
         });
 
-        List<GrupoCorreoRow> grupos = validarGrupos(original, progreso);
+        List<GrupoCorreoRow> grupos = new ArrayList<>(validarGrupos(original, progreso));
+        grupos.addAll(validarGruposDirectos(original, progreso));
         List<Integer> gruposAprobados = grupos.stream().map(GrupoCorreoRow::id).toList();
-        return new ValidacionRecursos(accesos, gruposAprobados, carpetasEvaluadas);
+        return new ValidacionRecursos(accesos, gruposAprobados, carpetasEvaluadas,
+                referenciaMethasys, perfilesMethasysEvaluados, decisionGlobalMethasys);
+    }
+
+    private void agregarAccesosDirectos(JsonNode original, JsonNode progreso, List<EntradaAcceso> destino) {
+        JsonNode directos = progreso.path("accesosDirectos");
+        if (directos.isMissingNode() || directos.isNull()) return;
+        if (!directos.isArray()) throw error(HttpStatus.BAD_REQUEST, "Las asignaciones directas deben ser una lista.");
+        Set<String> solicitados = new LinkedHashSet<>();
+        Map<String, Set<String>> perfilesSolicitados = new LinkedHashMap<>();
+        for (String fuente : List.of("accesos", "intranets", "plataformas", "carpetas")) {
+            JsonNode items = original.path(fuente);
+            if (items.isArray()) for (JsonNode item : items) {
+                String codigo = texto(item.path("codigo"));
+                if (!codigo.isBlank()) {
+                    solicitados.add(fuente + ":" + codigo);
+                    if ("plataformas".equals(fuente) && !texto(item.path("perfil")).isBlank()) {
+                        perfilesSolicitados.computeIfAbsent(codigo, ignored -> new LinkedHashSet<>())
+                                .addAll(clavesPerfiles(codigo, texto(item.path("perfil"))));
+                    }
+                }
+            }
+        }
+        Set<String> identidades = new LinkedHashSet<>();
+        for (JsonNode item : directos) {
+            String fuente = texto(item.path("fuente"));
+            String codigo = texto(item.path("codigo"));
+            int idSistema = item.path("idSistema").asInt(0);
+            String perfil = texto(item.path("perfil"));
+            if (!Set.of("accesos", "intranets", "plataformas", "carpetas").contains(fuente)
+                    || codigo.isBlank() || idSistema < 1) throw error(HttpStatus.BAD_REQUEST,
+                    "Una asignación directa no tiene fuente, código o identificador de sistema válido.");
+            boolean recursoSolicitado = solicitados.contains(fuente + ":" + codigo);
+            String perfilCanonico = null;
+            if ("plataformas".equals(fuente) && !perfil.isBlank()) {
+                perfilCanonico = PlataformaPerfilCatalogo.buscarCanonicos(codigo, perfil)
+                        .filter(perfiles -> perfiles.size() == 1).map(perfiles -> perfiles.get(0)).orElse(null);
+            }
+            if (recursoSolicitado) {
+                boolean perfilAdicionalDeSolicitud = "plataformas".equals(fuente)
+                        && perfilCanonico != null
+                        && !perfilesSolicitados.getOrDefault(codigo, Set.of())
+                                .contains(clavePerfil(codigo, perfilCanonico));
+                if (!perfilAdicionalDeSolicitud) throw error(HttpStatus.CONFLICT,
+                        "Un recurso o perfil solicitado no puede volver a registrarse como asignación directa.");
+            }
+            if ("plataformas".equals(fuente) && !perfil.isBlank() && perfilCanonico == null) throw error(
+                    HttpStatus.CONFLICT, "El perfil adicional no pertenece al catálogo autorizado de " + codigo + ".");
+            if (perfilCanonico != null) perfil = perfilCanonico;
+            String identidadPerfil = perfil.isBlank() ? "" : clavePerfil(codigo, perfil);
+            String identidad = fuente + ":" + idSistema + ":" + identidadPerfil;
+            if (!identidades.add(identidad)) throw error(HttpStatus.BAD_REQUEST,
+                    "La preparación contiene una asignación directa duplicada.");
+            String decision = decision(item.path("decision"), "asignación directa " + codigo);
+            if ("PENDIENTE".equals(decision)) continue;
+            String permiso = texto(item.path("permisoPreparado"));
+            destino.add(new EntradaAcceso(fuente, "direct:" + identidad, codigo, decision,
+                    "", permiso, idSistema, perfil));
+        }
+    }
+
+    private static String clavePerfil(String codigo, String perfil) {
+        String canonico = PlataformaPerfilCatalogo.buscarCanonicos(codigo, perfil)
+                .filter(perfiles -> perfiles.size() == 1).map(perfiles -> perfiles.get(0)).orElse(perfil);
+        return normalizarPerfil(canonico);
+    }
+
+    private static Set<String> clavesPerfiles(String codigo, String perfil) {
+        return PlataformaPerfilCatalogo.buscarCanonicos(codigo, perfil)
+                .map(perfiles -> perfiles.stream().map(SolicitudAprobacionService::normalizarPerfil)
+                        .collect(java.util.stream.Collectors.toCollection(LinkedHashSet::new)))
+                .orElseGet(() -> new LinkedHashSet<>(Set.of(normalizarPerfil(perfil))));
+    }
+
+    private static String normalizarPerfil(String perfil) {
+        String colapsado = perfil.trim().replaceAll("\\s+", " ");
+        return Normalizer.normalize(colapsado, Normalizer.Form.NFD)
+                .replaceAll("\\p{M}+", "").toLowerCase(Locale.ROOT);
+    }
+
+    private List<GrupoCorreoRow> validarGruposDirectos(JsonNode original, JsonNode progreso) {
+        JsonNode directos = progreso.path("gruposCorreoDirectos");
+        if (directos.isMissingNode() || directos.isNull()) return List.of();
+        if (!directos.isArray()) throw error(HttpStatus.BAD_REQUEST, "Los grupos directos deben ser una lista.");
+        Set<String> solicitados = new LinkedHashSet<>();
+        JsonNode originales = original.path("gruposCorreo");
+        if (originales.isArray()) originales.forEach(item -> solicitados.add(
+                texto(item.path("correo")).trim().toLowerCase(Locale.ROOT)));
+        Set<Integer> ids = new LinkedHashSet<>();
+        Set<String> correos = new LinkedHashSet<>();
+        for (JsonNode item : directos) {
+            int id = item.path("idGrupoCorreo").asInt(0);
+            String correo = texto(item.path("correo")).trim().toLowerCase(Locale.ROOT);
+            if (id < 1 || correo.isBlank() || !ids.add(id) || !correos.add(correo)) throw error(
+                    HttpStatus.BAD_REQUEST, "Hay un grupo de correo directo incompleto o duplicado.");
+            if (solicitados.contains(correo)) throw error(HttpStatus.CONFLICT,
+                    "Un grupo de correo solicitado no puede volver a registrarse como asignación directa.");
+        }
+        Map<String, GrupoCorreoRow> catalogo = new LinkedHashMap<>();
+        for (GrupoCorreoRow grupo : repository.buscarGruposCorreo(correos.stream().toList()))
+            catalogo.put(grupo.correo().trim().toLowerCase(Locale.ROOT), grupo);
+        List<GrupoCorreoRow> habilitados = new ArrayList<>();
+        for (JsonNode item : directos) {
+            String correo = texto(item.path("correo")).trim().toLowerCase(Locale.ROOT);
+            GrupoCorreoRow grupo = catalogo.get(correo);
+            if (grupo == null || grupo.id() != item.path("idGrupoCorreo").asInt(0)) throw error(
+                    HttpStatus.CONFLICT, "El grupo directo ya no coincide con el catálogo actual.");
+            String decision = decision(item.path("decision"), "grupo directo " + correo);
+            if ("PENDIENTE".equals(decision)) continue;
+            if ("HABILITAR".equals(decision)) habilitados.add(grupo);
+        }
+        return habilitados;
     }
 
     private void agregarEntradas(JsonNode original, JsonNode progreso, String nombre, String clave,
@@ -508,7 +713,10 @@ public class SolicitudAprobacionService {
                                  String permisoOriginal, String permisoPreparado,
                                  Integer idSistema, String perfil) {}
     private record ValidacionRecursos(Map<Integer, AccesoPreparado> accesos, List<Integer> grupos,
-                                      List<CarpetaEvaluada> carpetasEvaluadas) {}
+                                      List<CarpetaEvaluada> carpetasEvaluadas,
+                                      Integer idFuncionarioReferenciaMethasys,
+                                      List<SistemaRow> perfilesMethasysEvaluados,
+                                      String decisionGlobalMethasys) {}
     private record CarpetaEvaluada(String claveOrigen, String codigo, String nombre,
                                    String permisoOriginal, String permisoSeleccionado,
                                    String decision, String permisoAplicado) {}

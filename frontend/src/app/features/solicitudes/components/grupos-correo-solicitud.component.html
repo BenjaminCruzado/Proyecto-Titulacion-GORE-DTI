@@ -15,22 +15,21 @@
     <p class="muted">No hay grupos de correo solicitados.</p>
   }
 } @else {
-  <p class="muted">Las decisiones se mantienen en memoria y se resuelven por coincidencia exacta del correo.</p>
   @if (cargando()) { <p class="status" role="status">Consultando grupos de correo solicitados…</p> }
   @if (error()) { <p class="warning" role="alert">{{ error() }} No se habilitarán decisiones hasta poder verificar el catálogo.</p> }
+  @if (catalogoCompletoCargando()) { <p class="status" role="status">Cargando grupos adicionales del catálogo…</p> }
+  @if (errorCatalogoCompleto()) { <p class="warning" role="alert">{{ errorCatalogoCompleto() }}</p> }
   @if (preparacion().length) {
-    <div class="mail-list">
-      @for (grupo of preparacion(); track grupo.key) {
+    <div class="mail-list prepared-list">
+      @for (grupo of gruposSolicitados(); track grupo.key) {
         <article class="mail-row prepared" [id]="targetGrupoId(grupo.key)" tabindex="-1" [class.unresolved]="!grupo.catalogo">
           @if (grupo.catalogo) {
             <div class="mail-heading">
-              <span><strong>{{ grupo.catalogo.nombre }}</strong><small>{{ grupo.catalogo.correo }} · ID: {{ grupo.catalogo.idGrupoCorreo }}</small></span>
-              <label class="decision-field"><span>Decisión DTI</span>
-                <select [id]="targetDecisionId(grupo.key)" [ngModel]="grupo.decision" (ngModelChange)="cambiarDecision(grupo.key, $event)"
-                  [attr.aria-label]="'Decisión para el grupo de correo ' + grupo.catalogo.nombre">
-                  <option value="PENDIENTE">Pendiente de decisión</option><option value="HABILITAR">Habilitar</option><option value="NO_HABILITAR">No habilitar</option>
-                </select>
-              </label>
+              <span><strong>{{ grupo.catalogo.nombre }}</strong><small>{{ grupo.catalogo.correo }}</small></span>
+              <div class="decision-control" role="group" [id]="targetDecisionId(grupo.key)" [attr.aria-label]="'Decisión para el grupo de correo ' + grupo.catalogo.nombre">
+                <button type="button" [class.reject-active]="grupo.decision === 'NO_HABILITAR'" [attr.aria-pressed]="grupo.decision === 'NO_HABILITAR'" (click)="cambiarDecision(grupo.key, 'NO_HABILITAR')">Rechazar</button>
+                <button type="button" [class.approve-active]="grupo.decision === 'HABILITAR'" [attr.aria-pressed]="grupo.decision === 'HABILITAR'" (click)="cambiarDecision(grupo.key, 'HABILITAR')">Aprobar</button>
+              </div>
             </div>
           } @else {
             <strong>{{ grupo.referencias.length ? (grupo.referencias[0].nombre || 'Nombre no informado') : 'Grupo solicitado' }}</strong>
@@ -43,19 +42,21 @@
             }
           }
 
-          @if (grupo.referencias.length > 1) {
-            <div class="duplicate-note" role="status">
-              Correo repetido en {{ grupo.referencias.length }} elementos originales. Se muestra una sola decisión para este correo, ignorando mayúsculas y minúsculas.
-            </div>
-          }
-          @if (grupo.referencias.length) {
-            <ul class="references">
-              @for (referencia of grupo.referencias; track referencia.key) {
-                <li>{{ referencia.ruta }} · {{ referencia.nombre || 'Nombre no informado' }} · {{ referencia.correo || 'Correo no informado' }}</li>
-              }
-            </ul>
-          }
         </article>
+      }
+      @if (catalogoCompletoVisible() && gruposAdicionales().length) {
+        <div class="catalog-divider"><span>Recursos adicionales del catálogo (asignación directa DTI)</span></div>
+        @for (grupo of gruposAdicionales(); track grupo.key) {
+          <article class="mail-row prepared direct-mail" [id]="targetGrupoId(grupo.key)" tabindex="-1">
+            <div class="mail-heading">
+              <span><strong>{{ grupo.catalogo?.nombre }}</strong><small>{{ grupo.catalogo?.correo }}</small></span>
+              <div class="decision-control" role="group" [id]="targetDecisionId(grupo.key)" [attr.aria-label]="'Decisión para el grupo de correo ' + grupo.catalogo?.nombre">
+                <button type="button" [class.reject-active]="grupo.decision === 'NO_HABILITAR'" [attr.aria-pressed]="grupo.decision === 'NO_HABILITAR'" (click)="cambiarDecision(grupo.key, 'NO_HABILITAR')">Rechazar</button>
+                <button type="button" [class.approve-active]="grupo.decision === 'HABILITAR'" [attr.aria-pressed]="grupo.decision === 'HABILITAR'" (click)="cambiarDecision(grupo.key, 'HABILITAR')">Aprobar</button>
+              </div>
+            </div>
+          </article>
+        }
       }
     </div>
   } @else if (!cargando()) {

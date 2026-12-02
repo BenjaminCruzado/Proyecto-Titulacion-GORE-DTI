@@ -1,9 +1,12 @@
 package cl.gorearaucania.dti.modules.acceso.controller;
 
+import java.util.List;
+
 import cl.gorearaucania.dti.modules.acceso.dto.AccesoDtos.ActualizacionAccesosDto;
 import cl.gorearaucania.dti.modules.acceso.dto.AccesoDtos.AccesosFuncionarioDto;
 import cl.gorearaucania.dti.modules.acceso.dto.AccesoDtos.ActualizarAccesosRequest;
 import cl.gorearaucania.dti.modules.acceso.dto.AccesoDtos.EventoHistorialAccesoDto;
+import cl.gorearaucania.dti.modules.acceso.dto.AccesoDtos.MethasysPerfilAsignadoDto;
 import cl.gorearaucania.dti.modules.acceso.service.AccesoService;
 import cl.gorearaucania.dti.modules.funcionario.dto.PaginaDto;
 import jakarta.validation.Valid;
@@ -38,6 +41,11 @@ public class AccesoController {
                     org.springframework.http.HttpStatus.BAD_REQUEST, "modo debe ser consulta o edicion");
         }
         return service.obtenerAccesos(id, modo.equals("edicion"));
+    }
+
+    @GetMapping("/methasys")
+    public List<MethasysPerfilAsignadoDto> methasysHabilitados(@PathVariable @Positive Integer id) {
+        return service.listarMethasysHabilitados(id);
     }
 
     @PatchMapping

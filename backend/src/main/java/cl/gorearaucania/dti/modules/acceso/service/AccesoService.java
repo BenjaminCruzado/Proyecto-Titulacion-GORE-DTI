@@ -14,6 +14,7 @@ import cl.gorearaucania.dti.modules.acceso.dto.AccesoDtos.GrupoSistemaDto;
 import cl.gorearaucania.dti.modules.acceso.dto.AccesoDtos.SistemaAprobadoDto;
 import cl.gorearaucania.dti.modules.acceso.dto.AccesoDtos.SubgrupoSistemaDto;
 import cl.gorearaucania.dti.modules.acceso.dto.AccesoDtos.SistemaDto;
+import cl.gorearaucania.dti.modules.acceso.dto.AccesoDtos.MethasysPerfilAsignadoDto;
 import cl.gorearaucania.dti.modules.acceso.dto.AccesoDtos.ActualizarAccesosRequest;
 import cl.gorearaucania.dti.modules.acceso.repository.AccesoRepository;
 import cl.gorearaucania.dti.security.ActorActual;
@@ -21,6 +22,7 @@ import cl.gorearaucania.dti.modules.acceso.repository.AccesoRepository.AccesoAct
 import cl.gorearaucania.dti.modules.acceso.repository.AccesoRepository.AuditoriaInsertada;
 import cl.gorearaucania.dti.modules.acceso.repository.AccesoRepository.HistorialRawRow;
 import cl.gorearaucania.dti.modules.acceso.repository.AccesoRepository.SistemaAccesoRow;
+import cl.gorearaucania.dti.modules.acceso.repository.AccesoRepository.MethasysAsignadoRow;
 import cl.gorearaucania.dti.modules.funcionario.dto.PaginaDto;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -66,6 +68,23 @@ public class AccesoService {
     public AccesosFuncionarioDto obtenerAccesos(Integer funcionarioId, boolean modoEdicion) {
         validarFuncionario(funcionarioId);
         return agrupar(funcionarioId, repository.listarSistemas(funcionarioId, modoEdicion));
+    }
+
+    @Transactional(readOnly = true)
+    public AccesosFuncionarioDto obtenerCatalogoCompleto() {
+        return agrupar(null, repository.listarSistemas(null, true));
+    }
+
+    @Transactional(readOnly = true)
+    public List<MethasysPerfilAsignadoDto> listarMethasysHabilitados(Integer funcionarioId) {
+        validarFuncionario(funcionarioId);
+        return repository.buscarMethasysHabilitados(funcionarioId).stream()
+                .map(AccesoService::aMethasysAsignado).toList();
+    }
+
+    private static MethasysPerfilAsignadoDto aMethasysAsignado(MethasysAsignadoRow row) {
+        return new MethasysPerfilAsignadoDto(row.idSistema(), row.codigoCatalogo(), row.subgrupo(),
+                row.nombreSistema(), row.estadoSistema());
     }
 
     @Transactional

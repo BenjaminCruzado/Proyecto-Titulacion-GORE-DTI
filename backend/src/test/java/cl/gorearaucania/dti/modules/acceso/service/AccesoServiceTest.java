@@ -79,6 +79,25 @@ class AccesoServiceTest {
     }
 
     @Test
+    void catalogoCompletoUsaLaConsultaDeEdicionYConservaClasificacionYJerarquia() {
+        when(repository.listarSistemas(null, true)).thenReturn(List.of(
+                new SistemaAccesoRow(null, 41, "FOL-001", "Carpetas compartidas en Drive", "Comunicaciones",
+                        "Carpeta", null, "Activo", "Deshabilitado", null, null, true),
+                new SistemaAccesoRow(null, 42, "APP-002", "Otras plataformas institucionales", null,
+                        "DocDigital", null, "Activo", "Deshabilitado", null, null, false)));
+
+        var result = service.obtenerCatalogoCompleto();
+
+        verify(repository).listarSistemas(null, true);
+        assertEquals(List.of("Otras plataformas institucionales", "Carpetas compartidas en Drive"),
+                result.grupos().stream().map(grupo -> grupo.nombre()).toList());
+        var carpeta = result.grupos().stream().flatMap(grupo -> java.util.stream.Stream.concat(
+                        grupo.sistemas().stream(), grupo.subgrupos().stream().flatMap(subgrupo -> subgrupo.sistemas().stream())))
+                .filter(sistema -> sistema.codigoCatalogo().equals("FOL-001")).findFirst().orElseThrow();
+        assertTrue(carpeta.esCarpetaCompartida());
+    }
+
+    @Test
     void ordenaLosGruposConLaPrioridadDtiYEntregaPerfilesYPermiso() {
         when(repository.existeFuncionario(FUNCIONARIO_ID)).thenReturn(true);
         when(repository.listarSistemas(FUNCIONARIO_ID, false)).thenReturn(List.of(

@@ -1,20 +1,99 @@
-@if (methasysSolicitado()) {
-  <section id="requisito-methasys-seccion" tabindex="-1" class="card methasys-card" aria-labelledby="methasys-preparation-title">
-    <h2 id="methasys-preparation-title">Preparación de Methasys</h2>
-    <p class="muted">Los subgrupos organizan los perfiles del catálogo. Cada recurso tiene una decisión temporal independiente.</p>
-    @if (cargando()) { <p class="status" role="status">Consultando los perfiles de Methasys…</p> }
-    @if (error()) { <p class="warning" role="alert">{{ error() }}</p> }
+<section id="requisito-methasys-seccion" tabindex="-1" class="card methasys-card" aria-labelledby="methasys-preparation-title">
+    <div class="methasys-header">
+      <h2 id="methasys-preparation-title"><span class="material-symbols-outlined" aria-hidden="true">account_tree</span><span>Methasys</span>
+        @if (modoHabilitacion) {
+          <span class="activation-control">
+            <span [class.enabled-label]="methasysActivo()">{{ methasysActivo() ? 'Habilitado' : 'Deshabilitado' }}</span>
+            <button type="button" class="activation-switch" role="switch" [class.checked]="methasysActivo()"
+              [attr.aria-checked]="methasysActivo()" [attr.aria-label]="methasysActivo() ? 'Deshabilitar Methasys' : 'Habilitar Methasys'"
+              (click)="alternarActivacionMethasys()"><span></span></button>
+          </span>
+        }
+      </h2>
+      <div class="methasys-header-actions">
+        @if (!modoHabilitacion) {
+          <button type="button" class="catalog-toggle" (click)="alternarCatalogoCompleto()">
+            {{ catalogoCompletoVisible() ? 'Mostrar solo solicitados' : 'Ver todo el catálogo' }}
+          </button>
+        } @else if (methasysActivo()) {
+          <button type="button" class="catalog-toggle" (click)="alternarCatalogoCompleto()">
+            {{ catalogoCompletoVisible() ? 'Mostrar solo solicitados' : 'Ver todo el catálogo' }}
+          </button>
+        }
+      </div>
+    </div>
+    @if (methasysActivo() || !modoHabilitacion) {
+      @if (cargando()) { <p class="status" role="status">Consultando los perfiles de Methasys…</p> }
+      @if (error()) { <p class="warning" role="alert">{{ error() }}</p> }
+    }
+    @if (usaReferencia()) {
+      <div class="reference-picker">
+        <div class="reference-label-row"><label for="methasys-reference">Funcionario de referencia</label>
+          @if (methasysSolicitado()) { <span class="status-pill" [class.status-match]="estadoReferenciaAppscript() === 'Concordancia BD'"
+            [class.status-edited]="estadoReferenciaAppscript() === 'Editado'"
+            [class.status-review]="estadoReferenciaAppscript() === 'Revisar'">{{ estadoReferenciaAppscript() }}</span> }
+        </div>
+        <input id="methasys-reference" [ngModel]="textoBusqueda()" (ngModelChange)="escribirBusqueda($event)"
+          (focus)="enfocarBusqueda()" autocomplete="off" placeholder="Busca por nombre o RUT" />
+        @if (methasysSolicitado()) { <p class="appscript-reference">AppScript: "{{ valorAppscriptReferencia() }}"</p> }
+        @if (desplegarResultados() && resultados().length) {
+          <div class="reference-results" role="listbox">
+            @for (funcionario of resultados(); track funcionario.id) {
+              <button type="button" role="option" (click)="elegirFuncionario(funcionario)">
+                <strong>{{ funcionario.nombreCompleto }}</strong><span>{{ funcionario.rut }} · {{ funcionario.cargo }} · {{ funcionario.unidad.nombre }}</span>
+              </button>
+            }
+          </div>
+        }
+        @if (errorBusqueda()) { <p class="warning">{{ errorBusqueda() }}</p> }
+      </div>
+      @if (estadoConsulta() === 'CARGANDO') { <p class="status" role="status">Consultando los perfiles habilitados del funcionario…</p> }
+      @if (estadoConsulta() === 'SIN_SELECCION' && methasysSolicitado()) { <p class="status">Selecciona un funcionario para consultar sus perfiles habilitados.</p> }
+      @if (estadoConsulta() === 'SIN_PERFILES') { <p class="status">El funcionario no tiene perfiles Methasys habilitados.</p> }
+      @if (estadoConsulta() === 'COMPLETA') {
+        <div class="profile-list">
+          @for (perfil of perfilesSeleccionados(); track perfil.idSistema) {
+            <article class="profile-card" [id]="targetPerfilId(perfil.idSistema)" tabindex="-1">
+              <div class="profile-heading"><div><strong>{{ perfil.nombre }}</strong><small>{{ perfil.codigo }} · {{ perfil.subgrupo }}</small></div>
+                <div class="decision-control" role="group" [id]="targetDecisionId(perfil.idSistema)" [attr.aria-label]="'Decisión DTI para ' + perfil.nombre">
+                  <button type="button" [class.reject-active]="perfil.decision === 'NO_HABILITAR'" [attr.aria-pressed]="perfil.decision === 'NO_HABILITAR'" (click)="cambiarDecision(perfil.idSistema, 'NO_HABILITAR')">Rechazar</button>
+                  <button type="button" [class.approve-active]="perfil.decision === 'HABILITAR'" [attr.aria-pressed]="perfil.decision === 'HABILITAR'" (click)="cambiarDecision(perfil.idSistema, 'HABILITAR')">Aprobar</button>
+                </div>
+              </div>
+            </article>
+          }
+        </div>
+      }
+      @if (catalogoCompletoVisible()) {
+        <div class="catalog-divider"><span>Recursos adicionales del catálogo (asignación directa DTI)</span></div>
+        <ng-container [ngTemplateOutlet]="catalogoMethasys"></ng-container>
+      }
+    } @else if (!modoHabilitacion) {
+      @if (catalogoCompletoVisible()) { <ng-container [ngTemplateOutlet]="catalogoMethasys"></ng-container> }
+      @else { <p class="muted">Sin elementos solicitados</p> }
+    } @else {
+      @if (methasysSolicitado()) {
+        @if (valorAppscriptReferencia() === 'No informado') {
+          <p class="muted">Solicitado en formulario (sin referencia informada)</p>
+        } @else {
+          <p class="muted">Solicitado en formulario — Referencia AppScript: "{{ valorAppscriptReferencia() }}"</p>
+        }
+      } @else {
+        <p class="muted">Sin elementos solicitados</p>
+      }
+    }
+  </section>
+
+<ng-template #catalogoMethasys>
     @if (!cargando() && !error() && !grupos().length) {
-      <p class="warning" role="status">No se encontraron perfiles de Methasys en el catálogo.</p>
+      <p class="muted">Sin perfiles disponibles en el catálogo.</p>
     }
     <div class="groups">
       @for (grupo of grupos(); track grupo.nombre) {
-        <section class="group-card">
-          <h3>{{ grupo.nombre }}</h3>
-          @for (subgrupo of grupo.subgrupos; track subgrupo.nombre) {
-            <details class="subgroup-accordion">
-              <summary>{{ subgrupo.nombre }} <span>{{ subgrupo.perfiles.length }} perfiles</span></summary>
-              <div class="profile-list">
+          @for (subgrupo of subgruposCatalogoVisibles(grupo); track subgrupo.nombre) {
+            <details class="catalog-subgroup-accordion">
+              <summary>{{ subgrupo.nombre }} <span class="subgroup-count">{{ subgrupo.perfiles.length }} perfiles</span></summary>
+              <div class="profile-list catalog-subgroup-profiles">
                 @for (perfil of subgrupo.perfiles; track perfil.sistema.idSistema) {
                   <article class="profile-card" [id]="targetPerfilId(perfil.sistema.idSistema)" tabindex="-1">
                     <div class="profile-heading">
@@ -22,23 +101,16 @@
                         <strong>{{ perfil.sistema.nombre }}</strong>
                         <small>{{ perfil.sistema.codigoCatalogo }}</small>
                       </div>
-                      <label class="decision-field">
-                        <span>Decisión DTI</span>
-                        <select [id]="targetDecisionId(perfil.sistema.idSistema)" [ngModel]="perfil.decision" (ngModelChange)="cambiarDecision(perfil.sistema.idSistema, $event)"
-                          [attr.aria-label]="'Decisión DTI para ' + perfil.sistema.nombre">
-                          <option value="PENDIENTE">Pendiente de decisión</option>
-                          <option value="HABILITAR">Habilitar</option>
-                          <option value="NO_HABILITAR">No habilitar</option>
-                        </select>
-                      </label>
+                      <div class="decision-control" role="group" [id]="targetDecisionId(perfil.sistema.idSistema)" [attr.aria-label]="'Decisión DTI para ' + perfil.sistema.nombre">
+                        <button type="button" [class.reject-active]="perfil.decision === 'NO_HABILITAR'" [attr.aria-pressed]="perfil.decision === 'NO_HABILITAR'" (click)="cambiarDecision(perfil.sistema.idSistema, 'NO_HABILITAR')">Rechazar</button>
+                        <button type="button" [class.approve-active]="perfil.decision === 'HABILITAR'" [attr.aria-pressed]="perfil.decision === 'HABILITAR'" (click)="cambiarDecision(perfil.sistema.idSistema, 'HABILITAR')">Aprobar</button>
+                      </div>
                     </div>
                   </article>
                 }
               </div>
             </details>
           }
-        </section>
       }
     </div>
-  </section>
-}
+  </ng-template>

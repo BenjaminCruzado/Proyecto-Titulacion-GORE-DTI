@@ -35,4 +35,9 @@ public class GrupoCorreoCatalogoService {
         }
         return repository.buscarPorCorreosExactos(List.copyOf(unicosExactos));
     }
+
+    @Transactional(readOnly = true)
+    public List<GrupoCorreoCatalogoDto> listarCatalogoCompleto() {
+        return repository.listarCatalogoCompleto();
+    }
 }

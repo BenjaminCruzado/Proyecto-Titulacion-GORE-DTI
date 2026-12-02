@@ -39,6 +39,21 @@ public class SolicitudAprobacionRepository {
                 rs.getString("grupo"), rs.getString("subgrupo")));
     }
 
+    public List<SistemaRow> buscarMethasysHabilitados(Integer funcionarioId) {
+        return jdbc.query("""
+                SELECT s.codigo_catalogo, s.id_sistema, s.nombre_sistema, s.estado::text AS estado,
+                       s.grupo, s.subgrupo
+                FROM public.acceso_funcionario a
+                JOIN public.sistema_institucional s ON s.id_sistema = a.id_sistema
+                WHERE a.id_funcionario = ?
+                  AND LOWER(BTRIM(s.grupo)) = 'methasys'
+                  AND s.estado = 'Activo'::public.sistema_estado
+                  AND a.estado_acceso = 'Habilitado'::public.acceso_estado
+                ORDER BY s.subgrupo, s.nombre_sistema, s.id_sistema
+                """, (rs, n) -> new SistemaRow(rs.getString("codigo_catalogo"), rs.getInt("id_sistema"),
+                rs.getString("nombre_sistema"), rs.getString("estado"), rs.getString("grupo"), rs.getString("subgrupo")), funcionarioId);
+    }
+
     public List<GrupoCorreoRow> buscarGruposCorreo(List<String> correos) {
         if (correos.isEmpty()) return List.of();
         String marks = correos.stream().map(ignored -> "LOWER(BTRIM(?))").collect(Collectors.joining(","));

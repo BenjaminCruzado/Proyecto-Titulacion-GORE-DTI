@@ -36,7 +36,7 @@ export interface FuncionarioDetalle {
   vinculoInstitucional: string;
   estadoOperativo: string;
   pisoUbicacion: string | null;
-  fechaIngreso: string;
+  fechaIngreso: string | null;
   unidad: UnidadOrganizacional;
   dependenciaJerarquica: string | null;
   siglaDependenciaJerarquica: string | null;
@@ -88,6 +88,7 @@ export interface SistemaCatalogo {
   nombre: string;
   descripcion: string | null;
   estadoSistema: 'Activo' | 'Inactivo';
+  esCarpetaCompartida?: boolean;
 }
 
 export interface GrupoCorreoCatalogo {

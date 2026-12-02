@@ -39,4 +39,18 @@ class GrupoCorreoCatalogoControllerTest {
 
         verify(service).buscarPorCorreosExactos(eq(List.of("gore@gorearaucania.cl", "planta@gorearaucania.cl")));
     }
+
+    @Test
+    void exponeTodosLosGruposDeCorreoDelCatalogo() throws Exception {
+        when(service.listarCatalogoCompleto()).thenReturn(List.of(
+                new GrupoCorreoCatalogoDto(1, "gore", "gore@gorearaucania.cl"),
+                new GrupoCorreoCatalogoDto(2, "planta", "planta@gorearaucania.cl")));
+
+        mvc.perform(get("/api/grupos-correo/catalogo-completo"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[1].idGrupoCorreo").value(2))
+                .andExpect(jsonPath("$[1].correo").value("planta@gorearaucania.cl"));
+
+        verify(service).listarCatalogoCompleto();
+    }
 }

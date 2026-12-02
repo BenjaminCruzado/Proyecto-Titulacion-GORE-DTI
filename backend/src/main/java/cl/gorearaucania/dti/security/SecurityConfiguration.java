@@ -78,6 +78,7 @@ public class SecurityConfiguration {
                                 .hasAnyRole("PersonalDTI", "Practicante")
                         .requestMatchers("/api/bodega/**").hasRole("PersonalDTI")
                         .requestMatchers(HttpMethod.GET, "/api/funcionarios/validar-identificadores", "/api/grupos-correo/**").hasRole("PersonalDTI")
+                        .requestMatchers(HttpMethod.GET, "/api/funcionarios/*/accesos/methasys").hasRole("PersonalDTI")
                         .requestMatchers(HttpMethod.PATCH, "/api/funcionarios/*/accesos").hasRole("PersonalDTI")
                         .requestMatchers("/api/funcionarios/*/accesos/historial", "/api/funcionarios/*/equipamiento/historial").hasRole("PersonalDTI")
                         .requestMatchers(HttpMethod.POST, "/api/**").hasRole("PersonalDTI")

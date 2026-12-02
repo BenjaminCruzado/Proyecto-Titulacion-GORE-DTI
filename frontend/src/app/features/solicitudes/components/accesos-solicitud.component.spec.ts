@@ -1,12 +1,15 @@
 import { TestBed } from '@angular/core/testing';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { FuncionarioApiService } from '../../funcionarios/services/funcionario-api.service';
 import { SistemaCatalogo } from '../../funcionarios/models/funcionario.model';
 import { SolicitudPreparacion } from '../models/solicitud.model';
+import { SolicitudCatalogoApiService } from '../services/solicitud-catalogo-api.service';
 import { AccesosSolicitudComponent } from './accesos-solicitud.component';
 
 describe('AccesosSolicitudComponent: perfiles de plataformas', () => {
   let consultasCatalogo: ReturnType<typeof vi.fn>;
+  let listarCatalogoCompleto: ReturnType<typeof vi.fn>;
+  let listarPerfiles: ReturnType<typeof vi.fn>;
   const catalogo: SistemaCatalogo[] = [{
     idSistema: 11,
     codigoCatalogo: 'APP-001',
@@ -50,11 +53,12 @@ describe('AccesosSolicitudComponent: perfiles de plataformas', () => {
   }, {
     idSistema: 77,
     codigoCatalogo: 'FOLDER-1',
-    grupo: 'Carpetas compartidas',
+    grupo: 'Carpetas compartidas en Drive',
     subgrupo: null,
     nombre: 'Carpeta de prueba',
     descripcion: null,
     estadoSistema: 'Activo',
+    esCarpetaCompartida: true,
   }, {
     idSistema: 5,
     codigoCatalogo: 'APP-005',
@@ -73,12 +77,17 @@ describe('AccesosSolicitudComponent: perfiles de plataformas', () => {
   };
 
   beforeEach(() => {
-    consultasCatalogo = vi.fn(() => of(catalogo));
+    consultasCatalogo = vi.fn((codigos: string[]) => of(catalogo.filter((item) => codigos.includes(item.codigoCatalogo))));
+    listarCatalogoCompleto = vi.fn(() => of(catalogo));
+    listarPerfiles = vi.fn(() => of(perfiles));
     TestBed.configureTestingModule({
       imports: [AccesosSolicitudComponent],
       providers: [{ provide: FuncionarioApiService, useValue: {
         buscarCatalogoSistemas: consultasCatalogo,
-        listarPerfilesPlataformas: vi.fn(() => of(perfiles)),
+        listarPerfilesPlataformas: listarPerfiles,
+      } }, { provide: SolicitudCatalogoApiService, useValue: {
+        listarSistemas: listarCatalogoCompleto,
+        listarGruposCorreo: vi.fn(() => of([])),
       } }],
     });
   });
@@ -129,7 +138,7 @@ describe('AccesosSolicitudComponent: perfiles de plataformas', () => {
   async function leerDecision(fixture: ReturnType<typeof crearFixtureConPayload>, claveOrigen: string): Promise<string | undefined> {
     await fixture.whenStable();
     fixture.detectChanges();
-    return fixture.nativeElement.querySelector(`[data-request-key="${claveOrigen}"]`)?.value;
+    return fixture.componentInstance.decisionActual(claveOrigen);
   }
 
   it('persiste y restaura decisiones de varios perfiles del mismo sistema', () => {
@@ -177,6 +186,87 @@ describe('AccesosSolicitudComponent: perfiles de plataformas', () => {
       { claveOrigen: 'plataformas:1', codigo: 'APP-002', idSistema: 22, perfil: 'OFICINA DE PARTES', decision: 'HABILITAR' },
       { claveOrigen: 'plataformas:2', codigo: 'APP-002', idSistema: 22, perfil: 'VER RESERVADOS', decision: 'HABILITAR' },
     ]);
+    fixture.destroy();
+  });
+
+  it('expande solo los perfiles de Otras plataformas y persiste las decisiones directas al reabrir', async () => {
+    const payload = { plataformas: [
+      { codigo: 'APP-001', recurso: 'Ley de Lobby', perfil: ' SUJETO   ACTIVO ' },
+      { codigo: 'APP-001', recurso: 'Ley de Lobby', perfil: 'ASISTENTE TECNICO' },
+    ] };
+    const snapshot = JSON.stringify(payload);
+    const fixture = crearFixtureConPayload(payload);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    let grupo = fixture.componentInstance.gruposPreparacion()
+      .find((item) => item.nombre === 'Otras plataformas institucionales')!;
+    let ley = grupo.recursos.find((item) => item.codigo === 'APP-001')!;
+    expect(ley.perfiles).toHaveLength(2);
+    expect(fixture.componentInstance.perfilesVisibles(ley).map((item) => item.asignacionDirecta ?? false))
+      .toEqual([false, false]);
+    expect(fixture.nativeElement.textContent).toContain('Solicitado por funcionario');
+
+    fixture.componentInstance.alternarCatalogoGrupo('Otras plataformas institucionales');
+    await fixture.whenStable();
+    fixture.detectChanges();
+    grupo = fixture.componentInstance.gruposPreparacion()
+      .find((item) => item.nombre === 'Otras plataformas institucionales')!;
+    ley = grupo.recursos.find((item) => item.codigo === 'APP-001')!;
+    expect(ley.perfiles).toHaveLength(4);
+    expect(fixture.componentInstance.perfilesVisibles(ley)).toHaveLength(4);
+    expect(ley.perfiles.filter((item) => !item.asignacionDirecta)).toHaveLength(2);
+    expect(ley.perfiles.filter((item) => item.asignacionDirecta).map((item) => item.perfil))
+      .toEqual(['Sujeto pasivo', 'Administrador']);
+    expect(fixture.nativeElement.textContent).toContain('Disponible para DTI');
+
+    const perfilDirecto = ley.perfiles.find((item) => item.perfil === 'Sujeto pasivo')!;
+    fixture.componentInstance.cambiarDecision(perfilDirecto.key, 'HABILITAR');
+    const perfilesOriginales = fixture.componentInstance.exportarPreparacion().plataformas;
+    const directos = fixture.componentInstance.exportarAccesosDirectos();
+    expect(perfilesOriginales.map((item) => item.claveOrigen)).toEqual(['plataformas:0', 'plataformas:1']);
+    expect(directos).toEqual([{
+      fuente: 'plataformas', codigo: 'APP-001', idSistema: 11,
+      perfil: 'Sujeto pasivo', decision: 'HABILITAR',
+    }]);
+    expect(JSON.stringify(payload)).toBe(snapshot);
+
+    fixture.componentInstance.alternarCatalogoGrupo('Otras plataformas institucionales');
+    expect(fixture.componentInstance.decisionActual(perfilDirecto.key)).toBe('HABILITAR');
+    fixture.componentInstance.alternarCatalogoGrupo('Otras plataformas institucionales');
+    expect(fixture.componentInstance.decisionActual(perfilDirecto.key)).toBe('HABILITAR');
+    fixture.destroy();
+
+    const guardado = {
+      ...progresoCon(perfilesOriginales, 1),
+      accesosDirectos: directos,
+    } satisfies SolicitudPreparacion;
+    const reabierto = crearFixtureConPayload(payload, guardado);
+    await reabierto.whenStable();
+    reabierto.componentInstance.alternarCatalogoGrupo('Otras plataformas institucionales');
+    await reabierto.whenStable();
+    reabierto.detectChanges();
+    expect(reabierto.componentInstance.decisionActual(perfilDirecto.key)).toBe('HABILITAR');
+    reabierto.destroy();
+  });
+
+  it('no expande perfiles en Plataformas institucionales', async () => {
+    const sistema = {
+      idSistema: 88, codigoCatalogo: 'OP-003', grupo: 'Plataformas institucionales',
+      subgrupo: 'Módulo Oficina de Partes', nombre: 'Perfil Consultor', descripcion: null,
+      estadoSistema: 'Activo',
+    } satisfies SistemaCatalogo;
+    const recursoOriginal = { codigo: 'OP-003', grupo: 'Plataformas institucionales', recurso: 'Perfil Consultor' };
+    consultasCatalogo.mockReturnValueOnce(of([sistema]));
+    listarCatalogoCompleto.mockReturnValueOnce(of([...catalogo, sistema]));
+    const fixture = crearFixtureConPayload({ accesos: [recursoOriginal] });
+    await fixture.whenStable();
+    fixture.componentInstance.alternarCatalogoGrupo('Plataformas institucionales');
+    await fixture.whenStable();
+    const grupo = fixture.componentInstance.gruposPreparacion()
+      .find((item) => item.nombre === 'Plataformas institucionales')!;
+    expect([...grupo.recursos, ...grupo.subgrupos.flatMap((item) => item.recursos)]
+      .find((item) => item.codigo === 'OP-003')?.perfiles).toEqual([]);
     fixture.destroy();
   });
 
@@ -290,7 +380,7 @@ describe('AccesosSolicitudComponent: perfiles de plataformas', () => {
     }
     await fixture.whenStable();
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('[aria-label="Decisión DTI para FirmaGob"]')?.value).toBe('HABILITAR');
+    expect(fixture.nativeElement.querySelector('[aria-label="Decisión DTI para FirmaGob"] button[aria-pressed="true"]')?.textContent?.trim()).toBe('Aprobar');
     expect(fixture.nativeElement.querySelector('[data-request-key="plataformas:17"]')).toBeNull();
     expect(fixture.componentInstance.exportarPreparacion().plataformas.find((item) => item.codigo === 'APP-007')).toMatchObject({
       claveOrigen: 'plataformas:17', codigo: 'APP-007', perfil: '', decision: 'HABILITAR',
@@ -351,28 +441,24 @@ describe('AccesosSolicitudComponent: perfiles de plataformas', () => {
     const recurso = fixture.componentInstance.gruposPreparacion().flatMap((g) => g.recursos)[0];
     expect(recurso.permisoSolicitado).toBe('LECTURA');
     expect(recurso.permisoPreparado).toBe('LECTURA');
-    expect(fixture.nativeElement.textContent).toContain('Permiso original solicitado por Janis: LECTURA');
-    const selector = [...fixture.nativeElement.querySelectorAll('select')]
-      .find((elemento: HTMLSelectElement) => elemento.getAttribute('aria-label')?.includes('Permiso final para carpeta')) as HTMLSelectElement;
-    expect(selector.value).toBe('LECTURA');
+    expect(fixture.nativeElement.textContent).toContain('Permiso solicitadoLECTURA');
+    expect([...fixture.nativeElement.querySelectorAll('button')]
+      .some((elemento: HTMLButtonElement) => elemento.getAttribute('aria-label')?.includes('Permiso final para carpeta'))).toBe(false);
 
     fixture.componentInstance.cambiarPermiso('carpetas:0', 'LECTURA Y ESCRITURA');
     const sinDecision = fixture.componentInstance.exportarPreparacion().carpetas[0];
     expect(sinDecision).toMatchObject({ permisoSolicitado: 'LECTURA', permisoPreparado: 'LECTURA Y ESCRITURA', decision: 'PENDIENTE' });
     fixture.componentInstance.cambiarDecision('carpetas:0', 'NO_HABILITAR');
     fixture.detectChanges();
-    expect(fixture.nativeElement.textContent).toContain('Sin permiso');
-    expect([...fixture.nativeElement.querySelectorAll('select')]
-      .some((elemento: HTMLSelectElement) => elemento.getAttribute('aria-label')?.includes('Permiso final para carpeta'))).toBe(false);
+    expect(fixture.nativeElement.textContent).toContain('No se habilitará el permiso solicitado.');
     expect(fixture.componentInstance.exportarPreparacion().carpetas[0].permisoPreparado).toBe('LECTURA Y ESCRITURA');
     fixture.componentInstance.cambiarDecision('carpetas:0', 'HABILITAR');
     await fixture.whenStable();
     fixture.detectChanges();
-    const selectorRestaurado = [...fixture.nativeElement.querySelectorAll('select')]
-      .find((elemento: HTMLSelectElement) => elemento.getAttribute('aria-label')?.includes('Permiso final para carpeta')) as HTMLSelectElement;
-    expect(selectorRestaurado?.value).toBe('LECTURA Y ESCRITURA');
+    expect(fixture.nativeElement.querySelector('[aria-label="Permiso final para carpeta Carpeta de prueba"]')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('.permission-options button.active')?.textContent?.trim()).toBe('Lectura y escritura');
     fixture.componentInstance.cambiarDecision('carpetas:0', 'HABILITAR');
-    expect(fixture.componentInstance.exportarPreparacion().carpetas[0].decision).toBe('HABILITAR');
+    expect(fixture.componentInstance.exportarPreparacion().carpetas[0].decision).toBe('PENDIENTE');
     fixture.destroy();
   });
 
@@ -417,6 +503,217 @@ describe('AccesosSolicitudComponent: perfiles de plataformas', () => {
     fixture.detectChanges();
     expect(fixture.componentInstance.exportarPreparacion().carpetas[0].permisoPreparado)
       .toBe('LECTURA Y ESCRITURA');
+    fixture.destroy();
+  });
+
+  it('agrega sistemas adicionales al desplegar el catálogo global y conserva los solicitados primero', async () => {
+    const fixture = crearFixtureConPayload({ accesos: [{ codigo: 'APP-002', recurso: 'DocDigital' }] });
+    fixture.componentInstance.alternarCatalogoCompleto();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const recursos = fixture.componentInstance.gruposPreparacion().flatMap((grupo) => [
+      ...grupo.recursos, ...grupo.subgrupos.flatMap((subgrupo) => subgrupo.recursos),
+    ]);
+    expect(recursos.find((recurso) => recurso.codigo === 'APP-002')?.asignacionDirecta).toBeUndefined();
+    expect(recursos.some((recurso) => recurso.codigo === 'APP-001' && recurso.asignacionDirecta)).toBe(true);
+    expect(listarCatalogoCompleto).toHaveBeenCalledTimes(1);
+    fixture.destroy();
+  });
+
+  it('clasifica lo solicitado por el grupo exacto del catálogo y muestra los recursos adicionales de cada grupo sin duplicar', async () => {
+    const cantidades = [
+      ['Accesos generales', 5, 'GEN'],
+      ['Intranet institucional', 2, 'INTRA'],
+      ['Plataformas institucionales', 48, 'PLAT'],
+      ['Otras plataformas institucionales', 6, 'APP'],
+      ['Carpetas compartidas en Drive', 41, 'CAR'],
+      ['Methasys', 13, 'METH'],
+    ] as const;
+    const codigosEjemplo: Record<string, string[]> = {
+      'Accesos generales': ['GEN-001', 'GEN-006'],
+      'Intranet institucional': ['GEN-004'],
+      'Plataformas institucionales': ['OP-005', 'OP-003', 'CM-003'],
+      'Otras plataformas institucionales': ['APP-007', 'APP-002', 'APP-001', 'APP-004'],
+      'Carpetas compartidas en Drive': ['CAR-002', 'CAR-003'],
+    };
+    const catalogoCompleto: SistemaCatalogo[] = cantidades.flatMap(([grupo, cantidad, prefijo], grupoIndex) =>
+      Array.from({ length: cantidad }, (_, indice) => ({
+        idSistema: grupoIndex * 100 + indice + 1,
+        codigoCatalogo: codigosEjemplo[grupo]?.[indice]
+          ?? `CAT-${prefijo}-${String(indice + 1).padStart(3, '0')}`,
+        grupo,
+        subgrupo: grupo === 'Plataformas institucionales' || grupo === 'Methasys' ? 'Subgrupo' : null,
+        nombre: `${grupo} recurso ${indice + 1}`,
+        descripcion: null,
+        estadoSistema: 'Activo',
+        esCarpetaCompartida: grupo === 'Carpetas compartidas en Drive',
+      })));
+    const payload = {
+      accesos: [
+        { grupo: 'Accesos generales', codigo: 'GEN-001', recurso: 'Equipo de escritorio - Dominio ARAUCANIA' },
+        { grupo: 'Accesos generales', codigo: 'GEN-006', recurso: 'Huella reloj control' },
+        { grupo: 'Intranet institucional', codigo: 'GEN-004', recurso: 'Acceso a Intranet 1' },
+        { grupo: 'Plataformas institucionales', codigo: 'OP-005', recurso: 'Perfil Funcionario' },
+        { grupo: 'Plataformas institucionales', codigo: 'OP-003', recurso: 'Perfil Consultor (toda la documentación interna y externa)' },
+        { grupo: 'Plataformas institucionales', codigo: 'CM-003', recurso: 'Perfil Revisor de Solicitudes CM' },
+      ],
+      plataformas: [
+        { grupo: 'Otras plataformas institucionales', codigo: 'APP-007', recurso: 'FirmaGob', perfil: 'FIRMAGOB' },
+        { grupo: 'Otras plataformas institucionales', codigo: 'APP-002', recurso: 'DocDigital', perfil: 'ADMINISTRADOR' },
+      ],
+    };
+    const snapshot = JSON.stringify(payload);
+    const codigosSolicitados = new Set([...payload.accesos, ...payload.plataformas].map((item) => item.codigo));
+    consultasCatalogo.mockReturnValueOnce(of(catalogoCompleto.filter((sistema) => codigosSolicitados.has(sistema.codigoCatalogo))));
+    listarCatalogoCompleto.mockReturnValueOnce(of(catalogoCompleto));
+
+    const fixture = crearFixtureConPayload(payload);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const agrupados = fixture.componentInstance.gruposPreparacion();
+    expect(agrupados.find((grupo) => grupo.nombre === 'Accesos generales')?.recursos.map((item) => item.codigo)).toEqual(['GEN-001', 'GEN-006']);
+    expect(agrupados.find((grupo) => grupo.nombre === 'Intranet institucional')?.recursos.map((item) => item.codigo)).toEqual(['GEN-004']);
+    expect(agrupados.find((grupo) => grupo.nombre === 'Plataformas institucionales')?.subgrupos[0]?.recursos.map((item) => item.codigo)).toEqual(['OP-005', 'OP-003', 'CM-003']);
+    expect(agrupados.find((grupo) => grupo.nombre === 'Otras plataformas institucionales')?.recursos.map((item) => item.codigo)).toEqual(['APP-007', 'APP-002']);
+    expect(agrupados.some((grupo) => grupo.nombre === 'Methasys')).toBe(false);
+
+    for (const grupo of ['Accesos generales', 'Intranet institucional', 'Plataformas institucionales', 'Otras plataformas institucionales']) {
+      fixture.componentInstance.alternarCatalogoGrupo(grupo);
+    }
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const porGrupo = fixture.componentInstance.gruposPreparacion();
+    const porCodigo = (grupo: string) => porGrupo.find((item) => item.nombre === grupo)!.recursos
+      .concat(...porGrupo.find((item) => item.nombre === grupo)!.subgrupos.map((subgrupo) => subgrupo.recursos));
+    expect(porCodigo('Accesos generales')).toHaveLength(5);
+    expect(porCodigo('Intranet institucional')).toHaveLength(2);
+    expect(porCodigo('Plataformas institucionales')).toHaveLength(48);
+    expect(porCodigo('Otras plataformas institucionales')).toHaveLength(6);
+    for (const grupo of ['Accesos generales', 'Intranet institucional', 'Plataformas institucionales', 'Otras plataformas institucionales']) {
+      const recursos = porCodigo(grupo);
+      expect(new Set(recursos.map((item) => item.sistema?.idSistema ?? item.codigo)).size).toBe(recursos.length);
+      const cantidadSolicitada: Record<string, number> = {
+        'Accesos generales': 2,
+        'Intranet institucional': 1,
+        'Plataformas institucionales': 3,
+        'Otras plataformas institucionales': 2,
+      };
+      expect(recursos.filter((item) => !item.asignacionDirecta)).toHaveLength(cantidadSolicitada[grupo]);
+      expect(recursos.filter((item) => item.asignacionDirecta)).toHaveLength(recursos.length - cantidadSolicitada[grupo]);
+    }
+    expect(JSON.stringify(payload)).toBe(snapshot);
+    expect(porCodigo('Accesos generales').filter((item) => item.asignacionDirecta).every((item) => item.sistema?.estadoSistema === 'Activo')).toBe(true);
+    fixture.destroy();
+  });
+
+  it('guarda y restaura decisiones de perfiles directos sin alterar AppScript', async () => {
+    const payload = { plataformas: [{ codigo: 'APP-002', recurso: 'DocDigital', perfil: 'ADMINISTRADOR' }] };
+    const original = JSON.stringify(payload);
+    const fixture = crearFixtureConPayload(payload);
+    fixture.componentInstance.alternarCatalogoCompleto();
+    await fixture.whenStable();
+    fixture.componentInstance.cambiarDecision('direct-profile:11:0', 'HABILITAR');
+    const directo = fixture.componentInstance.exportarAccesosDirectos();
+    expect(directo).toEqual([{ fuente: 'plataformas', codigo: 'APP-001', idSistema: 11,
+      perfil: 'Sujeto pasivo', decision: 'HABILITAR' }]);
+    expect(JSON.stringify(payload)).toBe(original);
+    fixture.destroy();
+
+    const progreso = {
+      schemaVersion: 2, revision: 2, usuario: {} as SolicitudPreparacion['usuario'], accesos: [], intranets: [],
+      plataformas: [], gruposCorreo: [], carpetas: [], accesosDirectos: directo,
+      methasysSeleccion: { idFuncionarioReferencia: null, referencia: null, estadoConsulta: 'SIN_SELECCION',
+        perfiles: [], decisionGlobal: null },
+    } satisfies SolicitudPreparacion;
+    const restaurado = crearFixtureConPayload(payload, progreso);
+    restaurado.componentInstance.alternarCatalogoCompleto();
+    await restaurado.whenStable();
+    expect(restaurado.componentInstance.exportarAccesosDirectos()).toEqual(directo);
+    restaurado.destroy();
+  });
+
+  it('no bloquea los sistemas si falla la consulta de perfiles y deja reintentarla', async () => {
+    listarPerfiles.mockReturnValueOnce(throwError(() => new Error('fallo perfiles'))).mockReturnValueOnce(of(perfiles));
+    const fixture = crearFixtureConPayload({ plataformas: [{ codigo: 'APP-002', recurso: 'DocDigital', perfil: 'ADMINISTRADOR' }] });
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(fixture.componentInstance.errorPerfiles()).toContain('Los sistemas siguen disponibles');
+    expect(fixture.componentInstance.gruposPreparacion().flatMap((grupo) => grupo.recursos)
+      .some((recurso) => recurso.codigo === 'APP-002')).toBe(true);
+    fixture.componentInstance.reintentarPerfiles();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(fixture.componentInstance.errorPerfiles()).toBe('');
+    expect(fixture.componentInstance.gruposPreparacion().flatMap((grupo) => grupo.recursos)
+      .find((recurso) => recurso.codigo === 'APP-002')?.perfiles).toHaveLength(1);
+    expect(listarPerfiles).toHaveBeenCalledTimes(2);
+    fixture.destroy();
+  });
+
+  it('resuelve recursos solicitados con el catálogo completo si falla la búsqueda por códigos', async () => {
+    consultasCatalogo.mockReturnValueOnce(throwError(() => new Error('falla catálogo por código')));
+    const fixture = crearFixtureConPayload({ accesos: [{ codigo: 'APP-002', recurso: 'DocDigital' }] });
+    await fixture.whenStable();
+    fixture.componentInstance.alternarCatalogoCompleto();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const solicitado = fixture.componentInstance.gruposPreparacion().flatMap((grupo) => grupo.recursos)
+      .find((recurso) => recurso.codigo === 'APP-002');
+    expect(solicitado?.sistema?.idSistema).toBe(22);
+    expect(solicitado?.asignacionDirecta).toBeUndefined();
+    fixture.destroy();
+  });
+
+  it('renderiza la categoría exacta de Carpetas y despliega los 41 recursos activos sin ocultar solicitudes', async () => {
+    const carpetas = Array.from({ length: 41 }, (_, indice): SistemaCatalogo => ({
+      idSistema: 300 + indice,
+      codigoCatalogo: `CAR-${String(indice + 2).padStart(3, '0')}`,
+      grupo: 'Carpetas compartidas en Drive',
+      subgrupo: null,
+      nombre: `Carpeta ${indice + 1}`,
+      descripcion: null,
+      estadoSistema: 'Activo',
+      esCarpetaCompartida: true,
+    }));
+    consultasCatalogo.mockReturnValueOnce(of(carpetas.slice(0, 2)));
+    listarCatalogoCompleto.mockReturnValueOnce(of([...carpetas, catalogo[0]]));
+    const fixture = TestBed.createComponent(AccesosSolicitudComponent);
+    fixture.componentRef.setInput('modo', 'carpetas-preparacion');
+    fixture.componentRef.setInput('editarPermisoCarpeta', true);
+    const payload = { carpetas: [
+      { codigo: 'CAR-002', recurso: 'Comunicaciones', permiso: 'LECTURA' },
+      { codigo: 'CAR-003', recurso: 'CORE', permiso: 'LECTURA Y ESCRITURA' },
+    ] };
+    const original = JSON.stringify(payload);
+    fixture.componentRef.setInput('payload', payload);
+    fixture.componentRef.setInput('progreso', null);
+    fixture.detectChanges();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect(fixture.componentInstance.gruposPreparacion().map((grupo) => grupo.nombre)).toEqual(['Carpetas compartidas en Drive']);
+    expect(fixture.nativeElement.textContent).toContain('Comunicaciones');
+    expect(fixture.nativeElement.textContent).toContain('CORE');
+    expect(fixture.nativeElement.textContent).not.toContain('Accesos generales');
+    fixture.componentInstance.alternarCatalogoCompleto();
+    await fixture.whenStable();
+    fixture.detectChanges();
+    const recursos = fixture.componentInstance.gruposPreparacion().flatMap((grupo) => [
+      ...grupo.recursos, ...grupo.subgrupos.flatMap((subgrupo) => subgrupo.recursos),
+    ]);
+    expect(recursos).toHaveLength(41);
+    expect(recursos.filter((recurso) => recurso.asignacionDirecta)).toHaveLength(39);
+    expect(recursos.find((recurso) => recurso.codigo === 'CAR-002')?.asignacionDirecta).toBeUndefined();
+    expect(recursos.find((recurso) => recurso.codigo === 'CAR-003')?.asignacionDirecta).toBeUndefined();
+    expect(recursos.some((recurso) => recurso.codigo.startsWith('APP-') && recurso.asignacionDirecta)).toBe(false);
+    expect(fixture.nativeElement.textContent).toContain('Recursos adicionales del catálogo (asignación directa DTI)');
+    const directa = recursos.find((recurso) => recurso.asignacionDirecta)!;
+    fixture.componentInstance.cambiarDecision(directa.key, 'HABILITAR');
+    fixture.componentInstance.cambiarPermiso(directa.key, 'LECTURA Y ESCRITURA');
+    expect(fixture.componentInstance.exportarAccesosDirectos()).toContainEqual(expect.objectContaining({
+      fuente: 'carpetas', codigo: directa.codigo, idSistema: directa.sistema?.idSistema,
+      decision: 'HABILITAR', permisoPreparado: 'LECTURA Y ESCRITURA',
+    }));
+    expect(JSON.stringify(payload)).toBe(original);
     fixture.destroy();
   });
 });

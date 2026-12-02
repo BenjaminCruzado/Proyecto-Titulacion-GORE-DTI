@@ -12,7 +12,7 @@ import { RutFormatPipe } from '../../../shared/pipes/rut-format.pipe';
 
 interface CampoJson { key: string; value: JsonValue | undefined; }
 interface SeccionJson { titulo: string; campos: { key: string; etiqueta: string }[]; }
-interface RequisitoPendiente { mensaje: string; destino: string; }
+interface RequisitoPendiente { mensaje: string; destino: string | null; }
 interface CarpetaEvaluadaSnapshot {
   claveOrigen: string;
   codigoCatalogo: string;
@@ -84,7 +84,7 @@ export class SolicitudDetallePageComponent implements OnInit {
   readonly listas: { titulo: string; key: string }[] = [];
 
   private readonly raicesConocidas = new Set([
-    'tipoSolicitud', 'fechaRequerida', 'horaRequerida', 'solicitante', 'usuario', 'funcionario',
+    'tipoSolicitud', 'fechaRequerida', 'horaRequerida', 'solicitante', 'usuario',
     'accesos', 'intranets', 'plataformas', 'gruposCorreo', 'carpetas', 'methasysSolicitado',
     'perfilSimilarMethasys', 'motivo', 'observaciones', 'correoAutenticado',
   ]);
@@ -131,7 +131,10 @@ export class SolicitudDetallePageComponent implements OnInit {
     return Boolean(usuario && accesos && carpetas && correo && methasys
       && !usuario.cargandoUnidades() && !usuario.errorUnidades() && !usuario.restaurandoJefe()
       && !accesos.cargandoCatalogo() && !accesos.errorCatalogo()
+      && !accesos.catalogoCompletoCargando() && !accesos.errorCatalogoCompleto()
+      && !accesos.cargandoPerfiles() && !accesos.errorPerfiles()
       && !carpetas.cargandoCatalogo() && !carpetas.errorCatalogo()
+      && !carpetas.catalogoCompletoCargando() && !carpetas.errorCatalogoCompleto()
       && !correo.cargando() && !correo.error()
       && !methasys.cargando() && !methasys.error());
   }
@@ -143,7 +146,7 @@ export class SolicitudDetallePageComponent implements OnInit {
     const carpetas = this.carpetasPreparacion;
     const correo = this.gruposCorreoPreparacion;
     const methasys = this.methasysPreparacion;
-    if (!id || !usuario || !accesos || !carpetas || !correo || !methasys || !this.preparacionLista()) return;
+    if (!id || !usuario || !accesos || !carpetas || !correo || !methasys) return;
 
     const progreso = this.construirPreparacion();
     if (!progreso) return;
@@ -186,13 +189,16 @@ export class SolicitudDetallePageComponent implements OnInit {
   }
 
   requisitosPendientes(): RequisitoPendiente[] {
-    return this.motivosAprobacion().map((mensaje) => ({
-      mensaje,
-      destino: this.destinoMotivo(mensaje),
-    }));
+    return [...new Set(this.motivosFormulario())]
+      .filter((mensaje) => this.esValidacionDeCampo(mensaje))
+      .map((mensaje) => {
+        const destino = this.destinoMotivo(mensaje);
+        return { mensaje, destino: this.destinoFormularioValido(destino) ? destino : null };
+      });
   }
 
   navegarARequisito(requisito: RequisitoPendiente): void {
+    if (!requisito.destino || !this.destinoFormularioValido(requisito.destino)) return;
     const destino = document.getElementById(requisito.destino);
     if (!(destino instanceof HTMLElement)) return;
     const acordeon = destino.closest('details');
@@ -204,7 +210,43 @@ export class SolicitudDetallePageComponent implements OnInit {
     (control ?? destino).focus({ preventScroll: true });
   }
 
-  private destinoMotivo(mensaje: string): string {
+  private motivosFormulario(): string[] {
+    return [
+      ...(this.usuarioPreparacion?.motivosValidacionAprobacion() ?? []),
+      ...(this.accesosPreparacion?.motivosValidacionAprobacion() ?? []),
+      ...(this.carpetasPreparacion?.motivosValidacionAprobacion() ?? []),
+      ...(this.gruposCorreoPreparacion?.motivosValidacionAprobacion() ?? []),
+      ...(this.methasysPreparacion?.motivosValidacionAprobacion() ?? []),
+    ];
+  }
+
+  private esValidacionDeCampo(mensaje: string): boolean {
+    const texto = this.normalizarTexto(mensaje);
+    const mensajesDeFlujo = [
+      'guarda la preparacion', 'la solicitud esta en estado', 'la aprobacion esta disponible solo',
+      'no se pudo cargar la solicitud', 'no se inicializo la seccion', 'espera a que termine',
+      'no se pudo cargar el catalogo', 'no se pudo consultar', 'no se pudo conectar',
+      'hay consultas de catalogos', 'decide si rechazar o aprobar la seccion',
+      'no se encontraron perfiles methasys en el catalogo', 'decisiones contradictorias',
+    ];
+    return !mensajesDeFlujo.some((frase) => texto.includes(frase));
+  }
+
+  private destinoFormularioValido(id: string | null): boolean {
+    if (!id || /seccion|general/i.test(id)) return false;
+    const destino = document.getElementById(id);
+    if (!(destino instanceof HTMLElement)) return false;
+    if (destino.matches('input, select, textarea, button')) {
+      return !('disabled' in destino) || !(destino as HTMLInputElement).disabled;
+    }
+    return Boolean(destino.querySelector('input:not(:disabled), select:not(:disabled), textarea:not(:disabled), button:not(:disabled)'));
+  }
+
+  private normalizarTexto(texto: string): string {
+    return texto.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase();
+  }
+
+  private destinoMotivo(mensaje: string): string | null {
     if (this.usuarioPreparacion?.motivosValidacionAprobacion().includes(mensaje)) {
       return this.usuarioPreparacion.destinoMotivoAprobacion(mensaje);
     }
@@ -220,14 +262,7 @@ export class SolicitudDetallePageComponent implements OnInit {
     if (this.methasysPreparacion?.motivosValidacionAprobacion().includes(mensaje)) {
       return this.methasysPreparacion.destinoMotivoAprobacion(mensaje);
     }
-    if (mensaje.includes('Guarda la preparación')) return 'requisito-preparacion-general';
-    if (mensaje.includes('sección de información del funcionario')) return 'requisito-funcionario-seccion';
-    if (mensaje.includes('sección de accesos')) return 'requisito-accesos-preparacion-seccion';
-    if (mensaje.includes('sección de carpetas')) return 'requisito-carpetas-preparacion-seccion';
-    if (mensaje.includes('sección de grupos de correo')) return 'requisito-grupos-correo-seccion';
-    if (mensaje.includes('sección Methasys')) return 'requisito-methasys-seccion';
-    if (mensaje.includes('decisiones contradictorias')) return 'requisito-accesos-preparacion-seccion';
-    return 'requisito-preparacion-general';
+    return null;
   }
 
   motivosAprobacion(): string[] {
@@ -302,6 +337,11 @@ export class SolicitudDetallePageComponent implements OnInit {
     });
   }
 
+  alternarCatalogoCarpetas(): void { this.carpetasPreparacion?.alternarCatalogoCompleto(); }
+  catalogoCarpetasCompleto(): boolean { return this.carpetasPreparacion?.catalogoCompletoAbierto() ?? false; }
+  alternarCatalogoGruposCorreo(): void { this.gruposCorreoPreparacion?.alternarCatalogoCompleto(); }
+  catalogoGruposCorreoCompleto(): boolean { return this.gruposCorreoPreparacion?.catalogoCompletoAbierto() ?? false; }
+
   private construirPreparacion(): SolicitudPreparacion | null {
     const usuario = this.usuarioPreparacion;
     const accesos = this.accesosPreparacion;
@@ -311,8 +351,13 @@ export class SolicitudDetallePageComponent implements OnInit {
     if (!usuario || !accesos || !carpetas || !correo || !methasys) return null;
     const estadoAccesos = accesos.exportarPreparacion();
     const estadoCarpetas = carpetas.exportarPreparacion();
-    return {
-      schemaVersion: 1,
+    const accesosDirectos = [...(accesos.exportarAccesosDirectos?.() ?? []), ...(carpetas.exportarAccesosDirectos?.() ?? [])];
+    const gruposCorreoDirectos = correo.exportarGruposDirectos?.() ?? [];
+    const methasysDirectos = methasys.exportarPerfilesDirectos?.() ?? [];
+    const versionAnterior = this.progreso()?.schemaVersion;
+    const version = versionAnterior === 1 || typeof methasys.exportarSeleccion !== 'function' ? 1 : 2;
+    const base: SolicitudPreparacion = {
+      schemaVersion: version,
       revision: this.progreso()?.revision ?? 0,
       usuario: usuario.exportarPreparacion(),
       accesos: estadoAccesos.accesos,
@@ -320,8 +365,12 @@ export class SolicitudDetallePageComponent implements OnInit {
       plataformas: estadoAccesos.plataformas,
       gruposCorreo: correo.exportarPreparacion(),
       carpetas: estadoCarpetas.carpetas,
-      methasys: methasys.exportarPreparacion(),
+      ...(accesosDirectos.length ? { accesosDirectos } : {}),
+      ...(gruposCorreoDirectos.length ? { gruposCorreoDirectos } : {}),
+      ...(methasysDirectos.length ? { methasysDirectos } : {}),
+      ...(version === 1 ? { methasys: methasys.exportarPreparacion() } : { methasysSeleccion: methasys.exportarSeleccion() }),
     };
+    return base;
   }
 
   private firmaPreparacion(valor: unknown): string {
@@ -385,7 +434,40 @@ export class SolicitudDetallePageComponent implements OnInit {
       .map(([key, value]) => ({ key: this.etiquetaCampo(key), value }));
   }
 
+  datosAdicionalesNoMapeados(): CampoJson[] {
+    const campos: CampoJson[] = Object.entries(this.payload)
+      .filter(([key]) => !this.raicesConocidas.has(key))
+      .map(([key, value]) => ({ key: this.etiquetaCampo(key), value }));
+    const conocidosSolicitante = new Set(['division', 'unidad', 'nombre', 'cargo', 'correo']);
+    const conocidosUsuario = new Set(['rut', 'nombre', 'primerNombre', 'segundoNombre', 'primerApellido', 'segundoApellido',
+      'telefonoPersonal', 'correoPersonal', 'correoInstitucional', 'fechaIngreso', 'unidad', 'division', 'jefeDirecto',
+      'calidadJuridica', 'cargo', 'pisoUbicacion', 'codigoMethasys', 'funcionarioReferenciaPracticante']);
+    for (const [raiz, conocidos, etiqueta] of [
+      ['solicitante', conocidosSolicitante, 'Solicitante'], ['usuario', conocidosUsuario, 'Funcionario'],
+    ] as const) {
+      const objeto = this.payload[raiz];
+      if (!this.esObjeto(objeto)) continue;
+      for (const [key, value] of Object.entries(objeto)) {
+        if (!conocidos.has(key)) {
+          campos.push({ key: `${etiqueta} · ${this.etiquetaCampo(key)}`, value });
+        }
+      }
+    }
+    return campos;
+  }
+
+  observacionDisponible(key: 'motivo' | 'observaciones'): boolean {
+    const value = this.payload[key];
+    return value !== null && value !== undefined && (typeof value !== 'string' || Boolean(value.trim()));
+  }
+
+  valorObservacion(key: 'motivo' | 'observaciones'): JsonValue | undefined { return this.payload[key]; }
+
   valorLista(key: string): JsonValue | undefined { return this.payload[key]; }
+  tieneElementosSolicitados(key: string): boolean {
+    const value = this.payload[key];
+    return Array.isArray(value) && value.length > 0;
+  }
   listaVacia(value: JsonValue | undefined): boolean { return Array.isArray(value) && value.length === 0; }
   entradas(value: JsonValue | undefined): CampoJson[] {
     return this.esObjeto(value) ? Object.entries(value)

@@ -5,8 +5,9 @@ import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FuncionarioApiService } from '../../funcionarios/services/funcionario-api.service';
 import { GrupoCorreoCatalogo } from '../../funcionarios/models/funcionario.model';
-import { DecisionPreparacion, JsonValue, PreparacionGrupoCorreo, SolicitudPreparacion } from '../models/solicitud.model';
+import { DecisionPreparacion, JsonValue, PreparacionGrupoCorreo, PreparacionGrupoCorreoDirecto, SolicitudPreparacion } from '../models/solicitud.model';
 import { requisitoTargetId } from '../utils/requisito-target.util';
+import { SolicitudCatalogoApiService } from '../services/solicitud-catalogo-api.service';
 
 type ModoGruposCorreo = 'original' | 'preparacion';
 type DecisionGrupoCorreo = 'PENDIENTE' | 'HABILITAR' | 'NO_HABILITAR';
@@ -24,6 +25,7 @@ interface GrupoCorreoPreparacion {
   catalogo: GrupoCorreoCatalogo | null;
   referencias: GrupoCorreoOriginal[];
   decision: DecisionGrupoCorreo;
+  asignacionDirecta?: boolean;
 }
 
 @Component({
@@ -39,12 +41,17 @@ export class GruposCorreoSolicitudComponent implements OnChanges {
   @Input() progreso: SolicitudPreparacion | null = null;
 
   private readonly api = inject(FuncionarioApiService);
+  private readonly catalogoApi = inject(SolicitudCatalogoApiService);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly originales = signal<GrupoCorreoOriginal[]>([]);
   readonly preparacion = signal<GrupoCorreoPreparacion[]>([]);
   readonly cargando = signal(false);
   readonly error = signal('');
+  readonly catalogoCompletoVisible = signal(false);
+  readonly catalogoCompletoCargando = signal(false);
+  readonly errorCatalogoCompleto = signal('');
+  private catalogoCompleto: GrupoCorreoCatalogo[] | null = null;
 
   ngOnChanges(): void {
     const grupos = this.leerGruposOriginales();
@@ -52,18 +59,44 @@ export class GruposCorreoSolicitudComponent implements OnChanges {
     if (this.modo === 'preparacion') this.consultarCatalogo(grupos);
   }
 
+  alternarCatalogoCompleto(): void {
+    const mostrar = !this.catalogoCompletoVisible();
+    this.catalogoCompletoVisible.set(mostrar);
+    if (!mostrar) return;
+    if (this.catalogoCompleto) this.aplicarCatalogoCompleto();
+    else {
+      this.catalogoCompletoCargando.set(true);
+      this.errorCatalogoCompleto.set('');
+      this.catalogoApi.listarGruposCorreo().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (items) => { this.catalogoCompleto = items; this.aplicarCatalogoCompleto(); this.catalogoCompletoCargando.set(false); },
+      error: () => { this.errorCatalogoCompleto.set('No se pudo cargar el catálogo completo de grupos de correo.'); this.catalogoCompletoCargando.set(false); },
+      });
+    }
+  }
+
+  catalogoCompletoAbierto(): boolean { return this.catalogoCompletoVisible(); }
+  gruposSolicitados(): GrupoCorreoPreparacion[] { return this.preparacion().filter((grupo) => !grupo.asignacionDirecta); }
+  gruposAdicionales(): GrupoCorreoPreparacion[] { return this.preparacion().filter((grupo) => grupo.asignacionDirecta); }
+
   cambiarDecision(correo: string, decision: DecisionGrupoCorreo): void {
-    this.preparacion.set(this.preparacion().map((grupo) => grupo.key === correo ? { ...grupo, decision } : grupo));
+    this.preparacion.set(this.preparacion().map((grupo) => grupo.key === correo
+      ? { ...grupo, decision: grupo.decision === decision ? 'PENDIENTE' : decision } : grupo));
   }
 
   exportarPreparacion(): PreparacionGrupoCorreo[] {
-    return this.preparacion().map((grupo) => ({
+    return this.gruposSolicitados().map((grupo) => ({
       clavesOrigen: grupo.referencias.map((referencia) => referencia.key),
       nombre: grupo.catalogo?.nombre ?? grupo.referencias[0]?.nombre ?? '',
       correo: grupo.catalogo?.correo ?? grupo.correoSolicitado,
       idGrupoCorreo: grupo.catalogo?.idGrupoCorreo ?? null,
       decision: grupo.decision as DecisionPreparacion,
     }));
+  }
+
+  exportarGruposDirectos(): PreparacionGrupoCorreoDirecto[] {
+    return this.gruposAdicionales().filter((grupo) => grupo.decision !== 'PENDIENTE' && grupo.catalogo !== null)
+      .map((grupo) => ({ nombre: grupo.catalogo!.nombre, correo: grupo.catalogo!.correo,
+        idGrupoCorreo: grupo.catalogo!.idGrupoCorreo, decision: grupo.decision as DecisionPreparacion }));
   }
 
   validarParaAprobacion(): boolean {
@@ -75,6 +108,7 @@ export class GruposCorreoSolicitudComponent implements OnChanges {
     if (this.cargando()) motivos.push('Espera a que termine la consulta del catálogo de grupos de correo.');
     if (this.error()) motivos.push(this.error());
     for (const grupo of this.preparacion()) {
+      if (grupo.asignacionDirecta && grupo.decision === 'PENDIENTE') continue;
       if (!grupo.correoSolicitado.trim()) motivos.push(`El grupo «${grupo.key}» no tiene un correo informado.`);
       if (!grupo.catalogo) motivos.push(`El correo ${grupo.correoSolicitado || '(vacío)'} no está en el catálogo de grupos de correo.`);
       if (grupo.decision === 'PENDIENTE') motivos.push(`Falta decidir el grupo de correo ${grupo.correoSolicitado || '(sin correo)'}.`);
@@ -113,6 +147,7 @@ export class GruposCorreoSolicitudComponent implements OnChanges {
     this.api.buscarGruposCorreo(unicos).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (catalogo) => {
         this.preparacion.set(this.armarPreparacion(grupos, catalogo));
+        if (this.catalogoCompletoVisible() && this.catalogoCompleto) this.aplicarCatalogoCompleto();
         this.cargando.set(false);
       },
       error: (error: unknown) => {
@@ -141,14 +176,30 @@ export class GruposCorreoSolicitudComponent implements OnChanges {
       catalogo: porCorreo.get(claveCorreo) ?? null,
       referencias: grupos.filter((grupo) => this.normalizarCorreo(grupo.correo) === claveCorreo),
       decision: guardado?.decision ?? 'PENDIENTE' as const,
+      asignacionDirecta: false,
     });
     });
 
     // Cada entrada sin correo se conserva individualmente y queda sin decisión válida.
     for (const grupo of grupos.filter((item) => !item.correo.trim())) {
-      resultado.push({ key: grupo.ruta, correoSolicitado: '', catalogo: null, referencias: [grupo], decision: 'PENDIENTE' });
+      resultado.push({ key: grupo.ruta, correoSolicitado: '', catalogo: null, referencias: [grupo],
+        decision: 'PENDIENTE', asignacionDirecta: false });
     }
     return resultado;
+  }
+
+  private aplicarCatalogoCompleto(): void {
+    if (!this.catalogoCompleto) return;
+    const solicitados = this.preparacion().filter((grupo) => !grupo.asignacionDirecta);
+    const correosSolicitados = new Set(solicitados.map((grupo) => this.normalizarCorreo(grupo.catalogo?.correo ?? grupo.correoSolicitado)));
+    const adicionales = this.catalogoCompleto.filter((grupo) => !correosSolicitados.has(this.normalizarCorreo(grupo.correo)))
+      .map((catalogo) => {
+        const guardado = this.progreso?.gruposCorreoDirectos?.find((item) => item.idGrupoCorreo === catalogo.idGrupoCorreo
+          || this.normalizarCorreo(item.correo) === this.normalizarCorreo(catalogo.correo));
+        return { key: `direct-grupo:${catalogo.idGrupoCorreo}`, correoSolicitado: catalogo.correo,
+          catalogo, referencias: [], decision: guardado?.decision ?? 'PENDIENTE' as const, asignacionDirecta: true };
+      });
+    this.preparacion.set([...solicitados, ...adicionales]);
   }
 
   private leerGruposOriginales(): GrupoCorreoOriginal[] {

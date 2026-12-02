@@ -12,6 +12,31 @@ import { MethasysPreparacionComponent } from '../components/methasys-preparacion
 import { UsuarioPreparacionComponent } from '../components/usuario-preparacion.component';
 
 describe('SolicitudDetallePageComponent: motivos de aprobación', () => {
+  it('incluye perfiles directos en datos_json_preparacion sin reemplazar los perfiles AppScript', () => {
+    const solicitado = { claveOrigen: 'plataformas:0', codigo: 'APP-001', idSistema: 11,
+      perfil: 'Sujeto activo', decision: 'HABILITAR' };
+    const directo = { fuente: 'plataformas', codigo: 'APP-001', idSistema: 11,
+      perfil: 'Sujeto pasivo', decision: 'NO_HABILITAR' };
+    const pagina = Object.create(SolicitudDetallePageComponent.prototype) as any;
+    pagina.progreso = signal({ schemaVersion: 1, revision: 4 });
+    pagina.usuarioPreparacion = { exportarPreparacion: () => ({ rut: '12345678-5' }) };
+    pagina.accesosPreparacion = {
+      exportarPreparacion: () => ({ accesos: [], intranets: [], plataformas: [solicitado], carpetas: [] }),
+      exportarAccesosDirectos: () => [directo],
+    };
+    pagina.carpetasPreparacion = { exportarPreparacion: () => ({ carpetas: [] }) };
+    pagina.gruposCorreoPreparacion = { exportarPreparacion: () => [] };
+    pagina.methasysPreparacion = {
+      exportarPreparacion: () => [],
+      exportarSeleccion: () => ({ perfiles: [] }),
+    };
+
+    const preparacion = pagina.construirPreparacion() as SolicitudPreparacion;
+
+    expect(preparacion.plataformas).toEqual([solicitado]);
+    expect(preparacion.accesosDirectos).toEqual([directo]);
+  });
+
   it('permite guardar desde Recibida y refleja el estado devuelto al completar el guardado', () => {
     const pagina = Object.create(SolicitudDetallePageComponent.prototype) as any;
     pagina.detalle = signal({ idSolicitud: 9, estadoSolicitud: 'Recibida' });

@@ -24,6 +24,22 @@ public class AccesoRepository {
         return Boolean.TRUE.equals(existe);
     }
 
+    public List<MethasysAsignadoRow> buscarMethasysHabilitados(Integer funcionarioId) {
+        return jdbc.query("""
+                SELECT s.id_sistema, s.codigo_catalogo, s.subgrupo, s.nombre_sistema,
+                       s.estado::text AS estado_sistema
+                FROM public.acceso_funcionario a
+                JOIN public.sistema_institucional s ON s.id_sistema = a.id_sistema
+                WHERE a.id_funcionario = ?
+                  AND s.grupo = 'Methasys'
+                  AND s.estado = 'Activo'::public.sistema_estado
+                  AND a.estado_acceso = 'Habilitado'::public.acceso_estado
+                ORDER BY s.subgrupo NULLS FIRST, s.nombre_sistema, s.id_sistema
+                """, (rs, rowNum) -> new MethasysAsignadoRow(rs.getInt("id_sistema"),
+                rs.getString("codigo_catalogo"), rs.getString("subgrupo"),
+                rs.getString("nombre_sistema"), rs.getString("estado_sistema")), funcionarioId);
+    }
+
     public List<SistemaAccesoRow> listarSistemas(Integer funcionarioId, boolean incluirDeshabilitados) {
         return jdbc.query("""
                 SELECT a.id_acceso, s.id_sistema, s.codigo_catalogo, s.grupo, s.subgrupo,
@@ -252,6 +268,8 @@ public class AccesoRepository {
                     estadoSistema, estadoAcceso, null, null, false);
         }
     }
+    public record MethasysAsignadoRow(Integer idSistema, String codigoCatalogo, String subgrupo,
+                                      String nombreSistema, String estadoSistema) {}
     public record AccesoActualRow(Integer idAcceso, String estadoAcceso) {}
     public record AuditoriaInsertada(Integer idAuditoria, OffsetDateTime fecha) {}
     public record HistorialRawRow(Integer idAuditoria, OffsetDateTime fecha, Integer idFuncionarioTecnico,

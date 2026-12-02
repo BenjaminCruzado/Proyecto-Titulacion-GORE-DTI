@@ -3,12 +3,12 @@ import { Component, DestroyRef, Input, OnChanges, SimpleChanges, inject, signal 
 import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { HttpErrorResponse } from '@angular/common/http';
-import { forkJoin, of } from 'rxjs';
 import { FuncionarioApiService } from '../../funcionarios/services/funcionario-api.service';
 import { SistemaCatalogo } from '../../funcionarios/models/funcionario.model';
-import { DecisionPreparacion, JsonValue, PreparacionCarpeta, PreparacionPerfilPlataforma, PreparacionRecurso, SolicitudPreparacion } from '../models/solicitud.model';
+import { DecisionPreparacion, FuenteAccesoDirecto, JsonValue, PreparacionAccesoDirecto, PreparacionCarpeta, PreparacionPerfilPlataforma, PreparacionRecurso, SolicitudPreparacion } from '../models/solicitud.model';
 import { ordenarGruposAcceso, ordenarPorCatalogo } from '../../../shared/utils/acceso-order.util';
 import { requisitoTargetId } from '../utils/requisito-target.util';
+import { SolicitudCatalogoApiService } from '../services/solicitud-catalogo-api.service';
 
 type ModoAccesos = 'original' | 'preparacion' | 'sin-codigo' | 'carpetas-original' | 'carpetas-preparacion';
 type DecisionAcceso = 'PENDIENTE' | 'HABILITAR' | 'NO_HABILITAR';
@@ -46,6 +46,7 @@ interface PerfilPreparacion {
   perfil: string;
   perfilInformado: boolean;
   decision: DecisionAcceso;
+  asignacionDirecta?: boolean;
 }
 
 interface RecursoPreparacion {
@@ -61,6 +62,7 @@ interface RecursoPreparacion {
   permisoSolicitado: string;
   permisoPreparado: string;
   clavesOrigen: string[];
+  asignacionDirecta?: boolean;
 }
 
 interface CampoSinCodigo { etiqueta: string; valor: string; }
@@ -80,6 +82,7 @@ export class AccesosSolicitudComponent implements OnChanges {
   @Input() editarPermisoCarpeta = false;
 
   private readonly api = inject(FuncionarioApiService);
+  private readonly catalogoApi = inject(SolicitudCatalogoApiService);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly gruposOriginales = signal<GrupoVista<RecursoOriginal>[]>([]);
@@ -88,7 +91,18 @@ export class AccesosSolicitudComponent implements OnChanges {
   readonly cargandoCatalogo = signal(false);
   readonly errorCatalogo = signal('');
   readonly perfilesCatalogo = signal<Record<string, string[]>>({});
+  readonly cargandoPerfiles = signal(false);
+  readonly errorPerfiles = signal('');
+  readonly catalogoCompletoCargando = signal(false);
+  readonly errorCatalogoCompleto = signal('');
+  readonly gruposCatalogoAbiertos = signal<Set<string>>(new Set());
+  readonly todasLasSeccionesAbiertas = signal(false);
+  private catalogoCompleto: SistemaCatalogo[] | null = null;
+  private catalogoSolicitado: SistemaCatalogo[] = [];
+  private cargarCatalogoEnCurso = false;
   private catalogoPreparacionSolicitado = false;
+  private perfilesSolicitados = false;
+  private perfilesCargados = false;
   private readonly decisionesLocalesPendientes = new Set<string>();
   private readonly permisosLocalesPendientes = new Set<string>();
   private revisionProgresoAplicada: number | null = null;
@@ -121,6 +135,7 @@ export class AccesosSolicitudComponent implements OnChanges {
       this.catalogoPreparacionSolicitado = true;
       this.cargarCatalogo(entradas.filter((item) => item.codigo));
     }
+    if (this.modo === 'preparacion' && !this.perfilesSolicitados) this.cargarPerfilesPlataformas();
   }
 
   decisionActual(key: string): DecisionAcceso {
@@ -136,10 +151,11 @@ export class AccesosSolicitudComponent implements OnChanges {
   }
 
   cambiarDecision(key: string, decision: DecisionAcceso): void {
-    if (this.decisionActual(key) !== decision) this.decisionesLocalesPendientes.add(key);
+    const decisionFinal = this.decisionActual(key) === decision ? 'PENDIENTE' : decision;
+    if (this.decisionActual(key) !== decisionFinal) this.decisionesLocalesPendientes.add(key);
     const actualizar = (recursos: RecursoPreparacion[]) => recursos.map((recurso) => {
-      if (recurso.key === key) return { ...recurso, decision };
-      return { ...recurso, perfiles: recurso.perfiles.map((perfil) => perfil.key === key ? { ...perfil, decision } : perfil) };
+      if (recurso.key === key) return { ...recurso, decision: decisionFinal };
+      return { ...recurso, perfiles: recurso.perfiles.map((perfil) => perfil.key === key ? { ...perfil, decision: decisionFinal } : perfil) };
     });
     this.gruposPreparacion.set(this.gruposPreparacion().map((grupo) => ({
       ...grupo,
@@ -163,11 +179,236 @@ export class AccesosSolicitudComponent implements OnChanges {
     })));
   }
 
+  catalogoVisible(nombreGrupo: string): boolean { return this.gruposCatalogoAbiertos().has(nombreGrupo); }
+
+  gruposAntesMethasys(): GrupoVista<RecursoPreparacion>[] {
+    return this.gruposPreparacion().filter((grupo) => ['Accesos generales', 'Intranet institucional'].includes(grupo.nombre));
+  }
+
+  gruposDespuesMethasys(): GrupoVista<RecursoPreparacion>[] {
+    return this.gruposPreparacion().filter((grupo) => ['Plataformas institucionales', 'Otras plataformas institucionales'].includes(grupo.nombre));
+  }
+
+  gruposFueraDeOrden(): GrupoVista<RecursoPreparacion>[] {
+    const oficiales = new Set(['Accesos generales', 'Intranet institucional', 'Methasys',
+      'Plataformas institucionales', 'Otras plataformas institucionales', 'Carpetas compartidas en Drive']);
+    return this.gruposPreparacion().filter((grupo) => !oficiales.has(grupo.nombre));
+  }
+
+  alternarCatalogoGrupo(nombreGrupo: string): void {
+    this.todasLasSeccionesAbiertas.set(false);
+    const abiertos = new Set(this.gruposCatalogoAbiertos());
+    if (abiertos.has(nombreGrupo)) abiertos.delete(nombreGrupo);
+    else abiertos.add(nombreGrupo);
+    this.gruposCatalogoAbiertos.set(abiertos);
+    if (abiertos.has(nombreGrupo)) this.cargarCatalogoCompleto();
+    else this.reconstruirConAdicionales();
+  }
+
+  alternarCatalogoCompleto(): void {
+    const abrir = !this.catalogoCompletoAbierto();
+    this.todasLasSeccionesAbiertas.set(abrir);
+    if (!abrir) this.gruposCatalogoAbiertos.set(new Set());
+    else if (this.catalogoCompleto) this.reconstruirConAdicionales();
+    else this.cargarCatalogoCompleto();
+  }
+
+  catalogoCompletoAbierto(): boolean {
+    if (this.todasLasSeccionesAbiertas()) return true;
+    const grupos = this.gruposPreparacion().map((grupo) => grupo.nombre);
+    return grupos.length > 0 && grupos.every((nombre) => this.catalogoVisible(nombre));
+  }
+
+  recursosSolicitados(recursos: RecursoPreparacion[]): RecursoPreparacion[] {
+    return recursos.filter((recurso) => !recurso.asignacionDirecta);
+  }
+
+  recursosAdicionales(recursos: RecursoPreparacion[]): RecursoPreparacion[] {
+    return recursos.filter((recurso) => recurso.asignacionDirecta);
+  }
+
+  perfilesVisibles(recurso: RecursoPreparacion): PerfilPreparacion[] {
+    return recurso.perfiles.filter((perfil) => !perfil.asignacionDirecta || this.catalogoVisible(recurso.grupo));
+  }
+
+  tieneRecursosAdicionales(grupo: GrupoVista<RecursoPreparacion>): boolean {
+    return this.recursosAdicionales(grupo.recursos).length > 0
+      || grupo.subgrupos.some((subgrupo) => this.recursosAdicionales(subgrupo.recursos).length > 0);
+  }
+
+  exportarAccesosDirectos(): PreparacionAccesoDirecto[] {
+    const recursos = this.gruposPreparacion().flatMap((grupo) => [
+      ...grupo.recursos, ...grupo.subgrupos.flatMap((subgrupo) => subgrupo.recursos),
+    ]);
+    const directos: PreparacionAccesoDirecto[] = [];
+    for (const recurso of recursos) {
+      const perfilesDirectos = recurso.perfiles.filter((perfil) => perfil.asignacionDirecta);
+      if (recurso.fuente === 'plataformas' && perfilesDirectos.length) {
+        for (const perfil of perfilesDirectos) if (perfil.decision !== 'PENDIENTE') directos.push({
+          fuente: 'plataformas', codigo: recurso.codigo, idSistema: recurso.sistema!.idSistema,
+          perfil: perfil.perfil, decision: perfil.decision as DecisionPreparacion,
+        });
+      } else if (recurso.asignacionDirecta && recurso.decision !== 'PENDIENTE') {
+        directos.push({ fuente: recurso.fuente, codigo: recurso.codigo, idSistema: recurso.sistema!.idSistema,
+          decision: recurso.decision as DecisionPreparacion,
+          ...(recurso.fuente === 'carpetas' ? { permisoPreparado: recurso.permisoPreparado } : {}) });
+      }
+    }
+    return directos;
+  }
+
+  private cargarCatalogoCompleto(): void {
+    if (this.catalogoCompleto) { this.reconstruirConAdicionales(); return; }
+    if (this.cargarCatalogoEnCurso) return;
+    this.cargarCatalogoEnCurso = true;
+    this.catalogoCompletoCargando.set(true);
+    this.errorCatalogoCompleto.set('');
+    this.catalogoApi.listarSistemas().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (sistemas) => {
+        this.catalogoCompleto = sistemas;
+        this.cargarCatalogoEnCurso = false;
+        this.catalogoCompletoCargando.set(false);
+        this.reconstruirConAdicionales();
+      },
+      error: () => {
+        this.cargarCatalogoEnCurso = false;
+        this.catalogoCompletoCargando.set(false);
+        this.errorCatalogoCompleto.set('No se pudo cargar el catálogo completo.');
+      },
+    });
+  }
+
+  reintentarPerfiles(): void { this.cargarPerfilesPlataformas(true); }
+
+  decisionPlataformaBloqueada(recurso: RecursoPreparacion): boolean {
+    return recurso.fuente === 'plataformas' && (this.cargandoPerfiles() || Boolean(this.errorPerfiles()));
+  }
+
+  private cargarPerfilesPlataformas(reintento = false): void {
+    if (this.perfilesSolicitados && !reintento) return;
+    if (this.cargandoPerfiles()) return;
+    this.perfilesSolicitados = true;
+    this.cargandoPerfiles.set(true);
+    this.errorPerfiles.set('');
+    this.api.listarPerfilesPlataformas().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (perfiles) => {
+        this.perfilesCatalogo.set(perfiles);
+        this.perfilesCargados = true;
+        this.cargandoPerfiles.set(false);
+        this.reagruparConPerfiles();
+      },
+      error: () => {
+        this.perfilesSolicitados = false;
+        this.cargandoPerfiles.set(false);
+        this.errorPerfiles.set('No se pudo cargar el catálogo de perfiles de plataformas. Los sistemas siguen disponibles; reintenta para revisar sus perfiles.');
+      },
+    });
+  }
+
+  private reagruparConPerfiles(): void {
+    if (this.modo !== 'preparacion') return;
+    const entradas = this.entradasSolicitadas().filter((item) => item.codigo);
+    const grupos = this.agruparPreparacion(entradas, this.catalogoSolicitado, this.ordenCatalogo(this.catalogoSolicitado));
+    this.gruposPreparacion.set(this.asegurarCategoriasAcceso(grupos));
+    this.restaurarProgreso(this.progreso, true);
+    if (this.todasLasSeccionesAbiertas() || this.gruposCatalogoAbiertos().size) this.reconstruirConAdicionales();
+  }
+
+  private reconstruirConAdicionales(): void {
+    const solicitadosActuales = this.gruposPreparacion().flatMap((grupo) => [
+      ...grupo.recursos, ...grupo.subgrupos.flatMap((subgrupo) => subgrupo.recursos),
+    ]).filter((recurso) => !recurso.asignacionDirecta);
+    if (!this.catalogoCompleto) return;
+    const solicitados = solicitadosActuales.map((recurso) => {
+      const sistema = recurso.sistema ?? this.catalogoCompleto!.find((item) => item.codigoCatalogo === recurso.codigo) ?? null;
+      if (!sistema) return recurso;
+      const actualizado = { ...recurso, sistema, nombre: recurso.nombre || sistema.nombre,
+        grupo: this.categoriaAcceso(sistema.grupo), subgrupo: recurso.subgrupo || sistema.subgrupo || '' };
+      if (actualizado.grupo !== 'Otras plataformas institucionales' || actualizado.fuente !== 'plataformas'
+          || sistema.codigoCatalogo === 'APP-007') return actualizado;
+      return { ...actualizado, perfiles: this.agregarPerfilesDeCatalogo(actualizado, sistema) };
+    });
+    let abiertos = new Set(this.gruposCatalogoAbiertos());
+    if (this.todasLasSeccionesAbiertas()) {
+      abiertos = new Set(this.catalogoCompleto.filter((sistema) => this.catalogoAplicaAlModo(sistema)).map((sistema) => this.categoriaAcceso(sistema.grupo)));
+      this.gruposCatalogoAbiertos.set(abiertos);
+    }
+    const idsSolicitados = new Set(solicitados.map((recurso) => recurso.sistema?.idSistema).filter((id): id is number => id !== undefined));
+    const clavesSolicitadas = new Set(solicitados.map((recurso) => `${recurso.fuente}:${recurso.codigo}`));
+    const recursosDirectos: RecursoPreparacion[] = [];
+    for (const nombreGrupo of abiertos) {
+      const sistemas = this.catalogoCompleto.filter((sistema) => this.categoriaAcceso(sistema.grupo) === nombreGrupo
+        && this.catalogoAplicaAlModo(sistema) && !idsSolicitados.has(sistema.idSistema)
+        && !clavesSolicitadas.has(`${this.fuenteSistema(sistema)}:${sistema.codigoCatalogo}`));
+      for (const sistema of sistemas) recursosDirectos.push(this.crearRecursoDirecto(sistema));
+    }
+    this.gruposPreparacion.set(this.asegurarCategoriasAcceso(this.agruparPorGrupo([...solicitados, ...recursosDirectos],
+      (recurso) => ({ grupo: recurso.grupo, subgrupo: recurso.subgrupo }),
+      this.ordenCatalogo(this.catalogoCompleto), (recurso) => recurso.codigo)));
+  }
+
+  private catalogoAplicaAlModo(sistema: SistemaCatalogo): boolean {
+    const grupo = this.categoriaAcceso(sistema.grupo);
+    if (sistema.estadoSistema !== 'Activo') return false;
+    if (this.modo === 'carpetas-preparacion') return grupo === 'Carpetas compartidas en Drive';
+    return grupo !== 'Carpetas compartidas en Drive' && grupo !== 'Methasys';
+  }
+
+  private categoriaAcceso(grupo: string): string {
+    const nombre = grupo.trim();
+    const gruposOficiales = new Set(['Accesos generales', 'Intranet institucional', 'Methasys',
+      'Plataformas institucionales', 'Otras plataformas institucionales', 'Carpetas compartidas en Drive']);
+    return gruposOficiales.has(nombre) ? nombre : nombre || 'Grupo no informado';
+  }
+
+  private asegurarCategoriasAcceso(grupos: GrupoVista<RecursoPreparacion>[]): GrupoVista<RecursoPreparacion>[] {
+    if (this.modo !== 'preparacion') return grupos;
+    const nombres = ['Accesos generales', 'Intranet institucional', 'Plataformas institucionales', 'Otras plataformas institucionales'];
+    const porNombre = new Map(grupos.map((grupo) => [grupo.nombre, grupo]));
+    const oficiales = nombres.map((nombre) => porNombre.get(nombre) ?? { nombre, recursos: [], subgrupos: [] });
+    const extras = grupos.filter((grupo) => !nombres.includes(grupo.nombre) && grupo.nombre !== 'Methasys');
+    return [...oficiales, ...extras];
+  }
+
+  private fuenteSistema(sistema: SistemaCatalogo): FuenteAccesoDirecto {
+    switch (this.categoriaAcceso(sistema.grupo)) {
+      case 'Carpetas compartidas en Drive': return 'carpetas';
+      case 'Intranet institucional': return 'intranets';
+      case 'Plataformas institucionales':
+      case 'Otras plataformas institucionales': return 'plataformas';
+      default: return 'accesos';
+    }
+  }
+
+  private crearRecursoDirecto(sistema: SistemaCatalogo): RecursoPreparacion {
+    const fuente = this.fuenteSistema(sistema);
+    const perfiles = fuente === 'plataformas' && this.categoriaAcceso(sistema.grupo) === 'Otras plataformas institucionales'
+      && sistema.codigoCatalogo !== 'APP-007'
+      ? (this.perfilesCatalogo()[sistema.codigoCatalogo] ?? []).map((perfil, index) => {
+        const guardado = this.progreso?.accesosDirectos?.find((item) => item.idSistema === sistema.idSistema
+          && item.codigo === sistema.codigoCatalogo && this.normalizarPerfil(item.perfil ?? '') === this.normalizarPerfil(perfil));
+        return { key: `direct-profile:${sistema.idSistema}:${index}`, perfil, perfilInformado: true,
+          decision: guardado?.decision ?? 'PENDIENTE' as const, asignacionDirecta: true };
+      }) : [];
+    const directo: RecursoPreparacion = {
+      key: `direct:${sistema.idSistema}`, codigo: sistema.codigoCatalogo, nombre: sistema.nombre,
+      grupo: this.categoriaAcceso(sistema.grupo),
+      subgrupo: sistema.subgrupo ?? '', sistema, fuente, perfiles,
+      decision: this.progreso?.accesosDirectos?.find((item) => item.idSistema === sistema.idSistema
+        && item.codigo === sistema.codigoCatalogo && !item.perfil)?.decision ?? 'PENDIENTE',
+      permisoSolicitado: '',
+      permisoPreparado: fuente === 'carpetas'
+        ? this.progreso?.accesosDirectos?.find((item) => item.idSistema === sistema.idSistema)?.permisoPreparado ?? '' : '',
+      clavesOrigen: [], asignacionDirecta: true,
+    };
+    return directo;
+  }
+
   exportarPreparacion(): Pick<SolicitudPreparacion, 'accesos' | 'intranets' | 'plataformas' | 'carpetas'> {
     const filas = this.gruposPreparacion().flatMap((grupo) => [
       ...grupo.recursos,
       ...grupo.subgrupos.flatMap((subgrupo) => subgrupo.recursos),
-    ]);
+    ]).filter((recurso) => !recurso.asignacionDirecta);
     const accesos: PreparacionRecurso[] = [];
     const intranets: PreparacionRecurso[] = [];
     const plataformas: PreparacionPerfilPlataforma[] = [];
@@ -175,7 +416,7 @@ export class AccesosSolicitudComponent implements OnChanges {
     for (const recurso of filas) {
       if (recurso.fuente === 'plataformas') {
         if (recurso.perfiles.length) {
-          for (const perfil of recurso.perfiles) plataformas.push({
+          for (const perfil of recurso.perfiles.filter((item) => !item.asignacionDirecta)) plataformas.push({
             claveOrigen: perfil.key,
             codigo: recurso.codigo,
             idSistema: recurso.sistema?.idSistema ?? null,
@@ -215,11 +456,15 @@ export class AccesosSolicitudComponent implements OnChanges {
     const motivos: string[] = [];
     if (this.cargandoCatalogo()) motivos.push('Espera a que termine la consulta del catálogo de sistemas.');
     if (this.errorCatalogo()) motivos.push(this.errorCatalogo());
+    if (this.cargandoPerfiles()) motivos.push('Espera a que termine la consulta del catálogo de perfiles de plataformas.');
+    if (this.errorPerfiles()) motivos.push(this.errorPerfiles());
     const recursos = this.gruposPreparacion().flatMap((grupo) => [
       ...grupo.recursos,
       ...grupo.subgrupos.flatMap((subgrupo) => subgrupo.recursos),
     ]);
     for (const recurso of recursos) {
+      if (recurso.asignacionDirecta && recurso.decision === 'PENDIENTE'
+          && recurso.perfiles.every((perfil) => perfil.decision === 'PENDIENTE')) continue;
       const referencia = `${recurso.nombre} (${recurso.codigo})`;
       if (!recurso.sistema || !recurso.codigo || recurso.sistema.codigoCatalogo !== recurso.codigo) {
         motivos.push(`No se encontró ${referencia} en el catálogo de sistemas.`);
@@ -228,6 +473,7 @@ export class AccesosSolicitudComponent implements OnChanges {
       if (recurso.fuente === 'plataformas') {
         if (recurso.perfiles.length) {
           for (const perfil of recurso.perfiles) {
+            if (recurso.asignacionDirecta && perfil.decision === 'PENDIENTE') continue;
             if (!perfil.perfilInformado) {
               motivos.push(`${referencia}: el perfil está vacío y debe corregirse antes de aprobar.`);
             } else if (!this.perfilReconocido(recurso.codigo, perfil.perfil)) {
@@ -295,6 +541,14 @@ export class AccesosSolicitudComponent implements OnChanges {
       : fuente === 'plataformas' ? 'Plataforma' : 'Carpeta';
   }
 
+  iconoGrupo(grupo: string): string {
+    const nombre = grupo.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase();
+    if (nombre.includes('intranet')) return 'language';
+    if (nombre.includes('plataforma')) return 'apps';
+    if (nombre.includes('carpeta') || nombre.includes('drive')) return 'folder_shared';
+    return 'vpn_key';
+  }
+
   textoCampo(value: JsonValue): string {
     if (value === null) return 'No informado';
     if (typeof value === 'object') return JSON.stringify(value);
@@ -309,28 +563,28 @@ export class AccesosSolicitudComponent implements OnChanges {
   private cargarCatalogo(entradas: EntradaSolicitada[]): void {
     const codigos = [...new Set(entradas.map((item) => item.codigo))];
     this.errorCatalogo.set('');
-    this.gruposPreparacion.set([]);
+    this.gruposPreparacion.set(this.asegurarCategoriasAcceso([]));
     if (!codigos.length) {
       this.cargandoCatalogo.set(false);
       return;
     }
     this.cargandoCatalogo.set(true);
-    forkJoin({
-      sistemas: this.api.buscarCatalogoSistemas(codigos),
-      perfiles: this.modo === 'preparacion' ? this.api.listarPerfilesPlataformas() : of({}),
-    }).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: ({ sistemas, perfiles }) => {
-        this.perfilesCatalogo.set(perfiles);
-        this.gruposPreparacion.set(this.agruparPreparacion(entradas, sistemas, this.ordenCatalogo(sistemas)));
+    this.api.buscarCatalogoSistemas(codigos).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (sistemas) => {
+        this.catalogoSolicitado = sistemas;
+        this.gruposPreparacion.set(this.asegurarCategoriasAcceso(this.agruparPreparacion(entradas, sistemas, this.ordenCatalogo(sistemas))));
         this.cargandoCatalogo.set(false);
+        if (this.todasLasSeccionesAbiertas() || this.gruposCatalogoAbiertos().size) this.reconstruirConAdicionales();
+        if (this.perfilesCargados) this.reagruparConPerfiles();
       },
       error: (error: unknown) => {
         this.errorCatalogo.set(error instanceof HttpErrorResponse && error.status
           ? `No se pudo consultar el catálogo (HTTP ${error.status}).`
           : 'No se pudo conectar con el catálogo de sistemas.');
-        this.perfilesCatalogo.set({});
-        this.gruposPreparacion.set(this.agruparPreparacion(entradas, [], new Map()));
+        this.catalogoSolicitado = [];
+        this.gruposPreparacion.set(this.asegurarCategoriasAcceso(this.agruparPreparacion(entradas, [], new Map())));
         this.cargandoCatalogo.set(false);
+        if (this.todasLasSeccionesAbiertas() || this.gruposCatalogoAbiertos().size) this.cargarCatalogoCompleto();
       },
     });
   }
@@ -403,7 +657,7 @@ export class AccesosSolicitudComponent implements OnChanges {
     for (const item of entradas) {
       const sistema = porCodigo.get(item.codigo) ?? null;
       const esCarpeta = item.fuente === 'carpetas';
-      const grupo = sistema?.grupo ?? (esCarpeta ? 'Sin coincidencia en catálogo' : item.grupo);
+      const grupo = sistema ? this.categoriaAcceso(sistema.grupo) : (esCarpeta ? 'Sin coincidencia en catálogo' : this.categoriaAcceso(item.grupo));
       const subgrupo = sistema?.subgrupo ?? (esCarpeta ? '' : item.subgrupo);
       if (item.fuente === 'plataformas') {
         let plataforma = plataformas.get(item.codigo);
@@ -411,7 +665,7 @@ export class AccesosSolicitudComponent implements OnChanges {
           plataforma = {
             key: `plataforma:${item.codigo}`,
             codigo: item.codigo,
-            nombre: sistema?.nombre ?? item.recurso,
+            nombre: item.recurso || sistema?.nombre || '',
             grupo,
             subgrupo: subgrupo ?? '',
             sistema,
@@ -432,7 +686,7 @@ export class AccesosSolicitudComponent implements OnChanges {
         preparados.push({
           key: item.key,
           codigo: sistema?.codigoCatalogo ?? item.codigo,
-          nombre: sistema?.nombre ?? (esCarpeta ? '' : item.recurso),
+          nombre: item.recurso || sistema?.nombre || '',
           grupo,
           subgrupo: subgrupo ?? '',
           sistema,
@@ -447,8 +701,8 @@ export class AccesosSolicitudComponent implements OnChanges {
     }
     const restaurados = preparados.map((recurso) => this.restaurarRecurso(recurso, this.progreso, false));
     this.registrarRevisionAplicada(this.progreso);
-    return this.agruparPorGrupo(restaurados, (recurso) => ({ grupo: recurso.grupo, subgrupo: recurso.subgrupo }),
-      ordenCatalogo, (recurso) => recurso.codigo);
+    return this.asegurarCategoriasAcceso(this.agruparPorGrupo(restaurados, (recurso) => ({ grupo: recurso.grupo, subgrupo: recurso.subgrupo }),
+      ordenCatalogo, (recurso) => recurso.codigo));
   }
 
   private restaurarProgreso(progreso: SolicitudPreparacion | null, conservarDecisionesLocales: boolean): void {
@@ -467,6 +721,23 @@ export class AccesosSolicitudComponent implements OnChanges {
   private restaurarRecurso(recurso: RecursoPreparacion, progreso: SolicitudPreparacion | null,
     conservarDecisionesLocales: boolean): RecursoPreparacion {
     if (!progreso) return recurso;
+    if (recurso.asignacionDirecta) {
+      const entradas = progreso.accesosDirectos ?? [];
+      if (recurso.fuente === 'plataformas' && recurso.perfiles.length) {
+        return { ...recurso, perfiles: recurso.perfiles.map((perfil) => {
+          const entrada = entradas.find((item) => item.fuente === 'plataformas' && item.idSistema === recurso.sistema?.idSistema
+            && item.codigo === recurso.codigo && this.normalizarPerfil(item.perfil ?? '') === this.normalizarPerfil(perfil.perfil));
+          return entrada ? { ...perfil, decision: this.decisionRestaurada(perfil.key, perfil.decision,
+            entrada.decision, conservarDecisionesLocales) } : perfil;
+        }) };
+      }
+      const entrada = entradas.find((item) => item.fuente === recurso.fuente
+        && item.idSistema === recurso.sistema?.idSistema && item.codigo === recurso.codigo);
+      return entrada ? { ...recurso,
+        decision: this.decisionRestaurada(recurso.key, recurso.decision, entrada.decision, conservarDecisionesLocales),
+        permisoPreparado: entrada.permisoPreparado ?? recurso.permisoPreparado,
+      } : recurso;
+    }
     if (recurso.fuente === 'plataformas') {
       if (!recurso.perfiles.length) {
         const entrada = recurso.clavesOrigen.map((claveOrigen) => progreso.plataformas
@@ -564,6 +835,41 @@ export class AccesosSolicitudComponent implements OnChanges {
     if (codigo === 'APP-005'
         && clave === this.normalizarPerfil('ENCARGADO TRANSPARENCIA / GENERADOR / REVISOR')) return true;
     return (this.perfilesCatalogo()[codigo] ?? []).some((oficial) => this.normalizarPerfil(oficial) === clave);
+  }
+
+  private agregarPerfilesDeCatalogo(recurso: RecursoPreparacion, sistema: SistemaCatalogo): PerfilPreparacion[] {
+    const perfilesSolicitados = recurso.perfiles.filter((perfil) => !perfil.asignacionDirecta);
+    const directosExistentes = new Map<string, PerfilPreparacion>();
+    for (const perfil of recurso.perfiles.filter((item) => item.asignacionDirecta)) {
+      const normalizado = this.normalizarPerfil(perfil.perfil);
+      if (normalizado && !directosExistentes.has(normalizado)) directosExistentes.set(normalizado, perfil);
+    }
+    const vistos = new Set(perfilesSolicitados
+      .flatMap((perfil) => this.clavesPerfilesEquivalentes(recurso.codigo, perfil.perfil)));
+    const perfilesAdicionales: PerfilPreparacion[] = [];
+    for (const perfil of this.perfilesCatalogo()[sistema.codigoCatalogo] ?? []) {
+      const normalizado = this.normalizarPerfil(perfil);
+      if (!normalizado || vistos.has(normalizado)) continue;
+      vistos.add(normalizado);
+      const key = `direct-profile:${sistema.idSistema}:${normalizado}`;
+      const actual = directosExistentes.get(normalizado);
+      const guardado = this.progreso?.accesosDirectos?.find((item) => item.fuente === 'plataformas'
+        && item.idSistema === sistema.idSistema && item.codigo === sistema.codigoCatalogo
+        && this.normalizarPerfil(item.perfil ?? '') === normalizado);
+      const decision = actual ? this.decisionRestaurada(actual.key, actual.decision,
+        guardado?.decision ?? actual.decision, true) : guardado?.decision ?? 'PENDIENTE';
+      perfilesAdicionales.push({ key, perfil, perfilInformado: true, decision, asignacionDirecta: true });
+    }
+    return [...perfilesSolicitados, ...perfilesAdicionales];
+  }
+
+  private clavesPerfilesEquivalentes(codigo: string, perfil: string): string[] {
+    const normalizado = this.normalizarPerfil(perfil);
+    if (codigo === 'APP-005'
+        && normalizado === this.normalizarPerfil('ENCARGADO TRANSPARENCIA / GENERADOR / REVISOR')) {
+      return (this.perfilesCatalogo()[codigo] ?? []).map((item) => this.normalizarPerfil(item));
+    }
+    return normalizado ? [normalizado] : [];
   }
 
   private normalizarPerfil(valor: string): string {

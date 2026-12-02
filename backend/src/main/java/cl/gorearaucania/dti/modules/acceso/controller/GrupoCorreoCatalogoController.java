@@ -23,4 +23,9 @@ public class GrupoCorreoCatalogoController {
     public List<GrupoCorreoCatalogoDto> buscarPorCorreos(@RequestParam List<String> correos) {
         return service.buscarPorCorreosExactos(correos);
     }
+
+    @GetMapping("/catalogo-completo")
+    public List<GrupoCorreoCatalogoDto> catalogoCompleto() {
+        return service.listarCatalogoCompleto();
+    }
 }

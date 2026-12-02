@@ -19,26 +19,28 @@ public class SistemaCatalogoRepository {
         String placeholders = codigos.stream().map(ignored -> "?").collect(Collectors.joining(","));
         return jdbc.query("""
                 SELECT id_sistema, codigo_catalogo, grupo, subgrupo, nombre_sistema,
-                       descripcion, estado::text AS estado_sistema
+                       descripcion, estado::text AS estado_sistema,
+                       (grupo = 'Carpetas compartidas en Drive') AS es_carpeta_compartida
                 FROM public.sistema_institucional
                 WHERE codigo_catalogo IN (%s)
                 ORDER BY grupo, subgrupo NULLS FIRST, nombre_sistema, id_sistema
                 """.formatted(placeholders), (rs, rowNum) -> new SistemaCatalogoDto(
                 rs.getInt("id_sistema"), rs.getString("codigo_catalogo"), rs.getString("grupo"),
                 rs.getString("subgrupo"), rs.getString("nombre_sistema"), rs.getString("descripcion"),
-                rs.getString("estado_sistema")), codigos.toArray());
+                rs.getString("estado_sistema"), rs.getBoolean("es_carpeta_compartida")), codigos.toArray());
     }
 
     public List<SistemaCatalogoDto> listarMethasys() {
         return jdbc.query("""
                 SELECT id_sistema, codigo_catalogo, grupo, subgrupo, nombre_sistema,
-                       descripcion, estado::text AS estado_sistema
+                       descripcion, estado::text AS estado_sistema,
+                       (grupo = 'Carpetas compartidas en Drive') AS es_carpeta_compartida
                 FROM public.sistema_institucional
                 WHERE LOWER(BTRIM(grupo)) = LOWER(?)
                 ORDER BY grupo, subgrupo NULLS FIRST, nombre_sistema, id_sistema
                 """, (rs, rowNum) -> new SistemaCatalogoDto(
                 rs.getInt("id_sistema"), rs.getString("codigo_catalogo"), rs.getString("grupo"),
                 rs.getString("subgrupo"), rs.getString("nombre_sistema"), rs.getString("descripcion"),
-                rs.getString("estado_sistema")), "Methasys");
+                rs.getString("estado_sistema"), rs.getBoolean("es_carpeta_compartida")), "Methasys");
     }
 }

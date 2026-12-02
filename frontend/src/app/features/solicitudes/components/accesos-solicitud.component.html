@@ -3,7 +3,7 @@
     <div class="groups-read">
       @for (grupo of gruposOriginales(); track grupo.nombre) {
         <section class="group-card">
-          <h3>{{ grupo.nombre }}</h3>
+          <h3><span class="material-symbols-outlined" aria-hidden="true">{{ iconoGrupo(grupo.nombre) }}</span>{{ grupo.nombre }}</h3>
           @for (recurso of grupo.recursos; track recurso.key) {
             <ng-container [ngTemplateOutlet]="filaOriginal" [ngTemplateOutletContext]="{ $implicit: recurso }" />
           }
@@ -35,92 +35,125 @@
     </section>
   }
 } @else {
-  <p class="muted">Las decisiones son temporales y quedan asociadas a cada elemento recibido desde Janis.</p>
   @if (cargandoCatalogo()) { <p class="status" role="status">Buscando los códigos solicitados en el catálogo…</p> }
   @if (errorCatalogo()) { <p class="warning" role="alert">{{ errorCatalogo() }} Los elementos encontrados se muestran sin habilitar decisiones hasta completar la consulta.</p> }
+  @if (catalogoCompletoCargando()) { <p class="status" role="status">Cargando recursos adicionales del catálogo…</p> }
+  @if (errorCatalogoCompleto()) { <p class="warning" role="alert">{{ errorCatalogoCompleto() }}</p> }
+  @if (cargandoPerfiles()) { <p class="status" role="status">Cargando el catálogo de perfiles de plataformas…</p> }
+  @if (errorPerfiles()) { <p class="warning" role="alert">{{ errorPerfiles() }} <button type="button" class="retry-catalog" (click)="reintentarPerfiles()">Reintentar perfiles</button></p> }
   @if (gruposPreparacion().length) {
     <div class="groups-edit">
-      @for (grupo of gruposPreparacion(); track grupo.nombre) {
-        <section class="group-card">
-          <h3>{{ grupo.nombre }}</h3>
-          @for (recurso of grupo.recursos; track recurso.key) { <ng-container [ngTemplateOutlet]="filaPreparacion" [ngTemplateOutletContext]="{ $implicit: recurso }" /> }
-          @for (subgrupo of grupo.subgrupos; track subgrupo.nombre) {
-            <div class="subgroup-read">
-              <h4>{{ subgrupo.nombre }}</h4>
-              @for (recurso of subgrupo.recursos; track recurso.key) { <ng-container [ngTemplateOutlet]="filaPreparacion" [ngTemplateOutletContext]="{ $implicit: recurso }" /> }
-            </div>
-          }
-        </section>
+      @if (modo === 'carpetas-preparacion') {
+        @for (grupo of gruposPreparacion(); track grupo.nombre) { <ng-container [ngTemplateOutlet]="tarjetaCategoria" [ngTemplateOutletContext]="{ $implicit: grupo }" /> }
+      } @else {
+        @for (grupo of gruposAntesMethasys(); track grupo.nombre) { <ng-container [ngTemplateOutlet]="tarjetaCategoria" [ngTemplateOutletContext]="{ $implicit: grupo }" /> }
+        <ng-content select="[methasysSlot]"></ng-content>
+        @for (grupo of gruposDespuesMethasys(); track grupo.nombre) { <ng-container [ngTemplateOutlet]="tarjetaCategoria" [ngTemplateOutletContext]="{ $implicit: grupo }" /> }
+        @for (grupo of gruposFueraDeOrden(); track grupo.nombre) { <ng-container [ngTemplateOutlet]="tarjetaCategoria" [ngTemplateOutletContext]="{ $implicit: grupo }" /> }
       }
     </div>
-  } @else if (!cargandoCatalogo()) {
-    <p class="muted">No hay recursos con código para preparar.</p>
   }
 }
+
+<ng-template #tarjetaCategoria let-grupo>
+  <section class="group-card" [class.folder-group-flat]="modo === 'carpetas-preparacion'">
+    @if (modo !== 'carpetas-preparacion') {
+      <div class="group-heading-row"><h3><span class="material-symbols-outlined" aria-hidden="true">{{ iconoGrupo(grupo.nombre) }}</span>{{ grupo.nombre }}</h3>
+        <button type="button" class="catalog-toggle" (click)="alternarCatalogoGrupo(grupo.nombre)">
+          {{ catalogoVisible(grupo.nombre) ? 'Mostrar solo solicitados' : 'Ver todo el catálogo' }}
+        </button>
+      </div>
+    }
+    @if (recursosSolicitados(grupo.recursos).length) { <div class="group-resources">
+      @for (recurso of recursosSolicitados(grupo.recursos); track recurso.key) { <ng-container [ngTemplateOutlet]="filaPreparacion" [ngTemplateOutletContext]="{ $implicit: recurso }" /> }
+    </div> }
+    @for (subgrupo of grupo.subgrupos; track subgrupo.nombre) {
+      @if (recursosSolicitados(subgrupo.recursos).length) {
+        <section class="resource-subgroup"><h4>{{ subgrupo.nombre }}</h4>
+          <div class="group-resources">@for (recurso of recursosSolicitados(subgrupo.recursos); track recurso.key) { <ng-container [ngTemplateOutlet]="filaPreparacion" [ngTemplateOutletContext]="{ $implicit: recurso }" /> }</div>
+        </section>
+      }
+    }
+    @if (catalogoVisible(grupo.nombre) && tieneRecursosAdicionales(grupo)) {
+      <div class="catalog-divider"><span>Recursos adicionales del catálogo (asignación directa DTI)</span></div>
+      @if (recursosAdicionales(grupo.recursos).length) { <div class="group-resources">
+        @for (recurso of recursosAdicionales(grupo.recursos); track recurso.key) { <ng-container [ngTemplateOutlet]="filaPreparacion" [ngTemplateOutletContext]="{ $implicit: recurso }" /> }
+      </div> }
+      @for (subgrupo of grupo.subgrupos; track subgrupo.nombre) {
+        @if (recursosAdicionales(subgrupo.recursos).length) {
+          @if (grupo.nombre === 'Plataformas institucionales') {
+            <details class="catalog-subgroup-accordion">
+              <summary>{{ subgrupo.nombre }}<span class="subgroup-count">{{ recursosAdicionales(subgrupo.recursos).length }} perfiles</span></summary>
+              <div class="group-resources catalog-subgroup-profiles">@for (recurso of recursosAdicionales(subgrupo.recursos); track recurso.key) { <ng-container [ngTemplateOutlet]="filaPreparacion" [ngTemplateOutletContext]="{ $implicit: recurso }" /> }</div>
+            </details>
+          } @else {
+            <section class="resource-subgroup"><h4>{{ subgrupo.nombre }}</h4>
+              <div class="group-resources">@for (recurso of recursosAdicionales(subgrupo.recursos); track recurso.key) { <ng-container [ngTemplateOutlet]="filaPreparacion" [ngTemplateOutletContext]="{ $implicit: recurso }" /> }</div>
+            </section>
+          }
+        }
+      }
+    }
+    @if (!recursosSolicitados(grupo.recursos).length && !grupo.subgrupos.length && !tieneRecursosAdicionales(grupo)) {
+      <p class="muted">Sin elementos solicitados</p>
+    }
+  </section>
+</ng-template>
 
 <ng-template #filaPreparacion let-recurso>
   <div class="prepared-resource" [id]="targetRecursoId(recurso.key)" tabindex="-1" [class.unresolved]="!recurso.sistema">
     <div class="resource-heading">
-      <span>
+      <div class="resource-identity">
         @if (modo === 'carpetas-preparacion' && !recurso.sistema) {
           <strong>Sin registro en catálogo</strong>
         } @else {
           <strong>{{ recurso.nombre || 'Nombre no informado' }}</strong>
         }
         <small>{{ recurso.codigo }}</small>
-        @if (modo === 'carpetas-preparacion') {
-          @if (recurso.sistema) { <small>Estado del registro: {{ recurso.sistema.estadoSistema }}</small> }
-          @if (editarPermisoCarpeta) {
-            <small>Permiso original solicitado por Janis: {{ recurso.permisoSolicitado || 'No informado' }}</small>
-          } @else {
-            <small>Permiso solicitado: {{ recurso.permisoSolicitado || 'No informado' }}</small>
-          }
-        }
         @if (!recurso.sistema) {
           @if (errorCatalogo()) { <em class="warning">No se pudo verificar este código en el catálogo.</em> }
           @else { <em class="warning">Código no encontrado en sistema_institucional.</em> }
         } @else if (recurso.sistema.estadoSistema !== 'Activo') {
           <em class="warning">Sistema inactivo; no admite decisión.</em>
         }
-        @if (recurso.sistema?.descripcion) { <small>{{ recurso.sistema.descripcion }}</small> }
-      </span>
+      </div>
       @if (!recurso.perfiles.length) {
-        <label class="decision-field"><span>Decisión DTI</span>
-          <select [id]="targetDecisionId(recurso.key)" [ngModel]="decisionActual(recurso.key)" (ngModelChange)="cambiarDecision(recurso.key, $event)"
-            [disabled]="!recurso.sistema || recurso.sistema.estadoSistema !== 'Activo'" [attr.aria-label]="'Decisión DTI para ' + recurso.nombre">
-            <option value="PENDIENTE">Pendiente de decisión</option><option value="HABILITAR">Habilitar</option><option value="NO_HABILITAR">No habilitar</option>
-          </select>
-        </label>
+        <div class="decision-control" role="group" tabindex="-1" [id]="targetDecisionId(recurso.key)" [attr.aria-label]="'Decisión DTI para ' + recurso.nombre">
+          <button type="button" [class.reject-active]="decisionActual(recurso.key) === 'NO_HABILITAR'" [attr.aria-pressed]="decisionActual(recurso.key) === 'NO_HABILITAR'" [disabled]="!recurso.sistema || recurso.sistema.estadoSistema !== 'Activo' || decisionPlataformaBloqueada(recurso)" (click)="cambiarDecision(recurso.key, 'NO_HABILITAR')">Rechazar</button>
+          <button type="button" [class.approve-active]="decisionActual(recurso.key) === 'HABILITAR'" [attr.aria-pressed]="decisionActual(recurso.key) === 'HABILITAR'" [disabled]="!recurso.sistema || recurso.sistema.estadoSistema !== 'Activo' || decisionPlataformaBloqueada(recurso)" (click)="cambiarDecision(recurso.key, 'HABILITAR')">Aprobar</button>
+        </div>
       }
     </div>
     @if (modo === 'carpetas-preparacion' && editarPermisoCarpeta) {
       @if (decisionActual(recurso.key) === 'NO_HABILITAR') {
-        <p class="folder-no-permission">Sin permiso</p>
+        <div class="resource-details"><span class="detail-label">Permiso solicitado</span><span class="requested-permission">{{ recurso.permisoSolicitado || 'No informado' }}</span><p class="folder-no-permission">No se habilitará el permiso solicitado.</p></div>
+      } @else if (decisionActual(recurso.key) === 'HABILITAR') {
+        <div class="resource-details">
+          <span class="detail-label">Permiso solicitado</span><span class="requested-permission">{{ recurso.permisoSolicitado || 'No informado' }}</span>
+          <div class="folder-permission-control"><strong>Permiso que se aplicará</strong>
+            <div class="permission-options" role="group" tabindex="-1" [id]="targetPermisoId(recurso.key)" [attr.aria-label]="'Permiso final para carpeta ' + recurso.nombre">
+              <button type="button" [class.active]="recurso.permisoPreparado === 'LECTURA'" [attr.aria-pressed]="recurso.permisoPreparado === 'LECTURA'" [disabled]="!recurso.sistema || recurso.sistema.estadoSistema !== 'Activo'" (click)="cambiarPermiso(recurso.key, 'LECTURA')">Solo lectura</button>
+              <button type="button" [class.active]="recurso.permisoPreparado === 'LECTURA Y ESCRITURA'" [attr.aria-pressed]="recurso.permisoPreparado === 'LECTURA Y ESCRITURA'" [disabled]="!recurso.sistema || recurso.sistema.estadoSistema !== 'Activo'" (click)="cambiarPermiso(recurso.key, 'LECTURA Y ESCRITURA')">Lectura y escritura</button>
+            </div>
+          </div>
+        </div>
       } @else {
-        <label class="decision-field folder-permission-field">
-          <span>Permiso que se aplicará</span>
-          <select [id]="targetPermisoId(recurso.key)" [ngModel]="recurso.permisoPreparado" (ngModelChange)="cambiarPermiso(recurso.key, $event)"
-            [disabled]="!recurso.sistema || recurso.sistema.estadoSistema !== 'Activo'"
-            [attr.aria-label]="'Permiso final para carpeta ' + recurso.nombre">
-            <option value="">Selecciona un permiso</option>
-            <option value="LECTURA">LECTURA</option>
-            <option value="LECTURA Y ESCRITURA">LECTURA Y ESCRITURA</option>
-          </select>
-        </label>
+        <div class="resource-details"><span class="detail-label">Permiso solicitado</span><span class="requested-permission">{{ recurso.permisoSolicitado || 'No informado' }}</span></div>
       }
     }
     @if (recurso.perfiles.length) {
       <div class="profile-decisions">
-        <h4>Perfiles solicitados</h4>
-        @for (perfil of recurso.perfiles; track perfil.key) {
+        <h4>{{ recurso.grupo === 'Otras plataformas institucionales' && catalogoVisible(recurso.grupo) ? 'Perfiles del catálogo' : 'Perfiles solicitados' }}</h4>
+        @for (perfil of perfilesVisibles(recurso); track perfil.key) {
           <div class="profile-decision" [id]="targetProfileId(perfil.key)" tabindex="-1">
-            <span>{{ perfil.perfil }} @if (!perfil.perfilInformado) { <em class="warning">No se recibió un perfil para este recurso.</em> }</span>
-            <label class="decision-field"><span class="visually-hidden">Decisión DTI para {{ perfil.perfil }}</span>
-              <select [id]="targetDecisionId(perfil.key)" [ngModel]="decisionActual(perfil.key)" (ngModelChange)="cambiarDecision(perfil.key, $event)"
-                [disabled]="!perfil.perfilInformado || !recurso.sistema || recurso.sistema.estadoSistema !== 'Activo'" [attr.aria-label]="'Decisión DTI para ' + perfil.perfil + ' (' + recurso.codigo + ')'" [attr.data-request-key]="perfil.key">
-                <option value="PENDIENTE">Pendiente de decisión</option><option value="HABILITAR">Habilitar</option><option value="NO_HABILITAR">No habilitar</option>
-              </select>
-            </label>
+            <div class="profile-label">
+              <span class="profile-name">{{ perfil.perfil }} @if (!perfil.perfilInformado) { <em class="warning">No se recibió un perfil para este recurso.</em> }</span>
+              @if (perfil.asignacionDirecta && !recurso.asignacionDirecta) { <small class="profile-additional-badge" title="Perfil adicional del catálogo (asignación directa DTI)">+</small> }
+            </div>
+            <div class="decision-control" role="group" tabindex="-1" [id]="targetDecisionId(perfil.key)" [attr.aria-label]="'Decisión DTI para ' + perfil.perfil + ' (' + recurso.codigo + ')'" [attr.data-request-key]="perfil.key">
+              <button type="button" [class.reject-active]="decisionActual(perfil.key) === 'NO_HABILITAR'" [attr.aria-pressed]="decisionActual(perfil.key) === 'NO_HABILITAR'" [disabled]="!perfil.perfilInformado || !recurso.sistema || recurso.sistema.estadoSistema !== 'Activo' || decisionPlataformaBloqueada(recurso)" (click)="cambiarDecision(perfil.key, 'NO_HABILITAR')">Rechazar</button>
+              <button type="button" [class.approve-active]="decisionActual(perfil.key) === 'HABILITAR'" [attr.aria-pressed]="decisionActual(perfil.key) === 'HABILITAR'" [disabled]="!perfil.perfilInformado || !recurso.sistema || recurso.sistema.estadoSistema !== 'Activo' || decisionPlataformaBloqueada(recurso)" (click)="cambiarDecision(perfil.key, 'HABILITAR')">Aprobar</button>
+            </div>
           </div>
         }
       </div>

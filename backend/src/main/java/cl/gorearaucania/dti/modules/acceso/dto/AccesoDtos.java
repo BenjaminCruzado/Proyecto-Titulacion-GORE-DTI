@@ -12,6 +12,9 @@ public final class AccesoDtos {
 
     public record AccesosFuncionarioDto(Integer funcionarioId, List<GrupoSistemaDto> grupos) {}
 
+    public record MethasysPerfilAsignadoDto(Integer idSistema, String codigoCatalogo, String subgrupo,
+                                             String nombreSistema, String estadoSistema) {}
+
     public record GrupoSistemaDto(String nombre, List<SistemaDto> sistemas, List<SubgrupoSistemaDto> subgrupos) {}
 
     public record SubgrupoSistemaDto(String nombre, List<SistemaDto> sistemas) {}

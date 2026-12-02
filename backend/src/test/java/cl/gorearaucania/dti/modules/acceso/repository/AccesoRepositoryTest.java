@@ -96,6 +96,22 @@ class AccesoRepositoryTest {
     }
 
     @Test
+    void modoCatalogoCompletoUsaLaConsultaCompartidaSinExigirFuncionario() {
+        when(jdbc.query(anyString(), any(RowMapper.class), any(Object[].class))).thenReturn(List.of());
+
+        repository.listarSistemas(null, true);
+
+        ArgumentCaptor<String> sql = ArgumentCaptor.forClass(String.class);
+        ArgumentCaptor<Object[]> argumentos = ArgumentCaptor.forClass(Object[].class);
+        verify(jdbc).query(sql.capture(), any(RowMapper.class), argumentos.capture());
+        assertTrue(sql.getValue().contains("FROM public.sistema_institucional s"));
+        assertTrue(sql.getValue().contains("LEFT JOIN public.acceso_funcionario a"));
+        assertTrue(sql.getValue().contains("(s.grupo = 'Carpetas compartidas en Drive') AS es_carpeta_compartida"));
+        assertEquals(null, argumentos.getValue()[0]);
+        assertEquals(true, argumentos.getValue()[1]);
+    }
+
+    @Test
     void creaAccesoDeCarpetaHabilitadoConPermisoYDevuelveId() {
         when(jdbc.queryForObject(anyString(), org.mockito.ArgumentMatchers.eq(Integer.class), any(Object[].class)))
                 .thenReturn(991);
