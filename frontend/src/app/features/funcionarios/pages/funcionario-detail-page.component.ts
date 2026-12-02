@@ -25,6 +25,14 @@ interface CambioPermisoCarpetaVista extends CambioPermisoCarpeta {
   idSistema: number;
   nombreSistema: string;
 }
+interface ResumenCambioAcceso {
+  idSistema: number;
+  nombreSistema: string;
+  estado?: { anterior: string; nuevo: string };
+  permiso?: { anterior: string; nuevo: string };
+  perfilesAgregados: string[];
+  perfilesQuitados: string[];
+}
 type PestanaFicha = 'generales' | 'accesos' | 'equipamiento';
 
 @Component({
@@ -101,10 +109,10 @@ type PestanaFicha = 'generales' | 'accesos' | 'equipamiento';
           </div>
         } @else if (pestana() === 'accesos') {
           <section class="access-section" aria-labelledby="access-title">
-            <div class="section-heading">
-              <div><h2 id="access-title"><span class="material-symbols-outlined" aria-hidden="true">vpn_key</span>Accesos institucionales</h2><p>Se muestran los accesos, perfiles y permisos registrados para este funcionario.</p></div>
+            <div class="section-heading" [class.editing-heading]="editando()">
+              <div><h2 id="access-title"><span class="material-symbols-outlined" aria-hidden="true">vpn_key</span>Accesos institucionales</h2><p>{{ editando() ? 'Expande grupos y subgrupos para revisar los recursos. Los sistemas inactivos no se pueden modificar.' : 'Se muestran los accesos, perfiles y permisos registrados para este funcionario.' }}</p></div>
               <div class="actions">
-                @if (puedeGestionar()) {
+                @if (puedeGestionar() && !editando()) {
                   <a class="button secondary" [routerLink]="['/funcionarios', item.id, 'accesos', 'historial']"
                      [queryParams]="{ tab: 'accesos' }">Ver historial</a>
                 }
@@ -112,6 +120,10 @@ type PestanaFicha = 'generales' | 'accesos' | 'equipamiento';
                   <button class="button primary" type="button" (click)="iniciarEdicion(item.id)" [disabled]="cargandoAccesos()">
                     Editar accesos
                   </button>
+                }
+                @if (puedeGestionar() && editando()) {
+                  <button class="button secondary" type="button" (click)="cancelarEdicion()" [disabled]="guardando()">Cancelar</button>
+                  <button class="button primary" type="button" (click)="abrirConfirmacion(item)" [disabled]="guardando() || !hayCambiosPendientes() || validacionesEstadoPerfiles().length > 0">Guardar cambios</button>
                 }
               </div>
             </div>
@@ -123,60 +135,67 @@ type PestanaFicha = 'generales' | 'accesos' | 'equipamiento';
             @if (!editando() && accesos(); as consulta) {
               @if (!tieneSistemas(consulta) && !carpetasCompartidasHabilitadas(consulta).length) {
                 <p class="empty">Este funcionario no tiene accesos habilitados.</p>
-              } @else if (tieneSistemas(consulta)) {
+              } @else {
                 <div class="groups-read">
-                  @for (grupo of consulta.grupos; track grupo.nombre) {
-                    @if (grupoTieneRecursosVisibles(grupo)) {
-                      <section class="group-card">
-                        <h3>{{ grupo.nombre }}</h3>
-                        @for (sistema of grupo.sistemas; track sistema.idSistema) {
-                          @if (!esCarpeta(sistema)) { <ng-container *ngTemplateOutlet="accesoLectura; context: { $implicit: sistema }"></ng-container> }
-                        }
-                        @for (subgrupo of grupo.subgrupos; track subgrupo.nombre) {
-                          @if (subgrupoTieneRecursosVisibles(subgrupo)) {
-                            <div class="subgroup-read"><h4>{{ subgrupo.nombre }}</h4>
-                              @for (sistema of subgrupo.sistemas; track sistema.idSistema) {
-                                @if (!esCarpeta(sistema)) { <ng-container *ngTemplateOutlet="accesoLectura; context: { $implicit: sistema }"></ng-container> }
-                              }
-                            </div>
+                  @if (tieneSistemas(consulta)) {
+                    @for (grupo of consulta.grupos; track grupo.nombre) {
+                      @if (grupoTieneRecursosVisibles(grupo)) {
+                        <section class="group-card read-group-card" [class.other-platforms-card]="grupo.nombre === 'Otras plataformas institucionales'"
+                          [class.module-group-card]="grupo.nombre === 'Methasys' || grupo.nombre === 'Plataformas institucionales'">
+                          <h3><span class="material-symbols-outlined read-category-icon" aria-hidden="true">apps</span>{{ grupo.nombre }}</h3>
+                          @for (sistema of grupo.sistemas; track sistema.idSistema) {
+                            @if (!esCarpeta(sistema)) { <ng-container *ngTemplateOutlet="accesoLectura; context: { $implicit: sistema }"></ng-container> }
                           }
-                        }
-                      </section>
+                          @for (subgrupo of grupo.subgrupos; track subgrupo.nombre) {
+                            @if (subgrupoTieneRecursosVisibles(subgrupo)) {
+                              <div class="subgroup-read"><h4 class="read-subgroup-title">{{ subgrupo.nombre }}</h4>
+                                <div class="read-subgroup-resources">
+                                  @for (sistema of subgrupo.sistemas; track sistema.idSistema) {
+                                    @if (!esCarpeta(sistema)) { <ng-container *ngTemplateOutlet="accesoLectura; context: { $implicit: sistema }"></ng-container> }
+                                  }
+                                </div>
+                              </div>
+                            }
+                          }
+                        </section>
+                      }
                     }
                   }
+                  <section class="group-card read-group-card" aria-labelledby="drive-folders-title">
+                    <h3 id="drive-folders-title"><span class="material-symbols-outlined read-category-icon" aria-hidden="true">folder_shared</span>Carpetas compartidas en Drive</h3>
+                    @for (carpeta of carpetasCompartidasHabilitadas(consulta); track carpeta.idAcceso ?? carpeta.idSistema) {
+                      <div class="read-resource-row">
+                        <span class="read-resource-name">{{ carpeta.nombre }}</span>
+                        @if (carpeta.permisoCarpeta) {
+                          <div class="read-resource-details"><span class="access-chip permission-chip">{{ carpeta.permisoCarpeta }}</span></div>
+                        }
+                      </div>
+                    }
+                    @if (!carpetasCompartidasHabilitadas(consulta).length) {
+                      <p class="empty">No hay carpetas compartidas habilitadas.</p>
+                    }
+                  </section>
                 </div>
               }
-              <section class="group-card" aria-labelledby="drive-folders-title">
-                <h3 id="drive-folders-title"><span class="material-symbols-outlined" aria-hidden="true">folder_shared</span>Carpetas compartidas en Drive</h3>
-                @for (carpeta of carpetasCompartidasHabilitadas(consulta); track carpeta.idAcceso ?? carpeta.idSistema) {
-                  <div class="enabled"><span>{{ carpeta.nombre }}</span><small>Permiso: {{ carpeta.permisoCarpeta }}</small></div>
-                }
-                @if (!carpetasCompartidasHabilitadas(consulta).length) {
-                  <p class="empty">No hay carpetas compartidas habilitadas.</p>
-                }
-              </section>
             }
 
             @if (editando() && catalogo(); as editor) {
-              <div class="edit-toolbar">
-                <p>Expande grupos y subgrupos para revisar los recursos. Los sistemas inactivos no se pueden modificar.</p>
-                <div class="actions">
-                  <button class="button secondary" type="button" (click)="cancelarEdicion()" [disabled]="guardando()">Cancelar</button>
-                  <button class="button primary" type="button" (click)="abrirConfirmacion(item)" [disabled]="guardando() || !hayCambiosPendientes() || validacionesEstadoPerfiles().length > 0">Guardar cambios</button>
-                </div>
-              </div>
               @for (validacion of validacionesEstadoPerfiles(); track validacion) {
                 <p class="profile-warning" role="alert">{{ validacion }}</p>
               }
               <div class="groups-edit">
                 @for (grupo of editor.grupos; track grupo.nombre) {
-                  <section class="edit-group">
+                  <section class="edit-group" [class.collapsed]="!grupoExpandido(grupo.nombre)">
                     <button type="button" class="tree-toggle group-toggle" [attr.aria-expanded]="grupoExpandido(grupo.nombre)"
                             (click)="alternarGrupo(grupo.nombre)">
                       <span>{{ grupoExpandido(grupo.nombre) ? '▾' : '▸' }}</span>{{ grupo.nombre }}
                     </button>
                     @if (grupoExpandido(grupo.nombre)) {
-                      @for (sistema of grupo.sistemas; track sistema.idSistema) { <ng-container *ngTemplateOutlet="recurso; context: { $implicit: sistema }"></ng-container> }
+                      @if (grupo.sistemas.length) {
+                        <div class="resource-grid">
+                          @for (sistema of grupo.sistemas; track sistema.idSistema) { <ng-container *ngTemplateOutlet="recurso; context: { $implicit: sistema }"></ng-container> }
+                        </div>
+                      }
                       @for (subgrupo of grupo.subgrupos; track subgrupo.nombre) {
                         <div class="edit-subgroup">
                           <button type="button" class="tree-toggle subgroup-toggle"
@@ -185,7 +204,9 @@ type PestanaFicha = 'generales' | 'accesos' | 'equipamiento';
                             <span>{{ subgrupoExpandido(grupo.nombre, subgrupo.nombre) ? '▾' : '▸' }}</span>{{ subgrupo.nombre }}
                           </button>
                           @if (subgrupoExpandido(grupo.nombre, subgrupo.nombre)) {
-                            @for (sistema of subgrupo.sistemas; track sistema.idSistema) { <ng-container *ngTemplateOutlet="recurso; context: { $implicit: sistema }"></ng-container> }
+                            <div class="resource-grid">
+                              @for (sistema of subgrupo.sistemas; track sistema.idSistema) { <ng-container *ngTemplateOutlet="recurso; context: { $implicit: sistema }"></ng-container> }
+                            </div>
                           }
                         </div>
                       }
@@ -203,7 +224,7 @@ type PestanaFicha = 'generales' | 'accesos' | 'equipamiento';
       <ng-template #recurso let-sistema>
         <div class="system-container">
           <div class="system-row" [class.inactive]="sistema.estadoSistema !== 'Activo'">
-            <span><strong>{{ sistema.nombre }}</strong><small>{{ sistema.codigoCatalogo }}@if (sistema.estadoSistema !== 'Activo') { · Inactivo (solo consulta) }</small></span>
+            <span class="resource-name"><strong>{{ sistema.nombre }}</strong><small>{{ sistema.codigoCatalogo }}@if (sistema.estadoSistema !== 'Activo') { · Inactivo (solo consulta) }</small></span>
             <span class="toggle-wrap"><span>{{ estadoBorrador(sistema.idSistema) }}</span>
               <label class="switch" [attr.aria-label]="'Acceso ' + sistema.nombre">
                 <input type="checkbox" [checked]="estadoBorrador(sistema.idSistema) === 'Habilitado'"
@@ -215,16 +236,19 @@ type PestanaFicha = 'generales' | 'accesos' | 'equipamiento';
             </span>
           </div>
           @if (perfilesDisponibles(sistema).length) {
-            <fieldset class="profile-editor" [disabled]="sistema.estadoSistema !== 'Activo' || guardando() || perfilesDesconocidos(sistema).length > 0">
-              <legend>Perfiles habilitados</legend>
-              @for (perfil of perfilesDisponibles(sistema); track perfil) {
-                <label><input type="checkbox" [checked]="perfilSeleccionado(sistema.idSistema, perfil)"
-                  (change)="cambiarPerfil(sistema, perfil, $event)"> {{ perfil }}</label>
-              }
+            <div class="profile-editor" [attr.aria-disabled]="sistema.estadoSistema !== 'Activo' || guardando() || perfilesDesconocidos(sistema).length > 0">
+              <div class="profile-editor-title">Perfiles habilitados</div>
+              <div class="profile-options">
+                @for (perfil of perfilesDisponibles(sistema); track perfil) {
+                  <label><input type="checkbox" [checked]="perfilSeleccionado(sistema.idSistema, perfil)"
+                    [disabled]="sistema.estadoSistema !== 'Activo' || guardando() || perfilesDesconocidos(sistema).length > 0"
+                    (change)="cambiarPerfil(sistema, perfil, $event)"> {{ perfil }}</label>
+                }
+              </div>
               @if (perfilesDesconocidos(sistema).length) {
                 <p class="profile-warning" role="status">Hay perfiles almacenados fuera del catálogo vigente: {{ perfilesDesconocidos(sistema).join(', ') }}. No se modificaron para proteger esos datos.</p>
               }
-            </fieldset>
+            </div>
           }
           @if (mostrarSelectorPermiso(sistema)) {
             <label class="folder-permission-editor"><span>Permiso de carpeta</span>
@@ -240,9 +264,13 @@ type PestanaFicha = 'generales' | 'accesos' | 'equipamiento';
       </ng-template>
 
       <ng-template #accesoLectura let-sistema>
-        <div class="enabled"><span>{{ sistema.nombre }} <small>{{ sistema.estadoAcceso }}</small></span>
-          @if (sistema.permisoCarpeta) { <small>Permiso: {{ sistema.permisoCarpeta }}</small> }
-          @if (sistema.perfilesHabilitados.length) { <small>Perfiles: {{ sistema.perfilesHabilitados.join(', ') }}</small> }
+        <div class="read-resource-row">
+          <span class="read-resource-name" [attr.title]="sistema.nombre">{{ sistema.nombre }}</span>
+          <div class="read-resource-details">
+            @if (sistema.estadoAcceso === 'Deshabilitado') { <span class="access-chip disabled-chip">Deshabilitado</span> }
+            @if (sistema.permisoCarpeta) { <span class="access-chip permission-chip">{{ sistema.permisoCarpeta }}</span> }
+            @for (perfil of sistema.perfilesHabilitados; track perfil) { <span class="access-chip profile-chip">{{ perfil }}</span> }
+          </div>
         </div>
       </ng-template>
 
@@ -250,21 +278,35 @@ type PestanaFicha = 'generales' | 'accesos' | 'equipamiento';
         <div class="overlay" role="presentation">
           <section class="confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
             <h2 id="confirm-title">Confirmar cambios de acceso</h2>
-            <p>Funcionario: <strong>{{ nombreCompleto(confirm) }}</strong> · {{ confirm.rut | rutFormat }}</p>
-            <p>Se aplicarán estos cambios:</p>
-            <ul>
-              @for (cambio of cambiosPendientes(); track cambio.idSistema) {
-                <li><strong>{{ cambio.nombreSistema }}</strong>: {{ cambio.estadoAnterior }} → {{ cambio.estadoNuevo }}
-                  @if (permisoCarpetaCambioEstado(cambio); as permisoCambio) { <small> · Permiso: {{ permisoCambio }}</small> }
-                </li>
+            <div class="confirm-summary">
+              <div class="confirm-identity">
+                <span class="confirm-employee"><strong>{{ nombreCompleto(confirm) }}</strong><span>· {{ confirm.rut | rutFormat }}</span></span>
+                <span class="modified-by">Modificado por: {{ nombreUsuarioActivo() }}</span>
+              </div>
+              <span class="change-count">{{ totalCambiosPendientes() }} cambios</span>
+            </div>
+            <p class="changes-intro">Se aplicarán estos cambios:</p>
+            <div class="change-list" role="list" aria-label="Resumen de cambios">
+              @for (cambio of resumenCambiosPendientes(); track cambio.idSistema) {
+                <div class="change-row" role="listitem">
+                  <strong class="change-resource">{{ cambio.nombreSistema }}</strong>
+                  <div class="change-values">
+                    @if (cambio.estado; as estado) {
+                      <div class="change-value-line">
+                        <span class="change-badge" [class.change-positive]="estado.nuevo === 'Habilitado'" [class.change-negative]="estado.nuevo === 'Deshabilitado'">{{ estado.nuevo }}</span>
+                      </div>
+                    }
+                    @if (cambio.permiso; as permiso) {
+                      <div class="change-value-line">
+                        <span class="change-badge" [class.change-positive]="permiso.nuevo === 'LECTURA Y ESCRITURA' || (permiso.nuevo === 'LECTURA' && permiso.anterior === 'sin permiso')" [class.change-negative]="permiso.nuevo === 'sin permiso' || (permiso.anterior === 'LECTURA Y ESCRITURA' && permiso.nuevo === 'LECTURA')">{{ permiso.nuevo }}</span>
+                      </div>
+                    }
+                    @for (perfil of cambio.perfilesAgregados; track perfil) { <span class="change-badge change-positive">+ {{ perfil }}</span> }
+                    @for (perfil of cambio.perfilesQuitados; track perfil) { <span class="change-badge change-negative">− {{ perfil }}</span> }
+                  </div>
+                </div>
               }
-              @for (cambio of perfilesPendientes(); track cambio.idSistema) {
-                <li><strong>{{ nombreSistema(cambio.idSistema) }}</strong>: perfiles {{ cambio.perfilesAnteriores.join(', ') || 'ninguno' }} → {{ cambio.perfilesNuevos.join(', ') || 'ninguno' }}</li>
-              }
-              @for (cambio of cambiosPermisosCarpetaPendientes(); track cambio.idAcceso) {
-                <li><strong>{{ cambio.nombreSistema }}</strong>: {{ cambio.permisoAnterior }} → {{ cambio.permisoNuevo }}</li>
-              }
-            </ul>
+            </div>
             @if (errorAccesos()) { <p class="error" role="alert">{{ errorAccesos() }}</p> }
             <div class="actions end">
               <button class="button secondary" type="button" (click)="cerrarConfirmacion()" [disabled]="guardando()">Volver a editar</button>
@@ -284,8 +326,8 @@ type PestanaFicha = 'generales' | 'accesos' | 'equipamiento';
     .tabs { display: flex; gap: .35rem; border-bottom: 1px solid #d0d5dd; margin: 1.5rem 0; }
     .tabs button { background: none; border: 0; border-bottom: 3px solid transparent; color: #475467; cursor: pointer; font: inherit; padding: .8rem 1rem; }
     .tabs button.selected { border-bottom-color: #175cd3; color: #1849a9; font-weight: 650; }
-    .section-heading, .edit-toolbar { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
-    h2 { margin: 0; font-size: 1.2rem; } .section-heading p, .edit-toolbar p { color: #667085; margin: .35rem 0; }
+    .section-heading { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+    h2 { margin: 0; font-size: 1.2rem; } .section-heading p { color: #667085; margin: .35rem 0; }
     .actions { display: flex; flex-wrap: wrap; gap: .6rem; align-items: center; }
     .button { border-radius: .45rem; padding: .6rem .85rem; font: inherit; cursor: pointer; }
     .button:disabled { opacity: .55; cursor: default; }
@@ -299,8 +341,7 @@ type PestanaFicha = 'generales' | 'accesos' | 'equipamiento';
     .subgroup-read { margin-left: 1rem; padding-left: .8rem; border-left: 2px solid #eaecf0; }
     .empty { padding: 1.2rem; color: #667085; background: #f8fafc; border-radius: .5rem; }
     .tree-toggle { display: flex; align-items: center; gap: .55rem; width: 100%; border: 0; background: transparent; color: #1d2939; cursor: pointer; font: inherit; text-align: left; padding: .4rem 0; }
-    .group-toggle { font-weight: 650; } .subgroup-toggle { color: #475467; margin-left: .9rem; width: calc(100% - .9rem); }
-    .edit-subgroup { border-left: 2px solid #eaecf0; margin-left: .6rem; padding-left: .5rem; }
+    .group-toggle { font-weight: 650; }
     .system-row { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .65rem .6rem; border-top: 1px solid #f2f4f7; }
     .system-container { margin-left: 1.25rem; }
     .profile-editor { display: flex; flex-wrap: wrap; gap: .5rem; margin: .3rem .6rem; padding: .5rem; border: 1px solid #eaecf0; }
@@ -320,7 +361,7 @@ type PestanaFicha = 'generales' | 'accesos' | 'equipamiento';
     .error { color: #b42318; } .overlay { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; padding: 1rem; background: #10182899; }
     .confirm-dialog { max-width: 620px; width: 100%; max-height: 85vh; overflow: auto; background: white; border-radius: .8rem; padding: 1.4rem; box-shadow: 0 20px 40px #10182833; }
     .confirm-dialog h2 { margin-bottom: .8rem; } .confirm-dialog li { margin: .45rem 0; } .end { justify-content: flex-end; margin-top: 1.2rem; }
-    @media (max-width: 650px) { .detail-page { padding: 1rem; } .section-heading, .edit-toolbar { align-items: flex-start; flex-direction: column; } .system-row { margin-left: .35rem; } }
+    @media (max-width: 650px) { .detail-page { padding: 1rem; } .section-heading { align-items: flex-start; flex-direction: column; } .system-row { margin-left: .35rem; } }
   `],
 })
 export class FuncionarioDetailPageComponent implements OnInit {
@@ -545,6 +586,47 @@ export class FuncionarioDetailPageComponent implements OnInit {
     });
   }
 
+  totalCambiosPendientes(): number {
+    return this.cambiosPendientes().length + this.perfilesPendientes().length
+      + this.cambiosPermisosCarpetaPendientes().length;
+  }
+
+  resumenCambiosPendientes(): ResumenCambioAcceso[] {
+    const cambios = new Map<number, ResumenCambioAcceso>();
+    const obtener = (idSistema: number, nombreSistema: string): ResumenCambioAcceso => {
+      let resumen = cambios.get(idSistema);
+      if (!resumen) {
+        resumen = { idSistema, nombreSistema, perfilesAgregados: [], perfilesQuitados: [] };
+        cambios.set(idSistema, resumen);
+      }
+      return resumen;
+    };
+
+    for (const cambio of this.cambiosPendientes()) {
+      const resumen = obtener(cambio.idSistema, cambio.nombreSistema);
+      resumen.estado = { anterior: cambio.estadoAnterior, nuevo: cambio.estadoNuevo };
+      const transicionPermiso = this.permisoCarpetaCambioEstado(cambio);
+      if (transicionPermiso) {
+        const [anterior, nuevo] = transicionPermiso.split(' → ');
+        if (anterior !== nuevo) resumen.permiso = { anterior, nuevo };
+      }
+    }
+
+    for (const cambio of this.cambiosPermisosCarpetaPendientes()) {
+      obtener(cambio.idSistema, cambio.nombreSistema).permiso = {
+        anterior: cambio.permisoAnterior, nuevo: cambio.permisoNuevo,
+      };
+    }
+
+    for (const cambio of this.perfilesPendientes()) {
+      const resumen = obtener(cambio.idSistema, this.nombreSistema(cambio.idSistema));
+      resumen.perfilesAgregados = cambio.perfilesNuevos.filter((perfil) => !cambio.perfilesAnteriores.includes(perfil));
+      resumen.perfilesQuitados = cambio.perfilesAnteriores.filter((perfil) => !cambio.perfilesNuevos.includes(perfil));
+    }
+
+    return [...cambios.values()];
+  }
+
   esCarpeta(sistema: SistemaAcceso): boolean {
     return sistema.esCarpetaCompartida === true
       || sistema.permisoCarpeta === 'LECTURA' || sistema.permisoCarpeta === 'LECTURA Y ESCRITURA';
@@ -694,6 +776,8 @@ export class FuncionarioDetailPageComponent implements OnInit {
   nombreCompleto(item: FuncionarioDetalle): string {
     return [item.primerNombre, item.segundoNombre, item.primerApellido, item.segundoApellido].filter(Boolean).join(' ');
   }
+
+  nombreUsuarioActivo(): string { return this.auth.usuario()?.nombre ?? ''; }
 
   textoVisible(value: string | null | undefined): string {
     return value?.trim() || '—';

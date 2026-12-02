@@ -1,0 +1,82 @@
+import { TestBed } from '@angular/core/testing';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { of, throwError } from 'rxjs';
+import { Modulo3ApiService } from '../services/modulo3-api.service';
+import { ContratosPageComponent } from './contratos-page.component';
+import { LicitacionesPageComponent } from './licitaciones-page.component';
+
+const page={contenido:[],pagina:0,tamano:20,totalElementos:0,totalPaginas:0};
+
+describe('Formularios de licitaciones y contratos',()=>{
+  let api:Record<string,ReturnType<typeof vi.fn>>;
+  beforeEach(()=>{
+    api={
+      catalogos:vi.fn().mockReturnValue(of({estadosLicitacion:[{id:1,nombre:'Publicada',orden:1}],tiposContrato:[{id:2,nombre:'Servicios',descripcion:null,activo:true}],estadosContrato:['En Ejecucion'],tiposGarantia:[],estadosGarantia:[]})),
+      licitaciones:vi.fn().mockReturnValue(of(page)),licitacion:vi.fn().mockReturnValue(of({id:10})),crearLicitacion:vi.fn().mockReturnValue(of({id:10})),editarLicitacion:vi.fn().mockReturnValue(of({id:10})),
+      contratos:vi.fn().mockReturnValue(of(page)),contrato:vi.fn().mockReturnValue(of({id:20})),proveedores:vi.fn().mockReturnValue(of([{idProveedor:3,rut:'1-9',razonSocial:'Proveedor',correoContacto:null}])),crearContrato:vi.fn().mockReturnValue(of({id:20})),editarContrato:vi.fn().mockReturnValue(of({id:20})),
+      garantias:vi.fn().mockReturnValue(of([])),crearGarantia:vi.fn().mockReturnValue(of({id:30})),editarGarantia:vi.fn().mockReturnValue(of({id:30})),
+    };
+    TestBed.configureTestingModule({imports:[LicitacionesPageComponent,ContratosPageComponent],providers:[provideRouter([]),{provide:Modulo3ApiService,useValue:api},{provide:ActivatedRoute,useValue:{paramMap:of(convertToParamMap({}))}}]});
+  });
+
+  it('no envía una licitación incompleta y muestra sus errores después de interactuar',()=>{
+    const fixture=TestBed.createComponent(LicitacionesPageComponent);fixture.detectChanges();fixture.componentInstance.abrirCrear();fixture.detectChanges();
+    const form=fixture.nativeElement.querySelector('.dialog form') as HTMLFormElement;
+    form.dispatchEvent(new FocusEvent('focusout',{bubbles:true}));fixture.detectChanges();
+    expect((fixture.nativeElement.querySelector('button[type="submit"]') as HTMLButtonElement).disabled).toBe(true);
+    expect(fixture.nativeElement.textContent).toContain('No se puede guardar. Revisa los campos indicados');
+    expect(fixture.nativeElement.textContent).toContain('Ingresa el ID Mercado Público.');
+    expect(api['crearLicitacion']).not.toHaveBeenCalled();fixture.destroy();
+  });
+
+  it('el submit activado por el botón envía una licitación válida y recarga la lista',()=>{
+    const fixture=TestBed.createComponent(LicitacionesPageComponent);fixture.detectChanges();fixture.componentInstance.abrirCrear();
+    Object.assign(fixture.componentInstance.form,{numeroLicitacionId:'ID-2026-1',nombreLicitacion:'Servicio de prueba',idEstadoLicitacion:1});fixture.detectChanges();
+    const form=fixture.nativeElement.querySelector('.dialog form') as HTMLFormElement;const submit=fixture.nativeElement.querySelector('button[type="submit"]') as HTMLButtonElement;expect(submit.type).toBe('submit');expect(submit.form).toBe(form);expect(submit.formNoValidate).toBe(true);expect(submit.disabled).toBe(false);
+    const enviar=vi.spyOn(fixture.componentInstance,'enviar');form.requestSubmit(submit);fixture.detectChanges();
+    expect(enviar).toHaveBeenCalledOnce();
+    expect(api['crearLicitacion']).toHaveBeenCalledWith(expect.objectContaining({numeroLicitacionId:'ID-2026-1',idEstadoLicitacion:1,urlExpedienteDigital:null}));
+    expect(api['licitaciones']).toHaveBeenCalledTimes(2);expect(fixture.nativeElement.textContent).toContain('Licitación registrada.');fixture.destroy();
+  });
+
+  it('detecta URL inválida y fechas incompatibles sin enviar la licitación',()=>{
+    const fixture=TestBed.createComponent(LicitacionesPageComponent);fixture.detectChanges();fixture.componentInstance.abrirCrear();
+    Object.assign(fixture.componentInstance.form,{numeroLicitacionId:'ID-1',nombreLicitacion:'Licitación',idEstadoLicitacion:1,urlExpedienteDigital:'www.mercadopublico.cl',fechaPublicacion:'2026-04-10',fechaCierre:'2026-04-09'});fixture.componentInstance.activarValidaciones();fixture.detectChanges();
+    expect((fixture.nativeElement.querySelector('button[type="submit"]') as HTMLButtonElement).disabled).toBe(true);
+    expect(fixture.nativeElement.textContent).toContain('Ingresa una URL completa que comience con http:// o https://');
+    expect(fixture.nativeElement.textContent).toContain('La fecha de cierre no puede ser anterior a la publicación.');
+    expect(api['crearLicitacion']).not.toHaveBeenCalled();fixture.destroy();
+  });
+
+  it('conserva los datos y muestra el error devuelto por el backend al guardar la licitación',()=>{
+    api['crearLicitacion'].mockReturnValue(throwError(()=>({error:{detail:'El ID Mercado Público ya existe.'}})));
+    const fixture=TestBed.createComponent(LicitacionesPageComponent);fixture.detectChanges();fixture.componentInstance.abrirCrear();Object.assign(fixture.componentInstance.form,{numeroLicitacionId:'ID-1',nombreLicitacion:'Licitación',idEstadoLicitacion:1});fixture.detectChanges();
+    (fixture.nativeElement.querySelector('.dialog form') as HTMLFormElement).requestSubmit();fixture.detectChanges();
+    expect(fixture.componentInstance.formOpen()).toBe(true);expect(fixture.componentInstance.form.numeroLicitacionId).toBe('ID-1');expect(fixture.nativeElement.textContent).toContain('El ID Mercado Público ya existe.');fixture.destroy();
+  });
+
+  it('no envía un contrato incompleto y señala los campos requeridos',()=>{
+    const fixture=TestBed.createComponent(ContratosPageComponent);fixture.detectChanges();fixture.componentInstance.abrirCrear();fixture.detectChanges();fixture.componentInstance.activarValidaciones();fixture.detectChanges();
+    expect((fixture.nativeElement.querySelector('.dialog button[type="submit"]') as HTMLButtonElement).disabled).toBe(true);
+    expect(fixture.nativeElement.textContent).toContain('Ingresa el número de contrato.');expect(fixture.nativeElement.textContent).toContain('Selecciona un proveedor.');
+    expect(api['crearContrato']).not.toHaveBeenCalled();fixture.destroy();
+  });
+
+  it('el submit activado por el botón envía un contrato válido y recarga la lista',()=>{
+    const fixture=TestBed.createComponent(ContratosPageComponent);fixture.detectChanges();fixture.componentInstance.abrirCrear();
+    Object.assign(fixture.componentInstance.form,{numeroContrato:'CT-2026-1',nombreContrato:'Contrato de prueba',idTipoContrato:2,idProveedor:3,fechaInicio:'2026-01-01',fechaTermino:'2026-12-31',estadoContrato:'En Ejecucion',diasAlertaContrato:60});fixture.detectChanges();
+    const form=fixture.nativeElement.querySelector('.dialog form') as HTMLFormElement;const submit=fixture.nativeElement.querySelector('.dialog button[type="submit"]') as HTMLButtonElement;expect(submit.type).toBe('submit');expect(submit.form).toBe(form);expect(submit.formNoValidate).toBe(true);expect(submit.disabled).toBe(false);
+    const enviar=vi.spyOn(fixture.componentInstance,'enviar');form.requestSubmit(submit);fixture.detectChanges();
+    expect(enviar).toHaveBeenCalledOnce();expect(api['crearContrato']).toHaveBeenCalledWith(expect.objectContaining({numeroContrato:'CT-2026-1',idTipoContrato:2,idProveedor:3}));expect(api['contratos']).toHaveBeenCalledWith(expect.objectContaining({page:0,size:20}));expect(fixture.nativeElement.textContent).toContain('Contrato registrado.');fixture.destroy();
+  });
+
+  it('valida montos y fechas del contrato, y conserva datos ante error del backend',()=>{
+    api['crearContrato'].mockReturnValue(throwError(()=>({error:{message:'El número de contrato ya existe.'}})));
+    const fixture=TestBed.createComponent(ContratosPageComponent);fixture.detectChanges();fixture.componentInstance.abrirCrear();
+    Object.assign(fixture.componentInstance.form,{numeroContrato:'CT-1',nombreContrato:'Contrato',idTipoContrato:2,idProveedor:3,fechaInicio:'2026-12-01',fechaTermino:'2026-11-30',estadoContrato:'En Ejecucion',diasAlertaContrato:60,montoTotal:-1});fixture.componentInstance.activarValidaciones();fixture.detectChanges();
+    expect((fixture.nativeElement.querySelector('.dialog button[type="submit"]') as HTMLButtonElement).disabled).toBe(true);expect(api['crearContrato']).not.toHaveBeenCalled();
+    fixture.componentInstance.form.fechaInicio='2026-01-01';fixture.componentInstance.form.fechaTermino='2026-12-31';fixture.componentInstance.form.montoTotal=100;fixture.detectChanges();
+    (fixture.nativeElement.querySelector('.dialog form') as HTMLFormElement).requestSubmit();fixture.detectChanges();
+    expect(api['crearContrato']).toHaveBeenCalled();expect(fixture.componentInstance.formOpen()).toBe(true);expect(fixture.componentInstance.form.numeroContrato).toBe('CT-1');expect(fixture.nativeElement.textContent).toContain('El número de contrato ya existe.');fixture.destroy();
+  });
+});

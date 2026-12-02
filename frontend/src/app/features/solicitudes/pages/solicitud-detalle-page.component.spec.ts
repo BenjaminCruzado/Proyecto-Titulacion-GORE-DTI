@@ -1,13 +1,68 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, provideRouter } from '@angular/router';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { SolicitudesApiService } from '../services/solicitudes-api.service';
 import { JsonValue, SolicitudPreparacion } from '../models/solicitud.model';
 import { SolicitudDetallePageComponent } from './solicitud-detalle-page.component';
 import { SolicitudDetalle } from '../models/solicitud.model';
+import { AccesosSolicitudComponent } from '../components/accesos-solicitud.component';
+import { GruposCorreoSolicitudComponent } from '../components/grupos-correo-solicitud.component';
+import { MethasysPreparacionComponent } from '../components/methasys-preparacion.component';
+import { UsuarioPreparacionComponent } from '../components/usuario-preparacion.component';
 
 describe('SolicitudDetallePageComponent: motivos de aprobación', () => {
+  it('permite guardar desde Recibida y refleja el estado devuelto al completar el guardado', () => {
+    const pagina = Object.create(SolicitudDetallePageComponent.prototype) as any;
+    pagina.detalle = signal({ idSolicitud: 9, estadoSolicitud: 'Recibida' });
+    pagina.usuarioPreparacion = {};
+    pagina.accesosPreparacion = {};
+    pagina.carpetasPreparacion = {};
+    pagina.gruposCorreoPreparacion = {};
+    pagina.methasysPreparacion = {};
+    pagina.preparacionLista = () => true;
+    pagina.construirPreparacion = () => ({ schemaVersion: 1, revision: 0 });
+    pagina.firmaPreparacion = () => 'guardado';
+    pagina.progreso = signal(null);
+    pagina.guardandoProgreso = signal(false);
+    pagina.mensajeProgreso = signal('');
+    pagina.errorGuardarProgreso = signal('');
+    pagina.api = { guardarProgreso: () => of({
+      datosJsonPreparacion: { schemaVersion: 1, revision: 1 }, estadoSolicitud: 'Pendiente',
+    }) };
+
+    pagina.guardarProgreso();
+
+    expect(pagina.detalle().estadoSolicitud).toBe('Pendiente');
+    expect(pagina.guardandoProgreso()).toBe(false);
+  });
+
+  it('conserva los requisitos si el guardado del progreso falla', () => {
+    const pagina = Object.create(SolicitudDetallePageComponent.prototype) as any;
+    const pendientes = ['Completa el primer nombre (máximo 50 caracteres).', 'Selecciona una unidad organizacional del catálogo.'];
+    pagina.detalle = signal({ idSolicitud: 9, estadoSolicitud: 'Pendiente' });
+    pagina.usuarioPreparacion = {};
+    pagina.accesosPreparacion = {};
+    pagina.carpetasPreparacion = {};
+    pagina.gruposCorreoPreparacion = {};
+    pagina.methasysPreparacion = {};
+    pagina.preparacionLista = () => true;
+    pagina.construirPreparacion = () => ({ schemaVersion: 1, revision: 1 });
+    pagina.guardandoProgreso = signal(false);
+    pagina.mensajeProgreso = signal('');
+    pagina.errorGuardarProgreso = signal('');
+    pagina.mensajeErrorGuardar = () => 'No se pudo guardar.';
+    pagina.motivosAprobacion = () => pendientes;
+    pagina.destinoMotivo = () => 'requisito-preparacion-general';
+    pagina.api = { guardarProgreso: () => throwError(() => new Error('fallo de red')) };
+
+    const antes = pagina.requisitosVisibles().map((item: { mensaje: string }) => item.mensaje);
+    pagina.guardarProgreso();
+
+    expect(pagina.errorGuardarProgreso()).toBe('No se pudo guardar.');
+    expect(pagina.requisitosVisibles().map((item: { mensaje: string }) => item.mensaje)).toEqual(antes);
+  });
+
   it('expone el motivo concreto que mantiene bloqueada la aprobación', () => {
     const pagina = Object.create(SolicitudDetallePageComponent.prototype) as any;
     pagina.detalle = signal({
@@ -30,6 +85,87 @@ describe('SolicitudDetallePageComponent: motivos de aprobación', () => {
       'APP-002 (DocDigital): falta decidir el perfil «Administrador».',
     ]);
     expect(pagina.puedeAprobar()).toBe(false);
+  });
+
+  it('muestra solo dos requisitos específicos y repone el siguiente al resolver uno', () => {
+    const pagina = Object.create(SolicitudDetallePageComponent.prototype) as any;
+    let pendientes = ['RUT inválido', 'Correo pendiente', 'Unidad sin seleccionar'];
+    pagina.motivosAprobacion = () => pendientes;
+    pagina.destinoMotivo = (mensaje: string) => `destino-${mensaje}`;
+
+    expect(pagina.requisitosPendientes()).toHaveLength(3);
+    expect(pagina.requisitosVisibles().map((item: { mensaje: string }) => item.mensaje))
+      .toEqual(['RUT inválido', 'Correo pendiente']);
+
+    pendientes = pendientes.slice(1);
+    expect(pagina.requisitosVisibles().map((item: { mensaje: string }) => item.mensaje))
+      .toEqual(['Correo pendiente', 'Unidad sin seleccionar']);
+    pendientes = [];
+    expect(pagina.requisitosVisibles()).toEqual([]);
+  });
+
+  it('enruta el pendiente de un perfil de acceso a la decisión del perfil exacto', () => {
+    const accesos = Object.create(AccesosSolicitudComponent.prototype) as any;
+    const perfil = { key: 'plataformas:0:perfil:0', perfil: 'Administrador' };
+    accesos.modo = 'preparacion';
+    accesos.cargandoCatalogo = signal(false);
+    accesos.errorCatalogo = signal('');
+    accesos.gruposPreparacion = signal([{ nombre: 'Sistemas', recursos: [{
+      key: 'plataformas:0', nombre: 'DocDigital', codigo: 'APP-002', perfiles: [perfil],
+    }], subgrupos: [] }]);
+
+    const destino = accesos.destinoMotivoAprobacion(
+      'DocDigital (APP-002): falta decidir el perfil «Administrador».',
+    );
+
+    expect(destino).toBe(accesos.targetDecisionId(perfil.key));
+  });
+
+  it('enruta un dato del funcionario al control individual correspondiente', () => {
+    const funcionario = Object.create(UsuarioPreparacionComponent.prototype) as any;
+    expect(funcionario.destinoMotivoAprobacion('Completa una fecha de ingreso válida.'))
+      .toBe('requisito-funcionario-fecha-ingreso');
+  });
+
+  it('enruta la decisión de un grupo de correo al registro específico', () => {
+    const grupos = Object.create(GruposCorreoSolicitudComponent.prototype) as any;
+    const correo = 'equipo@example.gov';
+    grupos.cargando = signal(false);
+    grupos.error = signal('');
+    grupos.preparacion = signal([{ key: correo, correoSolicitado: correo, catalogo: { nombre: 'Equipo' }, referencias: [], decision: 'PENDIENTE' }]);
+
+    expect(grupos.destinoMotivoAprobacion(`Falta decidir el grupo de correo ${correo}.`))
+      .toBe(grupos.targetDecisionId(correo));
+  });
+
+  it('enruta un perfil Methasys al control del sistema identificado', () => {
+    const methasys = Object.create(MethasysPreparacionComponent.prototype) as any;
+    methasys.cargando = signal(false);
+    methasys.error = signal('');
+    methasys.grupos = signal([{ subgrupos: [{ nombre: 'Tesorería', perfiles: [{
+      sistema: { idSistema: 71, codigoCatalogo: 'METH-71' }, decision: 'PENDIENTE',
+    }] }] }]);
+
+    expect(methasys.destinoMotivoAprobacion('Falta decidir el perfil Methasys METH-71 (Tesorería).'))
+      .toBe(methasys.targetDecisionId(71));
+  });
+
+  it('desplaza y enfoca el control destino dentro de un acordeón', () => {
+    const pagina = Object.create(SolicitudDetallePageComponent.prototype) as any;
+    const acordeon = document.createElement('details');
+    const resumen = document.createElement('summary');
+    const boton = document.createElement('button');
+    boton.id = 'requisito-prueba';
+    (boton as any).scrollIntoView = vi.fn();
+    acordeon.append(resumen, boton);
+    document.body.appendChild(acordeon);
+
+    pagina.navegarARequisito({ mensaje: 'pendiente', destino: boton.id });
+
+    expect(acordeon.open).toBe(true);
+    expect((boton as any).scrollIntoView).toHaveBeenCalled();
+    expect(document.activeElement).toBe(boton);
+    acordeon.remove();
   });
 
   it('no marca como pendientes cambios ya guardados cuando JSONB devuelve otro orden de claves', () => {
@@ -91,7 +227,7 @@ describe('SolicitudDetallePageComponent: vista de Habilitación procesada', () =
         idSolicitud: 16,
         codigoSolicitud: 'PRUEBA-HABILITACION-20261112-002',
         tipoSolicitud: 'Habilitacion',
-        estadoSolicitud: 'Procesado',
+        estadoSolicitud: 'Procesada',
         fechaRecepcion: '2026-11-12T12:00:00Z',
         datosJsonRecibidos: payloadOriginal as JsonValue,
         resultadoProcesado: snapshot as JsonValue,
@@ -120,7 +256,7 @@ describe('SolicitudDetallePageComponent: vista de Habilitación procesada', () =
       idSolicitud: 16,
       codigoSolicitud: 'PRUEBA-HABILITACION-20261112-002',
       tipoSolicitud: 'Habilitacion',
-      estadoSolicitud: 'Procesado',
+      estadoSolicitud: 'Procesada',
       fechaRecepcion: '2026-11-12T12:00:00Z',
       datosJsonRecibidos,
       resultadoProcesado: snapshot as JsonValue,
@@ -132,13 +268,13 @@ describe('SolicitudDetallePageComponent: vista de Habilitación procesada', () =
 
   it('muestra el botón solo para Habilitación procesada y arma el nombre final en un campo', () => {
     const pagina = Object.create(SolicitudDetallePageComponent.prototype) as any;
-    pagina.detalle = signal({ tipoSolicitud: 'Habilitacion', estadoSolicitud: 'Procesado' });
+    pagina.detalle = signal({ tipoSolicitud: 'Habilitacion', estadoSolicitud: 'Procesada' });
     expect(pagina.esHabilitacionProcesada()).toBe(true);
     pagina.detalle.set({ tipoSolicitud: 'Habilitacion', estadoSolicitud: 'Pendiente' });
     expect(pagina.esHabilitacionProcesada()).toBe(false);
-    pagina.detalle.set({ tipoSolicitud: 'Modificacion', estadoSolicitud: 'Procesado' });
+    pagina.detalle.set({ tipoSolicitud: 'Modificacion', estadoSolicitud: 'Procesada' });
     expect(pagina.esHabilitacionProcesada()).toBe(false);
-    pagina.detalle.set({ tipoSolicitud: 'Deshabilitacion', estadoSolicitud: 'Procesado' });
+    pagina.detalle.set({ tipoSolicitud: 'Deshabilitacion', estadoSolicitud: 'Procesada' });
     expect(pagina.esHabilitacionProcesada()).toBe(false);
 
     pagina.detalle.set({ resultadoProcesado: { funcionario: {
@@ -232,7 +368,7 @@ describe('SolicitudDetallePageComponent: vista de Habilitación procesada', () =
       idSolicitud: 16,
       codigoSolicitud: 'PRUEBA-HABILITACION-20261112-002',
       tipoSolicitud: 'Habilitacion',
-      estadoSolicitud: 'Procesado',
+      estadoSolicitud: 'Procesada',
       fechaRecepcion: '2026-11-12T12:00:00Z',
       datosJsonRecibidos: payloadOriginal as JsonValue,
       resultadoProcesado: resultado as JsonValue,
@@ -260,7 +396,7 @@ describe('SolicitudDetallePageComponent: vista de Habilitación procesada', () =
       idSolicitud: 20,
       codigoSolicitud: 'MOD-TEST',
       tipoSolicitud: 'Modificacion',
-      estadoSolicitud: 'Procesado',
+      estadoSolicitud: 'Procesada',
       fechaRecepcion: '2026-11-12T12:00:00Z',
       datosJsonRecibidos: { detalleExtra: { observaciones: null, permisoCarpeta: null } },
       resultadoProcesado: null,
@@ -295,7 +431,7 @@ describe('SolicitudDetallePageComponent: vista de Habilitación procesada', () =
       idSolicitud: 16,
       codigoSolicitud: 'PRUEBA-HABILITACION-20261112-002',
       tipoSolicitud: 'Habilitacion',
-      estadoSolicitud: 'Procesado',
+      estadoSolicitud: 'Procesada',
       fechaRecepcion: '2026-11-12T12:00:00Z',
       datosJsonRecibidos: payloadOriginal as JsonValue,
       resultadoProcesado: version2 as JsonValue,

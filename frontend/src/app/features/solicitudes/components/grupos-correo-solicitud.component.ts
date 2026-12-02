@@ -6,6 +6,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FuncionarioApiService } from '../../funcionarios/services/funcionario-api.service';
 import { GrupoCorreoCatalogo } from '../../funcionarios/models/funcionario.model';
 import { DecisionPreparacion, JsonValue, PreparacionGrupoCorreo, SolicitudPreparacion } from '../models/solicitud.model';
+import { requisitoTargetId } from '../utils/requisito-target.util';
 
 type ModoGruposCorreo = 'original' | 'preparacion';
 type DecisionGrupoCorreo = 'PENDIENTE' | 'HABILITAR' | 'NO_HABILITAR';
@@ -80,6 +81,21 @@ export class GruposCorreoSolicitudComponent implements OnChanges {
     }
     return motivos;
   }
+
+  destinoMotivoAprobacion(motivo: string): string {
+    if ((this.cargando() && motivo.startsWith('Espera a que termine')) || (this.error() && motivo === this.error())) {
+      return requisitoTargetId('grupos-correo-seccion');
+    }
+    const grupo = this.preparacion().find((item) =>
+      (item.correoSolicitado && motivo.includes(item.correoSolicitado)) || motivo.includes(item.key));
+    if (!grupo) return requisitoTargetId('grupos-correo-seccion');
+    return motivo.includes('Falta decidir')
+      ? this.targetDecisionId(grupo.key)
+      : this.targetGrupoId(grupo.key);
+  }
+
+  targetGrupoId(key: string): string { return requisitoTargetId('grupo-correo', key); }
+  targetDecisionId(key: string): string { return requisitoTargetId('grupo-correo-decision', key); }
 
   private consultarCatalogo(grupos: GrupoCorreoOriginal[]): void {
     const porClave = new Map<string, string>();

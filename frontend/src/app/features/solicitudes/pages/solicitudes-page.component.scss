@@ -15,9 +15,10 @@ th,td{padding:.85rem .75rem;border-bottom:1px solid #e9eef6;white-space:nowrap}
 th{background:#f7f9fd;color:#596b83;font-size:.72rem;font-weight:700;letter-spacing:.045em;text-transform:uppercase}
 td{color:#33445d;font-size:.84rem}.code{color:var(--civic-navy);font-weight:700}
 .status-badge{display:inline-block;padding:.27rem .65rem;border:1px solid #e2e8f0;border-radius:999px;background:#f3f5f8;color:#344054;font-size:.76rem;font-weight:650}
+.status-badge[data-state="Recibida"]{border-color:#bfdbfe;background:#eff6ff;color:var(--civic-cobalt)}
 .status-badge[data-state="Pendiente"]{border-color:#fde68a;background:var(--civic-warning-bg);color:#a15c00}
 .status-badge[data-state="En Proceso"]{border-color:#bfdbfe;background:#eff6ff;color:var(--civic-cobalt)}
-.status-badge[data-state="Procesado"]{border-color:#a7f3d0;background:var(--civic-success-bg);color:var(--civic-success)}
+.status-badge[data-state="Procesada"]{border-color:#a7f3d0;background:var(--civic-success-bg);color:var(--civic-success)}
 .status-badge[data-state="Rechazado"]{border-color:#fecaca;background:var(--civic-error-bg);color:var(--civic-error)}
 .open-button,.pagination button,.status button{padding:.55rem .8rem;border:1px solid #cbd6e5;border-radius:.5rem;background:#fff;color:var(--civic-cobalt);cursor:pointer;font:inherit;font-size:.82rem;font-weight:650}
 .open-button:hover,.pagination button:hover:not(:disabled),.status button:hover{border-color:#9bb8ee;background:#f5f8ff}

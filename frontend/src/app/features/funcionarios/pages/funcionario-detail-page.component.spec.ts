@@ -1,6 +1,97 @@
+import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
-import { AccesosFuncionario, SistemaAcceso } from '../models/funcionario.model';
+import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
+import { of } from 'rxjs';
+import { AccesosFuncionario, FuncionarioDetalle, SistemaAcceso } from '../models/funcionario.model';
+import { FuncionarioApiService } from '../services/funcionario-api.service';
 import { FuncionarioDetailPageComponent } from './funcionario-detail-page.component';
+import { AuthService } from '../../../core/auth/auth.service';
+
+describe('FuncionarioDetailPageComponent: lectura de accesos', () => {
+  it('conserva todos los grupos, subgrupos, perfiles, permisos y estados recibidos', async () => {
+    const funcionario: FuncionarioDetalle = {
+      id: 42, rut: '12345678-5', primerNombre: 'Ana', segundoNombre: null, primerApellido: 'Pérez',
+      segundoApellido: null, codigoMethasys: null, telefonoPersonal: null, correoPersonal: null,
+      correoInstitucional: 'ana@example.cl', cargo: 'Analista', rolSistema: null, vinculoInstitucional: 'Planta',
+      estadoOperativo: 'Activo', pisoUbicacion: null, fechaIngreso: '2020-01-01',
+      unidad: { idUnidad: 1, nombre: 'División', tipoNivel: 'División', sigla: null, idUnidadPadre: null },
+      dependenciaJerarquica: null, siglaDependenciaJerarquica: null, jefeDirecto: null,
+    };
+    const sistema = (idSistema: number, nombre: string, estadoAcceso: SistemaAcceso['estadoAcceso'],
+      perfilesHabilitados: string[] = [], permisoCarpeta: SistemaAcceso['permisoCarpeta'] = null,
+      esCarpetaCompartida = false): SistemaAcceso => ({
+      idSistema, codigoCatalogo: `SYS-${idSistema}`, nombre, descripcion: null, estadoSistema: 'Activo',
+      estadoAcceso, perfilesHabilitados, permisoCarpeta, esCarpetaCompartida,
+    });
+    const accesos: AccesosFuncionario = {
+      funcionarioId: 42,
+      grupos: [
+        { nombre: 'Accesos generales', sistemas: [sistema(1, 'Portal general', 'Habilitado')], subgrupos: [] },
+        { nombre: 'Methasys', sistemas: [], subgrupos: [
+          { nombre: 'Gestión para Funcionamiento e Inversiones', sistemas: [sistema(2, 'Módulo de gestión', 'Habilitado', ['Analista', 'Perfil Lectura'])] },
+          { nombre: 'Módulo Seguimiento de Estados de Pago', sistemas: [sistema(3, 'Seguimiento', 'Habilitado', ['Revisor'])] },
+        ] },
+        { nombre: 'Categoría personalizada', sistemas: [sistema(4, 'Sistema deshabilitado', 'Deshabilitado')], subgrupos: [] },
+        { nombre: 'Plataformas institucionales', sistemas: [], subgrupos: [
+          { nombre: 'Módulo CVLC 8%', sistemas: [sistema(6, 'CVLC', 'Habilitado', ['Encargado otorgante'])] },
+          { nombre: 'Módulo de Recursos Humanos (Sólo Gestión de Personas)', sistemas: [sistema(7, 'Recursos Humanos', 'Habilitado', ['Revisor'])] },
+        ] },
+        { nombre: 'Otras plataformas institucionales', sistemas: [
+          sistema(8, 'SISREC', 'Habilitado', ['Sujeto pasivo']),
+          sistema(9, 'DocDigital', 'Habilitado', ['Oficina de Partes']),
+        ], subgrupos: [] },
+        { nombre: 'Carpetas compartidas en Drive', sistemas: [sistema(5, 'Carpeta CORE', 'Habilitado', [], 'LECTURA Y ESCRITURA', true)], subgrupos: [] },
+      ],
+    };
+
+    await TestBed.configureTestingModule({
+      imports: [FuncionarioDetailPageComponent],
+      providers: [
+        provideRouter([]),
+        { provide: AuthService, useValue: { usuario: signal({ rol: 'Practicante' }) } },
+        { provide: ActivatedRoute, useValue: {
+          paramMap: of(convertToParamMap({ id: '42' })),
+          snapshot: { queryParamMap: convertToParamMap({}) },
+        } },
+        { provide: FuncionarioApiService, useValue: {
+          obtenerFuncionario: () => of(funcionario),
+          obtenerAccesos: () => of(accesos),
+        } },
+      ],
+    }).compileComponents();
+
+    const fixture = TestBed.createComponent(FuncionarioDetailPageComponent);
+    fixture.detectChanges();
+    fixture.componentInstance.seleccionarPestana('accesos');
+    fixture.detectChanges();
+    const root = fixture.nativeElement as HTMLElement;
+    const texto = root.textContent ?? '';
+
+    expect(root.querySelectorAll('.read-group-card')).toHaveLength(6);
+    expect(root.textContent).toContain('Categoría personalizada');
+    expect(root.textContent).toContain('Sistema deshabilitado');
+    expect(root.querySelector('.disabled-chip')?.textContent?.trim()).toBe('Deshabilitado');
+    const tarjetas = Array.from(root.querySelectorAll('.read-group-card'));
+    expect(tarjetas.find((card) => card.querySelector('h3')?.textContent?.includes('Methasys'))?.classList.contains('methasys-card')).toBe(false);
+    expect(root.querySelector('.other-platforms-card')).not.toBeNull();
+    expect(root.textContent).toContain('Gestión para Funcionamiento e Inversiones');
+    expect(root.textContent).toContain('Módulo Seguimiento de Estados de Pago');
+    expect(root.textContent).toContain('Módulo CVLC 8%');
+    expect(root.textContent).toContain('Módulo de Recursos Humanos (Sólo Gestión de Personas)');
+    expect(root.querySelectorAll('.read-subgroup-title')).toHaveLength(4);
+    expect(root.querySelectorAll('.profile-chip')).toHaveLength(7);
+    expect(root.textContent).toContain('Analista');
+    expect(root.textContent).toContain('Perfil Lectura');
+    expect(root.textContent).toContain('Sujeto pasivo');
+    expect(root.textContent).toContain('Oficina de Partes');
+    expect(root.textContent).not.toContain('Perfil:');
+    expect(root.textContent).toContain('Carpeta CORE');
+    expect(root.textContent).toContain('LECTURA Y ESCRITURA');
+    expect(root.textContent).not.toContain('Permiso:');
+    expect(texto).not.toContain('Habilitado');
+    fixture.destroy();
+  });
+});
 
 describe('FuncionarioDetailPageComponent: presentación de ubicación', () => {
   it('muestra Oficina de Partes y evita duplicar el prefijo en datos históricos', () => {

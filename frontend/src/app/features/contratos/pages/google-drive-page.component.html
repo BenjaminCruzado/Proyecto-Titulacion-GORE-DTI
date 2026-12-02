@@ -1,0 +1,215 @@
+<section class="drive-page">
+  <header class="page-header"><div><p class="eyebrow">Módulo 3</p><h1>Contratos y Licitaciones</h1><p>Explora el contenido institucional de Google Drive.</p></div>@if(testDataResetAvailable()){<button class="secondary reset-button" type="button" (click)="openTestDataReset()">Restablecer datos de prueba</button>}</header>
+  @if (notice()) { <p class="notice" role="status">{{ notice() }}</p> }
+  @if (error()) { <p class="error" role="alert">{{ error() }} <button class="retry-inline" type="button" (click)="reload()">Reintentar</button></p> }
+  @if (loading()) { <p class="loading" role="status">Consultando conexión…</p> }
+  @else if (!connected()) {
+    <section class="connection-card"><span class="material-symbols-outlined icon">cloud_off</span><div><span class="state disconnected">No conectado</span><h2>Conecta Google Drive</h2><p>Usaremos tu cuenta institucional para consultar únicamente las carpetas y archivos de LICITACION.</p><button class="primary" type="button" (click)="connect()">Conectar Google Drive</button></div></section>
+  } @else {
+    <section class="connection-card connected-card"><span class="material-symbols-outlined icon">cloud_done</span><div><span class="state">Conectado</span><h2>Cuenta institucional vinculada</h2><p>{{ email() }}</p></div><button class="secondary" type="button" (click)="disconnect()" [disabled]="busy()">Desconectar</button></section>
+
+    @if (trackedExpedientes().length) {
+      <section class="results-card" aria-label="Expedientes guardados e historial">
+        <header><div><p class="eyebrow">Historial persistente</p><h2>Expedientes analizados</h2></div><button class="secondary" type="button" (click)="loadTrackedExpedientes()">Actualizar lista</button></header>
+        @for (item of trackedExpedientes(); track item.id) {
+          <article class="extraction-item">
+            <header><div><strong>{{ item.nombre }}</strong><small><a [href]="item.url" target="_blank" rel="noopener noreferrer">Abrir expediente en Drive</a> · Sincronizado {{ item.ultimaSincronizacion | date:'medium' }}</small><div class="actions"><span class="status-badge">Extracción · {{item.estadoExtraccion}}</span><span class="status-badge">IA · {{item.estadoAnalisis}}</span><span class="status-badge">Oficial · {{item.estadoRegistroOficial}}</span></div></div><div class="actions"><button class="button secondary" type="button" (click)="reopenTracked(item)">Ver historial</button><button class="primary" type="button" (click)="reviewTracked(item)">Ingresar / revisar registros</button></div></header>
+            @if (selectedTrackedId() === item.id) {
+              @for (run of trackedHistory(); track run.id) {
+                <div class="job-actions"><span>Inicio: {{ run.iniciado | date:'medium' }}@if (run.finalizado) { · Finalización/último intento: {{ run.finalizado | date:'medium' }} } · {{ run.estado }} · {{ run.nuevos }} nuevos · {{ run.modificados }} modificados · {{ run.sinCambios }} sin cambios · {{ run.eliminados }} eliminados</span><button class="button secondary" type="button" (click)="viewHistoricalRun(run)">Ver ejecución</button><button class="button secondary" type="button" (click)="toggleAnalysisErrors(run.id)" [attr.aria-expanded]="expandedAnalysisErrors()[run.id] || false">{{ expandedAnalysisErrors()[run.id] ? 'Ocultar errores' : 'Ver errores' }} ({{ run.errores ?? 0 }})</button>@if (run.estado === 'ERROR' || run.estado === 'PAUSADO_CUOTA') { <button class="button secondary" type="button" (click)="retryHistoricalRun(run)" [disabled]="analysisBusy() || (analysis()?.analysisId===run.id && quotaWaitActive())">{{ run.estado === 'PAUSADO_CUOTA' ? 'Reanudar análisis' : 'Reintentar análisis' }}@if (run.estado === 'PAUSADO_CUOTA' && analysis()?.analysisId===run.id && quotaWaitActive()) { · {{ quotaSecondsRemaining() }} s }</button> }</div>
+                @if (expandedAnalysisErrors()[run.id]) { <section class="analysis-error-history" aria-label="Historial técnico de errores">
+                  @if (analysisErrorHistoryLoading()[run.id]) { <p role="status">Cargando historial de errores…</p> }
+                  @else if (analysisErrorHistoryLoaded()[run.id] && !(analysisErrorHistory()[run.id]?.length)) { @if (run.estado === 'ERROR') { <p class="empty">Esta ejecución falló, pero no conserva eventos técnicos consultables. Los errores se registran desde V26.</p> } @else { <p class="empty">Esta ejecución no tiene errores registrados.</p> } }
+                  @for (failure of analysisErrorHistory()[run.id] ?? []; track failure.id) { <article class="analysis-error" role="status"><header><strong>{{ failure.code }} · {{ failure.stage }}</strong><time>{{ failure.occurredAt | date:'medium' }}</time></header><p>{{ failure.userMessage }}</p><p><strong>Acción sugerida:</strong> {{ failure.suggestedAction }}</p><details><summary>Detalles técnicos saneados</summary><dl><dt>Excepción</dt><dd>{{ failure.exceptionType }}@if (failure.rootCauseType) { · causa: {{ failure.rootCauseType }} }</dd>@if (failure.httpStatus) {<dt>HTTP</dt><dd>{{ failure.httpStatus }}</dd>}<dt>Intento de análisis</dt><dd>{{ failure.analysisAttempt }}</dd>@if (failure.providerAttempt) {<dt>Intento del proveedor</dt><dd>{{ failure.providerAttempt }}</dd>}@if (failure.interactionSequence) {<dt>Interacción</dt><dd>{{ failure.interactionSequence }}</dd>}@if (failure.documentName || failure.driveFileId) {<dt>Documento</dt><dd>{{ failure.documentName || 'Sin nombre' }} @if (failure.driveFileId) { · Drive {{ failure.driveFileId }} }</dd>}</dl><p>{{ failure.technicalDetail }}</p></details></article> }
+                </section> }
+              }
+              @if (!trackedHistory().length) { <p class="empty">Este expediente todavía no tiene ejecuciones guardadas.</p> }
+            }
+          </article>
+        }
+      </section>
+    }
+
+    <section class="browser-card" aria-label="Explorador de Google Drive">
+      <header class="browser-header"><div><p class="eyebrow">Expedientes</p><h2><span class="material-symbols-outlined" aria-hidden="true">folder_open</span> {{ breadcrumbs().at(-1)?.nombre || 'LICITACION' }}</h2></div>
+        <div class="browser-actions"><button class="secondary" type="button" (click)="selectCurrentFolder()" [disabled]="busy()"><span class="material-symbols-outlined">check_circle</span> Seleccionar esta carpeta</button>
+          <button class="secondary" type="button" (click)="reload()" [disabled]="loadingContent() || loadingMore()"><span class="material-symbols-outlined">refresh</span> Actualizar</button></div>
+      </header>
+
+      <nav class="breadcrumbs" aria-label="Ruta de carpetas">
+        @for (crumb of breadcrumbs(); track crumb.id; let index = $index; let last = $last) {
+          @if (!last) { <button type="button" (click)="openBreadcrumb(index)">{{ crumb.nombre }}</button><span aria-hidden="true">/</span> }
+          @else { <span aria-current="page">{{ crumb.nombre }}</span> }
+        }
+      </nav>
+
+      @if (selected(); as folder) {
+        <div class="selection" role="status"><span>Carpeta seleccionada: <strong>{{ folder.nombre }}</strong></span>
+          <button class="primary" type="button" (click)="processSelectedFolder()" [disabled]="processing() || busy()">{{ processing() ? 'Procesando documentos…' : 'Procesar expediente' }}</button>
+        </div>
+      }
+      @if (incompleteSearch()) { <p class="warning" role="status">Google Drive indicó que los resultados de esta carpeta podrían estar incompletos.</p> }
+      @if (loadingContent()) { <p class="loading" role="status">Cargando contenido…</p> }
+      @else if (items().length === 0) { <div class="empty"><span class="material-symbols-outlined">folder_off</span><p>Esta carpeta no contiene elementos visibles para tu cuenta.</p></div> }
+      @else {
+        <div class="item-list" aria-label="Archivos y carpetas">
+          @for (item of items(); track item.id) {
+            @if (item.carpeta) {
+              <div class="drive-item folder-item" [class.selected]="selected()?.id === item.id">
+                <button class="item-main" type="button" (click)="selectItem(item)" [disabled]="busy()" [attr.aria-pressed]="selected()?.id === item.id">
+                  <span class="material-symbols-outlined item-icon" aria-hidden="true">{{ icon(item) }}</span>
+                  <span class="item-copy"><strong>{{ item.nombre }}</strong><small>{{ typeLabel(item) }} · ID: <code>{{ item.id }}</code></small></span>
+                  <span class="item-meta">{{ item.fechaModificacion ? (item.fechaModificacion | date:'medium') : 'Fecha no disponible' }}</span>
+                </button>
+                <button class="open-folder" type="button" (click)="openFolder(item)" [disabled]="loadingContent() || loadingMore()" aria-label="Abrir carpeta {{ item.nombre }}"><span class="material-symbols-outlined">arrow_forward</span><span>Abrir</span></button>
+              </div>
+            } @else {
+              <article class="drive-item file-item">
+                <span class="material-symbols-outlined item-icon" aria-hidden="true">{{ icon(item) }}</span>
+                <div class="item-copy"><strong>{{ item.nombre }}</strong><small>{{ typeLabel(item) }} · {{ item.tipoMime || 'MIME no informado' }} · ID: <code>{{ item.id }}</code></small></div>
+                <span class="item-meta">{{ item.fechaModificacion ? (item.fechaModificacion | date:'medium') : 'Fecha no disponible' }}</span>
+                <span class="item-size">{{ formatSize(item.tamanoBytes) }}</span>
+                @if (item.accesoDirecto) { <span class="shortcut-note">No se navega a su destino</span> }
+              </article>
+            }
+          }
+        </div>
+      }
+
+      @if (nextPageToken()) { <footer class="pagination"><button class="secondary" type="button" (click)="loadNextPage()" [disabled]="loadingMore() || loadingContent()">{{ loadingMore() ? 'Cargando…' : 'Cargar más' }}</button></footer> }
+    </section>
+
+    @if (processing()) { <p class="loading" role="status">Procesamiento en segundo plano. Los archivos permanecen en el backend y no se envían al navegador.</p> }
+    @if (processingJob(); as job) {
+      <section class="results-card" aria-label="Avance y resultados de extracción">
+        <header><div><p class="eyebrow">Trabajo temporal · {{ job.estado }}</p><h2>{{ job.carpetaNombre || selected()?.nombre }}</h2></div><span>{{ job.documentosCompletados }}/{{ job.documentosDescubiertos }} documentos</span></header>
+        <p role="status">{{ job.mensaje }}</p>
+        <progress max="100" [value]="job.porcentaje" aria-label="Progreso de documentos descubiertos"></progress>
+        @if (job.limiteDocumentosAlcanzado) { <p class="warning">Se alcanzó el máximo de documentos por trabajo. Inicia otro trabajo desde una subcarpeta para continuar.</p> }
+        @if (job.limiteTiempoAlcanzado) { <p class="warning">Un lote alcanzó su límite de tiempo. El trabajo continúa automáticamente con el siguiente lote.</p> }
+        @if (job.busquedaIncompleta) { <p class="warning">No se pudo consultar una carpeta o Google Drive informó resultados incompletos.</p> }
+        <div class="job-actions">
+          @if ((job.estado === 'PAUSADO' && !job.limiteDocumentosAlcanzado) || job.estado === 'ERROR' || job.estado === 'CANCELADO') {
+            <button type="button" class="button secondary" (click)="resumeProcessing()">Reanudar</button>
+          }
+          @if (job.estado === 'EN_COLA' || job.estado === 'EN_PROCESO') {
+            <button type="button" class="button secondary" (click)="cancelProcessing()">Cancelar trabajo</button>
+          }
+          <button type="button" class="button secondary" (click)="refreshProcessing()">Actualizar avance</button>
+        </div>
+        <div class="extraction-list">
+          @for (document of processingDocuments(); track document.id) {
+            <article class="extraction-item">
+              <header><div><strong>{{ document.nombre || 'Elemento no disponible' }}</strong><small>{{ document.tipoMime || 'MIME no informado' }} · ID: <code>{{ document.id }}</code> · {{ formatSize(document.tamanoBytes) }}</small></div><span class="status-badge" [attr.data-status]="document.estado">{{ document.estado }}</span></header>
+              @if (document.mensajeError) { <p class="document-error">{{ document.mensajeError }}</p> }
+              @if (document.duracionMillis !== null) { <p class="page-count">Tiempo acumulado del documento · {{ (document.duracionMillis / 1000).toFixed(1) }} s</p> }
+              @if (document.cantidadPaginas !== null) {
+                <p class="page-count">PDF · {{ document.paginas.length }} de {{ document.cantidadPaginas }} páginas procesadas
+                  @if (document.estado === 'PROCESANDO' && document.paginaSiguiente) { · continúa en página {{ document.paginaSiguiente }} }
+                  @if (document.faseError) { · fase: {{ document.faseError }} }
+                </p>
+              }
+              <button type="button" class="button text-button" [attr.aria-pressed]="selectedProcessedDocumentId() === document.id" (click)="selectProcessedDocument(document.id)">Ver extracción</button>
+              @if (document.textoTruncado) { <p class="warning">La vista temporal del trabajo se limitó por memoria; «Ver extracción» recupera el contenido persistido por páginas o segmentos.</p> }
+            </article>
+          }
+          @if (processingDocuments().length === 0) { <p class="empty">Esperando documentos de Google Drive.</p> }
+        </div>
+        @if (processingTotal() > 20) {
+          <nav class="result-pagination" aria-label="Páginas de resultados">
+            <button type="button" class="button secondary" [disabled]="processingPage() === 0" (click)="changeProcessingPage(processingPage() - 1)">Anterior</button>
+            <span>Página {{ processingPage() + 1 }} de {{ processingPageCount() }}</span>
+            <button type="button" class="button secondary" [disabled]="processingPage() + 1 >= processingPageCount()" (click)="changeProcessingPage(processingPage() + 1)">Siguiente</button>
+          </nav>
+        }
+        @if (selectedProcessedDocument(); as document) {
+          <section class="document-text" aria-label="Texto extraído">
+            <h3>{{ persistedExtraction()?.nombre || document.nombre }}</h3>
+            @if (extractionLoading()) { <p role="status">Recuperando extracción guardada…</p> }
+            @if (extractionError()) { <p class="document-error" role="alert">{{ extractionError() }}</p> }
+            @if (!extractionLoading() && persistedExtraction(); as extraction) {
+              <p class="page-count">Estado de extracción guardada: <strong>{{ extraction.estadoVersion || 'SIN_EXTRACCION' }}</strong> · Vigencia: <strong>{{ extraction.estadoExtraccion }}</strong>
+                @if (extraction.versionId !== null) { · versión {{ extraction.versionId }} }
+                @if (extraction.fechaExtraccion) { · extraída {{ extraction.fechaExtraccion | date:'medium' }} }
+              </p>
+              <p class="extraction-message">{{ extraction.mensaje }}</p>
+              @if (extraction.tipoPaginacion === 'PAGINAS') {
+                @for (page of extraction.paginas; track page.pagina) {
+                  <article class="page-extraction"><h4>Página {{ page.pagina }}@if (page.origen) { · {{ page.origen }} }@if (page.estado) { · {{ page.estado }} }@if (page.duracionMillis != null) { · {{ page.duracionMillis }} ms }</h4>
+                    @if (page.texto) { <pre>{{ page.texto }}</pre> }
+                    @if (page.mensajeError) { <p class="document-error">{{ page.mensajeError }}</p> }
+                    @if (page.faseError) { <p class="document-error">Fase: {{ page.faseError }}</p> }
+                  </article>
+                }
+                @if (extraction.totalPaginas > extraction.tamanoPagina) {
+                  <nav class="result-pagination" aria-label="Páginas de extracción">
+                    <button type="button" class="button secondary" [disabled]="extraction.pagina === 0 || extractionLoading()" (click)="changeExtractionPage(-1)">Páginas anteriores</button>
+                    <span>Bloque {{ extraction.pagina + 1 }} de {{ extractionBlockCount(extraction.totalPaginas, extraction.tamanoPagina) }}</span>
+                    <button type="button" class="button secondary" [disabled]="!extraction.hayMas || extractionLoading()" (click)="changeExtractionPage(1)">Páginas siguientes</button>
+                  </nav>
+                }
+              } @else {
+                @if (extraction.texto) { <pre>{{ extraction.texto }}</pre> }
+                @if (extraction.totalCaracteres > extraction.limiteCaracteres) {
+                  <nav class="result-pagination" aria-label="Segmentos de extracción">
+                    <button type="button" class="button secondary" [disabled]="extraction.offsetCaracteres === 0 || extractionLoading()" (click)="changeExtractionPage(-1)">Texto anterior</button>
+                    <span>Caracteres {{ extraction.offsetCaracteres + 1 }}–{{ extraction.offsetCaracteres + (extraction.texto?.length || 0) }} de {{ extraction.totalCaracteres }}</span>
+                    <button type="button" class="button secondary" [disabled]="!extraction.hayMas || extractionLoading()" (click)="changeExtractionPage(1)">Texto siguiente</button>
+                  </nav>
+                }
+              }
+              @if (!extraction.disponible) { <p class="empty">No hay texto de una extracción exitosa para mostrar.</p> }
+            }
+          </section>
+        }
+
+      </section>
+    }
+    @if (selectedHistoricalRun() || processingJob()?.estado === 'COMPLETADO' || processingJob()?.estado === 'ERROR') {
+          <section class="analysis-panel" aria-label="Análisis de licitaciones y contratos">
+            <header><div><p class="eyebrow">RF-CON-01</p><h2>Procesamiento y análisis IA</h2>@if (selectedHistoricalRun(); as historicalRun) {<p>Inicio: {{ historicalRun.iniciado | date:'medium' }}@if (historicalRun.finalizado) { · Finalización/último intento: {{ historicalRun.finalizado | date:'medium' }} }</p>}</div>
+              <div class="actions">@if (processingJob()?.estado === 'COMPLETADO' || processingJob()?.estado === 'ERROR') { <button type="button" class="secondary" (click)="analyzeWithAi()" [disabled]="analysisBusy()">{{ analysisBusy() ? 'Analizando documentos…' : 'Analizar cambios con IA' }}</button> }@if (reviewExpedienteId()) { <button type="button" class="primary" (click)="openReviewCurrentFolder()">Ingresar / revisar registros</button> }</div></header>
+            @if (analysis(); as run) {
+              @if (run.estado === 'EN_PROCESO' || run.estado === 'PAUSADO_CUOTA') { <p role="status">Etapa: {{ run.etapaActual || 'PREPARANDO' }} · Catálogo {{ run.documentosDisponibles ?? 0 }} · seleccionados {{ run.documentosSeleccionados ?? 0 }} · pospuestos {{ run.documentosPospuestos ?? 0 }} · relevancia desconocida {{ run.documentosRelevanciaDesconocida ?? 0 }}</p>@if (run.documentoDriveActual) { <p>Documento actual · Drive {{ run.documentoDriveActual }}</p> }<p>Documentos completados {{ run.documentosAnalizados ?? run.documentosCompletados ?? 0 }} de {{ run.documentosSeleccionados ?? run.documentosProcesados }} seleccionados</p><progress [max]="run.documentosSeleccionados || run.documentosProcesados || 1" [value]="run.documentosAnalizados ?? run.documentosCompletados ?? 0" aria-label="Progreso de documentos seleccionados"></progress>@if ((run.grupoActual ?? []).length) { <p>Grupo de fragmentos actual:</p><ul>@for (part of run.grupoActual ?? []; track part.driveFileId + ':' + part.parte) { <li>{{ part.nombre }} · parte {{ part.parte }} · caracteres {{ part.offsetInicio }}–{{ part.offsetFin }} · páginas {{ part.paginas }}</li> }</ul> }@if (run.checkpointActualizadoEn) { <p>Último checkpoint persistido: {{ run.checkpointActualizadoEn | date:'medium' }} · {{ run.fragmentosCheckpoint ?? 0 }} fragmentos registrados.</p> }@if (run.ultimaInteraccionSecuencia) { <p>Última interacción Groq: #{{ run.ultimaInteraccionSecuencia }} · {{ run.ultimaInteraccionEstado }}@if (run.ultimaInteraccionEn) { · {{ run.ultimaInteraccionEn | date:'medium' }} }</p> }@if (run.cuotaDimension) { <p class="warning">@if (run.estado === 'PAUSADO_CUOTA') { Análisis pausado por cuota {{ run.cuotaDimension }}. } @else { Esperando cuota {{ run.cuotaDimension }}. }@if (run.cuotaEsperaDesconocida) { No hay un tiempo de restablecimiento confiable. } @else if (quotaSecondsRemaining()!==null) { Restablecimiento estimado en {{ quotaSecondsRemaining() }} s. }</p> } }
+              @if (run.estado !== 'EN_PROCESO' && run.documentosDisponibles !== undefined) { <p>Selección inicial · {{ run.documentosDisponibles }} disponibles · {{ run.documentosSeleccionados }} seleccionados · {{ run.documentosPospuestos }} pospuestos · {{ run.documentosRelevanciaDesconocida }} con relevancia desconocida · {{ run.documentosAnalizados }} procesados · cobertura {{ run.cobertura }}</p> }
+              @if (run.cobertura === 'PENDIENTE' || run.etapaActual === 'SELECCION_INICIAL') { <p class="warning">La selección inicial de documentos todavía no ha concluido. La cobertura del análisis aún no está determinada.</p> }
+              <p role="status">Estado: {{ run.estado }} · {{ run.documentosNuevos }} nuevos · {{ run.documentosModificados }} modificados · {{ run.documentosSinCambios }} sin cambios · {{ run.documentosEliminados }} eliminados · {{ run.documentosConError }} con error.</p>
+              @if (run.estado === 'ERROR') { <p class="document-error">La ejecución terminó con un error. Revisa la etapa y el motivo en el historial técnico; los lotes y avances que ya fueron validados se conservaron.</p> }
+              @if (run.cobertura === 'PARCIAL') { <p class="warning">Cobertura parcial: solo se analizaron documentos seleccionados. Los pospuestos, de relevancia desconocida o con errores no permiten concluir que un dato esté ausente en toda la carpeta.</p> }
+              @if (run.estado === 'SIN_CAMBIOS') { <p>El contenido documental no cambió y no se reenviaron sus textos a IA. Esta ejecución pudo clasificar el catálogo de metadatos.</p> }
+              @if (run.estado === 'ERROR' || run.estado === 'COMPLETADO_CON_ERRORES') { <section class="analysis-error-history" aria-label="Errores de esta ejecución"><h3>Errores del análisis</h3>@if (analysisErrorHistoryLoading()[run.analysisId]) { <p role="status">Cargando historial técnico…</p> } @else if (!(analysisErrorHistory()[run.analysisId]?.length)) { <p>Esta ejecución no tiene eventos técnicos recuperables. Si ocurrió antes de V26, el detalle histórico no quedó persistido.</p> } @for (failure of analysisErrorHistory()[run.analysisId] ?? []; track failure.id) {<article class="analysis-error"><header><strong>{{ failure.code }} · {{ failure.stage }}</strong><time>{{ failure.occurredAt | date:'medium' }}</time></header><p>{{ failure.userMessage }}</p><p><strong>Acción sugerida:</strong> {{ failure.suggestedAction }}</p><details><summary>Detalles técnicos saneados</summary><dl><dt>Excepción</dt><dd>{{ failure.exceptionType }}@if (failure.rootCauseType) { · causa: {{ failure.rootCauseType }} }</dd>@if (failure.httpStatus) {<dt>HTTP</dt><dd>{{ failure.httpStatus }}</dd>}<dt>Intento de análisis</dt><dd>{{ failure.analysisAttempt }}</dd>@if (failure.providerAttempt) {<dt>Intento del proveedor</dt><dd>{{ failure.providerAttempt }}</dd>}@if (failure.documentName || failure.driveFileId) {<dt>Documento</dt><dd>{{ failure.documentName || 'Sin nombre' }} @if (failure.driveFileId) { · Drive {{ failure.driveFileId }} }</dd>}</dl><p>{{ failure.technicalDetail }}</p></details></article>}</section> }
+              <section class="results-card" aria-label="Trazabilidad de documentos del análisis"><h3>Documentos de la carpeta</h3>
+                @if (analysisCatalogLoading()) { <p role="status">Cargando manifiesto del catálogo…</p> }
+                @else if (analysisCatalogError()) { <p class="document-error">{{ analysisCatalogError() }}</p> }
+                @else if (!analysisCatalogManifest()?.disponible) { <p class="warning">{{ analysisCatalogManifest()?.mensaje || 'Esta ejecución histórica no dispone de manifiesto; no se puede determinar el catálogo completo ni inferir motivos para documentos omitidos.' }}</p> }
+                @else if (analysisCatalogSummary(); as catalog) {
+                  <p>Considerados {{ catalog.found }} · extracción vigente utilizable {{ catalog.usable }} · enviados al catálogo {{ catalog.sent }} · clasificados {{ catalog.classified }} · pendientes de clasificación {{ catalog.selectionPending }} · con error de clasificación {{ catalog.selectionErrors }} · seleccionados {{ catalog.selected }} · pospuestos {{ catalog.postponed }} · relevancia desconocida {{ catalog.unknown }} · no enviados {{ catalog.notSent }}.</p>
+                  <details><summary>Ver manifiesto y motivos por documento</summary>
+                    @if ((analysisCatalogManifest()?.lotes ?? []).length) {<h4>Lotes de selección</h4>@for (batch of analysisCatalogManifest()?.lotes ?? []; track batch.id) {<article class="extraction-item"><strong>Lote {{ batch.numero }} · {{ batch.estado }}</strong><small>{{ batch.documentosDriveIds.length }} documentos · {{ batch.intentos }} intentos@if (batch.fechaInicio) { · inicio {{ batch.fechaInicio | date:'medium' }} }@if (batch.fechaFin) { · término {{ batch.fechaFin | date:'medium' }} }</small>@if (batch.idPadre) {<p>Subdivisión del lote {{ batch.idPadre }}</p>}@if (batch.codigoError) {<p class="document-error">{{ batch.codigoError }} · {{ batch.detalleError }}</p>}</article>} }
+                    @for (item of analysisCatalogManifest()?.documentos ?? []; track item.driveFileId) {<article class="extraction-item"><strong>{{ item.nombre }}</strong><small>Drive <code>{{ item.driveFileId }}</code> · extracción {{ item.estadoExtraccion || 'sin estado' }} · versión {{ item.versionExtraccion ?? 'N/D' }} · enviado a Groq: {{ item.enviadoAGroq ? 'sí' : 'no' }}</small>@if (item.clasificacion) {<p>Clasificación: {{ item.clasificacion }} · {{ item.motivoClasificacion }}</p>} @if (item.motivoExclusion) {<p class="document-error">No enviado/excluido: {{ item.motivoExclusion }} · {{ item.detalleExclusion || 'Sin detalle adicional.' }}</p>} @else if (item.estadoCatalogo === 'ERROR') {<p class="document-error">Error de clasificación: {{ item.codigoErrorSeleccion || 'ERROR_SELECCION' }} · {{ item.detalleErrorSeleccion || 'No se persistió una clasificación válida.' }}</p>} @else if (!item.clasificacion) {<p>Sin clasificación persistida: {{ item.estadoCatalogo }}.</p>}</article>}
+                  </details>
+                }
+                <h4>Documentos con relación o resultado persistido</h4>
+                @for (doc of analysisDocuments(); track doc.driveFileId) {
+                  <article class="extraction-item"><header><div><strong>{{ doc.nombre }}</strong><small>{{ doc.tipoMime || 'MIME no informado' }} · Drive <code>{{ doc.driveFileId }}</code></small></div><span class="status-badge">{{ doc.estadoProcesamiento }} · {{ doc.estadoAsociacion || 'SIN_PROPUESTA' }}</span></header>
+                    @if (doc.clasificacionSeleccion) { <p><strong>Selección IA:</strong> {{ doc.clasificacionSeleccion }} · {{ doc.estadoAnalisisIA }}@if (doc.secuenciaSeleccion) { · orden {{ doc.secuenciaSeleccion }} }</p><p>{{ doc.motivoSeleccion }}</p> }
+                    @else if (doc.motivoExclusion) { <p class="document-error"><strong>Excluido del catálogo:</strong> {{ doc.motivoExclusion }} · {{ doc.detalleExclusion || doc.error || 'La extracción no cumplió las condiciones de vigencia e integridad.' }}</p> }
+                    @else if (!doc.enviadoCatalogo && doc.extraccionUtilizable) { <p>La extracción está vigente, pero no hay una clasificación inicial persistida para este documento en esta ejecución.</p> }
+                    @if (doc.resultadoAnalisis === 'SIN_PROPUESTA') {<p>No se identificaron datos que generaran propuestas. El documento sigue disponible para revisión y no se considera irrelevante automáticamente.</p>}
+                    @if (doc.resultadoAnalisis === 'ANALISIS_GLOBAL_ERROR') {<p class="document-error"><strong>Análisis IA no finalizado:</strong> esta ejecución tuvo un error global y no asignó un resultado individual a este documento. Esto no significa que el documento haya fallado.</p>}
+                    @if (doc.resultadoAnalisis === 'AI_DOCUMENT_ERROR') {<p class="document-error"><strong>Error de análisis IA para este documento:</strong> {{ doc.error || 'No se obtuvo una respuesta utilizable después de dividir y reintentar sus fragmentos. El resto de documentos puede conservar sus resultados.' }}</p>}
+                    @if (doc.estadoAsociacion === 'PENDIENTE_ASOCIACION' || doc.estadoAsociacion === 'AMBIGUA') {<label>Asociar a un proceso identificado<select (change)="associateAnalysisDocument(doc.driveFileId,$event)"><option value="">Pendiente de asociación</option>@for (process of processChoices(); track process.id) {<option [value]="process.id">{{ process.nombre }} · {{ process.clave }}</option>}</select></label>}
+                    @if (doc.estadoAsociacion === 'ERROR_PROCESAMIENTO') {<p class="document-error"><strong>Error de extracción:</strong> {{ doc.error || doc.detalle?.motivo || 'El documento no tiene una extracción vigente utilizable.' }}</p>}
+                    @if (doc.proceso) {<p>Asociado a {{ doc.proceso }} · estado {{ doc.estadoAsociacion }}</p>}
+                    @if (doc.eliminado) {<p class="warning">El documento ya no aparece en Drive; su historial se conserva.</p>}
+                  </article>
+                }
+                @if (!analysisDocuments().length) {<p class="empty">Aún no se pudo consultar la lista de documentos de esta ejecución.</p>}
+              </section>
+              <p class="muted">Las sugerencias y evidencias se consultan dentro de los formularios. El análisis no crea ni modifica registros oficiales.</p>
+            }
+          </section>
+    }
+  }
+  @if(resetDialogStep()){<div class="reset-backdrop"><section class="reset-dialog" role="alertdialog" aria-modal="true" aria-labelledby="reset-test-data-title" aria-describedby="reset-test-data-description"><h2 id="reset-test-data-title">Restablecer datos de prueba</h2>@if(resetDialogStep()===1){<div id="reset-test-data-description"><p>Se eliminarán las carpetas registradas en Expedientes y sus extracciones, versiones, análisis, propuestas, interacciones, errores, asociaciones y estados temporales.</p><p><strong>Las licitaciones y contratos oficiales, sus historiales, proveedores y catálogos se conservarán.</strong> Las carpetas que sigan referenciadas por registros oficiales se conservarán como anclas y se limpiará su estado temporal.</p><p class="warning">Esta operación no se puede deshacer desde la interfaz. Los archivos originales de Google Drive no se modificarán.</p></div><footer><button class="secondary" type="button" (click)="cancelTestDataReset()">Cancelar</button><button class="primary" type="button" (click)="continueTestDataReset()">Continuar con la confirmación</button></footer>}@else{<div id="reset-test-data-description"><p>Segunda confirmación: escribe <strong>RESTABLECER</strong> para autorizar la eliminación de los datos temporales descritos.</p><label>Confirmación<input type="text" autocomplete="off" [value]="resetConfirmationText()" (input)="resetConfirmationText.set($any($event.target).value)"></label></div><footer><button class="secondary" type="button" (click)="cancelTestDataReset()" [disabled]="resettingTestData()">Cancelar</button><button class="reset-confirm" type="button" (click)="confirmTestDataReset()" [disabled]="resettingTestData()||resetConfirmationText().trim()!=='RESTABLECER'">{{resettingTestData()?'Restableciendo…':'Confirmar restablecimiento'}}</button></footer>}</section></div>}
+</section>

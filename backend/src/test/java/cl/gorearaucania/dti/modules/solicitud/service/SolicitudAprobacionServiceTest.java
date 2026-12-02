@@ -58,7 +58,7 @@ class SolicitudAprobacionServiceTest {
 
         var resultado = service.aprobar(ID);
 
-        assertEquals("Procesado", resultado.estadoSolicitud());
+        assertEquals("Procesada", resultado.estadoSolicitud());
         assertEquals(81, resultado.idFuncionario());
         assertEquals(92, resultado.idAuditoria());
         verify(repository).crearFuncionario(any());
@@ -214,7 +214,7 @@ class SolicitudAprobacionServiceTest {
     }
 
     @Test void rechazaSolicitudYaProcesada() {
-        when(solicitudes.bloquearParaProceso(ID)).thenReturn(Optional.of(row("Habilitacion", "Procesado", "{}", "{}")));
+        when(solicitudes.bloquearParaProceso(ID)).thenReturn(Optional.of(row("Habilitacion", "Procesada", "{}", "{}")));
         var error = assertThrows(ResponseStatusException.class, () -> service.aprobar(ID));
         assertEquals(HttpStatus.CONFLICT, error.getStatusCode());
     }
@@ -637,7 +637,7 @@ class SolicitudAprobacionServiceTest {
         String prep = "{\"schemaVersion\":1,\"usuario\":" + usuario()
                 + ",\"accesos\":[],\"intranets\":[],\"plataformas\":[],\"carpetas\":[],\"gruposCorreo\":[],\"methasys\":[]}";
         when(solicitudes.bloquearParaProceso(ID)).thenReturn(Optional.of(row("Habilitacion", "Pendiente", raw, prep)),
-                Optional.of(row("Habilitacion", "Procesado", raw, prep)));
+                Optional.of(row("Habilitacion", "Procesada", raw, prep)));
         prepararBaseSinAccesos();
         when(repository.crearFuncionario(any())).thenReturn(81);
         when(repository.crearAuditoria(eq(ID), eq(81), eq(47), any())).thenReturn(new AuditoriaRow(92, OffsetDateTime.now()));

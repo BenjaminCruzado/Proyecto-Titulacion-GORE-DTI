@@ -1,55 +1,55 @@
 @if (modoHabilitacion) {
 <div class="user-preparation">
-  <section class="preparation-card" aria-labelledby="funcionario-title">
+  <section id="requisito-funcionario-seccion" tabindex="-1" class="preparation-card" aria-labelledby="funcionario-title">
     <h3 id="funcionario-title">Información del funcionario</h3>
     <div class="form-grid">
-      <label class="field"><span>RUT *</span><input type="text" [(ngModel)]="rutRecibido" (ngModelChange)="validarIdentificadores()" maxlength="12" autocomplete="off" required /><small>{{ etiquetaReferencia('rut') }}: {{ valorReferencia('rut') }}</small>
+      <label class="field"><span>RUT *</span><input id="requisito-funcionario-rut" type="text" [(ngModel)]="rutRecibido" (ngModelChange)="validarIdentificadores()" maxlength="12" autocomplete="off" required /><small>{{ etiquetaReferencia('rut') }}: {{ valorReferencia('rut') }}</small>
         @if (identificadoresValidados() && !rutValido()) { <small class="warning-text">El RUT no tiene un formato válido o el dígito verificador no coincide.</small> }
         @if (rutExistente()) { <small class="warning-text">El RUT ya existe. No se puede aprobar esta solicitud de Habilitación.</small> }
       </label>
-      <label class="field"><span>Primer nombre</span><input [(ngModel)]="primerNombre" autocomplete="off" /><small>{{ etiquetaReferencia('primerNombre') }}: {{ valorReferencia('primerNombre') }}</small></label>
-      <label class="field"><span>Segundo nombre</span><input [(ngModel)]="segundoNombre" autocomplete="off" /><small>{{ etiquetaReferencia('segundoNombre') }}: {{ valorReferencia('segundoNombre') }}</small></label>
-      <label class="field"><span>Primer apellido</span><input [(ngModel)]="primerApellido" autocomplete="off" /><small>{{ etiquetaReferencia('primerApellido') }}: {{ valorReferencia('primerApellido') }}</small></label>
-      <label class="field"><span>Segundo apellido</span><input [(ngModel)]="segundoApellido" autocomplete="off" /><small>{{ etiquetaReferencia('segundoApellido') }}: {{ valorReferencia('segundoApellido') }}</small></label>
-      <label class="field"><span>Teléfono personal</span><input type="tel" [(ngModel)]="telefonoPersonal" autocomplete="off" /><small>{{ etiquetaReferencia('telefonoPersonal') }}: {{ valorReferencia('telefonoPersonal') }}</small></label>
-      <label class="field"><span>Correo personal</span><input type="email" [(ngModel)]="correoPersonal" autocomplete="off" /><small>{{ etiquetaReferencia('correoPersonal') }}: {{ valorReferencia('correoPersonal') }}</small></label>
-      <label class="field"><span>Correo institucional *</span><input type="email" [(ngModel)]="correoInstitucional" (ngModelChange)="validarIdentificadores()" maxlength="100" autocomplete="off" required /><small>{{ etiquetaReferencia('correoInstitucional') }}: {{ valorReferencia('correoInstitucional') }}</small>
+      <label class="field"><span>Primer nombre</span><input id="requisito-funcionario-primer-nombre" [(ngModel)]="primerNombre" autocomplete="off" /><small>{{ etiquetaReferencia('primerNombre') }}: {{ valorReferencia('primerNombre') }}</small></label>
+      <label class="field"><span>Segundo nombre</span><input id="requisito-funcionario-segundo-nombre" [(ngModel)]="segundoNombre" autocomplete="off" /><small>{{ etiquetaReferencia('segundoNombre') }}: {{ valorReferencia('segundoNombre') }}</small></label>
+      <label class="field"><span>Primer apellido</span><input id="requisito-funcionario-primer-apellido" [(ngModel)]="primerApellido" autocomplete="off" /><small>{{ etiquetaReferencia('primerApellido') }}: {{ valorReferencia('primerApellido') }}</small></label>
+      <label class="field"><span>Segundo apellido</span><input id="requisito-funcionario-segundo-apellido" [(ngModel)]="segundoApellido" autocomplete="off" /><small>{{ etiquetaReferencia('segundoApellido') }}: {{ valorReferencia('segundoApellido') }}</small></label>
+      <label class="field"><span>Teléfono personal</span><input id="requisito-funcionario-telefono-personal" type="tel" [(ngModel)]="telefonoPersonal" autocomplete="off" /><small>{{ etiquetaReferencia('telefonoPersonal') }}: {{ valorReferencia('telefonoPersonal') }}</small></label>
+      <label class="field"><span>Correo personal</span><input id="requisito-funcionario-correo-personal" type="email" [(ngModel)]="correoPersonal" autocomplete="off" /><small>{{ etiquetaReferencia('correoPersonal') }}: {{ valorReferencia('correoPersonal') }}</small></label>
+      <label class="field"><span>Correo institucional *</span><input id="requisito-funcionario-correo-institucional" type="email" [(ngModel)]="correoInstitucional" (ngModelChange)="validarIdentificadores()" maxlength="100" autocomplete="off" required /><small>{{ etiquetaReferencia('correoInstitucional') }}: {{ valorReferencia('correoInstitucional') }}</small>
         @if (correoInstitucionalExistente()) { <small class="warning-text">Este correo institucional ya está asociado a otro funcionario.</small> }
         @if (correoInstitucional.trim() && !correoInstitucionalValido()) { <small class="warning-text">Ingresa un correo institucional válido.</small> }
       </label>
-      <label class="field"><span>Fecha de ingreso *</span><input type="date" [(ngModel)]="fechaIngreso" required /><small>{{ etiquetaReferencia('fechaIngreso') }}: {{ valorReferencia('fechaIngreso') }}</small></label>
+      <label class="field"><span>Fecha de ingreso *</span><input id="requisito-funcionario-fecha-ingreso" type="date" [(ngModel)]="fechaIngreso" required /><small>{{ etiquetaReferencia('fechaIngreso') }}: {{ valorReferencia('fechaIngreso') }}</small></label>
       <label class="field"><span>Vínculo institucional</span>
-        <select [(ngModel)]="calidadJuridicaPreparada"><option value="">Selecciona un vínculo</option>@for (calidad of calidadesJuridicas; track calidad) { <option [value]="calidad">{{ calidad }}</option> }</select>
+        <select id="requisito-funcionario-vinculo" [(ngModel)]="calidadJuridicaPreparada"><option value="">Selecciona un vínculo</option>@for (calidad of calidadesJuridicas; track calidad) { <option [value]="calidad">{{ calidad }}</option> }</select>
         <small>{{ etiquetaReferencia('calidadJuridica') }}: {{ valorReferencia('calidadJuridica') }}</small>
       </label>
-      <label class="field"><span>Cargo</span><input [(ngModel)]="cargo" autocomplete="off" /><small>{{ etiquetaReferencia('cargo') }}: {{ valorReferencia('cargo') }}</small></label>
-      <label class="field"><span>Piso/ubicación</span><input type="number" min="0" step="1" [ngModel]="pisoUbicacion" (ngModelChange)="actualizarPiso($event)" autocomplete="off" />
+      <label class="field"><span>Cargo</span><input id="requisito-funcionario-cargo" [(ngModel)]="cargo" autocomplete="off" /><small>{{ etiquetaReferencia('cargo') }}: {{ valorReferencia('cargo') }}</small></label>
+      <label class="field"><span>Piso/ubicación</span><input id="requisito-funcionario-piso" type="number" min="0" step="1" [ngModel]="pisoUbicacion" (ngModelChange)="actualizarPiso($event)" autocomplete="off" />
         @if (pisoUbicacion !== null) { <small>{{ ubicacionPreparacion() }}</small> }
         @if (pisoInvalidoLegado()) { <small class="warning-text">El valor guardado «{{ pisoInvalidoLegado() }}» no es un entero. Ingrese un valor válido o deje el campo vacío.</small> }
         <small>Ingresa 0 para identificar la Oficina de Partes.</small>
       </label>
-      <label class="field"><span>Código Methasys</span><input type="number" step="1" [(ngModel)]="codigoMethasys" autocomplete="off" /></label>
+      <label class="field"><span>Código Methasys</span><input id="requisito-funcionario-codigo-methasys" type="number" step="1" [(ngModel)]="codigoMethasys" autocomplete="off" /></label>
     </div>
     @if (validandoIdentificadores()) { <p class="status" role="status">Verificando RUT y correo institucional…</p> }
     @if (errorValidacionIdentificadores()) { <p class="warning-text" role="alert">{{ errorValidacionIdentificadores() }}</p> }
   </section>
 
-  <section class="preparation-card" aria-labelledby="unidad-title">
+  <section id="requisito-funcionario-unidad-seccion" tabindex="-1" class="preparation-card" aria-labelledby="unidad-title">
     <h3 id="unidad-title">Unidad preparada</h3>
     @if (unidadSeleccionada(); as unidad) { <dl class="prepared-reference"><div><dt>Unidad</dt><dd>{{ unidad.nombre }} · {{ unidad.tipoNivel }}</dd></div></dl> }
     @else { <p class="unresolved">No se encontró una coincidencia inequívoca. Busca y selecciona una unidad.</p> }
     <small class="reference-line">{{ etiquetaReferencia('unidad') }}: {{ valorReferencia('unidad') }}</small>
-      <label class="field search-field"><span>Buscar unidad</span><input type="search" [ngModel]="unidadBusqueda()" (ngModelChange)="buscarUnidad($event)" placeholder="Nombre de unidad o ruta" /></label>
+      <label class="field search-field"><span>Buscar unidad</span><input id="requisito-funcionario-unidad" type="search" [ngModel]="unidadBusqueda()" (ngModelChange)="buscarUnidad($event)" placeholder="Nombre de unidad o ruta" /></label>
       @if (unidadesVisibles().length) { <div class="candidate-list" role="listbox" aria-label="Coincidencias de unidades">@for (unidad of unidadesVisibles(); track unidad.idUnidad) { <button type="button" class="candidate" [class.selected]="idUnidadPreparada() === unidad.idUnidad" (click)="seleccionarUnidad(unidad)"><strong>{{ unidad.nombre }}</strong><span>{{ unidad.tipoNivel }} · {{ rutaUnidad(unidad) }}</span></button> }</div> }
     @if (cargandoUnidades()) { <p class="status">Consultando unidades…</p> } @if (advertenciaUnidad()) { <p class="warning-text">{{ advertenciaUnidad() }}</p> }
   </section>
 
-  <section class="preparation-card" aria-labelledby="jefe-title">
+  <section id="requisito-funcionario-jefe-seccion" tabindex="-1" class="preparation-card" aria-labelledby="jefe-title">
     <h3 id="jefe-title">Jefe directo</h3>
     @if (jefeSeleccionado(); as jefe) { <dl class="prepared-reference"><div><dt>Funcionario</dt><dd>{{ jefe.nombreCompleto }}</dd></div><div><dt>RUT</dt><dd>{{ jefe.rut | rutFormat }}</dd></div><div><dt>Unidad</dt><dd>{{ jefe.unidad.nombre }}</dd></div><div><dt>Cargo</dt><dd>{{ jefe.cargo }}</dd></div></dl> }
     @else { <p class="unresolved">No hay una selección confirmada.</p> }
     <small class="reference-line">{{ etiquetaReferencia('jefeDirecto') }}: {{ valorReferencia('jefeDirecto') }}</small>
-    <label class="field search-field"><span>Buscar jefe directo por nombre o RUT</span><input type="search" [ngModel]="textoJefe()" (ngModelChange)="cambiarBusquedaJefe($event)" placeholder="Escribe al menos dos caracteres" /></label>
+    <label class="field search-field"><span>Buscar jefe directo por nombre o RUT</span><input id="requisito-funcionario-jefe" type="search" [ngModel]="textoJefe()" (ngModelChange)="cambiarBusquedaJefe($event)" placeholder="Escribe al menos dos caracteres" /></label>
       @if (cargandoJefes()) { <p class="status">Buscando funcionarios…</p> } @if (errorJefes(); as error) { <p class="warning-text">{{ error }}</p> }
       @if (jefes().length) { <div class="candidate-list" role="listbox" aria-label="Coincidencias de funcionarios">@for (jefe of jefes(); track jefe.id) { <button type="button" class="candidate" [class.selected]="idJefePreparado() === jefe.id" (click)="seleccionarJefe(jefe)"><strong>{{ jefe.nombreCompleto }}</strong><span>{{ jefe.rut | rutFormat }} · {{ jefe.cargo }} · {{ jefe.unidad.nombre }}</span></button> }</div> }
   </section>

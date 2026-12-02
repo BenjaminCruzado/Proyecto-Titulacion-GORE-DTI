@@ -1,0 +1,758 @@
+WORKBOOK docs\Prototipado\02-Modelado\Modelo de Vistas de Arquitectura 4+1.xlsx
+
+## SHEET VISTA DE ESCENARIOS
+ | Modulo | ID | Nombre del Caso de Uso | Actor Principal | Requisitos Relacionados | ¿Qué abarca técnicamente este caso de Uso?
+ | Módulo 1: Ficha Unificada del Funcionario | CU-01 | Buscar y Consultar Ficha Unificada del Funcionario | Jefe DTI / Personal DTI / Practicante DTI | RF-FUN-01, RF-FUN-03, RF-FUN-04 | Búsqueda y filtrado de funcionarios para consultar su información, equipos asignados y trazabilidad histórica de activos.
+ |  | CU-02 | Gestionar Accesos Institucionales | Jefe DTI / Personal DTI | RF-FUN-02 | Consulta, asignación, modificación y revocación de accesos a sistemas institucionales, con registro de auditoría.
+ |  | CU-03 | Gestionar y Sincronizar Fichas de Funcionario | Jefe DTI / Personal DTI | RF-FUN-05 | Gestión de solicitudes de alta, modificación y desactivación de funcionarios, junto con la actualización de sus fichas.
+ | Módulo 2: Gestión de Activos TI | CU-04 | Gestionar Activos e Insumos TI Disponibles | Jefe DTI / Personal DTI / Practicante DTI | RF-ACT-02 | Registro y edición por Personal DTI, junto con consulta y filtrado de activos e insumos disponibles por Personal DTI y Practicante DTI, incluyendo control de duplicados y gestión de su estado o destino.
+ |  | CU-05 | Asignar y Desasignar Equipamiento Computacional | Jefe DTI / Personal DTI | RF-ACT-03 | Asignación y desasignación de equipos a funcionarios, registrando el destino y la trazabilidad de cada movimiento.
+ |  | CU-06 | Consultar Parque Computacional y Trazabilidad de Equipos | Jefe DTI / Personal DTI / Practicante DTI | RF-ACT-04 | Consulta y filtrado de equipos computacionales, permitiendo visualizar su estado actual, detalle técnico, interfaces de red y trazabilidad histórica.
+ |  | CU-07 | Gestionar Activos en Bodega DTI | Jefe DTI / Personal DTI | RF-ACT-01 | Registro, consulta y gestión de activos en las distintas bodegas, incluyendo ubicación, estados, reparación, reingreso al stock operativo y baja definitiva con trazabilidad.
+ |  | CU-08 | Gestionar Licencias y Suscripciones (SCL) | Jefe DTI / Personal DTI | RF-ACT-05 | Registro, consulta y control de licencias y suscripciones institucionales, incluyendo vigencia y alertas por próximos vencimientos.
+ | Módulo 3: Gestión de Contratos y Licitaciones | CU-09 | Registrar y Gestionar Contratos y Licitaciones | Jefe DTI | RF-CON-01 | Registro de contratos y licitaciones mediante metadatos propuestos por IA a partir de la URL del expediente digital, permitiendo su revisión, corrección y vinculación con el expediente oficial.
+ |  | CU-10 | Gestionar Alertas de Vencimientos y Garantías | Jefe DTI | RF-CON-02 | Configuración y visualización de alertas asociadas a fechas de vencimiento de contratos y garantías.
+ |  | CU-11 | Analizar Ciclo de Vida y Estado de Licitaciones | Personal DTI | RF-CON-03 | Análisis mediante IA de la documentación disponible para identificar hitos y proponer el estado del ciclo de vida de una licitación, sujeto a confirmación del usuario.
+ | Módulo 4: Solicitudes y Tickets de Soporte | CU-12 | Registrar Ticket de Soporte | Jefe DTI / Personal DTI | RF-SOP-01 | Registro e ingesta de solicitudes de soporte provenientes de correo electrónico, generando un identificador único para su seguimiento.
+ |  | CU-13 | Categorizar, Asignar y Gestionar Ticket | Jefe DTI / Personal DTI | RF-SOP-02 | Clasificación, asignación o reasignación de tickets y actualización de su estado durante la gestión de soporte.
+ |  | CU-14 | Consultar y Filtrar Tickets de Soporte | Jede DTI / Personal DTI / Practicante DTI | RF-SOP-03, RF-SOP-04 | Consulta y filtrado de tickets por criterios como estado, técnico, prioridad y fechas, junto con su historial de interacciones.
+ |  | CU-15 | Resolver Ticket y Notificar al Solicitante | Jefe DTI / Personal DTI | RF-SOP-05 | Registro de la solución técnica, notificación al solicitante y vinculación del historial de atención con la ficha del funcionario.
+ |  | CU-16 | Visualizar Dashboard de Métricas de Soporte | Jede DTI / Personal DTI / Practicante DTI | RF-SOP-06 | Visualización de métricas e indicadores de los tickets de soporte, incluyendo volumen, distribución y tiempos de atención y resolución.
+ |  | CU-17 | Gestionar Alertas y Notificaciones de SLA de Soporte | Jefe DTI / Personal DTI | RF-SOP-07 | Generación y gestión de alertas asociadas al cumplimiento de los SLA de los tickets de soporte.
+ | Módulo 5: Onboarding e Inducción DTI | CU-18 | Administrar Fichas de Inducción | Jefe DTI / Personal DTI | RF-IND-01, RF-IND-03 | Creación, edición y publicación de fichas de inducción, incluyendo estados y vinculación de documentación externa.
+ |  | CU-19 | Consultar Catálogo de Inducción | Jefe DTI / Personal DTI / Practicante DTI | RF-IND-02 | Consulta y filtrado de guías y contenidos de inducción mediante un catálogo institucional en modo lectura.
+
+## SHEET CU-M1-DETALLE
+ | CU-01 | Buscar y Consultar Ficha Unificada del Funcionario
+ | Objetivo | Permitir al personal DTI y practicantes DTI buscar y consultar la información consolidada de un funcionario, incluyendo sus datos institucionales, equipamiento asignado y trazabilidad histórica de los activos.
+ | Actores | Jefe DTI / Personal DTI / Practicante DTI
+ | Pre / condiciones | El sistema se encuentra operativo y el usuario ha iniciado sesión con permisos de acceso al módulo de funcionarios. La información de los funcionarios y sus activos se encuentra registrada en el sistema.
+ | Frecuencia | Alta
+ | Flujo básico | 1. El usuario accede al módulo de Funcionarios. / 2. El usuario ingresa uno o más criterios de búsqueda, como RUT, nombre, división, departamento, sección, unidad o accesos institucionales. / 3. El sistema procesa los criterios ingresados y muestra los funcionarios que coinciden con la búsqueda. / 4. El usuario selecciona un funcionario de los resultados. / 5. El sistema muestra la Ficha Unificada del Funcionario con su información institucional, accesos y equipamiento asociado. / 6. El usuario consulta la información y, cuando corresponda, revisa la trazabilidad histórica de los activos asociados al funcionario.
+ | Flujos alternativos | A1. Si no existen funcionarios que coincidan con los criterios ingresados, el sistema informa que no se encontraron resultados. / A2. Si el funcionario no posee equipamiento o registros históricos asociados, el sistema informa que no existen registros disponibles para dichos elementos.
+ | Post / condiciones | La información solicitada del funcionario queda disponible para consulta, sin modificar los datos registrados.
+ | Relación con otros casos de uso | CU-05 — Asignar y Desasignar Equipamiento Computacional. / CU-06 — Consultar Parque Computacional y Trazabilidad de Equipos.
+ | Notas / Comentarios | Este caso de uso centraliza la consulta de información del funcionario mediante la Ficha Unificada, integrando sus antecedentes institucionales, accesos y relación con los activos tecnológicos. La funcionalidad de búsqueda permite localizar funcionarios mediante múltiples criterios y acceder a la información consolidada asociada a cada uno.
+ | CU-02 | Gestionar Accesos Institucionales
+ | Objetivo | Permitir al personal DTI consultar, asignar, modificar y revocar los accesos de los funcionarios a los sistemas institucionales, manteniendo registro de las operaciones realizadas.
+ | Actores | Jefe DTI / Personal DTI
+ | Pre / condiciones | El sistema se encuentra operativo y el usuario ha iniciado sesión con permisos para gestionar accesos. El usuario se encuentra en la Ficha Unificada del Funcionario.
+ | Frecuencia | Alta
+ | Flujo básico | 1. El sistema muestra los accesos institucionales actuales del funcionario. / 2. El usuario selecciona la opción “Editar accesos”. / 3. El sistema habilita la modificación de los accesos institucionales. / 4. El usuario asigna, modifica o revoca los accesos correspondientes. / 5. El sistema valida y guarda los cambios realizados. / 6. El sistema registra la operación realizada, indicando el usuario, fecha y acción ejecutada.
+ | Flujos alternativos | A1. Si ocurre un error al guardar los cambios, el sistema informa la situación y mantiene los accesos en su estado anterior
+ | Post / condiciones | Los accesos institucionales del funcionario quedan actualizados de acuerdo con la operación realizada y la modificación queda registrada en la auditoría del sistema.
+ | Relación con otros casos de uso | CU-01 — Buscar y Consultar Ficha Unificada del Funcionario. / CU-03 — Gestionar y Sincronizar Fichas de Funcionario.
+ | Notas / Comentarios | Este caso de uso concentra la gestión de los accesos institucionales asociados a cada funcionario, permitiendo mantener actualizada la información de permisos y conservar la trazabilidad de las modificaciones realizadas.
+ | CU-03 | Gestionar y Sincronizar Fichas de Funcionario
+ | Objetivo | Permitir al personal DTI gestionar las solicitudes de 'Habilitacion', 'Modificacion', 'Deshabilitacion' de funcionarios, manteniendo actualizada la información de sus fichas dentro del sistema.
+ | Actores | Jefe DTI / Personal DTI / <<System>> Sistema de Solicitudes
+ | Pre / condiciones | El sistema se encuentra operativo y el usuario ha iniciado sesión con permisos para gestionar información de funcionarios. Las solicitudes o fuentes de información necesarias para actualizar las fichas se encuentran disponibles.
+ | Frecuencia | Media
+ | Flujo básico | 1. El sistema recibe y muestra las solicitudes provenientes del formulario de solicitudes de información de funcionarios mediante la integración configurada.. / 2. El usuario selecciona una solicitud de incorporación, modificación o desactivación. / 3. El sistema muestra la información asociada al funcionario y los cambios solicitados. / 4. El usuario revisa y valida la información. / 5. El sistema crea o actualiza la Ficha Unificada del Funcionario según corresponda. / 6. Si corresponde a una desactivación, el sistema actualiza el estado del funcionario. / 7. El sistema registra la operación y actualiza la información disponible para los demás módulos.
+ | Flujos alternativos | A1. Si existen datos obligatorios faltantes o inconsistentes, el sistema informa los campos que deben ser corregidos antes de completar la operación. / A2. Si el funcionario ya se encuentra registrado al procesar una solicitud de alta, el sistema informa la existencia del registro para evitar duplicados.
+ | Post / condiciones | La Ficha Unificada del Funcionario queda creada, actualizada o desactivada según la solicitud procesada, manteniendo registro de la operación realizada y de su estado de procesamiento.
+ | Relación con otros casos de uso | CU-01 — Buscar y Consultar Ficha Unificada del Funcionario. / CU-02 — Gestionar Accesos Institucionales.
+ | Notas / Comentarios | Este caso de uso permite mantener actualizada la información de los funcionarios mediante el procesamiento de solicitudes de alta, modificación y desactivación. La sincronización busca mantener coherencia entre la información de las fuentes institucionales y la Ficha Unificada utilizada por el sistema.
+
+## SHEET CU-M2-DETALLE
+ | CU-04 | Gestionar Activos e Insumos TI Disponibles
+ | Objetivo | Permitir al personal DTI gestionar y consultar los activos e insumos TI disponibles, manteniendo actualizada su información, estado y disponibilidad para su posterior asignación o traslado.
+ | Actores | Jefe DTI / Personal DTI / Practicante DTI
+ | Pre / condiciones | El sistema se encuentra operativo, el usuario ha iniciado sesión y se encuentra en el módulo de Gestión de Activos TI. Los activos e insumos TI disponibles se encuentran registrados en el sistema.
+ | Frecuencia | Alta
+ | Flujo básico | 1. El sistema muestra el listado de activos e insumos TI disponibles. / 2. El usuario consulta y filtra los registros o, si posee permisos de gestión, selecciona una acción de registro o edición. / 3. Para registrar un activo o insumo, el usuario ingresa sus datos de identificación, categoría, marca y especificaciones correspondientes. / 4. Para editar un registro, el usuario modifica la información requerida. / 5. El sistema valida la información ingresada y verifica que no existan registros duplicados mediante el código de identificación o número de serie, cuando corresponda. / 6. El sistema guarda la información y actualiza la disponibilidad del activo o insumo.
+ | Flujos alternativos | A1. Si el código de identificación o número de serie ya se encuentra registrado, el sistema informa que existe un registro duplicado e impide guardar la información. / A2. Si ocurre un error al guardar la información, el sistema informa el error y mantiene los datos previamente registrados.
+ | Post / condiciones | El activo o insumo queda registrado o actualizado en el sistema con su información y estado de disponibilidad correspondiente.
+ | Relación con otros casos de uso | CU-05 — Asignar y Desasignar Equipamiento Computacional. / CU-07 — Gestionar Activos en Bodega DTI.
+ | Notas / Comentarios | El caso de uso permite mantener actualizado el stock de activos e insumos TI disponibles. Las operaciones de gestión dependen de los permisos asignados al usuario.
+ | CU-05 | Asignar y Desasignar Equipamiento Computacional
+ | Objetivo | Permitir al personal DTI asignar equipamiento computacional disponible a funcionarios y gestionar su desasignación para su posterior reubicación, devolución al stock operativo o traslado a una bodega DTI.
+ | Actores | Jefe DTI / Personal DTI
+ | Pre / condiciones | El sistema se encuentra operativo y el usuario ha iniciado sesión con permisos para gestionar equipamiento computacional. Para realizar una asignación, debe existir equipamiento disponible en el stock operativo.
+ | Frecuencia | Alta
+ | Flujo básico | 1. El usuario selecciona la opción de asignar o desasignar equipamiento computacional desde la Ficha Unificada del Funcionario o desde la Gestión de Activos TI. / 2. El sistema identifica el funcionario o equipo asociado a la operación, según el punto de inicio. / 3. Para una asignación, el usuario selecciona el equipo disponible y el funcionario al que será asignado, según corresponda. / 4. Para una desasignación, el usuario selecciona el equipo actualmente asociado y define su nuevo destino, pudiendo devolverlo al stock operativo o enviarlo a una bodega DTI. / 5. El sistema muestra los datos involucrados para su revisión. / 6. El usuario confirma la operación. / 7. El sistema actualiza el estado y asociación del equipo. / 8. El sistema registra la fecha, usuario y acción realizada, manteniendo la trazabilidad de la operación.
+ | Flujos alternativos | A1. Si no existen computadores disponibles para asignar, el sistema informa que no hay equipamiento disponible en el stock operativo y no permite realizar la asignación. / A2. Si ocurre un error durante la operación, el sistema informa el error y mantiene el estado y asociación anterior del equipo.
+ | Post / condiciones | El equipo queda correctamente asignado al funcionario o, en caso de desasignación, queda disponible en el destino seleccionado, registrándose la operación realizada.
+ | Relación con otros casos de uso | CU-01 — Buscar y Consultar Ficha Unificada del Funcionario. / CU-04 — Gestionar Activos e Insumos TI Disponibles. / CU-06 — Consultar Parque Computacional y Trazabilidad de Equipos.
+ | Notas / Comentarios | La asignación actualiza el equipamiento asociado en la Ficha Unificada del Funcionario. La desasignación permite reubicar el equipo en el stock operativo o en una bodega DTI, manteniendo el registro de la operación realizada.
+ | CU-06 | Consultar Parque Computacional y Trazabilidad de Equipos
+ | Objetivo | Permitir al personal DTI consultar los computadores actualmente asignados a funcionarios, su información técnica y la trazabilidad histórica de sus custodios.
+ | Actores | Jefe DTI / Personal DTI / Practicante DTI
+ | Precondiciones | El sistema se encuentra operativo, el usuario ha iniciado sesión con permisos de consulta del parque computacional y se encuentra en el módulo de Gestión de Activos TI. Los equipos y sus asociaciones se encuentran registrados en el sistema.
+ | Frecuencia | Alta
+ | Flujo básico | 1. El sistema muestra la lista general de computadores actualmente asociados a funcionarios. / 2. El usuario puede buscar o filtrar los equipos por número de serie, marca o funcionario responsable. / 3. El usuario selecciona un equipo de la lista. / 4. El sistema muestra el detalle del equipo y del funcionario que actualmente lo tiene asociado. / 5. El sistema muestra el detalle técnico del equipo, incluyendo procesador, RAM, almacenamiento, número de serie, marca e interfaces de red asociadas. / 6. El usuario puede consultar la hoja de vida del equipo, incluyendo su trazabilidad histórica y los custodios anteriores. / 7. Si el usuario posee autorización administrativa, puede eliminar la asociación del equipo con el funcionario para corregir los datos, dejando el equipo disponible en el stock operativo.
+ | Flujos alternativos | A1. Si no existen equipos que coincidan con los criterios de búsqueda, el sistema informa que no se encontraron resultados. / A2. Si ocurre un error durante la consulta, el sistema informa el error y mantiene disponibles las opciones de consulta.
+ | Postcondiciones | La información técnica, asociación actual y trazabilidad histórica del equipo quedan disponibles para consulta. En caso de una eliminación administrativa de asociación, el equipo queda disponible en el stock operativo.
+ | Relación con otros casos de uso | CU-04 — Gestionar Activos e Insumos TI Disponibles. / CU-05 — Asignar y Desasignar Equipamiento Computacional. / CU-07 — Gestionar Activos en Bodega DTI.
+ | Notas / Comentarios | Este caso de uso permite consultar de forma consolidada el parque computacional actualmente asignado, incluyendo sus características técnicas, interfaces de red asociadas y hoja de vida histórica. La eliminación administrativa de una asociación permite corregir registros de asignación erróneos, eliminando dicha asociación incorrecta de la información de custodios del equipo.
+ | CU-07 | Gestionar Activos en Bodega DTI
+ | Objetivo | Permitir al personal DTI consultar y gestionar los activos almacenados en las bodegas DTI, registrando sus movimientos, estados, observaciones y bajas, manteniendo su trazabilidad histórica.
+ | Actores | Jefe DTI / Personal DTI
+ | Pre / condiciones | El sistema se encuentra operativo, el usuario ha iniciado sesión con permisos para gestionar activos en bodega y se encuentra en el módulo de Gestión de Activos TI. Los activos se encuentran registrados en el sistema.
+ | Frecuencia | Media
+ | Flujo básico | 1. El sistema muestra los activos almacenados, indicando su ubicación correspondiente. / 2. El usuario puede buscar y filtrar los activos por ubicación, categoría o marca. / 3. El usuario registra el ingreso de un activo a una bodega, indicando su ubicación, motivo y observaciones físicas o técnicas. / 4. Cuando un activo se encuentra en reparación, el usuario actualiza su estado y registra la observación técnica correspondiente. / 5. Una vez reparado, el usuario puede registrar su salida desde la bodega hacia el stock operativo, dejando registrada la observación correspondiente. / 6. Cuando corresponda una baja definitiva, el usuario registra el motivo formal, comentario y respaldo documental asociado. / 7. El sistema actualiza el estado del activo y registra la operación, manteniendo su trazabilidad histórica. / 8. El sistema permite consultar métricas de activos agrupadas por ubicación, categoría o marca.
+ | Flujos alternativos | A1. Si falta información requerida para registrar la operación, el sistema solicita completar los datos antes de continuar. / A2. Si ocurre un error al registrar la operación, el sistema informa el error y mantiene el estado anterior del activo.
+ | Post / condiciones | El activo queda actualizado con su ubicación, estado y observaciones correspondientes, manteniendo el historial de las operaciones realizadas. En caso de baja definitiva, queda registrado como Dado de Baja junto con su motivo, comentario y respaldo documental.
+ | Relación con otros casos de uso | CU-04 — Gestionar Activos e Insumos TI Disponibles. / CU-05 — Asignar y Desasignar Equipamiento Computacional.
+ | Notas / Comentarios | Las bodegas se gestionan mediante una ubicación diferenciada, permitiendo representar las distintas bodegas utilizadas por DTI, como Bodega TI y Bodega Maquewe. La baja definitiva no elimina el activo ni su historial.
+ | CU-08 | Gestionar Licencias y Suscripciones (SCL)
+ | Objetivo | Permitir al personal DTI registrar, consultar y mantener actualizado el registro de licencias de software y suscripciones institucionales, incorporando alertas preventivas asociadas a sus fechas de vencimiento.
+ | Actores | Jefe DTI / Personal DTI
+ | Pre / condiciones | El sistema se encuentra operativo, el usuario ha iniciado sesión con permisos para gestionar licencias y suscripciones y se encuentra en el módulo de Gestión de Activos TI.
+ | Frecuencia | Media
+ | Flujo básico | 1. El sistema muestra el listado general de licencias y suscripciones, permitiendo su consulta y filtrado por software, proveedor, tipo de licencia o vigencia. / 2. El usuario puede registrar una nueva licencia o seleccionar una existente para consultar o modificar su información. / 3. Para registrar o modificar una licencia, el usuario ingresa o actualiza el nombre del software, tipo de licencia, cantidad, fechas de inicio y vencimiento, proveedor y RUT del proveedor. / 4. El sistema calcula el tiempo restante hasta el vencimiento y determina el estado de vigencia correspondiente. / 5. Cuando una licencia se encuentra dentro del período configurado de alerta, el sistema genera una alerta preventiva visible para el personal DTI. / 6. El sistema guarda la información y actualiza el registro de la licencia o suscripción.
+ | Flujos alternativos | A1. Si faltan datos requeridos, el sistema solicita completar la información antes de guardar. / A2. Si ocurre un error al guardar la información, el sistema informa el error y mantiene los datos previamente registrados.
+ | Post / condiciones | La licencia o suscripción queda registrada o actualizada, con su estado de vigencia calculado y, cuando corresponda, con una alerta preventiva activa.
+ | Relación con otros casos de uso | CU-04 — Gestionar Activos e Insumos TI Disponibles. |  | —
+ | Notas / Comentarios | Este caso de uso centraliza el registro y seguimiento de las licencias de software y suscripciones institucionales (SCL), permitiendo anticipar sus vencimientos mediante alertas preventivas.
+
+## SHEET CU-M3-DETALLE
+ | CU-09 | Registrar y Gestionar Contratos y Licitaciones
+ | Objetivo | Permitir al personal DTI registrar y gestionar contratos y licitaciones mediante metadatos propuestos por IA a partir de la URL del expediente digital, permitiendo su revisión, corrección y vinculación con el expediente oficial.
+ | Actores | Jefe DTI
+ | Pre / condiciones | El sistema se encuentra operativo y el usuario ha iniciado sesión con permisos para gestionar contratos y licitaciones. El expediente digital del contrato o licitación se encuentra disponible mediante una URL válida.
+ | Frecuencia | Media
+ | Flujo básico | 1. El usuario accede al módulo de Contratos y Licitaciones. / 2. El usuario ingresa la URL del expediente digital correspondiente al contrato o licitación. / 3. El sistema valida la URL e inicia el análisis de la documentación disponible en el expediente. / 4. El sistema procesa la documentación mediante IA y propone los metadatos correspondientes al contrato o licitación. / 5. El usuario revisa los metadatos propuestos y realiza las correcciones que correspondan. / 6. El usuario confirma el registro de la información. / 7. El sistema guarda los metadatos validados y mantiene la vinculación con la URL del expediente digital oficial.
+ | Flujos alternativos | A1. Si la URL ingresada no es válida o no permite acceder al expediente, el sistema informa el error y solicita una URL válida. / A2. Si el sistema no puede analizar la documentación disponible, informa el error y permite al usuario revisar o completar la información manualmente. / A3. Si ocurre un error al guardar la información, el sistema informa el error y mantiene los datos previamente registrados.
+ | Post / condiciones | El contrato o licitación queda registrado con los metadatos validados por el usuario y vinculado al expediente digital oficial mediante su URL.
+ | Relación con otros casos de uso | CU-10 — Gestionar Alertas de Vencimientos y Garantías. / CU-11 — Analizar Ciclo de Vida y Estado de Licitaciones.
+ | Notas / Comentarios | Este caso de uso permite centralizar el registro de contratos y licitaciones mediante información extraída y propuesta por IA a partir de la documentación del expediente digital. Los metadatos propuestos deben ser revisados y validados por el usuario antes de su registro definitivo.
+ | CU-10 | Gestionar Alertas de Vencimientos y Garantías
+ | Objetivo | Permitir al personal DTI gestionar y consultar alertas asociadas a las fechas de vencimiento de contratos y garantías, facilitando el seguimiento oportuno de sus plazos.
+ | Actores | Jefe DTI
+ | Pre / condiciones | El sistema se encuentra operativo y el usuario ha iniciado sesión con permisos para gestionar contratos y licitaciones. Los contratos y garantías se encuentran registrados en el sistema con sus respectivas fechas de vencimiento.
+ | Frecuencia | Media
+ | Flujo básico | 1. El usuario accede al módulo de Contratos y Licitaciones y consulta el panel de alertas. / 2. El sistema muestra los contratos y garantías próximos a vencer, de acuerdo con los períodos de alerta configurados. / 3. El usuario puede consultar el detalle del contrato o garantía asociado a cada alerta. / 4. El usuario puede configurar o modificar los períodos de anticipación para la generación de alertas. / 5. El sistema actualiza las alertas de acuerdo con la configuración establecida y las fechas registradas. / 6. Cuando un contrato o garantía deja de encontrarse dentro del período de alerta, el sistema actualiza o elimina la alerta correspondiente.
+ | Flujos alternativos | A1. Si no existen contratos o garantías dentro del período configurado, el sistema informa que no existen vencimientos próximos. / A2. Si faltan fechas de vencimiento requeridas, el sistema informa que no es posible generar la alerta correspondiente. / A3. Si ocurre un error al actualizar la configuración o las alertas, el sistema informa el error y mantiene la configuración anterior.
+ | Post / condiciones | Las alertas de vencimiento quedan actualizadas de acuerdo con las fechas registradas y los períodos de anticipación configurados.
+ | Relación con otros casos de uso | CU-09 — Registrar y Gestionar Contratos y Licitaciones.
+ | Notas / Comentarios | Este caso de uso permite realizar un seguimiento preventivo de los vencimientos de contratos y garantías mediante períodos de alerta configurables. Las alertas se actualizan automáticamente según las fechas registradas en el sistema.
+ | CU-11 | Analizar Ciclo de Vida y Estado de Licitaciones
+ | Objetivo | Permitir al personal DTI analizar mediante IA la documentación disponible de una licitación para identificar sus principales hitos y proponer su estado dentro del ciclo de vida, sujeto a revisión y confirmación del usuario.
+ | Actores | Jefe DTI / Personal DTI
+ | Pre / condiciones | El sistema se encuentra operativo y el usuario ha iniciado sesión con permisos para gestionar contratos y licitaciones. La licitación y su documentación asociada se encuentran registradas y disponibles para análisis.
+ | Frecuencia | Media
+ | Flujo básico | 1. El usuario accede al módulo de Contratos y Licitaciones y selecciona una licitación registrada. / 2. El sistema muestra la información y documentación disponible de la licitación. / 3. El usuario solicita el análisis del ciclo de vida y estado de la licitación. / 4. El sistema analiza la documentación mediante IA e identifica los hitos relevantes del proceso. / 5. El sistema propone el estado de la licitación de acuerdo con los hitos identificados. / 6. El usuario revisa la información analizada y el estado propuesto. / 7. El usuario confirma o corrige el estado propuesto. / 8. El sistema registra el estado confirmado y mantiene la información del análisis realizado.
+ | Flujos alternativos | A1. Si no existe documentación suficiente para realizar el análisis, el sistema informa que no es posible generar una propuesta de estado. / A2. Si el usuario modifica el estado propuesto, el sistema registra el estado confirmado por el usuario. / A3. Si ocurre un error durante el análisis mediante IA, el sistema informa el error y permite mantener o gestionar manualmente el estado de la licitación.
+ | Post / condiciones | La licitación queda con un estado confirmado por el usuario y con los hitos identificados disponibles para consulta.
+ | Relación con otros casos de uso | CU-09 — Registrar y Gestionar Contratos y Licitaciones.
+ | Notas / Comentarios | El análisis mediante IA constituye una propuesta de apoyo a la gestión y no reemplaza la validación del usuario. El sistema debe mantener diferenciada la información propuesta por IA de aquella finalmente confirmada por el usuario.
+
+## SHEET CU-M4-DETALLE
+ | CU-12 | Registrar Ticket de Soporte
+ | Objetivo | Permitir al personal DTI registrar solicitudes de soporte provenientes del correo corporativo, generando un identificador único para cada ticket.
+ | Actores | Jefe DTI / Personal DTI
+ | Pre / condiciones | El sistema se encuentra operativo y se dispone de la información necesaria para identificar al solicitante y describir la solicitud de soporte.
+ | Frecuencia | Alta
+ | Flujo básico | 1. El usuario accede al módulo de Tickets de Soporte. / 2. El sistema recibe una solicitud de soporte desde el correo corporativo. / 3. El sistema extrae automáticamente la información disponible del mensaje y genera el ticket. / 4. El sistema valida la información disponible. / 5. El sistema genera un identificador único para el ticket. / 6. El sistema registra el ticket con estado inicial pendiente de gestión.
+ | Flujos alternativos | A1. Si ocurre un error durante el registro, el sistema informa la situación y evita generar un ticket incompleto.
+ | Post / condiciones | El ticket queda registrado con un identificador único, información del solicitante, descripción de la solicitud y estado inicial para su posterior gestión.
+ | Relación con otros casos de uso | CU-13 — Categorizar, Asignar y Gestionar Ticket. / CU-14 — Consultar y Filtrar Tickets de Soporte.
+ | Notas / Comentarios | Este caso de uso constituye el punto de entrada de las solicitudes de soporte al sistema, permitiendo centralizar solicitudes provenientes de distintos medios y asociarlas a un identificador único.
+ | CU-13 | Categorizar, Asignar y Gestionar Ticket
+ | Objetivo | Permitir al personal DTI clasificar, asignar o reasignar tickets de soporte y actualizar su estado durante el proceso de atención.
+ | Actores | Jefe DTI / Personal DTI
+ | Pre / condiciones | El sistema se encuentra operativo, el usuario ha iniciado sesión con permisos de gestión y existe al menos un ticket registrado que se encuentra pendiente o en proceso de atención.
+ | Frecuencia | Alta
+ | Flujo básico | 1. El usuario accede al módulo de Tickets de Soporte. / 2. El usuario selecciona un ticket pendiente de gestión. / 3. El sistema muestra la información registrada de la solicitud. / 4. El usuario categoriza el ticket según el tipo de solicitud. / 5. El usuario asigna el ticket a un técnico responsable. / 6. El usuario actualiza el estado del ticket según el avance de la atención. / 7. El sistema guarda los cambios y registra las modificaciones realizadas.
+ | Flujos alternativos | A1. Si el ticket no puede ser categorizado con las categorías disponibles, el usuario puede mantenerlo pendiente de clasificación para su revisión. / A2. Si el técnico inicialmente asignado no puede atender el ticket, el usuario puede reasignarlo a otro técnico. / A3. Si faltan antecedentes para iniciar la atención, el ticket puede mantenerse pendiente hasta disponer de la información requerida.
+ | Post / condiciones | El ticket queda categorizado, asignado o reasignado y con su estado actualizado, manteniendo registro de los cambios realizados durante su gestión.
+ | Relación con otros casos de uso | CU-12 — Registrar Ticket de Soporte. / CU-14 — Consultar y Filtrar Tickets de Soporte. / CU-15 — Resolver Ticket y Notificar al Solicitante.
+ | Notas / Comentarios | Este caso de uso concentra las actividades de gestión operativa del ticket desde su clasificación inicial hasta su seguimiento durante la atención.
+ | CU-14 | Consultar y Filtrar Tickets de Soporte
+ | Objetivo | Permitir al personal DTI y practicantes DTI consultar y filtrar los tickets de soporte según diferentes criterios y revisar el historial de interacciones asociado a cada solicitud.
+ | Actores | Jefe DTI / Personal DTI / Practicante DTI
+ | Pre / condiciones | El sistema se encuentra operativo, el usuario ha iniciado sesión y existen tickets registrados en el sistema.
+ | Frecuencia | Alta
+ | Flujo básico | 1. El usuario accede al módulo de Tickets de Soporte. / 2. El sistema muestra los tickets registrados. / 3. El usuario ingresa uno o más criterios de filtrado, como estado, técnico, prioridad o fechas. / 4. El sistema procesa los criterios y muestra los tickets coincidentes. / 5. El usuario selecciona un ticket de los resultados. / 6. El sistema muestra el detalle del ticket y su información registrada. / 7. El usuario consulta el historial de interacciones y cambios asociados al ticket.
+ | Flujos alternativos | A1. Si no existen tickets que coincidan con los criterios ingresados, el sistema informa que no se encontraron resultados. / A2. Si el ticket seleccionado no posee interacciones adicionales registradas, el sistema informa que no existe historial disponible. / A3. Si el usuario elimina los filtros, el sistema vuelve a mostrar el conjunto general de tickets disponibles.
+ | Post / condiciones | El usuario obtiene la información del ticket y su historial de gestión sin modificar los datos registrados.
+ | Relación con otros casos de uso | CU-12 — Registrar Ticket de Soporte. / CU-13 — Categorizar, Asignar y Gestionar Ticket. / CU-15 — Resolver Ticket y Notificar al Solicitante. / CU-16 — Visualizar Dashboard de Métricas de Soporte.
+ | Notas / Comentarios | Este caso de uso proporciona las funcionalidades de consulta y análisis operativo de los tickets, facilitando su localización mediante múltiples criterios y permitiendo revisar su historial de atención.
+ | CU-15 | Resolver Ticket y Notificar al Solicitante
+ | Objetivo | Permitir al personal DTI registrar la solución aplicada a una solicitud de soporte, notificar al solicitante y vincular la atención realizada con la ficha del funcionario.
+ | Actores | Jefe DTI / Personal DTI
+ | Pre / condiciones | El sistema se encuentra operativo, el usuario ha iniciado sesión con permisos de gestión y existe un ticket asignado que se encuentra en proceso de atención.
+ | Frecuencia | Alta
+ | Flujo básico | 1. El usuario accede al ticket que está gestionando. / 2. El usuario registra las acciones realizadas y la solución aplicada. / 3. El sistema guarda la información de la atención. / 4. El usuario indica que la solicitud ha sido resuelta. / 5. El sistema actualiza el estado del ticket a resuelto o cerrado, según corresponda. / 6. El sistema notifica al solicitante sobre la resolución del ticket. / 7. El sistema vincula la información de atención con el historial correspondiente del funcionario.
+ | Flujos alternativos | A1. Si el usuario intenta cerrar el ticket sin registrar una solución, el sistema solicita completar los antecedentes de resolución.
+ | Post / condiciones | El ticket queda actualizado con la solución aplicada y su estado final correspondiente. La atención queda registrada y, cuando es posible, el solicitante recibe la notificación de resolución.
+ | Relación con otros casos de uso | CU-13 — Categorizar, Asignar y Gestionar Ticket. / CU-14 — Consultar y Filtrar Tickets de Soporte. / CU-16 — Visualizar Dashboard de Métricas de Soporte.
+ | Notas / Comentarios | Este caso de uso representa el cierre del proceso de atención de una solicitud, registrando la solución aplicada y dejando disponible la información para futuras consultas y métricas de soporte.
+ | CU-16 | Visualizar Dashboard de Métricas de Soporte
+ | Objetivo | Permitir al personal DTI y practicantes DTI visualizar métricas e indicadores relacionados con la gestión de los tickets de soporte.
+ | Actores | Jefe DTI / Personal DTI / Practicante DTI
+ | Pre / condiciones | El sistema se encuentra operativo, el usuario ha iniciado sesión y existen datos de tickets disponibles para el cálculo de métricas.
+ | Frecuencia | Media
+ | Flujo básico | 1. El usuario accede al Dashboard de Soporte. / 2. El sistema procesa la información disponible de los tickets. / 3. El sistema calcula los indicadores configurados. / 4. El sistema muestra métricas relacionadas con el volumen, distribución y tiempos de atención y resolución. / 5. El usuario puede aplicar filtros para consultar las métricas según los criterios disponibles. / 6. El sistema actualiza la información visualizada de acuerdo con los filtros seleccionados.
+ | Flujos alternativos | A1. Si no existen datos suficientes para calcular una métrica, el sistema informa que no hay información disponible. / A2. Si el usuario aplica filtros sin resultados, el sistema muestra el dashboard sin datos para los criterios seleccionados. / A3. Si ocurre un error al procesar las métricas, el sistema informa la situación y mantiene disponibles las demás métricas que puedan ser calculadas.
+ | Post / condiciones | El usuario obtiene una representación actualizada de las métricas disponibles para analizar el comportamiento y desempeño de las solicitudes de soporte.
+ | Relación con otros casos de uso | CU-14 — Consultar y Filtrar Tickets de Soporte. / CU-15 — Resolver Ticket y Notificar al Solicitante. / CU-17 — Gestionar Alertas y Notificaciones de SLA de Soporte.
+ | Notas / Comentarios | Este caso de uso presenta información consolidada de los tickets mediante indicadores y métricas, facilitando el seguimiento del volumen de solicitudes y de los tiempos asociados a su atención y resolución.
+ | CU-17 | Gestionar Alertas y Notificaciones de SLA de Soporte
+ | Objetivo | Permitir al personal DTI gestionar alertas asociadas al cumplimiento de los acuerdos de nivel de servicio (SLA) definidos para los tickets de soporte.
+ | Actores | Jefe DTI / Personal DTI
+ | Pre / condiciones | El sistema se encuentra operativo, existen tickets registrados con SLA aplicables y se encuentran configurados los criterios o tiempos necesarios para determinar el cumplimiento de los SLA.
+ | Frecuencia | Alta
+ | Flujo básico | 1. El sistema monitorea los tiempos asociados a los tickets con SLA. / 2. El sistema compara el tiempo transcurrido con los límites establecidos. / 3. Cuando un ticket se aproxima o alcanza un límite configurado, el sistema genera la alerta correspondiente. / 4. El sistema notifica al personal DTI responsable según la configuración establecida. / 5. El usuario consulta la alerta y revisa el ticket asociado. / 6. El sistema registra la generación y gestión de la alerta.
+ | Flujos alternativos | A1. Si el ticket es resuelto antes de alcanzar el límite del SLA, el sistema actualiza su estado y evita generar alertas posteriores asociadas a ese SLA. / A2. Si una alerta ya fue generada para el mismo evento, el sistema evita generar notificaciones duplicadas. / A3. Si no existen tickets próximos a incumplir o que hayan incumplido un SLA, el sistema no genera nuevas alertas.
+ | Post / condiciones | Las alertas correspondientes quedan generadas y registradas para los tickets que cumplen las condiciones configuradas, permitiendo su seguimiento por parte del personal DTI.
+ | Relación con otros casos de uso | CU-13 — Categorizar, Asignar y Gestionar Ticket. / CU-14 — Consultar y Filtrar Tickets de Soporte. / CU-15 — Resolver Ticket y Notificar al Solicitante. / CU-16 — Visualizar Dashboard de Métricas de Soporte.
+ | Notas / Comentarios | Este caso de uso permite realizar seguimiento temporal de los tickets respecto de los SLA definidos, generando alertas para apoyar la gestión oportuna de las solicitudes de soporte.
+
+## SHEET CU-M5-DETALLE
+ | CU-18 | Administrar Fichas de Inducción
+ | Objetivo | Permitir al personal DTI crear, editar y publicar fichas de inducción para funcionarios, incorporando información, estados y documentación asociada.
+ | Actores | Jefe DTI / Personal DTI
+ | Pre / condiciones | El sistema se encuentra operativo y el usuario ha iniciado sesión con permisos para administrar contenidos de inducción.
+ | Frecuencia | Media
+ | Flujo básico | 1. El usuario accede al módulo de Inducción. / 2. El usuario selecciona la opción para crear una nueva ficha o modificar una existente. / 3. El sistema muestra el formulario correspondiente. / 4. El usuario ingresa o modifica la información de la ficha y, cuando corresponde, incorpora los enlaces o referencias a documentación externa. / 5. El usuario establece el estado de la ficha. / 6. El sistema valida la información ingresada. / 7. El sistema guarda los cambios y actualiza la ficha de inducción. / 8. Cuando corresponde, el usuario publica la ficha para que quede disponible en el catálogo.
+ | Flujos alternativos | A1. Si faltan datos obligatorios, el sistema solicita completar la información antes de guardar la ficha. / A2. Si la documentación externa asociada no es válida o no se encuentra disponible, el sistema informa la situación y permite corregir el vínculo. / A3. Si el usuario guarda la ficha sin publicarla, esta permanece en el estado correspondiente y no queda disponible como contenido publicado.
+ | Post / condiciones | La ficha de inducción queda creada o actualizada con su estado correspondiente y, cuando aplica, disponible para consulta mediante el catálogo institucional.
+ | Relación con otros casos de uso | CU-16 — Consultar Catálogo de Inducción.
+ | Notas / Comentarios | Este caso de uso permite mantener y administrar los contenidos institucionales utilizados para la inducción, incluyendo su ciclo de publicación y la vinculación con documentación externa.
+ | CU-19 | Consultar Catálogo de Inducción
+ | Objetivo | Permitir al personal DTI y practicantes DTI consultar y filtrar las fichas y contenidos de inducción disponibles mediante un catálogo institucional en modo lectura.
+ | Actores | Jefe DTI / Personal DTI / Practicante DTI
+ | Pre / condiciones | El sistema se encuentra operativo, el usuario ha iniciado sesión y existen fichas de inducción publicadas disponibles para consulta.
+ | Frecuencia | Media
+ | Flujo básico | 1. El usuario accede al catálogo de Inducción. / 2. El sistema muestra las fichas de inducción disponibles. / 3. El usuario aplica los criterios de búsqueda o filtrado disponibles. / 4. El sistema muestra las fichas que coinciden con los criterios seleccionados. / 5. El usuario selecciona una ficha de inducción. / 6. El sistema muestra el contenido de la ficha y la documentación externa asociada, cuando corresponda. / 7. El usuario consulta la información en modo lectura.
+ | Flujos alternativos | A1. Si no existen fichas que coincidan con los criterios de búsqueda, el sistema informa que no se encontraron resultados. / A2. Si una ficha contiene documentación externa que no está disponible, el sistema informa que el recurso no puede ser consultado. / A3. Si no existen fichas publicadas, el sistema informa que no hay contenidos de inducción disponibles.
+ | Post / condiciones | El usuario puede consultar la información de las fichas de inducción publicadas sin modificar su contenido.
+ | Relación con otros casos de uso | CU-15 — Administrar Fichas de Inducción.
+ | Notas / Comentarios | Este caso de uso proporciona acceso en modo lectura al catálogo institucional de inducción, facilitando la búsqueda y consulta de los contenidos disponibles y de la documentación asociada.
+
+## SHEET Patrón de Arquitectura
+ | Alternativas de Arquitectura
+ | Opción A | Monolito Tradicional
+ | Opción B | Arquitectura Desacoplada en 3 Capas
+ | Opción C | Arquitectura basada en Microservicios
+ |  |  |  | Criterios de Evaluación
+ |  |  |  | Criterio | Peso (%) | Justificación
+ |  |  |  | Velocidad de Desarrollo | 0.2 | Es crucial asegurar la entrega de un prototipo 100% funcional dentro del plazo estricto de 16 semanas que dura la práctica profesional.
+ |  |  |  | Decoupling y Escalabilidad Modular | 0.2 | Permite construir los 5 módulos del DTI de forma independiente, asegurando que cambios en un módulo no afecten la estabilidad de los demás.
+ |  |  |  | Mantenibilidad / Complejidad de Código | 0.15 | Garantiza que el código sea limpio, comprensible y fácil de mantener por el equipo técnico del DTI una vez finalizado el proyecto.
+ |  |  |  | Seguridad y Control de Accesos | 0.15 | Permite gestionar roles diferenciados (Administrador, Técnico DTI, Practicante) para resguardar la información institucional sensible.
+ |  |  |  | Facilidad de Despliegue | 0.15 | Asegura que la solución sea simple de instalar y ejecutar en la estación de trabajo y red interna asignada por el Gobierno Regional.
+ |  |  |  | Independencia Tecnológica | 0.15 | Permite actualizar o reemplazar la interfaz web (Frontend) o el motor de base de datos a futuro sin necesidad de rehacer la lógica del sistema.
+ |  |  |  |  |  |  |  | Escala de Calificación
+ |  |  |  |  |  |  |  | 1.0 | Muy Desfavorable / Complejo
+ |  |  |  |  |  |  |  | 2.0 | Desfavorable
+ |  |  |  |  |  |  |  | 3.0 | Aceptable
+ |  |  |  |  |  |  |  | 4.0 | Bueno
+ |  |  |  |  |  |  |  | 5.0 | Excelente / Altamente Recomendado
+ |  |  |  |  |  |  |  |  |  |  | Matriz de Decisión Ponderada
+ |  |  |  |  |  |  |  |  |  |  | Criterio | Peso | Monolito Tradicional | 3 Capas Desacoplada | Microservicios
+ |  |  |  |  |  |  |  |  |  |  | Modularidad y Decoupling | 0.2 | 2 (0.40) | 5 (1.00) | 5 (1.00)
+ |  |  |  |  |  |  |  |  |  |  | Velocidad de Desarrollo | 0.2 | 4 (0.80) | 4 (0.80) | 1 (0.20)
+ |  |  |  |  |  |  |  |  |  |  | Mantenibilidad de Código | 0.15 | 3 (0.45) | 5 (0.75) | 2 (0.30)
+ |  |  |  |  |  |  |  |  |  |  | Seguridad y Control de Acceso | 0.15 | 3 (0.45) | 5 (0.75) | 5 (0.75)
+ |  |  |  |  |  |  |  |  |  |  | Facilidad de Despliegue | 0.15 | 4 (0.60) | 4 (0.60) | 2 (0.30)
+ |  |  |  |  |  |  |  |  |  |  | Independencia Tecnológica | 0.15 | 2 (0.30) | 5 (0.75) | 5 (0.75)
+ |  |  |  |  |  |  |  |  |  |  | PUNTAJE TOTAL PONDERADO | 1.0 | 3.00 | 4.65 | 3.30
+
+## SHEET Stack Frontend
+ | Alternativas de Frontend
+ | Opción A | Angular
+ | Opción B | React.js
+ | Opción C | Vue.js
+ |  |  |  | Criterios de Evaluación
+ |  |  |  | Criterio de Evaluación | Peso (%) | Justificación Ajustada / Blindada
+ |  |  |  | Dominio Técnico y Productividad | 0.3 | Asegura la entrega del prototipo funcional dentro del margen de 16 semanas sin tiempo perdido en curva de aprendizaje.
+ |  |  |  | Arquitectura Basada en Componentes y Reutilización | 0.3 | Permite diseñar interfaces modulares e independientes para los 5 módulos del DTI, facilitando el filtrado e interacción en el cliente.
+ |  |  |  | Robustez, Tipado Nativo (TypeScript) y Mantenibilidad | 0.25 | Proporciona un marco de trabajo (framework) estructurado que fuerza buenas prácticas, reduciendo errores en tiempo de ejecución.
+ |  |  |  | Rendimiento Client-Side (SPA) | 0.15 | Optimiza la experiencia de usuario mediante la carga en memoria de catálogos y consumo eficiente de APIs REST.
+ |  |  |  |  |  |  |  | Escala de Calificación
+ |  |  |  |  |  |  |  | 1.0 | Muy Desfavorable / Complejo
+ |  |  |  |  |  |  |  | 2.0 | Desfavorable
+ |  |  |  |  |  |  |  | 3.0 | Aceptable
+ |  |  |  |  |  |  |  | 4.0 | Bueno
+ |  |  |  |  |  |  |  | 5.0 | Excelente / Altamente Recomendado
+ |  |  |  |  |  |  |  |  |  |  | Matriz de Decisión Ponderada
+ |  |  |  |  |  |  |  |  |  |  | Criterio | Peso | Angular | React.js | Vue.js
+ |  |  |  |  |  |  |  |  |  |  | Dominio Técnico y Productividad | 0.3 | 5 (1.50) | 3 (0.90) | 2 (0.60)
+ |  |  |  |  |  |  |  |  |  |  | Arquitectura por Componentes | 0.3 | 5 (1.50) | 4 (1.20) | 4 (1.20)
+ |  |  |  |  |  |  |  |  |  |  | Robustez y Tipado (TypeScript) | 0.25 | 5 (1.25) | 4 (1.00) | 3 (0.75)
+ |  |  |  |  |  |  |  |  |  |  | Rendimiento Client-Side (SPA) | 0.15 | 4 (0.60) | 5 (0.75) | 5 (0.75)
+ |  |  |  |  |  |  |  |  |  |  | PUNTAJE TOTAL PONDERADO | 1.0 | 4.85 | 3.85 | 3.30
+
+## SHEET Stack Backend
+ | Alternativas de Backend
+ | Opción A | Java  / (Spring Boot)
+ | Opción B | Node.js  / (Express / NestJS)
+ | Opción C | Python  / (FastAPI / Django)
+ |  |  |  | Criterios de Evaluación
+ |  |  |  | Criterio de Evaluación | Peso (%) | Justificación Ajustada / Blindada
+ |  |  |  | Dominio Técnico y Velocidad de Desarrollo | 0.3 | Maximiza la productividad inicial y asegura el cumplimiento riguroso del plazo de 16 semanas.
+ |  |  |  | Arquitectura en Capas y Mantenibilidad (ISO 25010) | 0.25 | Desacopla limpiamente la lógica en Controladores, Servicios y Repositorios, garantizando la escalabilidad y transferencia tecnológica a la DTI.
+ |  |  |  | Ecosistema de Seguridad y Persistencia (ORM) | 0.25 | Facilita la autenticación por roles (RBAC), control de acceso y el mapeo objeto-relacional robusto con Spring Data JPA.
+ |  |  |  | Ecosistema, Tipado y Soporte de Herramientas | 0.2 | Aprovecha el tipado fuerte de Java y la madurez del ecosistema para integrar librerías de producción y optimizar la asistencia en el desarrollo.
+ |  |  |  |  |  |  |  | Escala de Calificación
+ |  |  |  |  |  |  |  | 1.0 | Muy Desfavorable / Complejo
+ |  |  |  |  |  |  |  | 2.0 | Desfavorable
+ |  |  |  |  |  |  |  | 3.0 | Aceptable
+ |  |  |  |  |  |  |  | 4.0 | Bueno
+ |  |  |  |  |  |  |  | 5.0 | Excelente / Altamente Recomendado
+ |  |  |  |  |  |  |  |  |  |  | Matriz de Decisión Ponderada
+ |  |  |  |  |  |  |  |  |  |  | Criterio | Peso | Java (Spring Boot) | Node.js (Express) | Python (FastAPI)
+ |  |  |  |  |  |  |  |  |  |  | Dominio Técnico y Velocidad | 0.3 | 5 (1.50) | 3 (0.90) | 3 (0.90)
+ |  |  |  |  |  |  |  |  |  |  | Arquitectura en Capas / Mantenibilidad | 0.25 | 5 (1.25) | 3 (0.75) | 4 (1.00)
+ |  |  |  |  |  |  |  |  |  |  | Seguridad y Persistencia (ORM) | 0.25 | 5 (1.25) | 3 (0.75) | 4 (1.00)
+ |  |  |  |  |  |  |  |  |  |  | Ecosistema y Tipado Estático | 0.2 | 5 (1.00) | 3 (0.60) | 4 (0.80)
+ |  |  |  |  |  |  |  |  |  |  | PUNTAJE TOTAL PONDERADO | 1.0 | 5.00 | 3.00 | 3.70
+
+## SHEET Stack Base de Datos
+ | Alternativas de Base de Datos
+ | Opción A | PostgreSQL
+ | Opción B | MySQL / MariaDB
+ | Opción C | MongoDB
+ |  |  |  | Criterios de Evaluación
+ |  |  |  | Criterio de Evaluación | Peso (%) | Justificación Ajustada / Blindada
+ |  |  |  | Dominio Técnico y Productividad | 0.3 | Elimina la curva de aprendizaje en modelado SQL y administración, garantizando el cumplimiento del cronograma de 16 semanas.
+ |  |  |  | Integridad Referencial y ACID | 0.25 | Garantiza la consistencia estricta de datos transaccionales mediante llaves foráneas y soporte ACID para vincular usuarios, activos, contratos y tickets.
+ |  |  |  | Soporte Relacional para Consultas Complejas | 0.25 | Permite optimizar búsquedas, agregaciones de métricas de SLAs (Módulo 4) e índices para vistas unificadas.
+ |  |  |  | Costo de Licenciamiento y Mantenibilidad DTI | 0.2 | Asegura un motor Open Source (sin costo de licencias) estándar en la infraestructura de servidores de la DTI, facilitando su administración futura.
+ |  |  |  |  |  |  |  | Escala de Calificación
+ |  |  |  |  |  |  |  | 1.0 | Muy Desfavorable / Complejo
+ |  |  |  |  |  |  |  | 2.0 | Desfavorable
+ |  |  |  |  |  |  |  | 3.0 | Aceptable
+ |  |  |  |  |  |  |  | 4.0 | Bueno
+ |  |  |  |  |  |  |  | 5.0 | Excelente / Altamente Recomendado
+ |  |  |  |  |  |  |  |  |  |  | Matriz de Decisión Ponderada
+ |  |  |  |  |  |  |  |  |  |  | Criterio | Peso | PostgreSQL | MySQL / MariaDB | MongoDB
+ |  |  |  |  |  |  |  |  |  |  | Dominio Técnico y Productividad | 0.3 | 5 (1.50) | 4 (1.20) | 2 (0.60)
+ |  |  |  |  |  |  |  |  |  |  | Integridad Referencial y ACID | 0.25 | 5 (1.25) | 4 (1.00) | 2 (0.50)
+ |  |  |  |  |  |  |  |  |  |  | Soporte Relacional y Consultas | 0.25 | 5 (1.25) | 4 (1.00) | 2 (0.50)
+ |  |  |  |  |  |  |  |  |  |  | Costo y Mantenibilidad DTI | 0.2 | 5 (1.00) | 5 (1.00) | 4 (0.80)
+ |  |  |  |  |  |  |  |  |  |  | PUNTAJE TOTAL PONDERADO | 1.0 | 5.00 | 4.20 | 2.40
+
+## SHEET VISTA DE PROCESOS
+ | Módulo | Nombre del Diagrama de Actividades | Casos de Uso Contemplados | Requerimientos Funcionales Contemplados | Descripción del Flujo
+ | Módulo 1: Ficha Unificada del Funcionario | Ingesta, Sincronización y Gestión de Ficha | / CU-03 | / RF-FUN-05 | Modela la ingesta de solicitudes vía Webhook, la validación técnica y de existencia de RUT en BD, y la resolución final (aprobación/rechazo) por parte del técnico DTI en Angular.
+ |  | Consulta de Ficha Unificada y Gestión de Accesos | / CU-01 / CU-02 | RF-FUN-01 / RF-FUN-02 / RF-FUN-03 / RF-FUN-04 | Modela la búsqueda por filtros, el despliegue de la Ficha Unificada con trazabilidad de activos, y la actualización de accesos institucionales con registro de auditoría.
+ | Módulo 2: Gestión de Activos TI | Gestión de Stock Operativo, Movimientos de Bodega y Asignación | CU-04  / CU-05  / CU-07 | RF-ACT-01  / RF-ACT-02  / RF-ACT-03 | Modela el registro de activos en stock operativo, el flujo de traslado/reparación/baja en Bodega DTI, y el proceso de asignación/desasignación de equipamiento hacia la Ficha del Funcionario.
+ |  | Control de Parque Computacional y Gestión de Licencias (SCL) | CU-06  / CU-08 | RF-ACT-04  / RF-ACT-05 | Modela la consulta del parque asignado con su hoja de vida/custodios, la desvinculación administrativa por corrección, y la administración de licencias SCL con cálculo de vigencia y alertas.
+ | Módulo 3: Gestión de Contratos y Licitaciones | Análisis de Licitaciones Asistido por IA | CU-09  / CU-10  / CU-11 | RF-CON-01  / RF-CON-02  / RF-CON-03 | Ilustra la captura del expediente digital, la consulta asíncrona a la API de IA para la extracción de metadatos e hitos del ciclo de vida, la validación/edición por el usuario y la programación de alertas de vencimiento.
+ | Módulo 4: Solicitudes y Tickets de Soporte | Ingesta, Consulta y Ciclo de Vida del Ticket | CU-12  / CU-13  / CU-14  / CU-15 | RF-SOP-01  / RF-SOP-02  / RF-SOP-03  / RF-SOP-04  / RF-SOP-05 | Ilustra la ingesta multicanal (Email IMAP/Manual DTI), la asignación de ID correlativo, la búsqueda/filtrado en tabla y consulta de historial, la categorización/reasignación técnica, y la resolución con notificación al solicitante y vinculación a la Ficha del Funcionario.
+ |  | Monitoreo de SLAs, Alertas Preventivas y Dashboard | CU-16 / CU-17 | RF-SOP-06 / RF-SOP-07 | Describe el servicio asíncrono de evaluación continua de SLAs con emisión de alertas por inactividad o riesgo de vencimiento, junto con el cálculo dinámico y filtrado de métricas e indicadores de rendimiento en el Dashboard técnico.
+ | Módulo 5: Onboarding e Inducción DTI | Consulta y Publicación del Catálogo de Inducción | CU-18  / CU-19 | RF-IND-01  / RF-IND-02  / RF-IND-03 | Abarca la creación, edición y gestión de fichas/resúmenes por el Administrador DTI, su publicación oficial y el flujo de consulta y redirección a fuentes oficiales por parte de los funcionarios o practicantes.
+
+## SHEET VISTA LOGICA ER MOD 01
+ | Módulo 1: Ficha Unificada del Funcionario |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | los codigos de metasis y esas cosas igual van
+ | Entidad / (Tipo de Entidad) | Atributos | Clave | Tipo de Dato | Restricción | Observaciones
+ | funcionario / (Principal - Core) | id_funcionario | PK | INT | UNIQUE, / NOT NULL | Identificador único autoincremental. |  | en todas las cosas, se teione que registrar quien lo hizo y quien lo registro o solo el que lo registra?
+ |  | id_unidad_org | FK | INT | NOT NULL | Referencia a unidad_organizacional.
+ |  | id_jefe_directo | FK | INT | Permite NULL | Auto-referencial a funcionario
+ |  | codigo_methasys | - | INT | Permite NULL | ID correlativo del funcionario en el sistema METHASYS para integración con RRHH. Permite NULL para practicantes o personal sin registro.
+ |  | password_hash | - | VARCHAR(225) | Permite NULL | Hash unidireccional de la contraseña de acceso al sistema (BCrypt). Permite NULL para funcionarios sin rol de sistema.
+ |  | rut | - | VARCHAR(10) | UNIQUE, / NOT NULL | Formato "12345678-9"
+ |  | primer_nombre | - | VARCHAR(50) | NOT NULL | -
+ |  | segundo_nombre | - | VARCHAR(50) | Permite NULL | Opcional por personas con un solo nombre
+ |  | primer_apellido | - | VARCHAR(50) | NOT NULL | -
+ |  | segundo_apellido | - | VARCHAR(50) | Permite NULL | Opcional por personas con un solo apellido
+ |  | telefono_personal | - | VARCHAR(20) | Permite NULL | -
+ |  | correo_personal | - | VARCHAR(100) | Permite NULL | -
+ |  | correo_institucional | - | VARCHAR(100) | UNIQUE / NOT NULL | -
+ |  | cargo | - | VARCHAR(100) | NOT NULL | -
+ |  | rol_sistema | - | ENUM | Permite NULL | Categorías: 'JefeDTI', 'PersonalDTI', 'Practicante' / (Si es NULL = Sin acceso al software)
+ |  | piso_ubicacion | - | VARCHAR(30) | Permite NULL | -
+ |  | vinculo_institucional | - | ENUM | NOT NULL | Tipo de relación laboral con el GORE Araucanía. ENUM('PLANTA', 'CONTRATA', 'HONORARIOS', 'PRACTICANTE', 'OTRO')
+ |  | estado_operativo | - | ENUM | NOT NULL | Valores: 'Activo', 'Pendiente', 'Desactivado'
+ |  | fecha_ingreso | - | DATE | NOT NULL | Fecha de incorporación institucional |  | x
+ |  | fecha_creacion | - | TIMESTAMPTZ | NOT NULL / DEFAULT NOW() | Fecha/hora de creación del registro.
+ |  | fecha_actualizacion | - | TIMESTAMPTZ | NOT NULL, / DEFAULT NOW() | Fecha/hora de última modificación
+ | unidad_organizacional / (Catálogo / Jerárquica) | id_unidad_org | PK | INT | UNIQUE, / NOT NULL | Identificador único autoincremental de la unidad organizacional
+ |  | id_unidad_org_padre | FK | INT | Permite NULL | Auto-referencia a unidad_organizacional (Nivel jerárquico superior). NULL para la raíz (Gobernador)
+ |  | nombre_unidad_org | - | VARCHAR(150) | NOT NULL | Ej: "División de Administración y Finanzas", "Sección de Rendiciones"
+ |  | tipo_nivel | - | ENUM | NOT NULL | Nivel estructural. Valores: 'Gobernación', 'Administración', 'División', 'Departamento', 'Unidad de Control', 'Sección', 'Unidad'
+ |  | sigla | - | VARCHAR(20) | Permite NULL | Ej: "DAF", "DTI"
+ | sistema_institucional / (Catálogo) | id_sistema | PK | INT | UNIQUE, / NOT NULL | Identificador único autoincremental del sistema
+ |  | codigo_catalogo | - | VARCHAR(20) | UNIQUE, / NOT NULL | Código identificador de Janis (ej: 'GEN-001').
+ |  | grupo | - | VARCHAR(100) | NOT NULL | Clasificación general del acceso
+ |  | subgrupo | - | VARCHAR(100) | Permite NULL | Subclasificación opcional del recurso
+ |  | nombre_sistema | - | VARCHAR(100) | UNIQUE, / NOT NULL | Nombre de la plataforma. Ej: "DocDigital", "Lobby"
+ |  | descripcion | - | VARCHAR(255) | Permite NULL | -
+ |  | estado | - | ENUM | NOT NULL | Disponibilidad del sistema en el catálogo. Valores: 'Activo', 'Inactivo'
+ | acceso_funcionario / (Intermedia / Operativa) | id_acceso | PK | INT | UNIQUE, / NOT NULL | Identificador único autoincremental de la asignación de acceso
+ |  | id_funcionario | FK | INT | NOT NULL | Referencia al funcionario al que se otorga o revoca el acceso
+ |  | id_sistema | FK | INT | NOT NULL | Referencia a la plataforma o sistema institucional
+ |  | id_funcionario_ti_registro | FK | INT | NOT NULL | Referencia al usuario DTI que registró/procesó la asignación. |  | quien lo hizo?
+ |  | estado_acceso | - | ENUM | NOT NULL | Estado del permiso. Valores: 'Habilitado', 'Deshabilitado'
+ |  | fecha_otorgamiento | - | TIMESTAMPTZ | NOT NULL,  / DEFAULT NOW() | Fecha/hora de creación o asignación inicial del acceso
+ |  | fecha_actualizacion | - | TIMESTAMPTZ | NOT NULL,  / DEFAULT NOW() | Fecha/hora del último cambio de estado en el permiso |  | poner la fecha en que realmente se hizo?
+ | solicitud_ficha / (Bandeja de Entrada) | id_solicitud | PK | INT | UNIQUE, / NOT NULL | Identificador único autoincremental de la solicitud recibida
+ |  | id_ticket | FK | INT | Permite NULL | Referencia a ticket_soporte(id_ticket). Inicia en NULL al llegar el JSON y se puebla automáticamente al hacer Match con el ticket creado por correo.
+ |  | codigo_solicitud | - | VARCHAR(50) | NOT NULL | Código único correlativo generado por el Forms (ej: 'ACC-20261008-0012'). Sirve como clave de cruce (Matching Key) con el correo.
+ |  | tipo_solicitud | - | ENUM | NOT NULL | Naturaleza del requerimiento. Valores: 'Habilitacion', 'Modificacion', 'Deshabilitacion'
+ |  | datos_json_recibidos | - | JSONB | NOT NULL | Carga cruda (payload) recibida en formato JSON para no perder ningún campo enviado por el formulario
+ |  | estado_solicitud | - | ENUM | NOT NULL | Estado del procesamiento. Valores: 'Pendiente', 'En Proceso', 'Procesada', 'Rechazado'
+ |  | fecha_recepcion | - | TIMESTAMPTZ | NOT NULL,  / DEFAULT NOW() | Fecha y hora exacta de llegada desde el formulario webhook/script
+ | auditoria_ficha / (Historial / Trazabilidad) | id_auditoria | PK | INT | UNIQUE, / NOT NULL | Identificador único autoincremental del evento de auditoría
+ |  | id_solicitud | FK | INT | Permite NULL | Referencia a la solicitud que originó el cambio (si proviene de Janis/Google Forms). NULL si fue una edición directa.
+ |  | id_funcionario | FK | INT | NOT NULL | Referencia al funcionario cuya ficha o estado fue modificado
+ |  | id_funcionario_ti_registro | FK | INT | NOT NULL | Referencia al operador DTI que aprobó o ejecutó el cambio |  | ver si sera registrado las dos funcioanrios por separado o no?
+ |  | accion_realizada | - | ENUM | NOT NULL | Tipo de evento. Valores: 'Aprobacion_Habilitacion', 'Aprobacion_Modificacion', 'Rechazo', 'Edicion_Directa', 'Aprobacion_Deshabilitacion', 'Vinculacion_Ticket', 'Procesamiento_Onboarding'
+ |  | resumen_cambios | - | JSONB | Permite NULL | Guarda tanto los datos modificados como quién autorizó originalmente en el Forms (solicitado_por: "jefe@araucania.cl")
+ |  | fecha_procesamiento | - | TIMESTAMPTZ | NOT NULL,  / DEFAULT NOW() | Fecha y hora exacta en que se registró el evento de auditoría |  | y cuando se hizo realmente igual?
+ |  |  |  |  |  |  |  | Módulo 1: Ficha Unificada del Funcionario
+ |  |  |  |  |  |  |  | Entidad Origen | Entidad Destino | Tipo / Cardinalidad | Clave Foránea (FK) | Descripción de la Regla de Negocio
+ |  |  |  |  |  |  |  | unidad_organizacional | unidad_organizacional | Auto-ref  / (0,N) : (1,1) | id_unidad_org_padre | Una unidad puede tener sub-unidades; una sub-unidad pertenece a una unidad padre.
+ |  |  |  |  |  |  |  | unidad_organizacional | funcionario | 1 : N  / (1,1) a (0,N) | id_unidad_org | Un funcionario pertenece a una unidad obligatoriamente; la unidad agrupa a N funcionarios.
+ |  |  |  |  |  |  |  | funcionario | acceso_funcionario | 1 : N  / (1,1) a (0,N) | id_funcionario | Un funcionario posee cero o varios accesos a sistemas.
+ |  |  |  |  |  |  |  | sistema_institucional | acceso_funcionario | 1 : N  / (1,1) a (0,N) | id_sistema | Un sistema institucional puede estar asignado a múltiples funcionarios.
+ |  |  |  |  |  |  |  | solicitud_ficha | auditoria_ficha | 1 : N  / (0,1) a (0,N) | id_solicitud | Una solicitud genera eventos de auditoría (opcional si la edición fue directa).
+ |  |  |  |  |  |  |  | funcionario (Afectado) | auditoria_ficha | 1 : N  / (1,1) a (0,N) | id_funcionario | Identifica al funcionario cuya ficha registra la modificación.
+ |  |  |  |  |  |  |  | funcionario (Técnico DTI) | auditoria_ficha | 1 : N  / (1,1) a (0,N) | id_funcionario_ti_registro | Identifica al técnico DTI que autorizó o ejecutó el cambio.
+ |  |  |  |  |  |  |  | funcionario | acceso_funcionario | 1 : N  / (1,1) a (0,N) | id_funcionario_ti_registro | Registra qué funcionario del equipo DTI otorgó o revocó el acceso al sistema.
+ |  |  |  |  |  |  |  | funcionario | funcionario | 1 : N  / (0,1) a (0,N) | id_jefe_directo | Un funcionario puede tener asignado un jefe directo (que es otro funcionario); un jefe puede tener $N$ funcionarios a su cargo. Permite NULL para la máxima autoridad (Gobernador).
+ |  |  |  |  |  |  |  | ticket_soporte (Mód. 4) | solicitud_ficha | 1 : 1  / (0,1) a (0,1) | id_ticket | Referencia opcional al ticket de la mesa de ayuda originado desde el correo/helpdesk. Inicia en NULL al llegar el JSON y se puebla automáticamente al hacer Match con el ticket.
+ |  |  |  |  |  |  |  |  |  |  |  |  |  | N° | Columna Excel Janis | Destino en Base de Datos PostgreSQL | Atributo / Campo Específico | Hojas
+ |  |  |  |  |  |  |  |  |  |  |  |  |  | 1.0 | ID solicitud | ficha_unificada.solicitud_ficha | id_form_origen (ej. 'ACC-20260811-0001') | Solicitudes
+ |  |  |  |  |  |  |  |  |  |  |  |  |  | 2.0 | Fecha registro | ficha_unificada.solicitud_ficha | fecha_recepcion | Solicitudes
+ |  |  |  |  |  |  |  |  |  |  |  |  |  | 3.0 | Estado | ficha_unificada.solicitud_ficha | estado_solicitud (ej. 'Pendiente', 'Procesada') | Solicitudes
+ |  |  |  |  |  |  |  |  |  |  |  |  |  | 4.0 | Tipo solicitud | ficha_unificada.solicitud_ficha | tipo_operacion (ej. 'Habilitacion', 'Modificacion', 'Deshabilitacion') | Solicitudes
+ |  |  |  |  |  |  |  |  |  |  |  |  |  | 5.0 | Fecha requerida | SolicitudFicha.datos_json_recibidos | ->> 'fecha_requerida' | Solicitudes
+ |  |  |  |  |  |  |  |  |  |  |  |  |  | 6.0 | Hora requerida | SolicitudFicha.datos_json_recibidos | ->> 'hora_requerida' | Solicitudes
+ |  |  |  |  |  |  |  |  |  |  |  |  |  | 7.0 | División solicitante | SolicitudFicha.datos_json_recibidos | ->> 'division_solicitante' | Solicitudes
+ |  |  |  |  |  |  |  |  |  |  |  |  |  | 8.0 | Unidad solicitante | SolicitudFicha.datos_json_recibidos | ->> 'unidad_solicitante' | Solicitudes
+ |  |  |  |  |  |  |  |  |  |  |  |  |  | 9.0 | Nombre solicitante | SolicitudFicha.datos_json_recibidos | ->> 'nombre_solicitante' | Solicitudes
+ |  |  |  |  |  |  |  |  |  |  |  |  |  | 10.0 | Cargo solicitante | SolicitudFicha.datos_json_recibidos | ->> 'cargo_solicitante' | Solicitudes
+ |  |  |  |  |  |  |  |  |  |  |  |  |  | 11.0 | Correo solicitante | SolicitudFicha.datos_json_recibidos | ->> 'correo_solicitante' | Solicitudes
+ |  |  |  |  |  |  |  |  |  |  |  |  |  | 12.0 | RUT usuario | ficha_unificada.funcionario | rut | Solicitudes
+ |  |  |  |  |  |  |  |  |  |  |  |  |  | 13.0 | Nombre usuario | ficha_unificada.funcionario | primer_nombre, segundo_nombre, primer_apellido, segundo_apellido (Separados en el DTI/UI) | Solicitudes
+ |  |  |  |  |  |  |  |  |  |  |  |  |  | 14.0 | División usuario | ficha_unificada.unidad_organizacional | nombre_unidad_org / id_unidad_org | Solicitudes
+ |  |  |  |  |  |  |  |  |  |  |  |  |  | 15.0 | Unidad usuario | ficha_unificada.unidad_organizacional | nombre_unidad_org / id_unidad_org | Solicitudes
+ |  |  |  |  |  |  |  |  |  |  |  |  |  | 16.0 | Cargo usuario | ficha_unificada.funcionario | cargo | Solicitudes
+ |  |  |  |  |  |  |  |  |  |  |  |  |  | 17.0 | Vínculo con la institución | ficha_unificada.funcionario | vinculo_institucional (ENUM) | Solicitudes
+ |  |  |  |  |  |  |  |  |  |  |  |  |  | 18.0 | Jefe directo | ficha_unificada.funcionario.id_jefe_directo | ->> 'jefe_directo' (Opcional relación jerárquica) | Solicitudes
+ |  |  |  |  |  |  |  |  |  |  |  |  |  | 19.0 | Correo usuario | ficha_unificada.funcionario | correo_institucional | Solicitudes
+ |  |  |  |  |  |  |  |  |  |  |  |  |  | 20.0 | Correo personal | ficha_unificada.funcionario | correo_personal | Solicitudes
+ |  |  |  |  |  |  |  |  |  |  |  |  |  | 21.0 | Teléfono usuario / personal | ficha_unificada.funcionario | telefono_personal | Solicitudes
+ |  |  |  |  |  |  |  |  |  |  |  |  |  | 22.0 | Motivo | SolicitudFicha.datos_json_recibidos | ->> 'motivo' (ej. "Incorporación funcionario") | Solicitudes
+ |  |  |  |  |  |  |  |  |  |  |  |  |  | 23.0 | Observaciones | SolicitudFicha.datos_json_recibidos | ->> 'observaciones' | Solicitudes
+ |  |  |  |  |  |  |  |  |  |  |  |  |  | 24.0 | Correo autenticado | SolicitudFicha.datos_json_recibidos | ->> 'correo_autenticado' | Solicitudes
+ |  |  |  |  |  |  |  |  |  |  |  |  |  | 25.0 | PDF | SolicitudFicha.datos_json_recibidos | ->> 'pdf_url' (URL de Google Drive) | Solicitudes | que es ese pdf?
+ |  |  |  |  |  |  |  |  |  |  |  |  |  | 26.0 | Responsable TI | ficha_unificada.auditoria_ficha / solicitud_ficha | id_usuario_registro | Solicitudes
+ |  |  |  |  |  |  |  |  |  |  |  |  |  | 27.0 | Fecha cierre | ficha_unificada.auditoria_ficha | fecha_procesamiento | Solicitudes
+ |  |  |  |  |  |  |  |  |  |  |  |  |  | 28.0 | Observación TI | ficha_unificada.auditoria_ficha | resumen_cambios / observacion | Solicitudes
+ |  |  |  |  |  |  |  |  |  |  |  |  |  | 29.0 | Perfil similar Methasys | SolicitudFicha.datos_json_recibidos | ->> 'perfil_similar_methasys' | Solicitudes
+ |  |  |  |  |  |  |  |  |  |  |  |  |  | 30.0 | Correo Jefe de División | SolicitudFicha.datos_json_recibidos | ->> 'correo_jefe_division' | Solicitudes
+ |  |  |  |  |  |  |  |  |  |  |  |  |  | 31.0 | Código Methasys (histórico) | SolicitudFicha.datos_json_recibidos | ->> 'codigo_methasys_historico' | Solicitudes
+ |  |  |  |  |  |  |  |  |  |  |  |  |  | 32.0 | Estado aprobación | SolicitudFicha.datos_json_recibidos | ->> 'estado_aprobacion' | Solicitudes
+ |  |  |  |  |  |  |  |  |  |  |  |  |  | 33.0 | Methasys solicitado | SolicitudFicha.datos_json_recibidos | ->> 'methasys_solicitado' | Solicitudes
+ |  |  |  |  |  |  |  |  |  |  |  |  |  | 34.0 | Token aprobación jefe | SolicitudFicha.datos_json_recibidos | ->> 'token_aprobacion_jefe' | Solicitudes
+ |  |  |  |  |  |  |  |  |  |  |  |  |  | 35.0 | Token aprobación unidad | SolicitudFicha.datos_json_recibidos | ->> 'token_aprobacion_unidad' | Solicitudes
+ |  |  |  |  |  |  |  |  |  |  |  |  |  | 36.0 | Token edición | SolicitudFicha.datos_json_recibidos | ->> 'token_edicion' | Solicitudes
+ |  |  |  |  |  |  |  |  |  |  |  |  |  | 37.0 | Confirmado por | SolicitudFicha.datos_json_recibidos | ->> 'confirmado_por' | Solicitudes
+ |  |  |  |  |  |  |  |  |  |  |  |  |  | 38.0 | Fecha confirmación | SolicitudFicha.datos_json_recibidos | ->> 'fecha_confirmacion' | Solicitudes
+ |  |  |  |  |  |  |  |  |  |  |  |  |  | 38.0 | ID solicitud | ficha_unificada.solicitud_ficha | id_form_origen (Clave foránea de la transacción) | DetalleAccesos
+ |  |  |  |  |  |  |  |  |  |  |  |  |  | 38.0 | Grupo | ficha_unificada.sistema_institucional | grupo | DetalleAccesos
+ |  |  |  |  |  |  |  |  |  |  |  |  |  | 38.0 | Subgrupo | ficha_unificada.sistema_institucional | subgrupo | DetalleAccesos
+ |  |  |  |  |  |  |  |  |  |  |  |  |  | 38.0 | Recurso | ficha_unificada.sistema_institucional | nombre_sistema (FK id_sistema al catálogo) | DetalleAccesos
+ |  |  |  |  |  |  |  |  |  |  |  |  |  | 38.0 | Acción o permiso | ficha_unificada.acceso_funcionario | estado_acceso (ej. 'HABILITACIÓN'  'Habilitado') | DetalleAccesos
+
+## SHEET VISTA LOGICA ER MOD 02
+ | Módulo 2: Gestión de Activos TI |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | los codigos de metasis y esas cosas igual van
+ | Entidad / (Tipo de Entidad) | Atributo | Clave | Tipo de Dato | Restricción | Descripción y Reglas de Negocio
+ | activo_inventario  / (Catálogo Maestro de Hardware General) | id_activo | PK | INT | UNIQUE, / NOT NULL | Identificador único del activo. |  | tiene que tener el id del inventario?
+ |  | id_tipo_equipo | FK | INT | NOT NULL | Referencia a tipo_equipo
+ |  | id_bodega | FK | INT | Permite NULL | Referencia a ubicacion_bodega(id_bodega). Obligatorio si estado_operativo = 'En Bodega'
+ |  | numero_serie | - | VARCHAR(100) | Permite NULL | Obligatorio y UNIQUE si categoria_equipo = 'Principal' o si el insumo/accesorio posee número de serie explícito |  | codigo_inventario
+ |  | categoria_equipo | - | ENUM | NOT NULL | Categórica: 'Principal' (Notebook, Desktop) o 'Accesorio' (Monitor, Docking, Teclado). |  | 2        Cada ítem asignado muestra sus metadatos principales (Tipo de equipo/categoría, Marca, Modelo, Número de Serie y Código de Inventario/Patrimonio). / RF-FUN-03 — Visualización del equipamiento y activos asignados actualmente
+ |  | marca | - | VARCHAR(50) | NOT NULL | Fabricante del equipo (ej. 'Dell', 'HP', 'Lenovo').
+ |  | modelo | - | VARCHAR(100) | NOT NULL | Modelo comercial y serie específica.
+ |  | estado_operativo | - | ENUM | NOT NULL | Estado del ciclo de vida del bien: 'Disponible', 'Asignado', 'En Bodega', 'En Mantención', 'Dado de Baja'. / Un activo en proceso de corrección permanece bloqueado hasta la resolución de la SolicitudCorreccion.
+ |  | fecha_ingreso | - | DATE | NOT NULL,  / DEFAULT CURRENT_DATE | Fecha de ingreso al sistema/stock operativo.
+ |  | numero_resolucion_baja | - | VARCHAR(100) | Permite NULL | N° de Resolución/Acta
+ |  | fecha_resolucion_baja | - | DATE | Permite NULL | Fecha del acto adm.
+ | tipo_equipo  / (Catálogo Maestro) | id_tipo_equipo | PK | INT | UNIQUE, / NOT NULL | Identificador único del tipo
+ |  | nombre_tipo | - | VARCHAR(50) | UNIQUE, / NOT NULL | Ej: 'Notebook', 'PC de Escritorio', 'All in One', 'Monitor', 'Impresora'
+ |  | requiere_detalle_pc | - | BOOLEAN | NOT NULL,  / DEFAULT FALSE | Indica si el tipo de activo requiere especificaciones técnicas de hardware (RAM, CPU, Disco)
+ | detalle_computador | id_activo | PK, FK | INT | UNIQUE, / NOT NULL | Referencia directa 1 a 1 hacia activo_inventario
+ |  | id_procesador | FK | INT | NOT NULL | Referencia a cat_procesador(id_procesador).
+ |  | memoria_ram_gb | - | INT | NOT NULL | -
+ |  | almacenamiento_disco | - | INT | NOT NULL | -
+ |  | sistema_operativo | - | VARCHAR(50) | Permite NULL | -
+ |  | version_so | - | VARCHAR(20) | Permite NULL | -
+ |  | antivirus | - | VARCHAR(100) | Permite NULL | -
+ | cat_procesador | id_procesador | PK | INT | UNIQUE, / NOT NULL | -
+ |  | marca | - | VARCHAR(20) | NOT NULL | Marca del procesador. Valores estandarizados: 'Intel', 'AMD', 'Apple', 'Otro'.
+ |  | modelo_familia | - | VARCHAR(100) | UNIQUE, / NOT NULL | Descripción del modelo/familia (ej: 'Core i5 (13ª Gen)', 'Ryzen 7 4800H', 'Core Ultra 5').
+ |  | fecha_creacion | - | TIMESTAMPTZ | NOT NULL, /  DEFAULT NOW() | Marca de tiempo para auditar cuándo se agregó un nuevo procesador al catálogo.
+ | interfaz_red | id_interfaz | PK | INT | UNIQUE / NOT NULL | Identificador único de la interfaz de red
+ |  | id_activo | FK | INT | NOT NULL | Referencia a activo_inventario(id_activo)
+ |  | tipo_interfaz | - | ENUM | NOT NULL | Tipo de adaptador de red ('Ethernet', 'Wi-Fi', 'Bluetooth')
+ |  | direccion_mac | - | macaddr | UNIQUE, / NOT NULL | -
+ |  | direccion_ip | - | inet | Permite NULL | -
+ | asignacion_activo  / (Custodia Vigente) | id_asignacion | PK | INT | UNIQUE, / NOT NULL | Identificador único de la asignación.
+ |  | id_funcionario | FK | INT | NOT NULL | Referencia al funcionario al que se le entrega el activo en custodia.
+ |  | id_activo | FK | INT | NOT NULL | Referencia al bien o equipo asignado. La unicitad para evitar que esté asignado a dos personas en paralelo se gestiona a nivel de BD mediante un índice condicional donde estado_custodia = 'Vigente'
+ |  | id_solicitud | FK | INT | Permite NULL | Referencia a la solicitud de ingreso original que gatilló la entrega del bien. Permite NULL si la asignación es una entrega o cambio posterior no asociado a un onboarding.
+ |  | id_funcionario_ti_registro | FK | INT | NOT NULL | Referencia al técnico DTI que realizó la entrega y registro del activo. |  | los dos, o solo el que registra o el que lo hizo?
+ |  | estado_custodia | - | ENUM | NOT NULL, /  DEFAULT 'Vigente' | Estado de la entrega: 'Vigente' (equipo en poder del funcionario), 'Devuelto' (equipo retornado a DTI) o 'Pendiente_Correccion'.
+ |  | fecha_entrega | - | TIMESTAMPTZ | NOT NULL, /  DEFAULT NOW() | Marca de tiempo en que el funcionario DTI registra la asignación. |  | pongo cuando lo registro y tambien cundo se le dio?
+ | solicitud_correccion | id_correccion | PK | INT | UNIQUE, / NOT NULL | Identificador único de la solicitud de corrección.
+ |  | id_asignacion | FK | INT | NOT NULL | Referencia a asignacion_activo(id_asignacion) que se desea anular.
+ |  | id_funcionario_solicita | FK | INT | NOT NULL | Primer técnico DTI que marca/solicita la corrección administrativa.
+ |  | id_funcionario_aprueba | FK | INT | Permite NULL | Segundo usuario (Administrador/Jefatura) que confirma la corrección.
+ |  | estado_solicitud | - | ENUM | NOT NULL, DEFAULT 'Pendiente' | Categórica: 'Pendiente', 'Aprobada', 'Rechazada'.
+ |  | fecha_solicitud | - | TIMESTAMPTZ | NOT NULL, DEFAULT NOW() | Fecha/hora en que el primer DTI inicia la solicitud.
+ |  | fecha_respuesta | - | TIMESTAMPTZ | Permite NULL | Fecha/hora de la segunda firma o rechazo.
+ |  | motivo_correccion | - | TEXT | NOT NULL | Explicación del error de digitación u origen.
+ | historial_activo  / (Trazabilidad y Hoja de Vida) | id_historial_activo | PK | INT | UNIQUE, / NOT NULL | Identificador único del evento histórico.
+ |  | id_funcionario | FK | INT | Permite NULL | Referencia al funcionario involucrado en el movimiento. Permite NULL para eventos internos de inventario
+ |  | id_activo | FK | INT | NOT NULL | Referencia al bien o equipo informático que registra el movimiento
+ |  | id_funcionario_ti_registro | FK | INT | NOT NULL | Identifica al técnico DTI que ejecutó el movimiento.
+ |  | id_bodega | FK | INT | Permite NULL | Referencia a ubicacion_bodega(id_bodega). Permite identificar la bodega involucrada en movimientos de ingreso, salida o traslado
+ |  | id_correccion | FK | INT | Permite NULL | Referencia a solicitud_correccion(id_correccion). Obligatorio únicamente cuando tipo_movimiento = 'Correccion_Admin'
+ |  | tipo_movimiento | - | ENUM | NOT NULL | Tipo de evento registrado: 'Ingreso_Bodega', 'Traslado_Bodega', 'Asignacion', 'Devolucion', 'Mantencion', 'Baja', 'Correccion_Admin'.
+ |  | fecha_movimiento | - | TIMESTAMPTZ | NOT NULL DEFAULT NOW() | Marca de tiempo del registro del evento.
+ |  | observacion | - | TEXT | Permite NULL | Detalle del motivo del movimiento (ej. "Cambio por falla de batería").
+ | ubicacion_bodega | id_bodega | PK | INT | UNIQUE, / NOT NULL | Identificador único de la bodega física.
+ |  | nombre_bodega | - | VARCHAR(100) | UNIQUE, / NOT NULL | -
+ |  | descripcion_ubicacion | - | VARCHAR(255) | Permite NULL | -
+ | licencia_suscripcion | id_licencia | PK | INT | UNIQUE, / NOT NULL | Identificador único de la licencia/suscripción.
+ |  | id_proveedor | FK | INT | NOT NULL | Referencia a proveedor(id_proveedor) (Mód. 3). Empresa adjudicada o proveedora del software.
+ |  | nombre_software | - | VARCHAR(150) | NOT NULL | -
+ |  | tipo_licencia | - | VARCHAR(50) | NOT NULL | Tipo (ej. 'Suscripción Anual', 'Perpetua', 'SaaS Volumétrico').
+ |  | cantidad_total | - | INT | NOT NULL | (cantidad_total > 0)
+ |  | fecha_inicio | - | DATE | NOT NULL | Fecha de inicio de la vigencia del contrato/licencia.
+ |  | fecha_vencimiento | - | DATE | NOT NULL | Fecha término del contrato/licencia.
+ |  | dias_alerta_previa | - | INT | NOT NULL,  / DEFAULT 30 | Días de anticipación para activar alerta preventiva de vencimiento.
+ |  | estado_vigencia | - | ENUM | NOT NULL, / DEFAULT 'Vigente' | Calculado o actualizado por el sistema: 'Vigente', 'Por Vencer', 'Vencida'.
+ | historial_licencia | id_historial_licencia | PK | INT | UNIQUE, / NOT NULL | Identificador único del evento de auditoría.
+ |  | id_licencia | FK | INT | NOT NULL | Referencia a licencia_suscripcion(id_licencia).
+ |  | id_funcionario_ti_registro | FK | INT | Permite NULL | Usuario/Técnico que ejecutó la acción (NULL si fue un proceso automático del sistema).
+ |  | tipo_evento | - | ENUM | NOT NULL | Categórica: 'Creacion', 'Renovacion', 'Modificacion_Parametros', 'Alerta_Generada', 'Vencimiento_Automatico'.
+ |  | fecha_evento | - | TIMESTAMPTZ | NOT NULL, DEFAULT NOW() | Marca de tiempo del suceso.
+ |  | detalle_observacion | - | TEXT | Permite NULL | Descripción legible (ej: "Alerta preventiva enviada por correo al estar a 30 días del vencimiento").
+ |  |  |  |  |  |  |  | Módulo 2: Gestión de Activos TI
+ |  |  |  |  |  |  |  | Entidad Origen | Entidad Destino | Tipo / Cardinalidad | Clave Foránea (FK) | Descripción de la Regla de Negocio
+ |  |  |  |  |  |  |  | funcionario (Receptor) (Mód. 1) | asignacion_activo | 1 : N /  / (1,1) a (0,N) | id_funcionario | Un funcionario puede poseer cero o varios activos asignados en custodia; toda asignación pertenece obligatoriamente a un funcionario.
+ |  |  |  |  |  |  |  | activo_inventario | asignacion_activo | 1 : N /  / (1,1) a (0,N) | id_activo | Un activo de inventario puede registrar múltiples entregas a lo largo de su vida útil. La unicitad en paralelo se controla por índice condicional (estado_custodia = 'Vigente').
+ |  |  |  |  |  |  |  | solicitud_ficha (Mód. 1) | asignacion_activo | 1 : N /  / (0,1) a (0,N) | id_solicitud | Una solicitud de ingreso puede originar la asignación de activos (NULL si la entrega no proviene de un onboarding).
+ |  |  |  |  |  |  |  | funcionario (Técnico DTI) (Mód. 1) | asignacion_activo | 1 : N /  / (1,1) a (0,N) | id_funcionario_ti_registro | Un técnico DTI registra la entrega del activo; un técnico puede registrar múltiples asignaciones.
+ |  |  |  |  |  |  |  | asignacion_activo | solicitud_correccion | 1 : N /  / (1,1) a (0,N) | id_asignacion | Una asignación de custodia puede originar solicitudes de corrección administrativa si se cometió un error de digitación.
+ |  |  |  |  |  |  |  | funcionario (Técnico DTI) (Mód. 1) | solicitud_correccion | 1 : N /  / (1,1) a (0,N) | id_funcionario_solicita | Registra al técnico DTI que detecta el error e inicia la solicitud de corrección administrativa.
+ |  |  |  |  |  |  |  | funcionario (Jefatura/Admin) (Mód. 1) | solicitud_correccion | 1 : N /  / (0,1) a (0,N) | id_funcionario_aprueba | Identifica al usuario de perfil superior que aprueba o rechaza la corrección (NULL mientras la solicitud esté 'Pendiente').
+ |  |  |  |  |  |  |  | solicitud_correccion | historial_activo | 1 : 1  /  / (0,1) a (0,1) | id_correccion | Una solicitud de corrección aprobada genera un registro único de auditoría en el historial (NULL para otros tipos de movimiento).
+ |  |  |  |  |  |  |  | activo_inventario | historial_activo | 1 : N /  / (1,1) a (1,N) | id_activo | Un activo posee obligatoriamente uno o múltiples eventos en su historial de trazabilidad; todo evento pertenece a un activo.
+ |  |  |  |  |  |  |  | funcionario (Receptor) (Mód. 1) | historial_activo | 1 : N /  / (0,1) a (0,N) | id_funcionario | Un funcionario puede estar involucrado en cero o varios eventos históricos (NULL para eventos internos de bodega/mantención).
+ |  |  |  |  |  |  |  | funcionario (Técnico DTI) (Mód. 1) | historial_activo | 1 : N /  / (1,1) a (0,N) | id_funcionario_ti_registro | Un técnico DTI ejecuta y registra la acción histórica; un técnico registra múltiples movimientos.
+ |  |  |  |  |  |  |  | ubicacion_bodega | historial_activo | 1 : N /  / (0,1) a (0,N) | id_bodega | Una bodega puede ser la ubicación origen/destino en múltiples eventos históricos (NULL para movimientos no asociados a bodega).
+ |  |  |  |  |  |  |  | ubicacion_bodega | activo_inventario | 1 : N /  / (0,1) a (0,N) | id_bodega | Una bodega alberga cero o múltiples activos en stock físico (NULL si el equipo está asignado o fuera de bodega).
+ |  |  |  |  |  |  |  | tipo_equipo | activo_inventario | 1 : N /  / (1,1) a (0,N) | id_tipo_equipo | Todo activo pertenece obligatoriamente a un tipo de equipo del catálogo maestro.
+ |  |  |  |  |  |  |  | activo_inventario | detalle_computador | 1 : 1 /  / (1,1) a (0,1) | id_activo | Especialización 1 a 1. Un activo posee a lo sumo un registro de especificaciones técnicas si es un equipo de cómputo (requiere_detalle_pc = TRUE).
+ |  |  |  |  |  |  |  | activo_inventario | interfaz_red | 1 : N /  / (1,1) a (0,N) | id_activo | Un activo puede poseer cero o múltiples adaptadores de red (Ethernet, Wi-Fi, Bluetooth).
+ |  |  |  |  |  |  |  | licencia_suscripcion | historial_licencia | 1 : N /  / (1,1) a (1,N) | id_licencia | Una licencia/suscripción tiene uno o varios registros de trazabilidad y auditoría de su ciclo de vida y alertas.
+ |  |  |  |  |  |  |  | funcionario (Técnico DTI) (Mód. 1) | historial_licencia | 1 : N /  / (0,1) a (0,N) | id_funcionario_ti_registro | Identifica al técnico que modificó la licencia (NULL para eventos automáticos del sistema).
+ |  |  |  |  |  |  |  | proveedor (Mód. 3) | licencia_suscripcion | 1 : N /  / (1,1) a (0,N) | id_proveedor | Una empresa proveedora puede suministrar múltiples licencias o suscripciones de software al GORE.
+ |  |  |  |  |  |  |  | cat_procesador | detalle_computador | 1 : N /  / (1,1) a (0,N) | id_procesador | Un procesador del catálogo puede estar asignado a múltiples computadores del inventario. Un computador tiene asignado exactamente un procesador del catálogo.
+ |  |  |  |  |  |  |  |  |  |  |  |  |  | N° | Columna Excel (Yovani / Practicante) | Destino en Base de Datos PostgreSQL | Atributo / Campo Específico | Hojas
+ |  |  |  |  |  |  |  |  |  |  |  |  |  | 1.0 | N° | (Metadato Excel) | N/A | Catastro Equipos
+ |  |  |  |  |  |  |  |  |  |  |  |  |  | 2.0 | Funcionario Asignado | ficha_unificada.funcionario /  / y activo_inventario.asignacion_activo | primer_nombre, primer_apellido /  / → id_funcionario | Catastro Equipos
+ |  |  |  |  |  |  |  |  |  |  |  |  |  | 3.0 | Division | ficha_unificada.unidad_organizacional | nombre_unidad_org / id_unidad_org | Catastro Equipos
+ |  |  |  |  |  |  |  |  |  |  |  |  |  | 4.0 | Unidad | ficha_unificada.unidad_organizacional | nombre_unidad_org / id_unidad_org | Catastro Equipos
+ |  |  |  |  |  |  |  |  |  |  |  |  |  | 5.0 | Departamento | ficha_unificada.unidad_organizacional | nombre_unidad_org / id_unidad_org | Catastro Equipos
+ |  |  |  |  |  |  |  |  |  |  |  |  |  | 6.0 | Unidad de Control | ficha_unificada.unidad_organizacional | nombre_unidad_org / id_unidad_org | Catastro Equipos
+ |  |  |  |  |  |  |  |  |  |  |  |  |  | 7.0 | Core | ficha_unificada.unidad_organizacional | nombre_unidad_org / id_unidad_org | Catastro Equipos
+ |  |  |  |  |  |  |  |  |  |  |  |  |  | 8.0 | Piso | ficha_unificada.funcionario | piso_ubicacion | Catastro Equipos
+ |  |  |  |  |  |  |  |  |  |  |  |  |  | 9.0 | Tipo de Equipo | activo_inventario.tipo_equipo /  / y activo_inventario.activo_inventario | nombre_tipo → id_tipo_equipo | Catastro Equipos
+ |  |  |  |  |  |  |  |  |  |  |  |  |  | 10.0 | Marca | activo_inventario.activo_inventario | marca | Catastro Equipos
+ |  |  |  |  |  |  |  |  |  |  |  |  |  | 11.0 | Modelo | activo_inventario.activo_inventario | modelo | Catastro Equipos
+ |  |  |  |  |  |  |  |  |  |  |  |  |  | 12.0 | N° de Serie | activo_inventario.activo_inventario | numero_serie | Catastro Equipos
+ |  |  |  |  |  |  |  |  |  |  |  |  |  | 13.0 | CPU | activo_inventario.detalle_computador | procesador_cpu | Catastro Equipos
+ |  |  |  |  |  |  |  |  |  |  |  |  |  | 14.0 | RAM | activo_inventario.detalle_computador | memoria_ram | Catastro Equipos
+ |  |  |  |  |  |  |  |  |  |  |  |  |  | 15.0 | Disco | activo_inventario.detalle_computador | almacenamiento_disco | Catastro Equipos
+ |  |  |  |  |  |  |  |  |  |  |  |  |  | 16.0 | Sistema Operativo | activo_inventario.detalle_computador | sistema_operativo | Catastro Equipos
+ |  |  |  |  |  |  |  |  |  |  |  |  |  | 17.0 | Versión Actual | activo_inventario.detalle_computador | version_so | Catastro Equipos
+ |  |  |  |  |  |  |  |  |  |  |  |  |  | 18.0 | Estado Actual | activo_inventario.historial_activo / observacion | observacion | Catastro Equipos
+ |  |  |  |  |  |  |  |  |  |  |  |  |  | 19.0 | Antivirus | activo_inventario.detalle_computador | antivirus | Catastro Equipos
+ |  |  |  |  |  |  |  |  |  |  |  |  |  | 20.0 | Motivo de Baja | activo_inventario.historial_activo | observacion (Tipo 'Baja') | Catastro Equipos
+ |  |  |  |  |  |  |  |  |  |  |  |  |  | 21.0 | Fecha Evaluación | activo_inventario.historial_activo | fecha_movimiento | Catastro Equipos
+ |  |  |  |  |  |  |  |  |  |  |  |  |  | 22.0 | Observaciones (Comentarios) | activo_inventario.historial_activo | observacion | Catastro Equipos
+
+## SHEET VISTA LOGICA ER MOD 03
+ | Módulo 3: Gestión de Contratos y Licitaciones |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | los codigos de metasis y esas cosas igual van
+ | Entidad / (Tipo de Entidad) | Atributo | Clave | Tipo de Dato | Restricción | Descripción y Reglas de Negocio
+ | licitacion | id_licitacion | PK | INT | UNIQUE, /  NOT NULL | Identificador único del proceso de licitación/concurso.
+ |  | id_funcionario_ti_registro | FK | INT | NOT NULL | Técnico/Funcionario DTI que registra el proceso (Mód. 1).
+ |  | numero_licitacion_id | - | VARCHAR(100) | UNIQUE, /  NOT NULL | ID oficial de Mercado Público o expediente interno (ej. "2611-15-LR26").
+ |  | nombre_licitacion | - | VARCHAR(255) | NOT NULL | Nombre u objeto de la licitación informatica.
+ |  | url_expediente_digital | - | VARCHAR(500) | NOT NULL | Enlace/URL al expediente digital en Google Drive o repositorio oficial.
+ |  | id_estado_licitacion | FK | INT | NOT NULL | Referencia a cat_estado_licitacion(id_estado_licitacion).
+ |  | fecha_registro | - | TIMESTAMPTZ | NOT NULL, DEFAULT NOW() | Marca de tiempo del registro en el sistema.
+ | contrato | id_contrato | PK | INT | UNIQUE, /  NOT NULL | Identificador único del contrato.
+ |  | id_contrato_origen | FK | INT | Permite NULL | Auto-referencia a Contrato(id_contrato). Si es una renovación o modificación de un contrato previo, apunta al contrato original. NULL si es un contrato inicial.
+ |  | id_licitacion | FK | INT | Permite NULL | Referencia a licitacion(id_licitacion). Es NULL cuando proviene de Convenio Marco, Trato Directo o Compra Menor.
+ |  | id_proveedor | FK | INT | NOT NULL | Referencia a proveedor(id_proveedor). Empresa adjudicada.
+ |  | id_funcionario_ti_registro | FK | INT | NOT NULL | Técnico/Funcionario DTI que suscribe/registra el contrato (Módulo 1).
+ |  | numero_contrato | - | VARCHAR(100) | UNIQUE, /  NOT NULL | Identificador correlativo, ordinario o decreto del contrato.
+ |  | nombre_contrato | - | VARCHAR(255) | NOT NULL | Título del contrato o servicio contratado.
+ |  | id_tipo_contrato | FK | INT | NOT NULL | Referencia a cat_tipo_contrato(id_tipo_contrato)
+ |  | monto_total | - | DECIMAL(15,2) | NOT NULL | Monto total adjudicado y contratado en CLP/UF.
+ |  | fecha_inicio | - | DATE | NOT NULL | Fecha de inicio de la vigencia del servicio.
+ |  | fecha_termino | - | DATE | NOT NULL | Fecha de término del contrato (fecha_termino > fecha_inicio).
+ |  | permite_renovacion | - | BOOLEAN | NOT NULL, DEFAULT FALSE | Indica si las bases/contrato original contemplan cláusula de renovación/prórroga.
+ |  | estado_contrato | - | ENUM | NOT NULL, DEFAULT 'En Ejecucion' | Categórica: 'En Firma', 'En Ejecucion', 'En Proceso Renovacion', 'Renovado', 'Finalizado', 'Rescindido'. |  | ver categorias
+ |  | dias_alerta_contrato | - | INT | NOT NULL, DEFAULT 60 | Días de anticipación para activar la alerta de vencimiento/renovación.
+ | cat_estado_licitacion | id_estado_licitacio | PK | INT | UNIQUE, /  NOT NULL | Identificador único autoincremental del estado de licitación.
+ |  | nombre_estado | - | VARCHAR(50) | UNIQUE, /  NOT NULL | Nombre descriptivo de la etapa (ej. 'En Preparación', 'Publicada', 'En Evaluación', 'Adjudicada', 'Desierta', 'Revocada'). |  | ver categoria
+ |  | orden_flujo | - | INT | NOT NULL | Posición numérica secuencial utilizada por la UI para ordenar el ciclo de vida y renderizar líneas de tiempo o barras de progreso.
+ | cat_tipo_contrato | id_tipo_contrato | PK | INT | UNIQUE, /  NOT NULL | Identificador único autoincremental del tipo/modalidad de contratación.
+ |  | nombre_tipo | - | VARCHAR(100) | UNIQUE, /  NOT NULL | Modalidad o figura legal de la contratación (ej. 'Licitación Pública', 'Convenio Marco', 'Trato Directo', 'Compra Ágil'). |  | ver categoria
+ |  | descripcion_normativa | - | VARCHAR(225) | Permite NULL | Glosa explicativa o referencia a la Ley de Compras Públicas ($19.886$) que respalda la modalidad.
+ |  | activo | - | BOOLEAN | NOT NULL, / DEFAULT TRUE | Estado operativo de la modalidad en el catálogo (TRUE = Disponible en la UI para nuevos contratos; FALSE = Deshabilitado).
+ | boleta_garantia | id_garantia | PK | INT | UNIQUE, /  NOT NULL | Identificador único del instrumento financiero de resguardo.
+ |  | id_contrato | FK | INT | NOT NULL | Referencia al contrato(id_contrato) respaldado.
+ |  | tipo_garantia | - | ENUM | NOT NULL | Categórica: 'Seriedad_Oferta', 'Fiel_Cumplimiento', 'Correcta_Ejecucion', 'Anticipo'. |  | ver los estados
+ |  | codigo_documento | - | VARCHAR(100) | NOT NULL | Número de folio o serie de la boleta, vale a la vista o póliza.
+ |  | banco_emisor | - | VARCHAR(100) | NOT NULL | Institución bancaria o aseguradora emisora.
+ |  | monto_garantizado | - | DECIMAL(15,2) | NOT NULL | Monto en CLP, UF o USD asegurado.
+ |  | fecha_vencimiento | - | DATE | NOT NULL | Fecha límite de vigencia de la boleta de garantía.
+ |  | dias_alerta_garantia | - | INT | NOT NULL, DEFAULT 30 | Días de anticipación para activar la alerta preventival.
+ |  | estado_garantia | - | ENUM | NOT NULL, DEFAULT 'Vigente' | Categórica: 'Vigente', 'Por Vencer', 'Vencida', 'Cobrada', 'Devuelta'. |  | ver estados
+ | historial_evaluacion_ia | id_evaluacion_ia | PK | INT | UNIQUE, NOT NULL | Identificador único del análisis ejecutado por la IA.
+ |  | id_licitacion | FK | INT | Permite NULL | Referencia a licitacion(id_licitacion). / restricción CHECK (id_licitacion IS NOT NULL OR id_contrato IS NOT NULL). Esto evita la creación de registros de evaluación huérfanos que no pertenezcan ni a una licitación ni a un contrato.
+ |  | id_contrato | FK | INT | Permite NULL | Referencia a contrato(id_contrato).
+ |  | id_funcionario_confirma | FK | INT | Permite NULL | Técnico DTI que revisó y aprobó los datos extraídos (Mód. 1).
+ |  | fecha_evaluacion | - | TIMESTAMPTZ | NOT NULL, DEFAULT NOW() | Fecha/hora en que la IA ejecutó la lectura en Drive.
+ |  | fecha_confirmacion | - | TIMESTAMPTZ | Permite NULL | Marca de tiempo exacta de cuando el usuario validó o modificó los datos.
+ |  | estado_revision_humana | - | ENUM | NOT NULL, DEFAULT 'Pendiente' | Control del flujo HITL: 'Pendiente', 'Aprobado_Sin_Cambios', 'Aprobado_Con_Modificaciones', 'Rechazado'.
+ |  | id_estado_licitacion_sugerido_ia | FK | INT | Permite NULL | Estado de licitación propuesto por la IA.
+ |  | id_estado_licitacion_confirmado_funcionario_dti | FK | INT | Permite NULL | Estado de licitación guardado tras revisión humana.
+ |  | estado_contrato_sugerido_ia | - | ENUM | Permite NULL | Estado de contrato propuesto por la IA. |  | ver categorias poner lo de cotratos
+ |  | estado_contrato_confirmado_funcionario_dti | - | ENUM | Permite NULL | Estado de contrato guardado tras revisión humana. |  | ver categorias poner lo de cotratos
+ |  | datos_extraidos_ia_json | - | JSONB / TEXT | NOT NULL | Copia fiel en formato JSON con todos los metadatos leídos por la IA (monto, fechas, RUT, garantías) antes de ser validados por el usuario.
+ |  | nivel_certeza_score | - | DECIMAL(5,2) | Permite NULL | Score global de certeza del análisis (ej. 0.92 = 92%).
+ |  | justificacion_respuesta | - | TEXT | NOT NULL | Explicación detallada con las evidencias halladas en el expediente.
+ | hito_licitacion | id_hito | PK | INT | UNIQUE, /  NOT NULL | Identificador único del hito documental detectado.
+ |  | id_evaluacion_ia | FK | INT | NOT NULL | Referencia a historial_evaluacion_ia(id_evaluacion_ia).
+ |  | nombre_hito | - | VARCHAR(100) | NOT NULL | Ej: 'Publicación de Bases', 'Acta de Adjudicación', 'Orden de Compra', 'Recepcion Conforme'.
+ |  | fecha_hito_detectada | - | DATE | Permite NULL | Fecha extraída por la IA dentro del documento.
+ |  | documento_referencia | - | VARCHAR(255) | Permite NULL | Nombre o ruta del archivo en Drive que respalda el hito (ej. "Acta_Adjudicacion.pdf").
+ | proveedor /  / (Catálogo Maestro Compartido) | id_proveedor | PK | INT | UNIQUE, /  NOT NULL | Identificador único del proveedor en el sistema.
+ |  | rut_proveedor | - | VARCHAR(30) | UNIQUE, /  NOT NULL | RUT de la empresa proveedora (formato chileno con DV).Almacena el RUT chileno para proveedores locales o el Identificador Tributario Extranjero (Tax ID/Tax Number) para proveedores internacionales de software/SaaS.
+ |  | razon_social | - | VARCHAR(150) | NOT NULL | Nombre comercial o razón social.
+ |  | contacto_email | - | VARCHAR(100) | Permite NULL | Correo electrónico de contacto del proveedor.
+ |  |  |  |  |  |  |  | Módulo 3: Gestión de Contratos y Licitaciones
+ |  |  |  |  |  |  |  | Entidad Origen | Entidad Destino | Tipo / Cardinalidad | Clave Foránea (FK) | Descripción de la Regla de Negocio
+ |  |  |  |  |  |  |  | funcionario (Técnico DTI) (Mód. 1) | licitacion | 1 : N /  / (1,1) a (0,N) | id_funcionario_ti_registro | Un técnico DTI puede registrar múltiples licitaciones en la plataforma; toda licitación debe registrarse obligatoriamente por un usuario responsable.
+ |  |  |  |  |  |  |  | licitacion | contrato | 1 : N /  / (0,1) a (0,N) | id_licitacion | Una licitación puede dar origen a un contrato (o múltiples contratos por lotes); un contrato puede derivar de una licitación o crearse de forma directa (pudiendo tener id_licitacion = NULL).
+ |  |  |  |  |  |  |  | proveedor | contrato | 1 : N /  / (1,1) a (0,N) | id_proveedor | Un proveedor puede adjudicarse y suscribir uno o varios contratos con la institución; todo contrato activo pertenece obligatoriamente a un proveedor registrado.
+ |  |  |  |  |  |  |  | funcionario (Técnico DTI) (Mód. 1) | contrato | 1 : N /  / (1,1) a (0,N) | id_funcionario_ti_registro | Un técnico DTI administra y suscribe el registro del contrato en el sistema.
+ |  |  |  |  |  |  |  | contrato | boleta_garantia | 1 : N /  / (1,1) a (0,N) | id_contrato | Un contrato puede tener cero, una o múltiples boletas/pólizas de garantía asociadas con vencimientos independientes; toda garantía debe pertenecer a un contrato.
+ |  |  |  |  |  |  |  | licitacion | historial_evaluacion_ia | 1 : N /  / (1,1) a (0,N) | id_licitacion | Una licitación es evaluada periódica o manualmente por la IA mediante la inspección de su expediente digital en Drive, generando un registro de historial por cada corrida.
+ |  |  |  |  |  |  |  | contrato | historial_evaluacion_ia | 1 : N /  / (0,1) a (0,N) | id_contrato | Un contrato puede ser auditado/revisado de forma opcional por la IA durante su vigencia para extraer metadatos o anexos; permite NULL si la evaluación es solo a nivel de licitación.
+ |  |  |  |  |  |  |  | funcionario (Técnico DTI) (Mód. 1) | historial_evaluacion_ia | 1 : N /  / (0,1) a (0,N) | id_funcionario_confirma | Un técnico DTI revisa y valida la propuesta generada por la IA; el campo permite NULL mientras la sugerencia esté en estado "Pendiente de Verificación".
+ |  |  |  |  |  |  |  | historial_evaluacion_ia | hito_licitacion | 1 : N /  / (1,1) a (1,N) | id_evaluacion_ia | Un análisis o evaluación ejecutada por la IA identifica uno o varios hitos documentales (ej. Bases, Acta, Orden de Compra) presentes en la carpeta analizada.
+ |  |  |  |  |  |  |  | contrato | contrato | 1 : N /  / (0,1) a (0,N) | id_contrato_origen | Un contrato original puede generar múltiples renovaciones o anexos; un anexo apunta únicamente a su contrato origen (NULL si es un contrato primario).
+ |  |  |  |  |  |  |  | cat_estado_licitacion | licitacion | 1 : N /  / (1,1) a (0,N) | id_estado_licitacion | Un estado del catálogo aplica a múltiples licitaciones. Toda licitación tiene un estado asignado.
+ |  |  |  |  |  |  |  | cat_tipo_contrato | contrato | 1 : N /  / (1,1) a (0,N) | id_tipo_contrato | Un tipo de modalidad agrupa múltiples contratos. Todo contrato registra un tipo de modalidad.
+ |  |  |  |  |  |  |  | cat_estado_licitacion | historial_evaluacion_ia | 1 : N /  / (0,1) a (0,N) | id_estado_licitacion_sugerido_ia | La IA sugiere opcionalmente un estado del catálogo tras leer la carpeta. Permite NULL en trámites directos.
+ |  |  |  |  |  |  |  | cat_estado_licitacion | historial_evaluacion_ia | 1 : N /  / (0,1) a (0,N) | id_estado_licitacion_confirmado_funcionario_dti | El funcionario DTI confirma o corrige el estado del catálogo propuesto. Permite NULL mientras esté pendiente.
+ |  |  |  |  |  |  |  |  |  |  |  |  |  | N° | Columna Excel | Destino en Base de Datos PostgreSQL | Atributo / Campo Específico | Hojas
+
+## SHEET VISTA LOGICA ER MOD 04
+ | Módulo 4: Solicitudes y Tickets de Soporte |  |  |  |  |  |  |  |  |  |  |  |  |  |  |  | los codigos de metasis y esas cosas igual van
+ | Entidad / (Tipo de Entidad) | Atributo | Clave | Tipo de Dato | Restricción | Descripción y Reglas de Negocio
+ | ticket_soporte | id_ticket | PK | INT | UNIQUE, NOT NULL | Identificador único del ticket en la base de datos.
+ |  | codigo_ticket | - | VARCHAR(20) | UNIQUE, NOT NULL | Código correlativo legible generado automáticamente (ej. 'TK260760').
+ |  | id_funcionario_solicitante | FK | INT | Permite NULL | Referencia a funcionario(id_funcionario) (Mód. 1). Se vincula automáticamente si el correo coincide; de lo contrario queda NULL hasta su revisión.
+ |  | es_solicitud_interna | - | BOOLEAN | NOT NULL,  / DEFAULT FALSE | Indica si el ticket es de gestión interna (TRUE: no notifica al remitente original; FALSE: envía notificaciones al solicitante).
+ |  | url_correo_original | - | VARCHAR(500) | Permite NULL | -
+ |  | email_remitente | - | VARCHAR(100) | NOT NULL | -
+ |  | asunto | - | VARCHAR(255) | NOT NULL | -
+ |  | historial_mensajes | - | TEXT | NOT NULL | Detalle acumulado del requerimiento y las respuestas adicionales enviadas por el remitente.
+ |  | tiene_adjuntos | - | BOOLEAN | NOT NULL, / DEFAULT FALSE | Indica si el correo original o la solicitud contiene archivos adjuntos. Si es TRUE, el técnico puede hacer clic en url_correo_original para revisarlos directamente en Gmail.
+ |  | tiene_respuestas_unseen | - | BOOLEAN | NOT NULL, / DEFAULT FALSE | Pasa a TRUE cuando el remitente envía un correo adicional. Pasa a FALSE cuando el técnico DTI abre la ficha del ticket para leerlo.
+ |  | id_hilo_correo | - | VARCHAR(100) | Permite NULL | ID del hilo de correo (Gmail Thread ID). Permite agrupar respuestas en el mismo ticket sin duplicar.
+ |  | id_categoria | FK | INT | Permite NULL | Referencia a categoria_soporte(id_categoria). NULL en ingesta inicial; asignable por el usuario DTI.
+ |  | id_funcionario_ti_asignado | FK | INT | Permite NULL | Referencia a funcionario(id_funcionario) (Mód. 1). NULL cuando el ticket está 'Pendiente'.
+ |  | id_sla | FK | INT | Permite NULL | Referencia a configuracion_sla(id_sla). Permite NULL en la ingesta inicial del correo; se vuelve obligatorio al categorizar/asignar el ticket.
+ |  | estado_ticket | - | ENUM | NOT NULL, DEFAULT 'Nuevo' | Categórica del flujo operativo: 'Nuevo', 'En Progreso', 'Resuelto', 'Descartado'.
+ |  | solucion_aplicada | - | TEXT | Permite NULL | Obligatorio para pasar a estado 'Resuelto' o 'Cerrado'. Resumen técnico de la solución otorgada.
+ |  | fecha_ingreso | - | TIMESTAMPTZ | NOT NULL, DEFAULT NOW() | Fecha/hora exacta de creación o ingesta del ticket.
+ |  | fecha_ultima_actualizacion | - | TIMESTAMPTZ | NOT NULL, DEFAULT NOW() | Fecha/hora en que ingresó el correo original o la última respuesta del remitente.
+ |  | fecha_asignacion | - | TIMESTAMPTZ | Permite NULL | Marca de tiempo de cuando se asignó por primera vez un técnico responsable.
+ |  | fecha_resolucion | - | TIMESTAMPTZ | Permite NULL | Marca de tiempo exacta en que se registró la solución y el estado cambió a 'Resuelto'.
+ |  | limite_sla_resolucion | - | TIMESTAMPTZ | Permite NULL | Fecha/hora límite calculada automáticamente según la prioridad/SLA configurado.
+ | categoria_soporte | id_categoria | PK | INT | UNIQUE, NOT NULL | Identificador único de la categoría técnica.
+ |  | nombre_categoria | - | VARCHAR(100) | UNIQUE, NOT NULL | Nombre de la categoría: 'Hardware', 'Software', 'Redes', 'Accesos/Permisos', 'Telefonia'.
+ |  | descripcion | - | VARCHAR(255) | Permite NULL | Descripción del alcance de la categoría.
+ |  | activo | - | BOOLEAN | NOT NULL, DEFAULT TRUE | Indica si la categoría está disponible para asignación.
+ | configuracion_sla | id_sla | PK | INT | UNIQUE, NOT NULL | Identificador único de la regla de SLA.
+ |  | prioridad | - | ENUM | UNIQUE, NOT NULL | Nivel de urgencia evaluado: 'Baja', 'Media', 'Alta', 'Critica'.
+ |  | horas_maximas_resolucion | - | INT | NOT NULL | Tiempo límite configurado en horas para resolver el ticket (ej. Crítica: 4 hrs, Alta: 8 hrs, Media: 24 hrs, Baja: 48 hrs). |  | verificar tiempos
+ |  | porcentaje_alerta_medio | - | INT | NOT NULL, DEFAULT 50 | Umbral porcentual (50%) / Dispara la primera alerta preventiva. |  | verificar tiempos | si se cambia, cambiar tipo_alerta
+ |  | porcentaje_alerta_critico | - | INT | NOT NULL, DEFAULT 80 | Umbral porcentual (80%) que gatilla la alerta visual de riesgo de incumplimiento. |  | verificar tiempos | si se cambia, cambiar tipo_alerta
+ | bitacora_ticket | id_bitacora | PK | INT | UNIQUE, NOT NULL | Identificador único del evento registrado en la bitácora de auditoría del ticket.
+ |  | id_ticket | FK | INT | NOT NULL | Referencia al ticket_soporte(id_ticket) auditado.
+ |  | id_funcionario_ti_registro | FK | INT | Permite NULL | Técnico/Funcionario DTI que ejecutó la acción (Mód. 1). NULL si el evento fue automático por el sistema.
+ |  | tipo_evento | - | ENUM | NOT NULL | Categorización del evento o cambio: 'Ingesta_Automatica', 'Cambio_Estado', 'Asignacion_Tecnico', 'Reasignacion_Tecnico', 'Cambio_Categoria', 'Actualizacion_Prioridad', 'Nota_Interna', 'Resolucion', 'Notificacion_Resolucion_Enviada', 'Descarte', 'Reapertura', 'Apertura_Incompleta_Revertida', 'Transicion_Rechazada', 'Registro_Correo_Adicional'.
+ |  | estado_anterior | - | VARCHAR(50) | Permite NULL | Valor previo del estado o atributo modificado.
+ |  | estado_nuevo | - | VARCHAR(50) | Permite NULL | Nuevo valor asignado tras la acción.
+ |  | nota_comentario | - | TEXT | Permite NULL | Nota técnica interna o justificación ingresada por el técnico.
+ |  | fecha_registro | - | TIMESTAMPTZ | NOT NULL, DEFAULT NOW() | Marca de tiempo exacta de la interacción o modificación.
+ | alerta_ticket | id_alerta | PK | INT | UNIQUE, NOT NULL | Identificador único de la alerta/notificación del ticket.
+ |  | id_ticket | FK | INT | NOT NULL | Referencia al ticket_soporte(id_ticket) involucrado.
+ |  | tipo_alerta | - | ENUM | NOT NULL | Tipo de evento gatillado: 'Nuevo_Ingreso', 'Sin_Asignar_2Hours', 'SLA_Riesgo_50', 'SLA_Riesgo_80', 'SLA_Incumplido'.
+ |  | mensaje_alerta | - | VARCHAR(255) | NOT NULL | Mensaje descriptivo para la notificación en el panel DTI.
+ |  | leida | - | BOOLEAN | NOT NULL, DEFAULT FALSE | Estado de lectura por el equipo técnico DTI.
+ |  | fecha_generacion | - | TIMESTAMPTZ | NOT NULL, DEFAULT NOW() | Fecha/hora en que el sistema generó la alerta.
+ | filtro_spam | id_filtro | PK | INT | NOT NULL | Identificador único de la regla de filtrado.
+ |  | tipo_filtro | - | ENUM | NOT NULL | Categoría de la regla ('Patron_Asunto', 'Remitente_Ruidoso').
+ |  | valor_patron | - | VARCHAR(255) | NOT NULL | Texto o expresión a coincidir (ej: "usuario@example.invalid", "^AuthCode:").
+ |  | motivo_descarte | - | VARCHAR(255) | Permite NULL | Explicación del porqué se descarta (ej: "Notificación automatizada de impresora").
+ |  | activo | - | BOOLEAN | NOT NULL, DEFAULT TRUE | Estado operativo de la regla.
+ | registro_spam | id_registro_spam | PK | INT | UNIQUE, NOT NULL | -
+ |  | id_filtro | FK | INT | NOT NULL | Apunta a filtro_spam(id_filtro)
+ |  | email_remitente | - | VARCHAR(100) | NOT NULL | -
+ |  | asunto | - | VARCHAR(255) | NOT NULL | -
+ |  | contenido_cuerpo | - | TEXT | NOT NULL | -
+ |  | fecha_bloqueo | - | TIMESTAMPTZ | NOT NULL, DEFAULT NOW() | -
+ |  |  |  |  |  |  |  | Módulo 4: Solicitudes y Tickets de Soporte
+ |  |  |  |  |  |  |  | Entidad Origen | Entidad Destino | Tipo / Cardinalidad | Clave Foránea (FK) | Descripción de la Regla de Negocio
+ |  |  |  |  |  |  |  | funcionario (Mód. 1) | ticket_soporte | 1 : N /  / (0,1) a (0,N) | id_funcionario_solicitante | Un funcionario puede ser solicitante de múltiples tickets a lo largo del tiempo. Se vincula automáticamente si el correo coincide; de lo contrario queda NULL hasta su revisión.
+ |  |  |  |  |  |  |  | funcionario(TécnicoDTI) (Mód. 1) | ticket_soporte | 1 : N /  / (0,1) a (0,N) | id_funcionario_ti_asignado | Un técnico con rol DTI puede tener asignados múltiples tickets para su atención. Puede ser NULL cuando el ticket recién ingresa en estado 'Nuevo'.
+ |  |  |  |  |  |  |  | categoria_soporte | ticket_soporte | 1 : N /  / (0,1) a (0,N) | id_categoria | Una categoría técnica agrupa múltiples tickets de soporte. Permite valor NULL en la ingesta inicial hasta que el usuario DTI clasifique la solicitud.
+ |  |  |  |  |  |  |  | ticket_soporte | bitacora_ticket | 1 : N /  / (1,1) a (1,N) | id_ticket | Un ticket de soporte genera múltiples registros de auditoría/historial en la bitácora. Todo evento en la bitácora debe pertenecer obligatoriamente a un ticket existente.
+ |  |  |  |  |  |  |  | funcionario(Técnico DTI) (Mód. 1) | bitacora_ticket | 1 : N /  / (0,1) a (0,N) | id_funcionario_ti_registro | Un usuario DTI puede ejecutar múltiples acciones registradas en la bitácora. Queda en NULL si la acción fue gatillada automáticamente por el sistema (ej. ingesta inicial).
+ |  |  |  |  |  |  |  | ticket_soporte | alerta_ticket | 1 : N /  / (1,1) a (0,N) | id_ticket | Un ticket de soporte puede gatillar múltiples alertas a lo largo de su ciclo de vida (ingreso, sin asignar, SLA 50%, SLA 80%, incumplido).
+ |  |  |  |  |  |  |  | configuracion_sla | ticket_soporte | 1 : N /  / (0,1) a (0,N) | id_sla | Una regla/prioridad de SLA parametrizada aplica a múltiples tickets. Permite NULL en ticket_soporte hasta que el técnico DTI categoriza e ingresa la prioridad.
+ |  |  |  |  |  |  |  | filtro_spam | registro_spam | 1 : N /  / (1,1) a (0,N) | id_filtro | Una regla de filtro de spam puede registrar múltiples capturas/descartes de correos ruidosos para auditoría en la UI.
+ |  |  |  |  |  |  |  |  |  |  |  |  |  | N° | Columna Excel | Destino en Base de Datos PostgreSQL | Atributo / Campo Específico | Hojas
+
+## SHEET VISTA LOGICA ER MOD 05
+ | Módulo 5: Onboarding e Inducción DTI |  |  |  |  |  |  | hacer el diagrama estrella general y que me de las explicaciones de porque se hizo asi |  |  |  |  |  |  |  |  | los codigos de metasis y esas cosas igual van
+ | Entidad / (Tipo de Entidad) | Atributo | Clave | Tipo de Dato | Restricción | Descripción y Reglas de Negocio
+ | categoria_induccion | id_categoria_induccion | PK | INT | UNIQUE, NOT NULL | Identificador único de la categoría temática de inducción.
+ |  | nombre_categoria | - | VARCHAR(100) | UNIQUE, NOT NULL | Nombre de la categoría (ej. 'Correo', 'VPN', 'Carpetas Compartidas', 'Políticas').
+ |  | descripcion | - | VARCHAR(255) | Permite NULL | Breve explicación del alcance temático de la categoría.
+ |  | activo | - | BOOLEAN | NOT NULL, DEFAULT TRUE | Define si la categoría está disponible para ser asignada a nuevas fichas.
+ | ficha_induccion | id_ficha | PK | INT | UNIQUE, NOT NULL | Identificador único de la ficha o guía rápida de inducción.
+ |  | titulo | - | VARCHAR(200) | NOT NULL | Título representativo de la ficha de orientación. Validación obligatoria (no vacío).
+ |  | bajada_resumen | - | TEXT | NOT NULL | Texto explicativo, resumen corto o cuerpo de la guía. Validación obligatoria (no vacío).
+ |  | id_categoria_induccion | FK | INT | NOT NULL | Referencia a categoria_induccion(id_categoria_induccion). Permite filtrar el catálogo.
+ |  | url_manual_externo | - | VARCHAR(500) | Permite NULL | Enlace web opcional (URL con http:// o https://) a documentación o repositorios externos.
+ |  | estado_ficha | - | ENUM | NOT NULL, DEFAULT 'Borrador' | Ciclo de vida del contenido: 'Borrador' (solo DTI) o 'Publicado' (visible en catálogo).
+ |  | id_funcionario_ti_creador | FK | INT | NOT NULL | Referencia a funcionario(id_funcionario) (Mód. 1). Registra qué administrador/técnico DTI creó o administra la ficha.
+ |  | fecha_creacion | - | TIMESTAMPTZ | NOT NULL, DEFAULT NOW() | Marca de tiempo exacta en que se registró la ficha.
+ |  | fecha_ultima_modificacion | - | TIMESTAMPTZ | Permite NULL | Marca de tiempo de la última actualización de contenido o cambio de estado.
+ |  |  |  |  |  |  |  | Módulo 5: Onboarding e Inducción DTI
+ |  |  |  |  |  |  |  | Entidad Origen | Entidad Destino | Tipo / Cardinalidad | Clave Foránea (FK) | Descripción de la Regla de Negocio
+ |  |  |  |  |  |  |  | categoria_induccion | ficha_induccion | 1 : N /  / (1,1) a (0,N) | id_categoria_induccion | Una categoría de inducción puede agrupar múltiples fichas técnicas, pero cada ficha debe pertenecer obligatoriamente a una única categoría temática del catálogo.
+ |  |  |  |  |  |  |  | funcionario (Mód. 1) | ficha_induccion | 1 : N /  / (1,1) a (0,N) | id_funcionario_ti_creador | Un Técnico del DTI puede crear y publicar múltiples fichas de inducción. Registra la auditoría y autoría de la publicación.
+ |  |  |  |  |  |  |  |  |  |  |  |  |  | N° | Columna Excel | Destino en Base de Datos PostgreSQL | Atributo / Campo Específico | Hojas
+
+## SHEET Hoja 8
+ | Nombre de la Opción en la Herramienta | Notación Numérica (Mín, Máx) | Pata de Gallo (Visual) | Significado Práctico en la BD
+ | 1 Optional to 1 Optional | (0,1) a (0,1) | Línea con círculo a ambos lados | Ambos lados son opcionales y como máximo tienen 1.
+ | 1 Mandatory to 1 Optional | (1,1) a (0,1) | Rayita doble a un lado, círculo/rayita al otro | El lado obligatorio debe tener exactamente 1; el otro puede ser 0 o 1.
+ | 1 Mandatory to Many Optional | (1,1) a (0,N) | Rayita doble a un lado, círculo y pata de gallo al otro | Caso común: 1 padre obligatorio relacionado con 0 o más hijos.
+ | 1 Optional to Many Mandatory | (0,1) a (1,N) | Círculo/rayita a un lado, rayita y pata de gallo al otro | La entidad principal puede no estar vinculada, pero si está, exige $\ge 1$ registros.
+ | 1 Mandatory to Many Mandatory | (1,1) a (1,N) | Rayita doble a un lado, rayita y pata de gallo al otro | Ambos lados exigen existencia obligatoria ($1$ exigido y al menos $1$ o más en el otro).
+ | 1 Optional to Many Optional | (0,1) a (0,N) | Círculo/rayita a un lado, círculo y pata de gallo al otro | Relación totalmente flexible de 1 a Muchos.
+ | Many Optional to Many Optional | (0,N) a (0,N) | Círculo y pata de gallo a ambos lados | Relación Muchos a Muchos opcional por ambos lados (requiere tabla intermedia).
+ | Many Optional to Many Mandatory | (0,N) a (1,N) | Círculo/pata a un lado, rayita/pata al otro | Muchos a Muchos donde un extremo exige al menos 1 registro activo.
+ | Many Mandatory to Many Mandatory | (1,N) a (1,N) | Rayita/pata a ambos lados | Muchos a Muchos donde ambos extremos exigen al menos 1 registro activo.

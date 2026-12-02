@@ -17,9 +17,9 @@ La página acepta `q` opcional (código, RUT o nombre), `tipo` opcional (`Habili
 
 El detalle entrega `datosJsonRecibidos` como JSON estructurado. Los metadatos de lista/detalle —ID, código, tipo, estado y fecha de recepción— provienen de las columnas de `solicitud_ficha`.
 
-El GET de progreso responde `404` si aún no existe una preparación guardada. El PUT recibe `{ "datosJsonPreparacion": { ... } }` y sobrescribe la columna de preparación de esa solicitud; no modifica `datos_json_recibidos` ni inicia aprobación. No permite cambios cuando la solicitud está `Procesado` o `Rechazado`.
+El GET de progreso responde `404` si aún no existe una preparación guardada. El PUT recibe `{ "datosJsonPreparacion": { ... } }` y sobrescribe la columna de preparación de esa solicitud; no modifica `datos_json_recibidos` ni inicia aprobación. No permite cambios cuando la solicitud está `Procesada` o `Rechazado`.
 
-El endpoint de aprobación solo procesa solicitudes `Habilitacion` en estado `Pendiente` o `En Proceso`. La petición no acepta datos de preparación; el backend bloquea la solicitud, vuelve a validar el progreso y los catálogos, crea el funcionario, accesos y grupos aprobados, registra la auditoría y cambia a `Procesado` en una única transacción. Modificación y Deshabilitación permanecen consultables y permiten guardar progreso, pero no aprobarse.
+El endpoint de aprobación solo procesa solicitudes `Habilitacion` en estado `Pendiente` o `En Proceso`. La petición no acepta datos de preparación; el backend bloquea la solicitud, vuelve a validar el progreso y los catálogos, crea el funcionario, accesos y grupos aprobados, registra la auditoría y cambia a `Procesada` en una única transacción. Modificación y Deshabilitación permanecen consultables y permiten guardar progreso, pero no aprobarse.
 
 ## Seguridad
 

@@ -59,6 +59,8 @@ public class SecurityConfiguration {
                                 "/api/auth/google/callback", "/api/auth/csrf").permitAll()
                         .requestMatchers("/api/auth/logout").authenticated()
                         .requestMatchers(HttpMethod.GET, "/actuator/health/**").permitAll()
+                        .requestMatchers("/api/modulo3/**", "/api/licitaciones/**", "/api/contratos/**", "/api/alertas/**")
+                                .hasRole("PersonalDTI")
                         .requestMatchers("/api/auth/google/authorize").permitAll()
                         .requestMatchers("/api/solicitudes-ficha/**").hasRole("PersonalDTI")
                         .requestMatchers("/api/sistemas-institucionales/**").hasRole("PersonalDTI")

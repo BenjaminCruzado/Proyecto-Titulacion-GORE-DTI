@@ -31,11 +31,12 @@ class SolicitudPreparacionServiceTest {
         String completo = "{\"schemaVersion\":1,\"revision\":3,\"usuario\":" + usuario + ","
                 + "\"accesos\":[{\"codigo\":\"APP-1\"}],\"gruposCorreo\":[{\"correo\":\"gore@example.cl\"}]}";
         when(repository.actualizarUsuarioPreparacion(7, 2, usuario))
-                .thenReturn(Optional.of(completo));
+                .thenReturn(Optional.of(new SolicitudFichaRepository.PreparacionGuardada(completo, "Pendiente")));
 
         var respuesta = service.guardarUsuario(7, 2, mapper.readTree(usuario));
 
         assertEquals(3, respuesta.datosJsonPreparacion().path("revision").asInt());
+        assertEquals("Pendiente", respuesta.estadoSolicitud());
         assertEquals("APP-1", respuesta.datosJsonPreparacion().path("accesos").get(0).path("codigo").asString());
         assertEquals("gore@example.cl", respuesta.datosJsonPreparacion().path("gruposCorreo").get(0).path("correo").asString());
         assertEquals("Piso 8", respuesta.datosJsonPreparacion().path("usuario").path("pisoUbicacion").asString());
@@ -57,11 +58,13 @@ class SolicitudPreparacionServiceTest {
     @Test
     void guardadoCompletoRequiereRevisionEsperada() throws Exception {
         when(repository.actualizarPreparacion(org.mockito.ArgumentMatchers.eq(7), org.mockito.ArgumentMatchers.eq(4), anyString()))
-                .thenReturn(Optional.of("{\"schemaVersion\":1,\"revision\":5}"));
+                .thenReturn(Optional.of(new SolicitudFichaRepository.PreparacionGuardada(
+                        "{\"schemaVersion\":1,\"revision\":5}", "Pendiente")));
 
         var respuesta = service.guardar(7, mapper.readTree("{\"schemaVersion\":1,\"revision\":4}"));
 
         assertEquals(5, respuesta.datosJsonPreparacion().path("revision").asInt());
+        assertEquals("Pendiente", respuesta.estadoSolicitud());
         verify(repository).actualizarPreparacion(org.mockito.ArgumentMatchers.eq(7), org.mockito.ArgumentMatchers.eq(4), anyString());
     }
 
@@ -72,9 +75,10 @@ class SolicitudPreparacionServiceTest {
                 .thenAnswer(invocacion -> {
                     String json = invocacion.getArgument(2);
                     guardado[0] = json.replace("\"revision\":4", "\"revision\":5");
-                    return Optional.of(guardado[0]);
+                    return Optional.of(new SolicitudFichaRepository.PreparacionGuardada(guardado[0], "Pendiente"));
                 });
         when(repository.buscarPreparacion(7)).thenAnswer(invocacion -> Optional.of(guardado[0]));
+        when(repository.estadoSolicitud(7)).thenReturn(Optional.of("Pendiente"));
         var entrada = mapper.readTree("""
                 {"schemaVersion":1,"revision":4,"plataformas":[
                   {"claveOrigen":"plataformas:0","codigo":"APP-002","idSistema":22,"perfil":"ADMINISTRADOR","decision":"HABILITAR"},
@@ -93,5 +97,39 @@ class SolicitudPreparacionServiceTest {
             assertEquals("APP-002", perfil.path("codigo").asString());
             assertEquals(22, perfil.path("idSistema").asInt());
         }
+    }
+
+    @Test
+    void primerGuardadoGeneralDevuelvePendienteTrasRecibida() throws Exception {
+        String guardado = "{\"schemaVersion\":1,\"revision\":1}";
+        when(repository.actualizarPreparacion(org.mockito.ArgumentMatchers.eq(7), org.mockito.ArgumentMatchers.eq(0), anyString()))
+                .thenReturn(Optional.of(new SolicitudFichaRepository.PreparacionGuardada(guardado, "Pendiente")));
+
+        var respuesta = service.guardar(7, mapper.readTree("{\"schemaVersion\":1,\"revision\":0}"));
+
+        assertEquals("Pendiente", respuesta.estadoSolicitud());
+    }
+
+    @Test
+    void primerGuardadoSeparadoDeUsuarioDevuelvePendienteTrasRecibida() throws Exception {
+        String usuario = "{\"cargo\":\"Analista\"}";
+        String guardado = "{\"schemaVersion\":1,\"revision\":1,\"usuario\":{" + "\"cargo\":\"Analista\"}}";
+        when(repository.actualizarUsuarioPreparacion(7, 0, usuario))
+                .thenReturn(Optional.of(new SolicitudFichaRepository.PreparacionGuardada(guardado, "Pendiente")));
+
+        var respuesta = service.guardarUsuario(7, 0, mapper.readTree(usuario));
+
+        assertEquals("Pendiente", respuesta.estadoSolicitud());
+    }
+
+    @Test
+    void guardadoPreservaEstadoLegacyEnProceso() throws Exception {
+        when(repository.actualizarPreparacion(org.mockito.ArgumentMatchers.eq(7), org.mockito.ArgumentMatchers.eq(0), anyString()))
+                .thenReturn(Optional.of(new SolicitudFichaRepository.PreparacionGuardada(
+                        "{\"schemaVersion\":1,\"revision\":1}", "En Proceso")));
+
+        var respuesta = service.guardar(7, mapper.readTree("{\"schemaVersion\":1,\"revision\":0}"));
+
+        assertEquals("En Proceso", respuesta.estadoSolicitud());
     }
 }

@@ -56,3 +56,64 @@ management:
 integrations:
   janis:
     shared-secret: ${JANIS_SHARED_SECRET:}
+
+ai:
+  groq:
+    api-key: ${GROQ_API_KEY:}
+    model: ${GROQ_MODEL:qwen/qwen3.8-27b}
+    base-url: ${GROQ_BASE_URL:https://api.groq.com/openai/v1}
+    max-completion-tokens: ${GROQ_MAX_COMPLETION_TOKENS:700}
+    selection-max-completion-tokens: ${GROQ_SELECTION_MAX_COMPLETION_TOKENS:700}
+    selection-batch-size: ${GROQ_SELECTION_BATCH_SIZE:5}
+    connect-timeout: ${GROQ_CONNECT_TIMEOUT:10s}
+    read-timeout: ${GROQ_READ_TIMEOUT:90s}
+    max-attempts: ${GROQ_MAX_ATTEMPTS:3}
+    retry-backoff: ${GROQ_RETRY_BACKOFF:500ms}
+    fragment-overlap-chars: ${GROQ_FRAGMENT_OVERLAP_CHARS:400}
+    max-new-content-tokens: ${GROQ_MAX_NEW_CONTENT_TOKENS:8000}
+    max-request-input-tokens: ${GROQ_MAX_REQUEST_INPUT_TOKENS:5500}
+    max-accumulated-source-chars: ${GROQ_MAX_ACCUMULATED_SOURCE_CHARS:250000}
+    max-accumulated-result-chars: ${GROQ_MAX_ACCUMULATED_RESULT_CHARS:1000000}
+    max-automatic-retry-wait: ${GROQ_MAX_AUTOMATIC_RETRY_WAIT:60s}
+    retry-safety-margin: ${GROQ_RETRY_SAFETY_MARGIN:500ms}
+    max-request-bytes: ${GROQ_MAX_REQUEST_BYTES:98304}
+    quota:
+      itpm-limit: ${GROQ_ITPM_LIMIT:7000}
+      otpm-limit: ${GROQ_OTPM_LIMIT:1000}
+      tpd-limit: ${GROQ_TPD_LIMIT:200000}
+      itpm-safety-margin: ${GROQ_ITPM_SAFETY_MARGIN:700}
+      otpm-safety-margin: ${GROQ_OTPM_SAFETY_MARGIN:100}
+      tpd-safety-margin: ${GROQ_TPD_SAFETY_MARGIN:20000}
+
+rfcon01:
+  test-data-reset:
+    enabled: ${RFCON_TEST_DATA_RESET_ENABLED:false}
+
+google:
+  drive:
+    client-id: ${GOOGLE_DRIVE_CLIENT_ID:}
+    client-secret: ${GOOGLE_DRIVE_CLIENT_SECRET:}
+    redirect-uri: ${GOOGLE_DRIVE_REDIRECT_URI:http://localhost:8081/api/integraciones/google-drive/callback}
+    root-folder-id: ${GOOGLE_DRIVE_ROOT_FOLDER_ID:1CrpjSBSaWqByXoX5nWNDhNEek3jENpPB}
+    token-encryption-key: ${GOOGLE_DRIVE_TOKEN_ENCRYPTION_KEY:}
+    processing:
+      max-file-bytes: ${GOOGLE_DRIVE_PROCESSING_MAX_FILE_BYTES:26214400}
+      max-documents: ${GOOGLE_DRIVE_PROCESSING_MAX_DOCUMENTS:100}
+      max-seconds: ${GOOGLE_DRIVE_PROCESSING_MAX_SECONDS:45}
+      max-documents-per-batch: ${GOOGLE_DRIVE_PROCESSING_MAX_DOCUMENTS_PER_BATCH:10}
+      max-extracted-chars: ${GOOGLE_DRIVE_PROCESSING_MAX_EXTRACTED_CHARS:500000}
+      min-pdf-text-chars: ${GOOGLE_DRIVE_PROCESSING_MIN_PDF_TEXT_CHARS:40}
+      page-size: ${GOOGLE_DRIVE_PROCESSING_PAGE_SIZE:1000}
+      max-result-chars-per-job: ${GOOGLE_DRIVE_PROCESSING_MAX_RESULT_CHARS_PER_JOB:2000000}
+      max-result-chars-total: ${GOOGLE_DRIVE_PROCESSING_MAX_RESULT_CHARS_TOTAL:10000000}
+      max-retained-jobs: ${GOOGLE_DRIVE_PROCESSING_MAX_RETAINED_JOBS:50}
+      max-concurrent-jobs: ${GOOGLE_DRIVE_PROCESSING_MAX_CONCURRENT_JOBS:1}
+      job-queue-capacity: ${GOOGLE_DRIVE_PROCESSING_JOB_QUEUE_CAPACITY:8}
+      ocr:
+        executable: ${GOOGLE_DRIVE_OCR_EXECUTABLE:tesseract}
+        language: ${GOOGLE_DRIVE_OCR_LANGUAGE:spa}
+        dpi: ${GOOGLE_DRIVE_OCR_DPI:250}
+        page-timeout-millis: ${GOOGLE_DRIVE_OCR_PAGE_TIMEOUT_MILLIS:12000}
+        max-pages: ${GOOGLE_DRIVE_OCR_MAX_PAGES:200}
+        min-page-text-chars: ${GOOGLE_DRIVE_OCR_MIN_PAGE_TEXT_CHARS:20}
+        max-image-pixels: ${GOOGLE_DRIVE_OCR_MAX_IMAGE_PIXELS:25000000}

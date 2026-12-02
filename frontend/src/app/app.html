@@ -53,6 +53,15 @@
           </a>
         </nav>
       }
+      @if (usuario.rol === 'PersonalDTI') {
+        <p class="navigation-label module-two-label">Módulo 3</p>
+        <nav class="primary-navigation">
+          <a routerLink="/contratos-licitaciones" routerLinkActive="active">
+            <span class="navigation-icon material-symbols-outlined" aria-hidden="true">folder_shared</span>
+            <span>Contratos y Licitaciones</span>
+          </a>
+        </nav>
+      }
     </aside>
 
     <main class="main-content"><router-outlet /></main>

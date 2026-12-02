@@ -26,12 +26,12 @@ class SolicitudAprobacionControllerTest {
 
     @Test void aprobarNoRequiereCuerpoYDevuelveFuncionarioCreado() throws Exception {
         when(service.aprobar(8)).thenReturn(new SolicitudAprobacionResponse(8, "ACC-20261109-0002",
-                "Procesado", 41, 77, OffsetDateTime.parse("2026-11-10T12:00:00-03:00")));
+                "Procesada", 41, 77, OffsetDateTime.parse("2026-11-10T12:00:00-03:00")));
 
         mvc.perform(post("/api/solicitudes-ficha/8/aprobar"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.idSolicitud").value(8))
-                .andExpect(jsonPath("$.estadoSolicitud").value("Procesado"))
+                .andExpect(jsonPath("$.estadoSolicitud").value("Procesada"))
                 .andExpect(jsonPath("$.idFuncionario").value(41))
                 .andExpect(jsonPath("$.idAuditoria").value(77));
 

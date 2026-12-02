@@ -59,7 +59,7 @@
 }
 
 <ng-template #filaPreparacion let-recurso>
-  <div class="prepared-resource" [class.unresolved]="!recurso.sistema">
+  <div class="prepared-resource" [id]="targetRecursoId(recurso.key)" tabindex="-1" [class.unresolved]="!recurso.sistema">
     <div class="resource-heading">
       <span>
         @if (modo === 'carpetas-preparacion' && !recurso.sistema) {
@@ -86,7 +86,7 @@
       </span>
       @if (!recurso.perfiles.length) {
         <label class="decision-field"><span>Decisión DTI</span>
-          <select [ngModel]="decisionActual(recurso.key)" (ngModelChange)="cambiarDecision(recurso.key, $event)"
+          <select [id]="targetDecisionId(recurso.key)" [ngModel]="decisionActual(recurso.key)" (ngModelChange)="cambiarDecision(recurso.key, $event)"
             [disabled]="!recurso.sistema || recurso.sistema.estadoSistema !== 'Activo'" [attr.aria-label]="'Decisión DTI para ' + recurso.nombre">
             <option value="PENDIENTE">Pendiente de decisión</option><option value="HABILITAR">Habilitar</option><option value="NO_HABILITAR">No habilitar</option>
           </select>
@@ -99,7 +99,7 @@
       } @else {
         <label class="decision-field folder-permission-field">
           <span>Permiso que se aplicará</span>
-          <select [ngModel]="recurso.permisoPreparado" (ngModelChange)="cambiarPermiso(recurso.key, $event)"
+          <select [id]="targetPermisoId(recurso.key)" [ngModel]="recurso.permisoPreparado" (ngModelChange)="cambiarPermiso(recurso.key, $event)"
             [disabled]="!recurso.sistema || recurso.sistema.estadoSistema !== 'Activo'"
             [attr.aria-label]="'Permiso final para carpeta ' + recurso.nombre">
             <option value="">Selecciona un permiso</option>
@@ -113,10 +113,10 @@
       <div class="profile-decisions">
         <h4>Perfiles solicitados</h4>
         @for (perfil of recurso.perfiles; track perfil.key) {
-          <div class="profile-decision">
+          <div class="profile-decision" [id]="targetProfileId(perfil.key)" tabindex="-1">
             <span>{{ perfil.perfil }} @if (!perfil.perfilInformado) { <em class="warning">No se recibió un perfil para este recurso.</em> }</span>
             <label class="decision-field"><span class="visually-hidden">Decisión DTI para {{ perfil.perfil }}</span>
-              <select [ngModel]="decisionActual(perfil.key)" (ngModelChange)="cambiarDecision(perfil.key, $event)"
+              <select [id]="targetDecisionId(perfil.key)" [ngModel]="decisionActual(perfil.key)" (ngModelChange)="cambiarDecision(perfil.key, $event)"
                 [disabled]="!perfil.perfilInformado || !recurso.sistema || recurso.sistema.estadoSistema !== 'Activo'" [attr.aria-label]="'Decisión DTI para ' + perfil.perfil + ' (' + recurso.codigo + ')'" [attr.data-request-key]="perfil.key">
                 <option value="PENDIENTE">Pendiente de decisión</option><option value="HABILITAR">Habilitar</option><option value="NO_HABILITAR">No habilitar</option>
               </select>

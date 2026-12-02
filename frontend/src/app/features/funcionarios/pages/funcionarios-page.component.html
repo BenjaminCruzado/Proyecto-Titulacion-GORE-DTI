@@ -10,23 +10,6 @@
     }
   </header>
 
-  <section class="filters" aria-label="Filtros del directorio">
-    <label class="search-field">
-      <span>Buscar funcionario</span>
-      <span class="field-control"><span class="material-symbols-outlined" aria-hidden="true">search</span><input type="search" placeholder="Nombre, apellido, RUT o código Methasys" (input)="onBusqueda($event)" /></span>
-    </label>
-
-    <label class="category-field">
-      <span>Categoría organizacional</span>
-      <span class="field-control"><span class="material-symbols-outlined" aria-hidden="true">apartment</span><select [value]="categoria() ?? ''" (change)="seleccionarCategoria($any($event.target).value)">
-        <option value="">Todas las unidades</option>
-        @for (item of categorias; track item.id) {
-          <option [value]="item.id">{{ item.nombre }}</option>
-        }
-      </select></span>
-    </label>
-  </section>
-
   @if (cargandoUnidades()) {
     <p class="status" role="status">Cargando unidades…</p>
   }
@@ -34,60 +17,63 @@
     <p class="status error" role="alert">No se pudieron cargar las unidades. Intenta nuevamente.</p>
   }
 
-  @if (categoria() && !cargandoUnidades() && !errorUnidades()) {
-    <section class="unit-picker" aria-label="Unidades organizacionales">
-      <div class="unit-heading">
-        <div>
-          <h2><span class="material-symbols-outlined" aria-hidden="true">account_tree</span>{{ nombreCategoria(categoria()!) }}</h2>
-          <p>Selecciona una unidad para filtrar funcionarios asociados directamente a ella.</p>
-        </div>
-        @if (unidadSeleccionada() && categoria() !== 'UNIDAD_CONTROL') {
-          <button class="text-button" type="button" (click)="limpiarUnidad()">Quitar unidad seleccionada</button>
-        }
-      </div>
+  <section class="directory-filter-card" aria-label="Filtros y búsqueda">
+    <div class="filter-card-heading">
+      <h2>Filtros y búsqueda</h2>
+      @if (filtrosActivos()) {
+        <button class="text-button" type="button" (click)="limpiarFiltros()">Limpiar filtros</button>
+      }
+    </div>
 
-      <div class="unit-level">
-        <h3 class="level-title">{{ categoria() === 'DIVISIONES' ? 'Unidades disponibles' : 'Resultados de la categoría' }}</h3>
-        <div class="unit-list">
-        @for (unidad of unidades(); track unidad.idUnidad) {
-          <button type="button" class="unit-option"
-            [class.selected]="unidadSeleccionada()?.idUnidad === unidad.idUnidad"
-            [attr.aria-pressed]="unidadSeleccionada()?.idUnidad === unidad.idUnidad"
-            (click)="seleccionarUnidad(unidad)">
-            {{ unidad.nombre }}
-          </button>
+    <div class="filter-controls">
+      <label class="search-field">
+        <span>Buscar funcionario</span>
+        <span class="field-control"><span class="material-symbols-outlined" aria-hidden="true">search</span><input type="search" [value]="textoBusqueda()" placeholder="Nombre, apellido, RUT o código Methasys" (input)="onBusqueda($event)" /></span>
+      </label>
+      <label class="unit-select category-field">
+        <span>Categoría organizacional</span>
+        <span class="field-control"><span class="material-symbols-outlined" aria-hidden="true">apartment</span><select [value]="categoria() ?? ''" (change)="seleccionarCategoria($any($event.target).value)">
+          <option value="">Todas las unidades</option>
+          @for (item of categorias; track item.id) {
+            <option [value]="item.id">{{ item.nombre }}</option>
+          }
+        </select></span>
+      </label>
+      @for (nivel of niveles(); track $index; let depth = $index) {
+        @if ((depth > 0 || categoria() !== 'UNIDAD_CONTROL') && (depth === 0 || categoria() !== 'OTRAS')) {
+          <label class="unit-select">
+            <span>{{ depth === 0 ? 'Unidad organizacional' : 'Nivel dependiente ' + depth }}</span>
+            <select [value]="nivel.seleccionada ?? ''" (change)="seleccionarNivel(depth, $any($event.target).value)">
+              <option value="">Selecciona una opción</option>
+              @for (unidad of nivel.opciones; track unidad.idUnidad) {
+                <option [value]="unidad.idUnidad">{{ unidad.nombre }}</option>
+              }
+            </select>
+          </label>
         }
-        @if (!unidades().length && !cargandoUnidades()) {
-          <p class="status">No hay unidades en esta categoría.</p>
-        }
-        </div>
-      </div>
+      }
+      @for (slot of espaciosReservados(); track slot) {
+        <div class="unit-slot-placeholder" aria-hidden="true"></div>
+      }
+    </div>
+    @if (cargandoHijas()) { <p class="level-loading" role="status">Cargando siguiente nivel…</p> }
+    @if (categoria() && !cargandoUnidades() && !unidades().length) {
+      <p class="status">No hay unidades en esta categoría.</p>
+    }
+  </section>
 
-      @if (hijas().length) {
-        <div class="children-list">
-          <h3>{{ unidadPadreHijas()?.nombre }}</h3>
-          <p>Unidades dependientes. Sus funcionarios se consultan solo al seleccionar una opción.</p>
-          @for (hija of hijas(); track hija.idUnidad) {
-            <button type="button" class="unit-option child"
-              [class.selected]="unidadSeleccionada()?.idUnidad === hija.idUnidad"
-              [attr.aria-pressed]="unidadSeleccionada()?.idUnidad === hija.idUnidad"
-              (click)="seleccionarHija(hija)">
-              {{ hija.nombre }}
-            </button>
+  <section class="results">
+    <div class="results-heading">
+      <div class="results-summary">
+        <div class="results-title-count">
+          <h2><span class="material-symbols-outlined" aria-hidden="true">groups</span>Directorio</h2>
+          @if (resultados(); as page) {
+            <p class="result-count">{{ page.totalElementos }} funcionarios</p>
           }
         </div>
-      } @else if (cargandoHijas()) {
-        <p class="status" role="status">Cargando unidades dependientes…</p>
-      }
-    </section>
-  }
-
-  <section class="results" aria-live="polite">
-    <div class="results-heading">
-      <div>
-        <h2><span class="material-symbols-outlined" aria-hidden="true">groups</span>Directorio</h2>
         @if (resultados(); as page) {
-          <p>{{ page.totalElementos }} funcionarios</p>
+          @if (cargando()) { <p class="refresh-status" role="status">Actualizando resultados…</p> }
+          @if (error()) { <p class="status error" role="alert">No se pudieron actualizar los funcionarios. Se mantienen los resultados anteriores.</p> }
         }
       </div>
       @if (unidadSeleccionada()) {
@@ -95,14 +81,15 @@
       }
     </div>
 
-    @if (cargando()) {
+    @if (!resultados() && cargando()) {
       <p class="status" role="status">Cargando funcionarios…</p>
-    } @else if (error()) {
+    } @else if (!resultados() && error()) {
       <p class="status error" role="alert">No se pudieron cargar los funcionarios. Intenta nuevamente.</p>
     } @else if (resultados(); as page) {
       @if (page.contenido.length) {
         <div class="table-wrap">
           <table>
+            <colgroup><col class="col-rut"><col class="col-name"><col class="col-role"><col class="col-unit"><col class="col-code"><col class="col-floor"><col class="col-action"></colgroup>
             <thead>
               <tr><th>RUT</th><th>Nombre</th><th>Cargo</th><th>Unidad</th><th>Código Methasys</th><th>Piso</th><th></th></tr>
             </thead>
@@ -110,9 +97,9 @@
               @for (funcionario of page.contenido; track funcionario.id) {
                 <tr>
                   <td>{{ funcionario.rut | rutFormat }}</td>
-                  <td>{{ funcionario.nombreCompleto }}</td>
-                  <td>{{ funcionario.cargo }}</td>
-                  <td>{{ funcionario.unidad.nombre }}</td>
+                  <td class="truncate" [title]="funcionario.nombreCompleto">{{ funcionario.nombreCompleto }}</td>
+                  <td class="truncate" [title]="funcionario.cargo">{{ funcionario.cargo }}</td>
+                  <td class="truncate" [title]="funcionario.unidad.nombre">{{ funcionario.unidad.nombre }}</td>
                   <td>{{ funcionario.codigoMethasys?.toString().trim() ? funcionario.codigoMethasys : '—' }}</td>
                   <td>{{ ubicacionVisible(funcionario.pisoUbicacion) }}</td>
                   <td><a class="view-link" [routerLink]="['/funcionarios', funcionario.id]"

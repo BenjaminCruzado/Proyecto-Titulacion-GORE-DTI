@@ -25,7 +25,7 @@ class SolicitudFichaServiceTest {
     @Test
     void enviaTipoCanonicoAlRepositorioAntesDeInsertar() throws Exception {
         when(repository.insertarSiNoExiste(anyString(), anyString(), anyString())).thenReturn(Optional.of(
-                new SolicitudFichaRepository.SolicitudPersistida(1, "JANIS-1", "Habilitacion", "Pendiente",
+                new SolicitudFichaRepository.SolicitudPersistida(1, "JANIS-1", "Habilitacion", "Recibida",
                         OffsetDateTime.parse("2026-11-04T10:00:00Z"))));
         var request = new RecepcionSolicitudFichaRequest(
                 "JANIS-1", " HABILITACIÓN ", tools.jackson.databind.json.JsonMapper.builder().build()
@@ -75,10 +75,10 @@ class SolicitudFichaServiceTest {
     }
 
     @Test
-    void detalleProcesadoIncluyeSnapshotHistoricoSinConsultarFuncionarioActual() {
+    void detalleProcesadaIncluyeSnapshotHistoricoSinConsultarFuncionarioActual() {
         String original = "{\"usuario\":{\"rut\":\"11-1\"}}";
         when(repository.buscarPorId(9)).thenReturn(Optional.of(new SolicitudFichaRepository.SolicitudDetalleRow(
-                9, "JANIS-9", "Habilitacion", "Procesado", OffsetDateTime.parse("2026-11-04T10:00:00Z"), original)));
+                9, "JANIS-9", "Habilitacion", "Procesada", OffsetDateTime.parse("2026-11-04T10:00:00Z"), original)));
         when(repository.buscarSnapshotAprobacion(9)).thenReturn(Optional.of(
                 "{\"snapshotVersion\":1,\"funcionario\":{\"cargo\":\"Analista\"}}"));
         var consulta = new SolicitudFichaService(repository, tools.jackson.databind.json.JsonMapper.builder().build());
@@ -91,7 +91,7 @@ class SolicitudFichaServiceTest {
     }
 
     @Test
-    void detallesNoProcesadosNoSolicitanSnapshotDeAuditoria() {
+    void detallesSinProcesarNoSolicitanSnapshotDeAuditoria() {
         when(repository.buscarPorId(10)).thenReturn(Optional.of(new SolicitudFichaRepository.SolicitudDetalleRow(
                 10, "JANIS-10", "Modificacion", "Pendiente", OffsetDateTime.parse("2026-11-04T10:00:00Z"), "{}")));
         var consulta = new SolicitudFichaService(repository, tools.jackson.databind.json.JsonMapper.builder().build());

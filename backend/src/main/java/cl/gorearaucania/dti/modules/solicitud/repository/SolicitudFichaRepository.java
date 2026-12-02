@@ -21,7 +21,7 @@ public class SolicitudFichaRepository {
                     (id_ticket, codigo_solicitud, tipo_solicitud,
                      datos_json_recibidos, estado_solicitud)
                 VALUES (NULL, ?, CAST(? AS public.solicitud_ficha_tipo),
-                        CAST(? AS jsonb), CAST('Pendiente' AS public.solicitud_ficha_estado))
+                        CAST(? AS jsonb), CAST('Recibida' AS public.solicitud_ficha_estado))
                 ON CONFLICT (codigo_solicitud) DO NOTHING
                 RETURNING id_solicitud, codigo_solicitud,
                           tipo_solicitud::text AS tipo_solicitud,
@@ -82,7 +82,13 @@ public class SolicitudFichaRepository {
                                 sf.datos_json_recibidos #>> '{usuario,nombreCompleto}',
                                 sf.datos_json_recibidos #>> '{funcionario,nombre}',
                                 sf.datos_json_recibidos #>> '{funcionario,nombreCompleto}', '') ILIKE ?)
-                ORDER BY sf.fecha_recepcion DESC, sf.id_solicitud DESC
+                ORDER BY CASE sf.estado_solicitud::text
+                           WHEN 'Recibida' THEN 1
+                           WHEN 'Pendiente' THEN 2
+                           WHEN 'Procesada' THEN 3
+                           ELSE 4
+                         END,
+                         sf.fecha_recepcion DESC, sf.id_solicitud DESC
                 LIMIT ? OFFSET ?
                 """, (rs, rowNum) -> new SolicitudResumenRow(
                         rs.getInt("id_solicitud"), rs.getString("codigo_solicitud"),
@@ -128,32 +134,44 @@ public class SolicitudFichaRepository {
                 """, (rs, rowNum) -> rs.getString(1), id).stream().findFirst();
     }
 
-    public Optional<String> actualizarPreparacion(Integer id, int revisionEsperada, String progresoJson) {
-        List<String> resultados = jdbc.query("""
+    public Optional<PreparacionGuardada> actualizarPreparacion(Integer id, int revisionEsperada, String progresoJson) {
+        List<PreparacionGuardada> resultados = jdbc.query("""
                 UPDATE public.solicitud_ficha
-                SET datos_json_preparacion = jsonb_set(CAST(? AS jsonb), '{revision}', to_jsonb(?::integer), true)
+                SET datos_json_preparacion = jsonb_set(CAST(? AS jsonb), '{revision}', to_jsonb(?::integer), true),
+                    estado_solicitud = CASE
+                        WHEN estado_solicitud = 'Recibida'::public.solicitud_ficha_estado
+                        THEN 'Pendiente'::public.solicitud_ficha_estado
+                        ELSE estado_solicitud
+                    END
                 WHERE id_solicitud = ?
-                  AND estado_solicitud NOT IN ('Procesado'::public.solicitud_ficha_estado,
+                  AND estado_solicitud NOT IN ('Procesada'::public.solicitud_ficha_estado,
                                                'Rechazado'::public.solicitud_ficha_estado)
                   AND COALESCE((datos_json_preparacion->>'revision')::integer, 0) = ?
-                RETURNING datos_json_preparacion::text
-                """, (rs, rowNum) -> rs.getString(1), progresoJson, revisionEsperada + 1, id, revisionEsperada);
+                RETURNING datos_json_preparacion::text, estado_solicitud::text AS estado_solicitud
+                """, (rs, rowNum) -> new PreparacionGuardada(rs.getString("datos_json_preparacion"),
+                        rs.getString("estado_solicitud")), progresoJson, revisionEsperada + 1, id, revisionEsperada);
         return resultados.stream().findFirst();
     }
 
-    public Optional<String> actualizarUsuarioPreparacion(Integer id, int revisionEsperada, String usuarioJson) {
-        List<String> resultados = jdbc.query("""
+    public Optional<PreparacionGuardada> actualizarUsuarioPreparacion(Integer id, int revisionEsperada, String usuarioJson) {
+        List<PreparacionGuardada> resultados = jdbc.query("""
                 UPDATE public.solicitud_ficha
                 SET datos_json_preparacion = jsonb_set(
                     jsonb_set(COALESCE(datos_json_preparacion, '{"schemaVersion":1}'::jsonb),
                               '{usuario}', CAST(? AS jsonb), true),
-                    '{revision}', to_jsonb(?::integer), true)
+                    '{revision}', to_jsonb(?::integer), true),
+                    estado_solicitud = CASE
+                        WHEN estado_solicitud = 'Recibida'::public.solicitud_ficha_estado
+                        THEN 'Pendiente'::public.solicitud_ficha_estado
+                        ELSE estado_solicitud
+                    END
                 WHERE id_solicitud = ?
-                  AND estado_solicitud NOT IN ('Procesado'::public.solicitud_ficha_estado,
+                  AND estado_solicitud NOT IN ('Procesada'::public.solicitud_ficha_estado,
                                                'Rechazado'::public.solicitud_ficha_estado)
                   AND COALESCE((datos_json_preparacion->>'revision')::integer, 0) = ?
-                RETURNING datos_json_preparacion::text
-                """, (rs, rowNum) -> rs.getString(1), usuarioJson, revisionEsperada + 1,
+                RETURNING datos_json_preparacion::text, estado_solicitud::text AS estado_solicitud
+                """, (rs, rowNum) -> new PreparacionGuardada(rs.getString("datos_json_preparacion"),
+                        rs.getString("estado_solicitud")), usuarioJson, revisionEsperada + 1,
                 id, revisionEsperada);
         return resultados.stream().findFirst();
     }
@@ -182,7 +200,7 @@ public class SolicitudFichaRepository {
     public int marcarProcesada(Integer id) {
         return jdbc.update("""
                 UPDATE public.solicitud_ficha
-                SET estado_solicitud = 'Procesado'::public.solicitud_ficha_estado
+                SET estado_solicitud = 'Procesada'::public.solicitud_ficha_estado
                 WHERE id_solicitud = ?
                 """, id);
     }
@@ -241,4 +259,6 @@ public class SolicitudFichaRepository {
     public record SolicitudProcesoRow(Integer idSolicitud, String codigoSolicitud, String tipoSolicitud,
                                       String estadoSolicitud, String datosJsonRecibidos,
                                       String datosJsonPreparacion) {}
+
+    public record PreparacionGuardada(String datosJsonPreparacion, String estadoSolicitud) {}
 }

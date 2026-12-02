@@ -51,7 +51,7 @@ public class SolicitudFichaService {
                 new ResponseStatusException(HttpStatus.NOT_FOUND, "No existe la solicitud solicitada."));
         try {
             tools.jackson.databind.JsonNode resultado = null;
-            if ("Habilitacion".equals(row.tipoSolicitud()) && "Procesado".equals(row.estadoSolicitud())) {
+            if ("Habilitacion".equals(row.tipoSolicitud()) && "Procesada".equals(row.estadoSolicitud())) {
                 resultado = repository.buscarSnapshotAprobacion(id)
                         .map(json -> {
                             try { return objectMapper.readTree(json); }

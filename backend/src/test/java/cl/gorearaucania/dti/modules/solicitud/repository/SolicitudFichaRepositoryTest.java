@@ -25,7 +25,7 @@ class SolicitudFichaRepositoryTest {
     void setUp() { repository = new SolicitudFichaRepository(jdbc); }
 
     @Test
-    void insertaConEnumYJsonbCasteadosYEstadoPendienteSinTicket() {
+    void insertaConEnumYJsonbCasteadosYEstadoRecibidaSinTicket() {
         when(jdbc.query(anyString(), any(RowMapper.class), any(Object[].class))).thenReturn(List.of());
 
         repository.insertarSiNoExiste("JANIS-1", "Habilitacion", "{\"dato\":1}");
@@ -37,7 +37,7 @@ class SolicitudFichaRepositoryTest {
         assertTrue(query.contains("(id_ticket, codigo_solicitud, tipo_solicitud"));
         assertTrue(query.contains("VALUES (NULL, ?, CAST(? AS public.solicitud_ficha_tipo)"));
         assertTrue(query.contains("CAST(? AS jsonb)"));
-        assertTrue(query.contains("CAST('Pendiente' AS public.solicitud_ficha_estado)"));
+        assertTrue(query.contains("CAST('Recibida' AS public.solicitud_ficha_estado)"));
         assertTrue(query.contains("ON CONFLICT (codigo_solicitud) DO NOTHING"));
         assertTrue(query.contains("RETURNING id_solicitud"));
         assertTrue(!query.contains("UPDATE"));
@@ -57,6 +57,33 @@ class SolicitudFichaRepositoryTest {
     }
 
     @Test
+    void ordenaLaListaPorEstadoYLuegoPorFechaMasReciente() {
+        when(jdbc.query(anyString(), any(RowMapper.class), any(Object[].class))).thenReturn(List.of());
+
+        repository.listarSolicitudes(null, null, 20, 0);
+
+        ArgumentCaptor<String> sql = ArgumentCaptor.forClass(String.class);
+        verify(jdbc).query(sql.capture(), any(RowMapper.class), any(Object[].class));
+        String query = sql.getValue();
+        assertTrue(query.contains("WHEN 'Recibida' THEN 1"));
+        assertTrue(query.contains("WHEN 'Pendiente' THEN 2"));
+        assertTrue(query.contains("WHEN 'Procesada' THEN 3"));
+        assertTrue(query.contains("ELSE 4"));
+        assertTrue(query.contains("sf.fecha_recepcion DESC, sf.id_solicitud DESC"));
+    }
+
+    @Test
+    void marcaComoProcesadaConElNuevoValorDelEnum() {
+        when(jdbc.update(anyString(), any(Object[].class))).thenReturn(1);
+
+        repository.marcarProcesada(12);
+
+        ArgumentCaptor<String> sql = ArgumentCaptor.forClass(String.class);
+        verify(jdbc).update(sql.capture(), org.mockito.ArgumentMatchers.eq(12));
+        assertTrue(sql.getValue().contains("SET estado_solicitud = 'Procesada'::public.solicitud_ficha_estado"));
+    }
+
+    @Test
     void actualizaSoloUsuarioYComparaRevisionEsperada() {
         when(jdbc.query(anyString(), any(RowMapper.class), any(Object[].class))).thenReturn(List.of());
 
@@ -69,6 +96,9 @@ class SolicitudFichaRepositoryTest {
         assertTrue(sql.getValue().contains("'{usuario}'"));
         assertTrue(sql.getValue().contains("'{revision}'"));
         assertTrue(sql.getValue().contains("COALESCE((datos_json_preparacion->>'revision')::integer, 0) = ?"));
+        assertTrue(sql.getValue().contains("WHEN estado_solicitud = 'Recibida'::public.solicitud_ficha_estado"));
+        assertTrue(sql.getValue().contains("THEN 'Pendiente'::public.solicitud_ficha_estado"));
+        assertTrue(sql.getValue().contains("RETURNING datos_json_preparacion::text, estado_solicitud::text"));
         assertTrue(sql.getValue().contains("estado_solicitud NOT IN"));
         org.junit.jupiter.api.Assertions.assertArrayEquals(
                 new Object[] {"{\"cargo\":\"Analista\"}", 5, 12, 4}, args.getValue());
@@ -84,6 +114,8 @@ class SolicitudFichaRepositoryTest {
         ArgumentCaptor<Object[]> args = ArgumentCaptor.forClass(Object[].class);
         verify(jdbc).query(sql.capture(), any(RowMapper.class), args.capture());
         assertTrue(sql.getValue().contains("AND COALESCE((datos_json_preparacion->>'revision')::integer, 0) = ?"));
+        assertTrue(sql.getValue().contains("WHEN estado_solicitud = 'Recibida'::public.solicitud_ficha_estado"));
+        assertTrue(sql.getValue().contains("RETURNING datos_json_preparacion::text, estado_solicitud::text"));
         org.junit.jupiter.api.Assertions.assertArrayEquals(
                 new Object[] {"{\"schemaVersion\":1,\"revision\":4}", 5, 12, 4}, args.getValue());
     }

@@ -167,7 +167,7 @@ export interface GrupoCorreoAprobadoHistorial {
 export interface EventoHistorialActivo {
   idHistorialActivo: number;
   fechaMovimiento: string;
-  tipoEvento: 'Asignación' | 'Devolución';
+  tipoEvento: 'Asignación' | 'Devolución' | 'Devolución a Bodega';
   activo: {
     idActivo: number;
     categoriaEquipo: string;

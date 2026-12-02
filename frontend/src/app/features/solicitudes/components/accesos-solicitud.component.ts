@@ -8,6 +8,7 @@ import { FuncionarioApiService } from '../../funcionarios/services/funcionario-a
 import { SistemaCatalogo } from '../../funcionarios/models/funcionario.model';
 import { DecisionPreparacion, JsonValue, PreparacionCarpeta, PreparacionPerfilPlataforma, PreparacionRecurso, SolicitudPreparacion } from '../models/solicitud.model';
 import { ordenarGruposAcceso, ordenarPorCatalogo } from '../../../shared/utils/acceso-order.util';
+import { requisitoTargetId } from '../utils/requisito-target.util';
 
 type ModoAccesos = 'original' | 'preparacion' | 'sin-codigo' | 'carpetas-original' | 'carpetas-preparacion';
 type DecisionAcceso = 'PENDIENTE' | 'HABILITAR' | 'NO_HABILITAR';
@@ -257,6 +258,37 @@ export class AccesosSolicitudComponent implements OnChanges {
     if (this.elementosSinCodigo().length) motivos.push('Hay recursos solicitados sin código de catálogo.');
     return motivos;
   }
+
+  destinoMotivoAprobacion(motivo: string): string {
+    const seccion = this.modo === 'carpetas-preparacion' ? 'carpetas-preparacion-seccion' : 'accesos-preparacion-seccion';
+    if ((this.cargandoCatalogo() && motivo.startsWith('Espera a que termine'))
+        || (this.errorCatalogo() && motivo === this.errorCatalogo())
+        || motivo.includes('recursos solicitados sin código')) {
+      return requisitoTargetId(seccion);
+    }
+    for (const grupo of this.gruposPreparacion()) {
+      const recursos = [...grupo.recursos, ...grupo.subgrupos.flatMap((subgrupo) => subgrupo.recursos)];
+      for (const recurso of recursos) {
+        const referencia = `${recurso.nombre} (${recurso.codigo})`;
+        if (!motivo.includes(referencia)) continue;
+        const perfil = recurso.perfiles.find((item) => item.perfil && motivo.includes(`perfil «${item.perfil}»`));
+        if (perfil) {
+          return motivo.includes('falta decidir')
+            ? this.targetDecisionId(perfil.key)
+            : this.targetProfileId(perfil.key);
+        }
+        if (motivo.includes('permiso válido')) return this.targetPermisoId(recurso.key);
+        if (motivo.includes('falta seleccionar una decisión')) return this.targetDecisionId(recurso.key);
+        return this.targetRecursoId(recurso.key);
+      }
+    }
+    return requisitoTargetId(seccion);
+  }
+
+  targetRecursoId(key: string): string { return requisitoTargetId(`${this.modo}-recurso`, key); }
+  targetProfileId(key: string): string { return requisitoTargetId(`${this.modo}-perfil`, key); }
+  targetDecisionId(key: string): string { return requisitoTargetId(`${this.modo}-decision`, key); }
+  targetPermisoId(key: string): string { return requisitoTargetId(`${this.modo}-permiso`, key); }
 
   etiquetaFuente(fuente: FuenteSolicitud): string {
     return fuente === 'accesos' ? 'Acceso' : fuente === 'intranets' ? 'Intranet'

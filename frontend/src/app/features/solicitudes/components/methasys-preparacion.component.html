@@ -1,5 +1,5 @@
 @if (methasysSolicitado()) {
-  <section class="card methasys-card" aria-labelledby="methasys-preparation-title">
+  <section id="requisito-methasys-seccion" tabindex="-1" class="card methasys-card" aria-labelledby="methasys-preparation-title">
     <h2 id="methasys-preparation-title">Preparación de Methasys</h2>
     <p class="muted">Los subgrupos organizan los perfiles del catálogo. Cada recurso tiene una decisión temporal independiente.</p>
     @if (cargando()) { <p class="status" role="status">Consultando los perfiles de Methasys…</p> }
@@ -16,7 +16,7 @@
               <summary>{{ subgrupo.nombre }} <span>{{ subgrupo.perfiles.length }} perfiles</span></summary>
               <div class="profile-list">
                 @for (perfil of subgrupo.perfiles; track perfil.sistema.idSistema) {
-                  <article class="profile-card">
+                  <article class="profile-card" [id]="targetPerfilId(perfil.sistema.idSistema)" tabindex="-1">
                     <div class="profile-heading">
                       <div>
                         <strong>{{ perfil.sistema.nombre }}</strong>
@@ -24,7 +24,7 @@
                       </div>
                       <label class="decision-field">
                         <span>Decisión DTI</span>
-                        <select [ngModel]="perfil.decision" (ngModelChange)="cambiarDecision(perfil.sistema.idSistema, $event)"
+                        <select [id]="targetDecisionId(perfil.sistema.idSistema)" [ngModel]="perfil.decision" (ngModelChange)="cambiarDecision(perfil.sistema.idSistema, $event)"
                           [attr.aria-label]="'Decisión DTI para ' + perfil.sistema.nombre">
                           <option value="PENDIENTE">Pendiente de decisión</option>
                           <option value="HABILITAR">Habilitar</option>

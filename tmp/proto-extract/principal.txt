@@ -1,0 +1,1800 @@
+PDF docs\Prototipado\00-Contexto\principal.pdf
+PAGES 65
+## PAGE 1
+UNIVERSIDAD DE LA FRONTERA
+FACULTADDEINGENIERÍAYCIENCIAS
+DEPARTAMENTODECIENCIASDELACOMPUTACIÓNEINFORMÁTICA
+PROTOTIPODESISTEMAWEBPARALAGESTIÓNCENTRALIZADADE
+INFORMACIÓNYSERVICIOSDELDTIENELGOBIERNOREGIONALDELA
+ARAUCANÍA
+———————————————————————————————————————
+ACTIVIDADDETITULACIÓN,MODALIDADPROYECTODETITULACIÓNPARA
+OPTARALTÍTULODEINGENIEROCIVILINFORMÁTICO
+———————————————————————————————————————
+PROFESORGUÍA:ANIALORENACRAVEROLEAL
+AUTOR:BENJAMÍNJAREDCRUZADOFUENTES
+Temuco,Diciembre,2026
+## PAGE 2
+PROTOTIPODESISTEMAWEBPARALAGESTIÓNCENTRALIZADADE
+INFORMACIÓNYSERVICIOSDELDTIENELGOBIERNOREGIONALDELA
+ARAUCANÍA
+Comisión Evaluadora
+DRA.ANIALORENACRAVEROLEAL
+ProfesorGuía
+DR.JAIMEIGNACIODÍAZARANCIBIA MG.JORGEEDUARDODÍAZVILLEGAS
+AcadémicoEvaluador AcadémicoEvaluador
+Calificacióninformeescrito:
+Calificaciónpresentaciónoral:
+Calificaciónfinal:
+## PAGE 3
+Agradecimientos
+Es una sección optativa. Cuando proceda a escribirse, deberá hacerse en una hoja separada
+encabezadaporeltítuloAGRADECIMIENTOS.
+## PAGE 4
+Resumen
+Contempla una breve reseña de lo esencial del trabajo realizado incluyendo el objetivo
+general, metodología, resultados más importantes y aquellas conclusiones más relevantes. Debe
+estarencabezadoporeltítuloRESUMEN,nodebiendoexceder11/2páginas.
+## PAGE 5
+Índice general
+1. Introducción 1
+1.1. Descripcióndelproblema . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 2
+1.2. Soluciónpropuesta . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 3
+1.3. Objetivosdelproyecto . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 4
+1.3.1. Objetivogeneral . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 4
+1.3.2. Objetivosespecíficos . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 5
+1.4. Alcanceylimitaciones . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 5
+1.5. Estructuradelinforme . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 5
+2. Antecedentesgenerales 7
+2.1. Contextoinstitucionalyantecedentesdelproblema . . . . . . . . . . . . . . . . . 8
+2.1.1. Descripcióndelaorganización . . . . . . . . . . . . . . . . . . . . . . . . 8
+2.1.2. OrganigramaeinsercióndelDTI . . . . . . . . . . . . . . . . . . . . . . 8
+2.1.3. Situacióninicialyflujosoperacionales . . . . . . . . . . . . . . . . . . . . 9
+2.1.4. Brechasyriesgosoperativos . . . . . . . . . . . . . . . . . . . . . . . . . 10
+2.2. Definicionesgenerales . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 11
+2.2.1. Marconormativoeinstitucional . . . . . . . . . . . . . . . . . . . . . . . 11
+2.2.2. GestióndeactivosyserviciosdeTI(ITAM/ITSM) . . . . . . . . . . . . . 12
+2.2.3. Modelosdelenguajeaplicadosalagestióncontractual . . . . . . . . . . . 13
+2.3. Trabajosrelacionados . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 14
+2.3.1. SolucionescomercialesydecódigoabiertoparagestióndeTI . . . . . . . 14
+2.3.2. Justificacióndeldesarrolloamedida . . . . . . . . . . . . . . . . . . . . . 14
+2.4. Síntesisdelcapítulo . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 15
+3. Actividadesrealizadas 16
+3.1. Metodologíadetrabajoyplanificacióndelproyecto . . . . . . . . . . . . . . . . . 17
+3.1.1. Marcometodológico:Prototipadoiterativoeincremental . . . . . . . . . . 17
+3.1.2. Estructuradefasesdelproyectoydesglosedeactividades . . . . . . . . . 18
+3.1.3. Cronogramadetrabajo . . . . . . . . . . . . . . . . . . . . . . . . . . . . 20
+## PAGE 6
+3.2. Seleccióndelstacktecnológicoyherramientasdedesarrollo . . . . . . . . . . . . 20
+3.2.1. EvaluacióndelstacktecnológicomedianteMatricesdeDecisión . . . . . . 20
+3.2.2. Herramientasdesoporteyentornodedesarrollo . . . . . . . . . . . . . . 25
+3.3. Fase1:AnálisisyLevantamiento . . . . . . . . . . . . . . . . . . . . . . . . . . . 26
+3.3.1. Levantamientoydiagnóstico(A1.1) . . . . . . . . . . . . . . . . . . . . . 27
+3.3.2. Matrizderequerimientos(A1.2) . . . . . . . . . . . . . . . . . . . . . . . 28
+3.4. Fase2:Diseñodelasolución . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 30
+3.4.1. Diseñodelmodelodedatos(A2.1) . . . . . . . . . . . . . . . . . . . . . . 30
+3.4.2. Diseñodelaarquitecturadesoftware(A2.2) . . . . . . . . . . . . . . . . 31
+3.4.3. Prototipadodeinterfacesdeusuario(A2.3) . . . . . . . . . . . . . . . . . 33
+3.5. Fase3:Desarrolloincrementaldelprototipofuncional . . . . . . . . . . . . . . . 33
+3.5.1. Configuracióndelentornodedesarrollo(A3.1) . . . . . . . . . . . . . . . 33
+3.5.2. Implementacióndelmóduloprincipal-Core(A3.2) . . . . . . . . . . . . . 33
+3.5.3. Desarrolloincrementaldelosmódulosfuncionales(A3.3) . . . . . . . . . 33
+3.6. Fase4:Evaluación,pruebasglobalesycierre . . . . . . . . . . . . . . . . . . . . 33
+3.6.1. Pruebasglobales,validacióndeendpointsymarchablanca . . . . . . . . . 33
+3.6.2. Documentacióntécnicafinalymanualesdeusuario . . . . . . . . . . . . . 34
+3.7. Síntesisdelcapítulo . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 34
+4. ResultadosyDiscusión 35
+5. Conclusión 37
+AnexoA. OrganigramaestructuraldelGobiernoRegionaldeLaAraucanía 42
+AnexoB. Pautadeentrevistaseinformedediagnósticooperacional(A1.1) 44
+AnexoC. Presentaciónejecutivadevalidaciónderequerimientos(Fase1) 52
+## PAGE 7
+Índice de figuras
+3.1. CartaGanttdelprogramadetrabajoparaeldesarrollodelproyecto . . . . . . . . . 20
+A.1. OrganigramaestructuraldelGobiernoRegionaldeLaAraucanía . . . . . . . . . . 43
+## PAGE 8
+Índice de tablas
+3.1. Resumendefases,actividadesyentregablesdelprogramadetrabajo . . . . . . . . 19
+3.2. Criteriosdeevaluaciónparaelestilodearquitectura . . . . . . . . . . . . . . . . . 22
+3.3. Matrizdedecisiónponderadaparaelestilodearquitectura . . . . . . . . . . . . . 22
+3.4. CriteriosdeevaluaciónparalatecnologíaFrontend . . . . . . . . . . . . . . . . . 23
+3.5. MatrizdedecisiónponderadaparalatecnologíaFrontend . . . . . . . . . . . . . . 23
+3.6. CriteriosdeevaluaciónparalatecnologíaBackend . . . . . . . . . . . . . . . . . 24
+3.7. MatrizdedecisiónponderadaparalatecnologíaBackend . . . . . . . . . . . . . . 24
+3.8. CriteriosdeevaluaciónparalaBasedeDatos . . . . . . . . . . . . . . . . . . . . 25
+3.9. MatrizdedecisiónponderadaparalaBasedeDatos . . . . . . . . . . . . . . . . . 25
+## PAGE 9
+Capítulo 1
+Introducción
+## PAGE 10
+Capítulo1.Introducción
+1. Introducción
+La transformación digital en las instituciones públicas representa un proceso integral de
+modernización que busca redefinir la relación entre el Estado y la ciudadanía, promoviendo la
+eficiencia, la transparencia, la interoperabilidad y la digitalización de los procesos administrativos
+(Cubo et al., 2022). En este escenario global, los departamentos de informática desempeñan
+un rol estratégico clave, pues constituyen el soporte tecnológico indispensable para sostener la
+continuidad operativa de los servicios digitales y garantizar una adecuada gestión de los recursos
+institucionales.
+En este marco se desarrolla el presente trabajo de título, en la modalidad de práctica
+controlada, llevado a cabo en el Departamento de Tecnologías de la Información (DTI) del
+GobiernoRegionaldeLaAraucanía(MinisteriodelInterior,2005)duranteelsegundosemestredel
+año 2026. Como unidad estratégica de soporte transversal, el DTI tiene como propósito asegurar
+la continuidad de los servicios tecnológicos institucionales y liderar la implementación de los
+lineamientos de modernización y transformación digital del Estado (Ministerio Secretaría General
+delaPresidencia,2019).
+Pese a la amplitud y relevancia de sus funciones, el departamento enfrenta importantes
+desafíos operativos debido a la fragmentación de su información interna en fuentes no integradas.
+Elpresenteinformeabordaestaproblemáticamediantelapropuestaydesarrollodeunprototipode
+sistema web para la gestión centralizada de activos, usuarios, contratos y solicitudes de soporte en
+elDTI. Deesta manera,sebusca disponerde unaplataformaunificada alineadacon losestándares
+demodernizaciónpública,orientadaaestructurarlainformaciónoperativayfacilitarlatrazabilidad
+delservicio.
+1.1. Descripción del problema
+Las unidades de informática en el sector público administran diariamente un volumen
+significativo de datos técnicos necesarios para respaldar sus funciones. En el DTI del Gobierno
+Regional de La Araucanía, la información de servicio se encuentra fragmentada en múltiples
+herramientas no integradas y registros informales. En diversos casos, esta documentación resulta
+estardesactualizadarespectoalasituaciónrealdelosrecursosocarecedeunregistroformalizado
+deasignacionesyflujosdetrabajo.
+La problemática principal radica en la brecha existente entre la disponibilidad de registros
+internos y la capacidad de gestionarlos de manera oportuna y unificada. Es importante precisar
+que la responsabilidad del inventario general de bienes patrimoniales no corresponde al DTI,
+sino a la Unidad de Funcionamiento del GORE Araucanía. Sin embargo, el DTI requiere de un
+control técnico interno y operacional sobre el estado real del equipamiento, el stock en bodega de
+informática,laslicenciasdesoftwareylasasignacionesdirectasalosusuarios.
+Enlaprácticadiaria,lafaltadeintegraciónentrelasfuentesdeinformacióngenerafricciones
+operativascríticas:
+2
+## PAGE 11
+Capítulo1.Introducción
+Opacidad en la asignación de recursos y soporte: Dificultad para asociar de forma
+inmediata el historial de requerimientos de un funcionario con sus accesos a sistemas y
+equipamientotécnicoasignado,sumadoalafaltadevisibilidaddelstockrealdeinsumos.
+Riesgo en el seguimiento de compromisos contractuales: Incertidumbre en el control
+preventivo de vencimientos, garantías y plazos de renovación en contratos y licitaciones
+dondeelDTIotorgavisacióntécnica.
+Desconexión en la atención de solicitudes: Falta de consolidación entre el ingreso de
+requerimientos de soporte y la gestión del inventario operativo, impidiendo la obtención de
+métricasdeserviciopredecibles.
+Transferencia de conocimiento informal: Ausencia de un repositorio centralizado para la
+inducción y consulta de procedimientos técnicos, dificultando la incorporación eficiente de
+practicantesynuevopersonalalequipo.
+Asimismo, la gestión requiere garantizar la trazabilidad de los cambios y un control de
+accesos delimitado según el rol del personal dentro del departamento (Jefe DTI, Funcionario DTI
+yPracticante).Mantenerregistrosinformalesodesintegradosdificultaauditoríasinternaseimpide
+conocer quién realizó una modificación en los datos, cuándo se reasignó un recurso técnico o el
+estadoderesolucióndeunrequerimiento.
+A este panorama se suma el marco normativo de la administración pública chilena, el cual
+exigealosorganismosestatales la digitalizaciónprogresivadesusprocedimientosadministrativos
+para garantizar la transparencia, trazabilidad y auditabilidad de la información (Ministerio
+Secretaría General de la Presidencia, 2019). Mantener esquemas desintegrados para la gestión
+operativainternacontravieneestoslineamientosdemodernizaciónestatal.
+Frente a este escenario, la motivación del proyecto radica en la necesidad de dotar al DTI de
+una solución tecnológica estructurada y adaptada a sus necesidades reales, que permita mejorar la
+trazabilidaddelosregistrosoperacionalesyavanzarhaciaunagestióndeTIdigitalizada,auditable
+yalineadaconlosestándaresdelsectorpúblico.
+1.2. Solución propuesta
+La solución propuesta consiste en desarrollar un prototipo de sistema web para la gestión
+centralizada de información y solicitudes del DTI del Gobierno Regional de La Araucanía. La
+plataforma unifica e integra en una base de datos centralizada, segura y auditable los registros
+fragmentados del departamento, ofreciendo un punto de acceso estructurado para la gestión
+operacional de activos informáticos, la atención de usuarios, el seguimiento de contratos y el
+acompañamientoalpersonaltécnico.
+Elsistemacontemplaunesquemadeautenticaciónycontroldeaccesosdelimitadosegúntres
+perfiles de usuario dentro de la unidad (Jefe DTI, Funcionario DTI y Practicante), garantizando
+3
+## PAGE 12
+Capítulo1.Introducción
+la protección de los datos y la trazabilidad de las acciones realizadas. A partir de este control de
+acceso,laplataformaarticulasuscapacidadesatravésdecincomódulosfuncionalesintegrados:
+1. Ficha Unificada del Funcionario: Consolida la información operativa de los usuarios
+institucionales, permitiendo consultar y actualizar en una sola vista sus accesos a sistemas,
+equipamientotécnicoasignadoehistorialdetrazabilidad.
+2. Gestión de Activos TI: Aborda el control interno del stock operacional de insumos, la
+trazabilidad del parque computacional en uso (asignación y desasignación de hardware), el
+registro de equipamiento en bodega de baja o revisión técnica, y el seguimiento con alertas
+preventivasparalicenciasysuscripcionesdesoftware(SCL).
+3. Gestión de Contratos y Licitaciones: Centraliza la documentación y metadatos de las
+licitaciones y contratos evaluados por el DTI, incorporando capacidades asistidas por
+Inteligencia Artificial para la extracción automática de datos clave y el análisis del ciclo de
+vidacontractual,facilitandolaemisiónprogramadadealertaspreventivasanteelvencimiento
+deplazosygarantías.
+4. Solicitudes y Tickets de Soporte: Realiza la ingesta automática de requerimientos desde el
+correo institucional, gestionando la asignación de técnicos, seguimiento de estados, alertas
+porniveldeservicio(SLA)ylavisualizacióndemétricasenundashboard técnico.
+5. OnboardingeInducciónDTI:Ofreceunespaciocentralizadoparalaconsultademanuales
+de procedimiento y guías internas, orientadas a facilitar la incorporación de nuevos
+practicanteseintegrantesdelequipotécnico.
+El desarrollo de esta solución se aborda mediante una metodología basada en prototipos bajo
+un marco de trabajo iterativo e incremental (Goldman and Narayanaswamy, 1992). Esta estrategia
+contempla ciclos sucesivos de construcción y validación que permiten levantar requerimientos,
+diseñarinterfacesdeusuario(UI/UX)yverificarelmodelodedatosdirectamenteconlacontraparte
+técnica del DTI, asegurando el ajuste de las funcionalidades a las necesidades reales antes de su
+evaluaciónenunentornocontrolado.
+1.3. Objetivos del proyecto
+1.3.1. Objetivo general
+Desarrollar un prototipo de sistema web para la gestión centralizada de información y
+solicitudes del DTI del Gobierno Regional de La Araucanía, con el fin de mejorar la trazabilidad,
+organizaciónyeficienciadelagestióninternadeldepartamento.
+4
+## PAGE 13
+Capítulo1.Introducción
+1.3.2. Objetivos específicos
+Establecer la especificación de requerimientos funcionales y no funcionales del sistema, a
+partirdelasnecesidadesoperativasdelDepartamentodeTI.
+Diseñarlaarquitecturadesoftware,elmodelodedatosylasinterfacesdeusuario,asegurando
+unaestructuradesacopladaquepromuevalamantenibilidadyescalabilidaddelasolución.
+Construirelprototipofuncionaldelsistemaweb,implementandolosmóduloscorrespondientes
+a Ficha Unificada del Funcionario, Gestión de Activos TI, Contratos y Licitaciones,
+Solicitudes/TicketsdeSoporteyOnboardingDTI.
+Validarelfuncionamientodelprototipoenunentornocontrolado,evaluandoelcumplimiento
+delosrequerimientosidentificadosysuviabilidadtécnicaenlainfraestructurainstitucional.
+1.4. Alcance y limitaciones
+El alcance de este trabajo comprende la conceptualización, diseño, implementación y
+validación funcional del prototipo web en la infraestructura de pruebas del DTI. El producto
+softwareintegraloscincomódulosdegestiónoperativapreviamentedescritossobreunaarquitectura
+cliente-servidordesacopladayunmodelodedatosrelacionalcentralizado.
+Elproyectodelimitasufronteradeactuaciónexclusivamentealagestiónoperativainternadel
+departamento. En este sentido, la solución no pretende sustituir ni integrarse directamente con los
+sistemas de información o plataformas institucionales estructuradas del Gobierno Regional de La
+Araucanía. La herramienta opera como una plataforma autónoma adaptada a los flujos del DTI,
+aunque contempla la ingesta e interacción con insumos de trabajo que la unidad ya utiliza, tales
+como formularios de registro (Google Forms) y carpetas compartidas de almacenamiento (Google
+Drive). Asimismo, el módulo de inducción se acota estrictamente al acompañamiento del personal
+técnico y practicantes que ingresan a la unidad, excluyendo procesos de inducción institucionales
+orientadosaotrasdivisionesdelGORE.
+Entérminosdearquitecturaydespliegue,laentregafinalcorrespondeaunprototipofuncional
+evaluado en marcha blanca dentro de la red local del DTI. Por consiguiente, la puesta en marcha
+definitiva en producción institucional, la migración de datos históricos masivos e integraciones
+medianteserviciosweboAPIconplataformasgubernamentalesexternasquedanfueradelalcance
+inmediatodeestetrabajo,constituyendoproyeccionesparaetapasfuturasdedesarrollo.
+1.5. Estructura del informe
+Elpresentedocumentoseencuentraestructuradoenlossiguientescapítulosprincipales:
+Capítulo1–Introducción:Presentalacontextualizacióngeneraldelproyecto,ladescripción
+del problema de gestión operativa en el DTI, la solución propuesta, los objetivos general y
+específicos,asícomoelalcanceylimitacionesdeltrabajo.
+5
+## PAGE 14
+Capítulo1.Introducción
+Capítulo 2 – Antecedentes generales: Aborda los conceptos teóricos, la normativa pública
+aplicable (como la Ley N.º 21.180 y el DFL 1-19175) y las tecnologías de software que
+constituyenelmarcodereferenciadelproyecto.
+Capítulo3–Actividadesrealizadas:Detallalametodologíadetrabajo,ellevantamientode
+requerimientos,eldiseñodelaarquitectura,delmodelodedatosyelprocesodeconstrucción
+delprototipofuncional.
+Capítulo 4 – Resultados y discusión: Expone la evaluación y validación del prototipo en
+el entorno de pruebas del DTI, analizando el grado de cumplimiento de los objetivos y el
+impactooperacionaldelasolución.
+Capítulo 5 – Conclusión: Presenta las síntesis finales del trabajo, el cumplimiento de los
+objetivosylaslíneasdetrabajofuturoparaeldesarrollodelaplataforma.
+6
+## PAGE 15
+Capítulo 2
+Antecedentes generales
+## PAGE 16
+Capítulo2.Antecedentesgenerales
+2. Antecedentes generales
+En continuidad con la problemática y solución planteadas en el Capítulo 1, este capítulo
+profundiza en el contexto institucional, el marco normativo y los fundamentos tecnológicos
+que sustentan la presente actividad de titulación. En primer lugar, se caracteriza la estructura
+organizativa del Gobierno Regional de La Araucanía y la inserción del Departamento de
+Tecnologías de la Información (DTI), analizando su situación operacional inicial y las brechas
+identificadas. Posteriormente, se revisa el marco legal aplicable a la administración pública (DFL
+1-19175 y Ley N.º 21.180), los principios de gestión de servicios y activos de TI (ITAM/ITSM)
+y la aplicación de modelos de lenguaje para la gestión contractual. Finalmente, se comparan las
+solucionesexistentesenelmercadoysejustificalanecesidaddeundesarrolloamedida.
+2.1. Contexto institucional y antecedentes del problema
+2.1.1. Descripción de la organización
+ElGobiernoRegionaldeLaAraucanía(GOREAraucanía)esunórganopúblicodescentralizado
+dotado de personalidad jurídica de derecho público y patrimonio propio. Creado a partir de la
+promulgación de la Ley N.º 19.175 Orgánica Constitucional sobre Gobierno y Administración
+Regional en el año 1992, su función principal radica en la administración superior de la región
+(Ministerio del Interior, 2005). La institución está orientada a impulsar el desarrollo económico,
+socialyculturaldelterritorio,garantizandolaequidad,eficienciayeficaciaenelusodelosrecursos
+públicosparaelevarlacalidaddevidadesushabitantes.
+En el marco de sus lineamientos estratégicos, la gestión institucional se orienta conforme a la
+siguientedefinicióndemisiónyvisión(GobiernoRegionaldeLaAraucanía,2025):
+Misión: Al año 2022, el Gobierno Regional conduce una región dinámica, sostenible, y con
+identidad multicultural, ofreciendo una mejor calidad de vida, con la participación de todos
+ytodassushabitantes.
+Visión: Liderar el desarrollo de la Región de La Araucanía, implementando políticas
+públicas,conpertinenciamulticultural,equidadterritorial,sustentabilidadeinclusión.
+2.1.2. Organigrama e inserción del DTI
+La estructura organizativa del Gobierno Regional de La Araucanía se encuentra encabezada
+por el Gobernador Regional, de quien se vinculan con carácter asesor y fiscalizador el Consejo
+Regional, el Consejo de la Sociedad Civil (COSORE), el Gabinete y Comunicaciones, el
+DepartamentoJurídicoylaUnidaddeControl.
+BajolalíneaejecutivaprincipalseposicionalaAdministraciónRegional,delacualdependen
+directamente tres unidades estratégicas de soporte transversal: el Departamento de Gestión
+Estratégica, el Departamento de Medio Ambiente, Emergencia y Riesgo, y el Departamento de
+8
+## PAGE 17
+Capítulo2.Antecedentesgenerales
+Tecnologías de la Información. Asimismo, en este nivel se articulan las seis divisiones operativas
+delainstitución,delasquesedesprendensusrespectivasunidadestécnicasyadministrativas.
+Esta ubicación jerárquica le otorga al DTI un rol estratégico directo bajo la administración
+central del Gobierno Regional. Dicha posición garantiza la transversalidad de los servicios
+tecnológicos brindados a todas las divisiones y unidades de la institución (el organigrama
+institucionaldetalladosepresentaenelAnexoA)(ConsejoparalaTransparencia,2025).
+Enelámbitooperacional,elDTIeslideradoporsuEncargadodeDepartamentoytienecomo
+propósitoasegurarelcorrectofuncionamiento,laseguridadylamodernizacióndelainfraestructura
+tecnológica y los servicios digitales del Gobierno Regional. Sus responsabilidades abarcan la
+administración de la infraestructura de red, la ciberseguridad, la protección de datos, la gestión
+de credenciales de acceso para funcionarios y consejeros regionales, el soporte técnico a usuarios,
+el mantenimiento preventivo y correctivo, y la asesoría técnica en licitaciones de hardware y
+software.Asimismo,launidadlideralaimplementacióndelasdirectricesdemodernizaciónestatal
+y administra la plataforma web institucional para garantizar el cumplimiento de las normativas
+vigentessobretransparenciayaccesoalainformaciónpública.
+2.1.3. Situación inicial y flujos operacionales
+Para comprender la necesidad de modernización en el DTI, se analizó el flujo de trabajo
+operacionalylosmecanismosderegistrovigentesenlaunidadpriorizadosporáreasdegestión:
+1. Gestión de datos de funcionarios y permisos: La administración del alta, modificación o
+baja de funcionarios institucionales se gestiona históricamente mediante formularios físicos
+enpapel,iniciandounprocesodetransiciónhaciaformulariosdigitales(GoogleForms).Sin
+embargo, la información resultante de estas solicitudes se consolida en planillas de cálculo
+(GoogleSheets)aisladas,loquedificultalaconsultarápidadedatos,laextraccióndereportes
+consolidadosyelcontroldeaccesosasistemas,agregandounregistrodispersomásalacarga
+administrativadeldepartamento.
+2. Control de activos informáticos y bodega: Actualmente no existe un registro formalizado
+deasignacionespermanentesdecomputadoresoperiféricosalosfuncionariosinstitucionales.
+Si bien se utilizaba una planilla de cálculo en Excel para este propósito, esta se encuentra
+desactualizada y no cumple con los estándares organizacionales exigidos. Respecto al
+préstamo temporal de equipos, existe un registro puntual de tenencia, pero carece de un
+historial consolidado de reasignaciones. Por su parte, la gestión del stock de informática no
+cuentacontrazabilidaddelstockdeinsumos(comoconsumiblesotóners);lasdecisionesde
+reabastecimientodependendeconteosfísicosymanualesejecutadosalmomentodedetectar
+desabastecimiento.
+3. Mesadeayudaygestióndeincidencias:Elingresoderequerimientosdesoportesecanaliza
+mediante correo electrónico institucional. Los datos correspondientes al remitente, asunto y
+9
+## PAGE 18
+Capítulo2.Antecedentesgenerales
+cuerpodelmensajeseextraenyregistranenunaplanillacompartidaenGoogleDrive,desde
+donde se asigna manualmente el técnico responsable y la prioridad. Este mecanismo carece
+deunsistemaautomáticodealertasdevencimientodeplazos,filtrosdinámicosdebúsqueda
+oindicadoresvisuales(dashboards)paramonitorearelrendimientodelaatención.
+4. Administracióndecontratosylicitaciones:Ladocumentaciónrelativaaprocesoslicitatorios
+y contratos con visación técnica del DTI se almacena en carpetas compartidas de Google
+Drive sin una estructuración de metadatos. La consulta de fechas críticas, vigencias o
+garantías exige la revisión individual y lectura manual de cada archivo PDF. Si bien se
+utilizaapoyopuntualdeherramientasdeInteligenciaArtificial(comoLLMs)paraconsultas
+emergentes, no existe una persistencia centralizada de respuestas ni un sistema que emita
+alertaspreventivasautomáticas.
+5. Inducción y gestión del conocimiento (Onboarding): El proceso de incorporación de
+nuevosintegrantestécnicosypracticantesalDTIserealizademanerainformalyreactiva.La
+transferencia de conocimientos y la entrega de guías procedimentales no están centralizadas
+enunrepositorio,transmitiéndosedeformaoraluorientandolabúsquedadedocumentación
+amedidaquesurgennecesidadesoperativasduranteeldesempeñodiario.
+2.1.4. Brechas y riesgos operativos
+A partir del diagnóstico de la situación inicial, se identifican brechas estructurales que
+representanriesgossignificativosparalacontinuidadoperativayelcumplimientodelosestándares
+delaadministraciónpública:
+Fragmentación de la información del personal: La recopilación de datos de funcionarios
+mediante formularios desvinculados genera una proliferación de planillas no auditables,
+dificultando la correlación entre la identidad del usuario, sus permisos en sistemas y sus
+recursostécnicosasignados.
+Faltadetrazabilidadeinsustentabilidaddelregistro:Laausenciadeunhistorialunificado
+sobre el ciclo de vida de los activos y sus asignaciones genera opacidad sobre el parque
+computacional real, imposibilitando auditar de forma rigurosa la tenencia y custodia del
+equipamiento.
+Ineficiencia en la gestión de stock y compras: La dependencia de conteos manuales para
+elcontroldestockaumentalaprobabilidaddequiebreseninsumoscríticos,dificultandouna
+planificaciónpresupuestariabasadaendatoshistóricosdeconsumo.
+Opacidad y riesgo en la atención de requerimientos: El seguimiento de solicitudes
+mediante planillas de cálculo expone la operación a pérdidas accidentales de información,
+10
+## PAGE 19
+Capítulo2.Antecedentesgenerales
+duplicidad de registros y falta de visibilidad del cumplimiento de los Acuerdos de Nivel de
+Servicio(SLA).
+Vulnerabilidad en el control de vencimientos contractuales: La consulta manual e
+individual de contratos de servicios o licitaciones incrementa el riesgo de sobrepasar plazos
+legales de renovación, ejecución de garantías o término de contratos, lo que contraviene los
+principiosdeeficienciaeintegridaddelagestiónpública.
+Extensión en la curva de aprendizaje: La transmisión informal de procedimientos en el
+procesodeonboardingralentizalaautonomíaoperativadelospracticantesynuevopersonal,
+sobrecargando al equipo técnico con atenciones recurrentes para la resolución de dudas
+básicas.
+2.2. Definiciones generales
+El desarrollo de una solución tecnológica orientada al sector público requiere establecer un
+marco conceptual sólido que integre las exigencias normativas del Estado, las mejores prácticas
+en la administración de servicios informáticos y los patrones fundamentales de la ingeniería
+de software moderna. A continuación, se detallan los principios que fundamentan el diseño del
+sistema.
+2.2.1. Marco normativo e institucional
+La gestión de las tecnologías de la información en los organismos de la administración
+del Estado chileno se encuentra supeditada a un marco regulatorio estricto que opera en dos
+dimensionescomplementarias:laestructuraorgánicainstitucionalylasexigenciasprocedimentales
+delatransformacióndigital.
+En el plano orgánico e institucional, el Decreto con Fuerza de Ley 1-19175 (Ministerio
+del Interior, 2005) fija el texto refundido de la Ley Orgánica Constitucional sobre Gobierno y
+Administración Regional, estableciendo la estructura, atribuciones y mecanismos de gestión de
+los Gobiernos Regionales. Dentro de este marco legal, las unidades informáticas operan bajo
+el mandato de asegurar la continuidad operativa de los servicios regionales, fundamentando la
+necesidaddequeelDTImantengaunmodelodegestióntécnicainterno,rigurosoyauditable.
+Por su parte, en el plano procedimental y de gestión de datos, la Ley N.º 21.180 sobre
+TransformaciónDigitaldelEstado(MinisterioSecretaríaGeneraldelaPresidencia,2019)modifica
+la Ley N.º 19.880 sobre Bases de los Procedimientos Administrativos, consagrando el principio
+de neutralidad tecnológica y mandatando que la tramitación de los actos administrativos se
+realice obligatoriamente en soporte electrónico. Mientras el DFL 1-19175 define la estructura y
+competenciasdelainstitución,laLeyN.º21.180regulalaformaenquedebenoperarsussistemas
+informáticos,exigiendolatransicióndesderegistrosfísicosoplanillasinformaleshaciaplataformas
+digitalesunificadasquegaranticenlossiguientesprincipiosfundamentales:
+11
+## PAGE 20
+Capítulo2.Antecedentesgenerales
+Interoperabilidad y neutralidad tecnológica: Capacidad de los sistemas para interactuar
+y compartir datos estructurados mediante estándares abiertos, evitando silos de información
+entrelasdistintasáreasdeldepartamento.
+Trazabilidad e integridad: Obligatoriedad de mantener un registro histórico e inalterable
+(logdeauditoría)decadainteracción,modificaciónoconsultasobrelosdatosinstitucionales,
+asegurando la auditabilidad de los procesos conforme a los estándares de la Contraloría
+GeneraldelaRepública.
+Seguridadydisponibilidad:Disposicióndemecanismosdecontroldeacceso,autenticación
+segurayrespaldodelainformaciónoperativaparamitigarriesgosdepérdidaoalteraciónno
+autorizada.
+Principio de “Una Sola Vez”: Directriz de la modernización estatal que busca consolidar
+la información en fuentes unificadas de datos, evitando que los funcionarios deban duplicar
+registrosoingresarlamismainformaciónenmúltiplesplanillasaisladas.
+En consecuencia, los sistemas de gestión interna desarrollados para unidades informáticas
+comoelDTInopuedenoperarmedianteregistrosaisladosoherramientasofimáticasnoauditables.
+La normativa vigente exige que toda solución tecnológica responda a un modelo de datos
+centralizado y seguro, capaz de otorgar validez jurídica, transparencia y seguimiento riguroso al
+ciclodevidadelosrecursosysolicitudesinstitucionales.
+Un ejemplo práctico de la importancia de esta normativa se evidencia ante eventuales
+auditorías de la Contraloría General de la República o procesos de desvinculación de personal.
+Ante la salida de un funcionario del Gobierno Regional, el marco de trazabilidad exige verificar
+el registro inalterable de la fecha exacta, la hora y la identidad del técnico DTI que ejecutó la
+revocacióndeaccesosaplataformasestratégicas(comoDocDigital,LeydelLobbyolaIntranet)y
+la recepción de los equipos a su cargo, evitando vacíos de responsabilidad administrativa o riesgos
+deciberseguridad.
+2.2.2. Gestión de activos y servicios de TI (ITAM/ITSM)
+Laadministraciónestratégicadelosrecursosinformáticosenelsectorpúblicosefundamenta
+en la convergencia de dos disciplinas clave: la Gestión de Activos de TI (IT Asset Management,
+ITAM)ylaGestióndeServiciosdeTI(ITServiceManagement,ITSM).
+Por un lado, ITAM contempla el control sistemático del inventario físico y lógico a lo largo
+de su ciclo de vida (International Organization for Standardization, 2017), abarcando el control
+operacional del equipamiento (alta, asignación, traslado y baja de hardware), la trazabilidad de los
+flujosdepersonal(onboardingyoffboarding)yelseguimientodecontratosylicenciasdesoftware.
+Por otro lado, ITSM estructura la entrega de servicios informáticos tomando como referencia
+marcos como ITIL e ISO/IEC 20000 (AXELOS Limited, 2019; International Organization
+12
+## PAGE 21
+Capítulo2.Antecedentesgenerales
+for Standardization, 2018), donde la Mesa de Ayuda funciona como punto único de contacto
+para gestionar solicitudes e incidencias mediante un sistema de boletos (ticketing) orientado al
+cumplimientodeAcuerdosdeNiveldeServicio(SLA).
+La integración de ambas disciplinas dentro de una plataforma web unificada permite
+consolidar en un solo repositorio la información operacional del departamento, eliminando la
+dispersión de datos en planillas e insumos informales. Un ejemplo concreto de la importancia de
+articular ITAM e ITSM ocurre durante la atención de fallas de hardware: cuando un técnico recibe
+un ticket de soporte por un equipo defectuoso, el sistema debe permitirle verificar en tiempo real
+el historial del funcionario, la disponibilidad de stock de reemplazo en la bodega de informática y
+la vigencia de las garantías asociadas a dicho activo, todo desde una misma vista y sin recurrir a
+conteosfísicosoplanillasdesvinculadas.
+2.2.3. Modelos de lenguaje aplicados a la gestión contractual
+La administración de procesos licitatorios y contratos en las instituciones públicas involucra
+la gestión continua de volúmenes significativos de documentación en formatos no estructurados
+(archivosPDFdebasestécnicas,resolucionesexentasycontratos).Laconsultatradicionaldeestos
+documentos requiere la revisión manual por parte del personal técnico para identificar metadatos
+clave como vigencias, montos y boletas de garantía, lo que genera cuellos de botella y riesgo de
+incumplimientodeplazos.
+Para resolver la brecha entre la información no estructurada y los sistemas de información
+institucionales,seadoptaelusodeModelosdeLenguajedeGranEscala(LargeLanguageModels,
+LLM)mediantetécnicasdeingenieríadeinstrucciones(PromptEngineering)yreconocimientode
+entidades nombradas (Liu et al., 2023). Este enfoque permite instruir al modelo para que analice
+el contenido documental no estructurado y retorne una representación en formato estructurado
+(JSON), la cual es validada e ingerida de forma automatizada por la lógica del sistema para
+alimentarelmotordealertaspreventivas.
+Asimismo, la integración de estas capacidades plantea la evaluación entre dos esquemas de
+inferencia: el consumo de modelos en la nube vía API (SaaS), que ofrece alto rendimiento con
+costos variables por uso, versus el despliegue local de modelos de código abierto (On-Premises),
+que garantiza el control absoluto sobre la privacidad y seguridad de los datos institucionales
+(Touvronetal.,2023).
+La importancia práctica de incorporar este componente analítico radica en la prevención
+proactiva de riesgos patrimoniales y administrativos. Por ejemplo, en contratos de mantención de
+infraestructura de red o licitaciones de licencias críticas que contemplan boletas de garantía de fiel
+cumplimiento, la extracción automatizada de metadatos permite al sistema gatillar alertas visuales
+y notificaciones a la jefatura del DTI con 30 o 60 días de anticipación, evitando la expiración no
+advertida de garantías o la interrupción no planificada de servicios esenciales para el Gobierno
+Regional.
+13
+## PAGE 22
+Capítulo2.Antecedentesgenerales
+2.3. Trabajos relacionados
+Elanálisisdealternativastecnológicasexistentesresultafundamentalparaevaluarlaviabilidad
+de adopción de herramientas disponibles en el mercado y contrastarlas con los requerimientos
+operativosynormativosdelDTI.
+2.3.1. Soluciones comerciales y de código abierto para gestión de TI
+En el ámbito de la gestión de activos (ITAM) y servicios informáticos (ITSM), existen
+plataformasconsolidadasenelmercadoquerepresentansolucionesdecódigoabierto,herramientas
+SaaScomercialesyplataformasdenivelempresarial:
+GLPI(GestionnaireLibredeParcInformatique):Plataformadecódigoabiertoampliamente
+difundida en el sector público para la gestión de inventario informático y mesas de ayuda
+(Teclib’,2025).Aunqueofrecesoporteparaflujosbásicosdeticketsycontrolpatrimonial,su
+arquitecturamonolíticatradicionalysuinterfazdeusuariorígidadificultanlapersonalización
+eintegraciónconmódulosexternos,comoasistenciadeIAoprocesosdeinduccióninterna.
+Jira Service Management / Freshservice: Soluciones comerciales SaaS orientadas a la
+gestión de servicios bajo marcos ITIL (Atlassian, 2025; Freshworks Inc., 2025). Proveen
+funcionalidades avanzadas de automatización y trazabilidad; sin embargo, operan bajo
+esquemasdelicenciamientoporusuario/técnicoconcostosrecurrentesendivisasextranjeras,
+requiriendoprocesosdelicitaciónpúblicacontinuosparasusostenibilidadenelEstado.
+ServiceNow: Plataforma empresarial de gobernanza y automatización de TI de alto nivel
+(ServiceNow Inc., 2025). Si bien contempla módulos de recursos humanos y gestión
+contractual,estádiseñadaparaorganizacionesdegranescala,presentandounaaltacomplejidad
+de configuración, costos elevados de implementación y un sobredimensionamiento respecto
+alasnecesidadesoperativasdeunaunidadregional.
+2.3.2. Justificación del desarrollo a medida
+A partir de la evaluación de las alternativas del mercado, se concluye que ninguna solución
+cubre de forma integral y articulada la totalidad de los requerimientos identificados en el DTI del
+Gobierno Regional de La Araucanía. Las principales razones que justifican la construcción de un
+prototipoamedidasesintetizanacontinuación:
+1. Articulacióndelos5módulosoperativosenunafuenteúnica:Lasplataformascomerciales
+tratan la gestión de contratos, la inducción de personal (onboarding) y la atención de
+solicitudes como productos separados. El desarrollo a medida permite unificar en un solo
+modelodedatoslaFichadelFuncionario,losActivosTI,losContratos,laMesadeAyuday
+elrepositoriodeInducción.
+14
+## PAGE 23
+Capítulo2.Antecedentesgenerales
+2. Alineación con la orgánica y normativa pública chilena: El sistema propuesto se adapta
+de forma nativa a los roles del departamento (Jefe DTI, Personal DTI, Practicante) y a los
+requerimientos de trazabilidad y auditoría interna derivados de la Ley N.º 21.180, sin exigir
+reestructuracionesdeprocesosparaamoldarseaunsoftwaregenérico.
+3. Sostenibilidad económica y soberanía tecnológica: Al desarrollarse sobre un stack de
+códigoabierto(Angular,SpringBootyPostgreSQL),seeliminaladependenciadelicencias
+comerciales recurrentes y se otorga al Gobierno Regional el control total sobre el código
+fuenteparafuturasextensiones.
+4. Incorporación de capacidades emergentes: Permite integrar módulos especializados
+asistidos por Inteligencia Artificial para el análisis de contratos y la ingesta automática de
+correos institucionales, capacidades que en soluciones comerciales requieren suscripciones
+denivelempresarialdealtocosto.
+2.4. Síntesis del capítulo
+Losantecedentesteóricos,normativosytecnológicospresentadosenestecapítulofundamentan
+la necesidad de implementar una solución tecnológica unificada para el DTI. La fragmentación de
+la información operativa en herramientas no integradas, la exigencia de cumplimiento del marco
+regulatoriodelaLeyN.º21.180,labúsquedadetrazabilidadenlagestióndeactivoseincidencias,
+ylaautomatizaciónenelseguimientocontractual,justificanlaconstruccióndeunaplataformaweb
+amedidafrentealasalternativascomercialesdelmercado.
+15
+## PAGE 24
+Capítulo 3
+Actividades realizadas
+## PAGE 25
+Capítulo3.Actividadesrealizadas
+3. Actividades realizadas
+En este capítulo se describe en detalle el proceso de ingeniería seguido para el diseño,
+desarrollo e implementación del prototipo de sistema web para la gestión centralizada de
+información y servicios en el Departamento de Tecnologías de la Información (DTI) del Gobierno
+Regional de La Araucanía. En primer lugar, se expone la metodología de trabajo adoptada y
+la planificación temporal de las actividades; posteriormente, se justifica la selección del stack
+tecnológico y las herramientas del entorno de desarrollo. Finalmente, se documenta la ejecución
+de las fases del proyecto, abarcando desde el levantamiento de requerimientos y el diseño
+arquitectónicobajoelmodelodevistas4+1,hastalaconstrucciónincrementaldeloscincomódulos
+funcionales y sus respectivas pruebas de validación. La exposición busca garantizar la trazabilidad
+entre las necesidades operacionales identificadas, las especificaciones técnicas y los artefactos de
+softwareentregadosalDTI.
+3.1. Metodología de trabajo y planificación del proyecto
+Para asegurar el éxito en la modernización de los servicios del DTI, la gestión del proyecto
+se fundamentó en tres pilares de planificación: el establecimiento de un paradigma de desarrollo
+adaptativo, la organización detallada de las actividades de ingeniería y el control temporal de las
+fasesdelproyecto.
+3.1.1. Marco metodológico: Prototipado iterativo e incremental
+Para la gestión y el ciclo de vida del desarrollo de la plataforma web se adoptó el
+marco metodológico de prototipado iterativo e incremental, articulado bajo un enfoque centrado
+en la arquitectura (Architecture-Centric Iterative Development) (Larman, 2004; Sommerville,
+2016). Esta estrategia combina la definición inicial de una estructura arquitectónica estable
+con ciclos progresivos de construcción, evaluación y refinamiento del software, considerando la
+retroalimentación de la contraparte técnica del Departamento de Tecnologías de la Información
+(DTI).
+La aplicación de este enfoque se organizó en dos dimensiones operativas complementarias:
+una etapa inicial de estructuración arquitectónica global y una etapa posterior de construcción
+e integración incremental. Esta organización permitió establecer una base técnica común para el
+sistemay,sobreella,desarrollarprogresivamentesuscomponentesfuncionales.
+EstructuraciónArquitectónicaGlobal(DimensiónHorizontal)
+En las etapas iniciales del proyecto se realizó el levantamiento y la especificación de los
+requerimientosfuncionalesynofuncionales,apartirdeldiagnósticodelosprocesosoperacionales
+delDTI.Posteriormente,seorganizaronydocumentaronestosrequerimientosmediantematrices,y
+seevaluaronalternativastecnológicasutilizandomatricesdedecisiónponderadaparafundamentar
+laseleccióndelstacktecnológicoydelestiloarquitectónico.
+Sobre esta base, se diseñó la arquitectura general de la solución, incluyendo el modelo de
+17
+## PAGE 26
+Capítulo3.Actividadesrealizadas
+datos relacional, los diagramas correspondientes a las vistas arquitectónicas y la definición de los
+mecanismostransversalesdeseguridadycontroldeaccesobasadoenroles(RBAC).Asimismo,se
+elaboraronwireframesyprototiposdeinterfazpararepresentarlaestructuravisualylosprincipales
+flujosdeinteraccióndelaplataforma.
+Esta etapa permitió establecer los criterios estructurales y funcionales que orientarían la
+implementación, procurando mantener la consistencia del modelo de datos, la separación de
+responsabilidades entre los componentes y la coherencia entre los requerimientos identificados
+yeldiseñodelasolución.
+ConstruccióneIntegraciónIncremental(DimensiónVertical)
+Una vez establecida la base arquitectónica y definidos los principales artefactos de diseño, se
+iniciólaimplementaciónprogresivadelprototipofuncional.Enlugardeconcentrarlacodificación
+en una única entrega al final del proyecto, el desarrollo se organizó en torno al módulo principal y
+la incorporación sucesiva de los módulos complementarios, integrando sus respectivas interfaces,
+reglasdenegocioyoperacionessobrelabasededatos.
+Este proceso permitió construir los componentes funcionales sobre una arquitectura común,
+verificando su integración y realizando ajustes a medida que avanzaba la implementación. De esta
+manera, la estrategia metodológica combinó una planificación estructural inicial con un desarrollo
+incremental, orientado a obtener un prototipo funcional coherente con los requerimientos del DTI
+ysusceptibledeevaluaciónenunentornocontrolado.
+3.1.2. Estructura de fases del proyecto y desglose de actividades
+El programa de trabajo para el desarrollo de la plataforma web se estructuró en cuatro fases
+operativas secuenciales compuestas por diez actividades principales (A1.1 a A4.2), acompañadas
+por la elaboración continua del informe de titulación como actividad transversal. En la tabla 3.1
+se detallan las fases, las actividades codificadas, sus descripciones y los entregables o artefactos
+asociadosacadaetapadelproyecto.
+18
+## PAGE 27
+Capítulo3.Actividadesrealizadas
+Tabla3.1:Resumendefases,actividadesyentregablesdelprogramadetrabajo
+Fase Cód Actividad Descripción Entregable
+Fase 1: Análisis y A1.1 Levantamiento y Entrevistas al personal del Pauta de
+Levantamiento diagnóstico DTI y revisión técnica de entrevistas
+registrosyplanillas. e informe de
+diagnóstico
+A1.2 Matriz de Clasificación y Matriz de
+requerimientos documentación formal de requerimientos
+requerimientos funcionales
+ynofuncionales.
+Fase 2: Diseño de A2.1 Diseño del modelo Modelado relacional y Vista Lógica
+lasolución dedatos conceptual de la base de (Diagrama ER y
+datos centralizada (Vista diccionario)
+Lógicadelmodelo4+1).
+A2.2 Diseño de Especificación Vistas de
+arquitectura arquitectónica del arquitectura4+1
+sistema bajo las vistas
+complementarias del
+modelo4+1.
+A2.3 Prototipado de Creación de maquetas Wireframes
+interfaces dinámicas (UI/UX) para y prototipo
+validarusabilidad. interactivo
+Fase 3: Desarrollo A3.1 Configuración del Configuración del entorno Repositorio Git
+Iterativo e entorno de desarrollo, dependencias inicializado
+Incremental yrepositoriocentral.
+A3.2 Módulo principal Desarrollo e Módulo principal
+(Core) implementacióndelmódulo funcional(Core)
+principal con información
+funcionalyaccesosbase.
+A3.3 Módulos Desarrollo incremental Módulos
+complementarios de los módulos complementarios
+complementarios,
+incorporando
+progresivamente sus
+funcionalidades y
+considerando la validación
+delacontrapartetécnicadel
+DTI.
+Fase 4: Evaluación A4.1 Pruebas globales y Ejecución de pruebas Pauta de
+yCierre marchablanca integrales para verificar el aceptación de
+sistema y desempeño en usuario
+entornocontrolado.
+A4.2 Documentación Elaboración del manual Manualtécnico
+final técnico.
+19
+## PAGE 28
+Capítulo3.Actividadesrealizadas
+3.1.3. Cronograma de trabajo
+La distribución temporal de las cuatro fases operativas y diez actividades del proyecto se
+organizó a lo largo de las 16 semanas planificadas para el desarrollo de la práctica controlada
+durante el periodo comprendido entre septiembre y diciembre de 2026. La secuencia lógica de
+ejecución, la superposición de etapas y el desarrollo transversal de la memoria explicativa se
+representanenlaCartaGanttilustradaenlafigura3.1.
+Figura3.1:CartaGanttdelprogramadetrabajoparaeldesarrollodelproyecto
+3.2. Selección del stack tecnológico y herramientas de desarrollo
+La selección de la pila tecnológica y de las herramientas de desarrollo constituye una
+decisiónrelevanteparalamantenibilidad,escalabilidadyseguridaddelaplataformadelDTI.Para
+seleccionarlosprincipalescomponentesdelaarquitecturadesoftware,seutilizóunprocedimiento
+cuantitativo basado en matrices de decisión ponderada. Por otra parte, la selección del motor de
+inferenciaparalagestióndocumentalconinteligenciaartificialydelasherramientasdedesarrollo
+se fundamentó en criterios específicos de interoperabilidad, compatibilidad y adecuación a las
+necesidadesdelproyecto.
+3.2.1. Evaluación del stack tecnológico mediante Matrices de Decisión
+Parafundamentardeformaobjetivalaseleccióndelaarquitecturaylastecnologíasprincipales
+de la plataforma web, se utilizó la metodología de la Matriz de Decisión Ponderada. Este
+procedimientocuantitativopermitióevaluarycompararalternativastécnicasviablesparacadauna
+delascapasdelsistema.
+Elprocesodeevaluaciónseestructuródelasiguientemanera:
+20
+## PAGE 29
+Capítulo3.Actividadesrealizadas
+1. Definicióndealternativas:Seseleccionarontresopcionestecnológicasrepresentativaspara
+cadacomponente(EstilodeArquitectura,Frontend,Backend yBasedeDatos).
+2. Establecimiento de criterios y ponderaciones: Se definieron criterios de evaluación
+específicosparacadacapatécnica,asignándolesunporcentajedeponderación(%)segúnsu
+nivel de importancia e impacto sobre las restricciones operacionales y plazos del proyecto.
+Lasumadelospesosdeloscriteriosencadamatrizequivaleal100%.
+3. Escala de calificación: Cada alternativa se evaluó en una escala ordinal de 1 a 5 según su
+niveldecumplimiento:
+1:MuyDesfavorable/Complejo.
+2:Desfavorable.
+3:Aceptable.
+4:Bueno.
+5:Excelente/AltamenteRecomendado.
+4. Cálculo del puntaje total ponderado: El puntaje final de cada alternativa se obtuvo
+mediante la suma ponderada de las calificaciones asignadas a cada criterio multiplicadas
+porsurespectivopesoporcentual,segúnlasiguienteexpresión:
+n
+P = ∑(C ×w) (3.1)
+total i i
+i=1
+dondeC representalacalificaciónobtenidaenelcriterioi,w eselpesoponderadoasignado
+i i
+a dicho criterio y n es el número total de criterios evaluados. La alternativa con el mayor
+puntaje ponderado (P ) se consideró la más adecuada según los criterios y ponderaciones
+total
+establecidosparalaevaluación.
+A continuación, se presentan las evaluaciones detalladas aplicadas a cada uno de los
+componentesestructuralesdelsistema,siguiendolametodologíadematricesdedecisiónpreviamente
+expuesta.
+Evaluacióndelestilodearquitecturadelsistema
+Para la estructura general del software se evaluaron tres alternativas tecnológicas: Monolito
+Tradicional, Arquitectura Desacoplada en 3 Capas, y Arquitectura basada en Microservicios. Los
+criteriosdeevaluación,suspesosyjustificacionessedetallanenlatabla3.2.
+21
+## PAGE 30
+Capítulo3.Actividadesrealizadas
+Tabla3.2:Criteriosdeevaluaciónparaelestilodearquitectura
+Criterio Peso(%) Justificación
+Favorecereldesarrolloylaentregadeun
+VelocidaddeDesarrollo 20% prototipofuncionaldentrodelplazode16
+semanasestablecidoparaelproyecto.
+Favorecelaseparaciónderesponsabilidadesyla
+Decouplingy modularidaddeloscincomódulosdelDTI,
+20%
+EscalabilidadModular reduciendoelimpactodeloscambiosy
+facilitandoelmantenimiento.
+Mantenibilidad/ Garantizaqueelcódigosealimpio,comprensible
+15%
+ComplejidaddeCódigo yfácildemantenerporelequipotécnicodelDTI.
+Permitegestionarrolesdiferenciados(JefeDTI,
+SeguridadyControlde
+15% PersonalDTI,PracticanteDTI)pararesguardarla
+Accesos
+informaciónsensible.
+Aseguraquelasoluciónseasimpledeinstalary
+FacilidaddeDespliegue 15% ejecutarenlaestacióndetrabajoyredinterna
+asignadaporelGobiernoRegional.
+Permiteactualizaroreemplazarlainterfazweb
+Independencia
+15% (Frontend)oelmotordebasededatosafuturosin
+Tecnológica
+rehacerlalógicadelsistema.
+Deacuerdoconlosresultadosdelatabla3.3,laarquitecturadesacopladaentrescapasobtuvo
+el mayor puntaje ponderado, con una calificación de 4,65 sobre 5. Por tanto, se consideró la
+alternativamásadecuadasegúnloscriteriosyponderacionesestablecidosparaelproyecto.
+Tabla3.3:Matrizdedecisiónponderadaparaelestilodearquitectura
+Criterio Peso Monolito 3Capas Microservicios
+DecouplingyEscalabilidad
+20% 2(0.40) 5(1.00) 5(1.00)
+Modular
+VelocidaddeDesarrollo 20% 4(0.80) 4(0.80) 1(0.20)
+Mantenibilidad/Complejidad
+15% 3(0.45) 5(0.75) 2(0.30)
+deCódigo
+SeguridadyControlde
+15% 3(0.45) 5(0.75) 5(0.75)
+Acceso
+FacilidaddeDespliegue 15% 4(0.60) 4(0.60) 2(0.30)
+IndependenciaTecnológica 15% 2(0.30) 5(0.75) 5(0.75)
+PUNTAJETOTAL
+100% 3.00 4.65 3.30
+PONDERADO
+EvaluacióndelatecnologíaFrontend
+22
+## PAGE 31
+Capítulo3.Actividadesrealizadas
+Para el desarrollo de la interfaz de usuario web se evaluaron tres marcos de trabajo
+(frameworks) de tipo Single Page Application (SPA): Angular, React.js y Vue.js. Los criterios de
+evaluación,suspesosyjustificacionessedetallanenlatabla3.4.
+Tabla3.4:CriteriosdeevaluaciónparalatecnologíaFrontend
+Criterio Peso(%) Justificación
+Consideralaexperienciapreviaconlatecnología
+DominioTécnicoy yeltiemporequeridoparaalcanzaruna
+30%
+Productividad productividadadecuadaduranteelperiodode
+desarrollo.
+Permitediseñarinterfacesmodularese
+Arquitecturapor
+30% independientesparalos5módulosdelDTI,
+Componentes
+facilitandoelfiltradoeinteracciónenelcliente.
+Proporcionaherramientasymecanismosde
+RobustezyTipado estructuraciónytipadoquefavorecenlasbuenas
+25%
+(TypeScript) prácticasdedesarrolloyayudanaprevenir
+errores.
+Optimizalaexperienciadeusuariomediantela
+Rendimiento
+15% cargaenmemoriadecatálogosyconsumo
+Client-Side(SPA)
+eficientedeAPIsREST.
+Como se presenta en los resultados de la tabla 3.5, la alternativa de Angular obtuvo la mayor
+puntuaciónponderadacon4,85puntos,seleccionándosecomolatecnologíaFrontend definitiva.
+Tabla3.5:MatrizdedecisiónponderadaparalatecnologíaFrontend
+Criterio Peso Angular React.js Vue.js
+DominioTécnicoy
+30% 5(1.50) 3(0.90) 2(0.60)
+Productividad
+Arquitecturapor
+30% 5(1.50) 4(1.20) 4(1.20)
+Componentes
+RobustezyTipado
+25% 5(1.25) 4(1.00) 3(0.75)
+(TypeScript)
+RendimientoClient-Side
+15% 4(0.60) 5(0.75) 5(0.75)
+(SPA)
+PUNTAJETOTAL
+100% 4.85 3.85 3.30
+PONDERADO
+EvaluacióndelatecnologíaBackend
+Para la construcción de la API REST y la lógica de negocio central del sistema se evaluaron
+tres tecnologías de servidor: Java con Spring Boot, Node.js con Express, y Python con FastAPI.
+Loscriteriosdeevaluación,suspesosyjustificacionessedetallanenlatabla3.6.
+23
+## PAGE 32
+Capítulo3.Actividadesrealizadas
+Tabla3.6:CriteriosdeevaluaciónparalatecnologíaBackend
+Criterio Peso(%) Justificación
+DominioTécnicoy Maximizalaproductividadinicialyasegurael
+30%
+VelocidaddeDesarrollo cumplimientorigurosodelplazode16semanas.
+Desacoplalimpiamentelalógicaen
+ArquitecturaenCapasy Controladores,ServiciosyRepositorios,
+25%
+Mantenibilidad garantizandolaescalabilidadytransferencia
+tecnológicaalaDTI.
+Evalúaladisponibilidadymadurezdelas
+Ecosistemade
+herramientasparaimplementarautenticación,
+Seguridady 25%
+autorizaciónbasadaenroles(RBAC)y
+Persistencia(ORM)
+persistenciadedatosmedianteunORM.
+AprovechaeltipadofuertedeJavaylamadurez
+Ecosistema,Tipadoy
+delecosistemaparaintegrarlibreríasde
+Soportede 20%
+producciónyoptimizarlaasistenciaenel
+Herramientas
+desarrollo.
+Comoseobservaenlosresultadosdelatabla3.7,JavaconSpringBootobtuvolacalificación
+máximade5,00puntos,consolidándosecomolasolucióndeBackend elegida.
+Tabla3.7:MatrizdedecisiónponderadaparalatecnologíaBackend
+Java(Spring Node.js Python
+Criterio Peso
+Boot) (Express) (FastAPI)
+DominioTécnicoy
+30% 5(1.50) 3(0.90) 3(0.90)
+VelocidaddeDesarrollo
+ArquitecturaenCapasy
+25% 5(1.25) 3(0.75) 4(1.00)
+Mantenibilidad
+SeguridadyPersistencia
+25% 5(1.25) 3(0.75) 4(1.00)
+(ORM)
+Ecosistema,Tipadoy
+20% 5(1.00) 3(0.60) 4(0.80)
+SoportedeHerramientas
+PUNTAJETOTAL
+100% 5.00 3.00 3.70
+PONDERADO
+EvaluacióndelmotordeBasedeDatos
+Para el almacenamiento relacional de la información operativa del DTI se evaluaron tres
+alternativas de motores de base de datos: PostgreSQL, MySQL / MariaDB y MongoDB. Los
+criteriosdeevaluación,suspesosyjustificacionessedetallanenlatabla3.8.
+24
+## PAGE 33
+Capítulo3.Actividadesrealizadas
+Tabla3.8:CriteriosdeevaluaciónparalaBasedeDatos
+Criterio Peso(%) Justificación
+Reduceeltiempodeaprendizajeasociadoal
+DominioTécnicoy modeladoSQLylaadministracióndelabasede
+30%
+Productividad datos,favoreciendolaproductividadyel
+cumplimientodelcronogramade16semanas.
+Garantizalaconsistenciaestrictadedatos
+IntegridadReferencialy transaccionalesmediantellavesforáneasysoporte
+25%
+ACID ACIDparavincularusuarios,activos,contratosy
+tickets.
+Permiteoptimizarbúsquedas,agregacionesde
+SoporteRelacionalpara
+25% métricasdeSLAs(Módulo4)eíndicesparavistas
+ConsultasComplejas
+unificadas.
+AseguraunmotorOpenSource(sincostode
+Costode
+licencias)estándarenlainfraestructurade
+Licenciamientoy 20%
+servidoresdelaDTI,facilitandosu
+MantenibilidadDTI
+administraciónfutura.
+Talcomosereflejaenlatabla3.9,PostgreSQLobtuvolacalificaciónperfectade5,00puntos,
+seleccionándosecomolabasededatosrelacionaldefinitiva.
+Tabla3.9:MatrizdedecisiónponderadaparalaBasedeDatos
+MySQL/
+Criterio Peso PostgreSQL MongoDB
+MariaDB
+DominioTécnicoy
+30% 5(1.50) 4(1.20) 2(0.60)
+Productividad
+IntegridadReferencialy
+25% 5(1.25) 4(1.00) 2(0.50)
+ACID
+SoporteRelacionalpara
+25% 5(1.25) 4(1.00) 2(0.50)
+ConsultasComplejas
+CostodeLicenciamientoy
+20% 5(1.00) 5(1.00) 4(0.80)
+MantenibilidadDTI
+PUNTAJETOTAL
+100% 5.00 4.20 2.40
+PONDERADO
+3.2.2. Herramientas de soporte y entorno de desarrollo
+Eldesarrollo,lagestiónylavalidacióndelsistemaseapoyaronenunconjuntodeherramientas
+complementarias,seleccionadasparafavorecerlaproductividad,latrazabilidaddelcódigofuentey
+laestandarizacióndelosentornosdeejecución.Adiferenciadelastecnologíascentrales,evaluadas
+mediante matrices de decisión, estas herramientas conformaron el entorno de soporte técnico
+utilizadoduranteelproyecto.
+25
+## PAGE 34
+Capítulo3.Actividadesrealizadas
+IntelliJ IDEA: Entorno de Desarrollo Integrado (IDE) utilizado para el desarrollo del
+backend con Spring Boot y del frontend con Angular. Sus funcionalidades de análisis de código,
+refactorización y gestión de proyectos facilitaron las tareas de programación y el mantenimiento
+delcódigodesdeunentornodetrabajounificado.
+OpenAI Codex: Herramienta de inteligencia artificial utilizada como apoyo en las tareas de
+programación.Suusopermitióagilizarlaconstruccióninicialdevistas,apoyarelrefinamientodel
+códigoTypeScriptyfacilitarlageneracióndeestructurasrepetitivasenJava.
+pgAdmin 4: Herramienta gráfica de administración de PostgreSQL utilizada para gestionar
+la base de datos durante el desarrollo. Permitió administrar esquemas, ejecutar consultas SQL,
+inspeccionaríndicesyverificarlapersistenciadelosdatos.
+Insomnia: Cliente HTTP utilizado para probar y validar las API REST del sistema. Permitió
+ejecutarsolicitudesHTTP,comoGET,POST,PUTyDELETE,inspeccionarlasrespuestasenformato
+JSONyverificarelcomportamientodelosserviciosdurantelaspruebas.
+Figma: Plataforma de diseño de interfaces utilizada durante las etapas iniciales del proyecto
+para elaborar wireframes y prototipos interactivos de los cinco módulos operativos del DTI.
+Estos recursos facilitaron la definición preliminar de la estructura visual y la navegación antes
+deimplementarlasinterfacesenAngular.
+Draw.io: Herramienta de diagramación utilizada para elaborar representaciones gráficas de
+la arquitectura del sistema y del modelo de datos, así como las vistas correspondientes al modelo
+arquitectónico4+1,segúnlosdiagramasdesarrolladosduranteelproyecto.
+Docker y Docker Compose: Herramientas de contenerización y definición de servicios
+utilizadas para configurar el entorno local de desarrollo. Permitieron ejecutar PostgreSQL en un
+contenedoraisladoyreproducirsuconfiguración,reduciendoposiblesconflictosconelentornode
+lamáquinadedesarrollo.
+Git y GitHub: Git se utilizó como sistema de control de versiones distribuido, mientras
+que GitHub permitió alojar el repositorio remoto del código fuente. En conjunto, facilitaron el
+seguimiento de los cambios, el respaldo del código y la trazabilidad de los avances del proyecto
+medianteelhistorialdeversionesylagestiónderamas.
+Google Drive: Servicio de almacenamiento en la nube utilizado para organizar y mantener
+disponible la documentación del proyecto. Se empleó para centralizar la pauta de entrevistas, las
+actas de reuniones, los respaldos de avance y las carpetas de evidencias asociadas al proyecto de
+título.
+3.3. Fase 1: Análisis y Levantamiento
+EnestasecciónseabordaeldiagnósticodelasituaciónoperacionaldelDTIylaformalización
+técnicadelasnecesidadesdelsistema.Atravésdeltrabajodecampoylarecopilacióndedatos,se
+consolidaron los insumos clave para estructurar las funcionalidades prioritarias y las restricciones
+técnicasquerigeneldesarrollodelasolución.
+26
+## PAGE 35
+Capítulo3.Actividadesrealizadas
+3.3.1. Levantamiento y diagnóstico (A1.1)
+La actividad de levantamiento y diagnóstico operacional se ejecutó entre el 07 y el 21
+de septiembre de 2026, con el propósito de caracterizar los flujos de trabajo actuales del DTI
+del GORE Araucanía, identificar las fuentes de datos dispersas y estructurar la problemática
+operacionalquefundamentaeldiseñodelsistemaweb.
+Antesdellevantamientoformal,secontabaconunconocimientopreliminardelasprincipales
+dificultades operacionales del departamento, obtenido durante la entrevista de selección previa al
+iniciodelaprácticayprofundizadomediantelaobservaciónparticipanteylasconsultasinformales
+realizadas durante los primeros días en la institución. Estos antecedentes permitieron orientar el
+diseño de una pauta de entrevista semiestructurada, destinada a profundizar en las necesidades del
+equipotécnicoycontrastarlasobservacionesiniciales.
+A partir de este contexto previo, se diseñó un instrumento formal de entrevista para guiar
+la recolección de datos. Dicho instrumento no se aplicó de forma rígida, sino como una pauta
+guía semiestructurada para sostener conversaciones fluidas con el personal técnico, abarcando seis
+bloquestemáticos:
+BloqueA—AperturayEnfoquedelDiagnóstico
+BloqueB—DiagnósticoGeneralyNecesidadesdeCentralización
+BloqueC—DiagnósticodeInsumosyRegistrosActuales
+BloqueD—ReglasdeNegocio,RolesyTrazabilidad
+BloqueE—RequerimientosTécnicos,ArquitecturayUI/UX
+BloqueF—CierreeInsumosOperativos
+Paralaejecucióndeltrabajodecampo,seadoptóunaestrategiadelevantamientoestructurada
+endosetapassecuenciales:
+Etapa A (Entrevistas individuales 1 a 1): Se realizaron entrevistas personalizadas a cinco
+integrantes de un equipo técnico compuesto por seis personas, utilizando la pauta diseñada.
+Enelcasodeunafuncionariaqueseencontrabaausenteporlicenciamédica,laproblemática
+desuáreaseabordómediantelarevisióntécnicayelanálisisdeladocumentaciónyplanillas
+entregadas previamente. Las respuestas e inquietudes se registraron en tiempo real sobre
+un documento colaborativo en la nube, utilizando un código de colores por participante y
+etiquetasidentificatoriasparagarantizarlatrazabilidaddelosaportes.
+Etapa B (Sesión general de consenso y validaciones): Con los hallazgos de las entrevistas
+individuales procesados, se elaboró una presentación ejecutiva que contenía una propuesta
+preliminardelaestructuramodulardelsistema,losRequerimientosNoFuncionales(RNF)y
+27
+## PAGE 36
+Capítulo3.Actividadesrealizadas
+lapriorizacióninicialdelosmódulos.EstapropuestafueexpuestaanteelequipoDTIconel
+propósitoderevisarlasfuncionalidadesplanteadas,debatirsualcance,recibirobservaciones
+y resolver discrepancias en los flujos de trabajo. Como resultado de esta instancia, se ajustó
+lapriorizacióninicialyseindicóqueelmódulodeGestióndeContratosyLicitacionesdebía
+formarpartedelprototipofuncional.
+Duranteesteprocesoserecopilaroneinspeccionarondiversasfuentesdeinformaciónlocales:
+la matriz maestra de personal y accesos institucionales, la planilla unificada de inventario
+informático y direcciones MAC, los scripts y formularios de solicitudes de acceso, las carpetas
+compartidas de contratos y licitaciones, los catastros de equipamiento asignado a funcionarios
+y los registros de atención de la mesa de soporte. Cabe destacar que gran parte de estos
+registros presentaba un alto nivel de desactualización operacional, por lo que su análisis se utilizó
+principalmente como referencia para identificar la estructura de datos y los atributos necesarios
+paraelmodeladodelabasededatos,ynocomofuentedirectaparalamigraciónderegistros.
+El diagnóstico permitió identificar una operación caracterizada por la dispersión de datos
+en distintos repositorios, dificultades para mantener la trazabilidad de la información y riesgos
+de duplicidad de registros. Estas condiciones dificultaban la consulta y el seguimiento de los
+antecedentes operacionales, fundamentando la necesidad de centralizar la información mediante
+una solución web. A partir de estas necesidades, se definieron cinco módulos para estructurar
+la solución: Ficha Unificada del Funcionario, Gestión de Activos TI, Gestión de Contratos y
+Licitaciones,SolicitudesyTicketsdeSoporteeInducciónDTI.
+El detalle completo de la pauta de preguntas y la bitácora de hallazgos se encuentra
+documentado en el Anexo B, mientras que la presentación ejecutiva utilizada como base para la
+sesióngeneraldeconsensoseincluyeenelAnexoC.
+3.3.2. Matriz de requerimientos (A1.2)
+Conbaseenloshallazgosconsolidadosduranteeldiagnósticooperacional(A1.1),seprocedió
+alaestructuración,codificaciónypriorizaciónformaldelaMatrizdeRequerimientosFuncionales
+(RF),NoFuncionales(RNF)yReglasdeNegocio(RN).Esteartefactometodológicoconstituyela
+líneabasetécnicaparaeldiseñodelmodelodedatos,laarquitecturadesoftwareylasinterfacesde
+usuarioquesedesarrollanenlasfasessubsecuentesdelproyecto.
+La elaboración y priorización de los requerimientos consideró los acuerdos y observaciones
+obtenidos durante las instancias de validación con el equipo DTI. En particular, se incorporaron
+los ajustes definidos durante la sesión general de consenso respecto del alcance del prototipo,
+incluyendolaconsideracióndelmódulodeGestióndeContratosyLicitaciones.Deestamanera,la
+matriz consolidada permitió establecer los requerimientos funcionales, no funcionales y las reglas
+denegocioqueorientaríanlasactividadesposterioresdediseñoydesarrollo.
+Estrategiadeelaboraciónydesglosemetodológico
+28
+## PAGE 37
+Capítulo3.Actividadesrealizadas
+Paragarantizarunaconstrucciónordenadaycomprensible,ellevantamientoylaespecificación
+derequerimientosseabordóendosetapassecuenciales:
+1. ConsolidacióndelaMatrizGeneral:Enprimerainstancia,seelaboróunamatrizejecutiva
+global. En esta vista resumida se asoció cada requerimiento a su módulo de origen,
+asignándole un código identificador único, el nombre formal de la funcionalidad y su nivel
+deprioridadsegúnlametodologíaMoSCoW.
+2. Especificación detallada con criterios de aceptación: Posteriormente, cada requerimiento
+fue desglosado de manera pormenorizada mediante fichas técnicas individuales. En cada
+ficha se estableció la descripción funcional detallada del requerimiento y se definieron sus
+criterios de aceptación comprobables, los cuales actúan como pauta para la futura ejecución
+depruebasyvalidaciones.
+Criteriosdecodificaciónyestructuramodular
+Para mantener la trazabilidad entre las necesidades operacionales, el modelo de datos y los
+prototiposdeinterfaz,sedefinióunaconvencióndenomenclaturaestándar:
+RequerimientosFuncionales(RF):CodificadosmediantelaestructuraRF-[MÓDULO]-[N°],
+distribuidosenloscincodominiosclavedelsistema:
+• RF-FUN-xx:Módulo1—FichaUnificadadelFuncionario.
+• RF-ACT-xx:Módulo2—GestióndeActivosTIeInventario(StockyBodega).
+• RF-CON-xx:Módulo3—GestióndeContratosyLicitaciones(AsistidoporIA).
+• RF-SOP-xx:Módulo4—SolicitudesyTicketsdeSoporte.
+• RF-IND-xx:Módulo5—OnboardingeInducciónDTI.
+Requerimientos No Funcionales (RNF): Codificados como RNF-[N°], enfocados en
+atributos de calidad como el control de acceso basado en roles (RBAC), el registro de
+auditoríainalterable,tiemposderespuestaoptimizadosydiseñoadaptativo.
+ReglasdeNegocio(RN):DefinidascomoRN-[N°],regulandopolíticasoperacionalesclave
+como la unicidad de identidad por RUT, el aislamiento automático de equipos en bodega,
+la validación humana de datos extraídos por IA y la conservación histórica de perfiles
+desactivados.
+El desglose completo de las matrices consolidadas, junto con el detalle de las fichas
+de especificación técnica y sus criterios de aceptación, forma parte directa de los resultados
+presentadosenelCapítulo4delinforme.
+29
+## PAGE 38
+Capítulo3.Actividadesrealizadas
+3.4. Fase 2: Diseño de la solución
+La segunda fase del proyecto se centró en el diseño de los principales componentes de la
+solución web, estableciendo las bases para su posterior implementación. Para ello, se abordó el
+diseñodelmodelodedatos,ladefinicióndelaarquitecturadesoftwaremedianteelmodelodevistas
+4+1 propuesto por Kruchten (Kruchten, 1995) y el prototipado de las interfaces de usuario. Estas
+actividadespermitierondefinirlaestructuradelainformación,laorganizacióndeloscomponentes
+delsistemayloslineamientosparalainteracciónconlaplataforma.
+3.4.1. Diseño del modelo de datos (A2.1)
+Laactividaddediseñodelmodelodedatosseenfocóendefinirlaestructuradelainformación
+que gestionaría la plataforma web y las relaciones entre sus componentes. Para ello, se elaboró
+el diccionario de datos, se establecieron las relaciones y cardinalidades entre las entidades y se
+construyeron los diagramas entidad-relación correspondientes a los cinco módulos de la solución.
+LosartefactosresultantesdeestasactividadessepresentanenelCapítulo4delinforme.
+Elaboracióndeldiccionariodedatos
+La elaboración del diccionario de datos se realizó a partir de los requerimientos identificados
+durante la fase de análisis y levantamiento, utilizando como referencia las tablas existentes en
+el DTI, cuya información fue revisada debido a que parte de ella se encontraba desactualizada.
+A partir de estos antecedentes, se identificaron las entidades necesarias para la plataforma y
+se documentaron sus atributos y características, incluyendo las claves, los tipos de datos, las
+restriccionesylasobservacionescorrespondientes.
+Para mantener una estructura uniforme en los cinco módulos, se definió una plantilla común
+conseiscolumnas:entidad,atributos,clave,tipodedato,restricciónyobservaciones.
+El documento se elaboró mediante Google Drive como espacio de trabajo compartido, lo que
+permitió mantener una versión actualizada, facilitar la revisión de los avances por parte del equipo
+DTIyrecibirsugerenciasduranteeldesarrollodelaactividad.
+Definiciónderelacionesycardinalidades
+Apartirdelasentidadesidentificadaseneldiccionariodedatos,sedeterminaronlasrelaciones
+entre ellas y sus respectivas cardinalidades, considerando las reglas de negocio y las necesidades
+de información de cada módulo. Para ello, se analizaron los procesos operativos desarrollados en
+el DTI, con el propósito de representar en la estructura de la base de datos los vínculos y las
+dependencias que se producen durante la ejecución de dichos procesos. Este análisis permitió
+identificar las claves foráneas necesarias y establecer las condiciones de participación de las
+entidadesencadarelación,incluyendoloscasosenqueunaasociacióneraopcional.
+Los resultados se documentaron mediante una tabla por módulo, que especifica la entidad de
+origen, la entidad de destino, el tipo de relación y su cardinalidad, la clave foránea asociada y la
+descripción de la regla de negocio. Esta documentación permitió representar tanto las relaciones
+internas de cada módulo como las dependencias entre módulos, manteniendo la correspondencia
+30
+## PAGE 39
+Capítulo3.Actividadesrealizadas
+entrelosprocesosoperativosylaestructuradeinformaciónpropuesta.
+Construccióndelosdiagramasentidad-relación
+Conbaseeneldiccionariodedatosyenlasrelacionesdefinidaspreviamente,seconstruyeron
+diagramas entidad-relación para representar gráficamente la estructura de la información de la
+plataforma. Se elaboró un diagrama para cada uno de los cinco módulos, además de un diagrama
+generaldestinadoamostrarlasrelacionesentrelosmódulosysusprincipalesentidades.
+Para facilitar la lectura y evitar una representación excesivamente extensa, los diagramas
+muestranlosnombresdelastablasyúnicamenteloscamposcorrespondientesalasclavesprimarias
+(PK) y las claves foráneas (FK), omitiendo los demás atributos. Asimismo, se representaron las
+conexiones y cardinalidades entre las entidades y se utilizó una codificación de colores para
+distinguirlosmódulosyfacilitarlaidentificaciónvisualdesuscomponentes.
+3.4.2. Diseño de la arquitectura de software (A2.2)
+La actividad de diseño de la arquitectura de software tuvo como propósito definir la
+organizaciónestructuraldelasolución,estableciendosuscomponentesprincipales,responsabilidades
+e interacciones. Para desarrollar esta actividad, se adoptó el modelo de vistas 4+1 propuesto
+por (Kruchten, 1995), utilizándolo como marco de referencia para organizar el diseño desde las
+perspectivas de escenarios, lógica, procesos, desarrollo y física. Para documentar y organizar
+la información se utilizaron planillas de Excel almacenadas en Google Drive, mientras que las
+representacionesgráficasseelaboraronmedianteDraw.io.
+Vistadeescenarios:diagramasdecasosdeuso
+Apartirdelosrequerimientosfuncionalesdefinidosdurantelafasedeanálisis,seidentificaron
+los actores y las interacciones necesarias para cada uno de los cinco módulos de la plataforma.
+Como primer paso, se elaboró una matriz general de casos de uso, en la que se registraron
+el identificador, nombre, módulo asociado, actor principal, requerimientos relacionados y una
+descripcióndelalcancedecadacasodeuso.
+Posteriormente, se desarrollaron las especificaciones individuales de los casos de uso,
+documentando para cada uno su objetivo, actores, precondiciones, frecuencia, flujo básico,
+flujos alternativos, postcondiciones, relaciones con otros casos de uso y observaciones. Una vez
+completadaestadocumentación,seelaboróundiagramageneraldecasosdeuso,cuyafinalidadfue
+proporcionarunavisiónglobaldelaplataforma,representandoloscincomódulosquelacomponen
+y los actores que interactúan con cada uno de ellos. Finalmente, se elaboraron los diagramas
+específicos por módulo, siguiendo las reglas de modelado UML para representar los casos de uso
+ysusrelaciones.Entotal,sedocumentaron19casosdeuso,manteniendolacorrespondenciaentre
+susespecificaciones,losrequerimientosfuncionalesysusrespectivasrepresentacionesgráficas.
+Vistalógica:diagramaentidad-relación
+Para abordar esta vista, inicialmente se consideró la elaboración de un diagrama de clases
+UML, debido a que este permite representar la estructura estática del sistema mediante clases,
+31
+## PAGE 40
+Capítulo3.Actividadesrealizadas
+atributos, operaciones y relaciones. Sin embargo, al revisar los entregables desarrollados durante
+la actividad A2.1, se determinó que los diagramas entidad-relación ya proporcionaban una
+representación detallada de la estructura de datos de la plataforma, incluyendo sus entidades,
+atributos,claves,relacionesycardinalidades.
+Considerandoqueeldiseñodelasoluciónseencontrabaorientadoprincipalmentealagestión
+y persistencia de información, se decidió reutilizar los diagramas entidad-relación elaborados
+para los cinco módulos y el modelo general, en lugar de generar una representación adicional
+mediante un diagrama de clases. Esta decisión permitió evitar la duplicación de información
+estructural y mantener la coherencia entre el diseño del modelo de datos y la arquitectura de la
+solución. Como complemento, se utilizaron el diccionario de datos y la documentación de las
+relaciones y cardinalidades elaboradas durante A2.1, manteniéndolos como referencia para las
+etapasposterioresdeimplementación.
+Vistadeprocesos:diagramasdeactividades
+A partir de los casos de uso documentados, se elaboró inicialmente una matriz de diagramas
+de actividades. En ella se organizaron los procesos que serían representados, registrando el
+identificador de cada diagrama, el módulo correspondiente, los casos de uso y requerimientos
+funcionales asociados, junto con una descripción general del flujo de trabajo. Durante esta
+planificación, se procuró agrupar la mayor cantidad posible de casos de uso relacionados en
+un mismo diagrama, siempre que su integración permitiera mantener una representación clara,
+coherenteycomprensibledelosprocesos.
+Posteriormente,tomandocomoreferencialainformaciónorganizadaenlamatriz,seelaboraron
+ocho diagramas de actividades. Para su construcción, se consideraron las secuencias de acciones,
+decisiones e interacciones involucradas en cada proceso y, cuando fue necesario, se incorporaron
+carriles de responsabilidad (swimlanes) para diferenciar la participación de los usuarios y los
+componentes de software. De esta manera, se mantuvo la correspondencia entre la planificación
+de los diagramas, los casos de uso y los requerimientos funcionales asociados a los cinco módulos
+delaplataforma.
+Vistadedesarrollo:diagramadecomponentesypaquetes
+Para desarrollar esta vista, se tomó como punto de partida la arquitectura de tres capas y el
+stacktecnológicoseleccionadopreviamente.Apartirdeestasdefiniciones,seorganizólaestructura
+deloscomponentesdesoftware,identificandoloselementoscorrespondientesalfrontend,backend
+ycapadepersistencia,juntoconsusresponsabilidadeseinteracciones.
+Enelfrontend,sedefinieronlosmódulosdeinterfazcorrespondientesalasfuncionalidadesde
+laplataforma,considerandoademásloscomponentesdestinadosalaautenticaciónycomunicación
+con los servicios del backend. Para este último, se estableció una organización modular basada en
+la separación de responsabilidades entre controladores, servicios y repositorios, utilizando Spring
+Boot como tecnología principal. Asimismo, se incorporaron los mecanismos de acceso a datos
+mediante Spring Data JPA y PostgreSQL, junto con los servicios externos y mecanismos de
+32
+## PAGE 41
+Capítulo3.Actividadesrealizadas
+integracióncontempladosparalasolución.Finalmente,estaorganizaciónseplasmóenundiagrama
+de componentes y paquetes, estableciendo una referencia estructural para orientar la posterior
+implementacióndelsoftware.
+Vistafísica:diagramadedespliegue
+Para desarrollar esta vista, se consideraron las condiciones de infraestructura previstas para
+la ejecución de la plataforma, tomando como referencia el entorno tecnológico definido para su
+implementación.Enprimerlugar,seidentificaronlosnodosdeejecuciónnecesarios,diferenciando
+el equipo cliente desde el cual accederían los funcionarios, el servidor institucional destinado al
+alojamientodelasoluciónylosserviciosexternosrequeridosparalasintegracionesprevistas.
+Posteriormente, se definió la distribución de los componentes dentro de la infraestructura
+considerada, estableciendo un único servidor físico institucional en el que se alojarían, mediante
+contenedoresDocker,losservicioscorrespondientesalfrontend,backendybasededatos.Paraello,
+se contempló NGINX como servidor web para servir la aplicación frontend compilada, OpenJDK
+17comoentornodeejecucióndelaaplicaciónbackenddesarrolladaconSpringBootyPostgreSQL
+15comosistemagestordebasededatos.Asimismo,sedefinieronlosmecanismosdecomunicación
+entre los contenedores y los servicios externos, considerando los protocolos y puertos necesarios
+para el intercambio de información. Finalmente, estas definiciones se representaron mediante un
+diagramadedespliegue,estableciendounareferenciadelainfraestructuratecnológicaprevistapara
+lafuturaejecucióndelaplataforma.
+3.4.3. Prototipado de interfaces de usuario (A2.3)
+aaaaaaaaaaaaaaa
+Diseñodemaquetaseinteracciónvisualaaaaaaaaaaaa
+Prototiposdelasinterfacesprincipalesaaaaaaaaaaaaa
+3.5. Fase 3: Desarrollo incremental del prototipo funcional
+3.5.1. Configuración del entorno de desarrollo (A3.1)
+3.5.2. Implementación del módulo principal-Core (A3.2)
+3.5.3. Desarrollo incremental de los módulos funcionales (A3.3)
+3.6. Fase 4: Evaluación, pruebas globales y cierre
+En esta sección se describirá la estrategia de verificación funcional y validación del prototipo
+frentealacontrapartetécnica.
+3.6.1. Pruebas globales, validación de endpoints y marcha blanca
+En esta subsección se detallarán los resultados de las pruebas de integración en Postman,
+permisosRBACylaevaluaciónenentornodepruebas.
+33
+## PAGE 42
+Capítulo3.Actividadesrealizadas
+3.6.2. Documentación técnica final y manuales de usuario
+En esta subsección se sintetizará la elaboración de los artefactos de entrega, manuales de
+usuarioypautasdedespliegue.
+3.7. Síntesis del capítulo
+En esta sección se presentará un resumen integrador de las actividades realizadas y los
+artefactosconstruidosalolargodelcapítulo.
+34
+## PAGE 43
+Capítulo 4
+Resultados y Discusión
+## PAGE 44
+Capítulo4.ResultadosyDiscusión
+4. Resultados y Discusión
+En este capítulo se presentarán los resultados obtenidos y en forma simultánea se discutirá
+la validez de éstos. En caso de requerirse se indicarán los procedimientos de tratamiento de
+la información (o datos) para obtener aquella información relevante al trabajo. Aquí es muy
+importante el análisis de la información (discusión), la comparación de los resultados obtenidos
+con aquellos obtenidos por otros grupos de trabajo (resultados publicados) pues esta discusión es
+labasedelplanteamientodelasconclusionesdeltrabajo.
+36
+## PAGE 45
+Capítulo 5
+Conclusión
+## PAGE 46
+Capítulo5.Conclusión
+5. Conclusión
+Selistaránlasconclusionesquesedesprendendeladiscusiónrealizadaenelcapítuloanterior.
+Cadaconclusióncorresponderáaunpárrafo,siendoprecedidoporalgunaviñeta.
+En general, las figuras (gráficos, láminas, fotografías, etc.) deben ir en hojas tamaño carta en
+tamañomediapáginaomúltiplosdeestetamaño.
+Debetenerseespecialcuidadoenlorelativoaimpresión(manchas),redacciónyortografía.El
+excesodefaltasortográficasserácausal.
+38
+## PAGE 47
+Bibliografía
+Atlassian(2025). Jiraservicemanagement:High-velocityitservicemanagement. Sitioweboficial.
+AXELOSLimited(2019). ITILFoundation:ITIL4Edition. TSO(TheStationeryOffice),London,
+UK.
+ConsejoparalaTransparencia(2025). Estructuraorgánicayorganigrama:Gobiernoregionaldela
+araucanía. PortaldeTransparenciaDigital.
+Cubo, A., Hernández Carrión, J. L., Porrúa, M., and Roseth, B. (2022). Guía de transformación
+digitaldelgobierno. Technicalreport,BancoInteramericanodeDesarrollo.
+Freshworks Inc. (2025). Freshservice: Intelligent service management for modern it. Sitio web
+oficial.
+Gobierno Regional de La Araucanía (2025). Misión institucional del gobierno regional de la
+araucanía. Sitioweboficial.
+Goldman, N. and Narayanaswamy, K. (1992). Software evolution through iterative prototyping.
+In Proceedings of the 14th International Conference on Software Engineering (ICSE), pages
+158–172.
+International Organization for Standardization (2017). Iso/iec 19770-1:2017 it asset management
+—part1:Itassetmanagementsystems—requirements.
+International Organization for Standardization (2018). Iso/iec 20000-1:2018 information
+technology—servicemanagement—part1:Servicemanagementsystemrequirements.
+Kruchten, P. (1995). Architectural blueprints—the “4+1” view model of software architecture.
+IEEESoftware,12(6):42–50.
+Larman,C.(2004). ApplyingUMLandPatterns:AnIntroductiontoObjectOrientedAnalysisand
+DesignandIterativeDevelopment. PrenticeHallPTR,3rdedition.
+Liu, P., Yuan, W., Fu, J., Jiang, Z., Hayashi, H., and Neubig, G. (2023). Pre-train, prompt,
+and predict: A systematic survey of prompting methods in natural language processing. ACM
+ComputingSurveys,55(9):1–35.
+Ministerio del Interior (2005). Dfl 1: Fija el texto refundido, coordinado, sistematizado y
+actualizado de la ley n.º 19.175, orgánica constitucional sobre gobierno y administración
+regional. BibliotecadelCongresoNacionaldeChile(BCN).
+MinisterioSecretaríaGeneraldelaPresidencia(2019). Leyn.º21.180sobretransformacióndigital
+## PAGE 48
+CapítuloBIBLIOGRAFÍA
+delestado. BibliotecadelCongresoNacionaldeChile(BCN).
+ServiceNowInc.(2025). Servicenowitservicemanagementplatform. Sitioweboficial.
+Sommerville,I.(2016). SoftwareEngineering. PearsonEducation,Essex,UK,10thedition.
+Teclib’ (2025). Glpi project: Open source it asset management and service desk software. Sitio
+weboficial.
+Touvron, H., Martin, L., Stone, K., et al. (2023). Llama 2: Open foundation and fine-tuned chat
+models. arXivpreprintarXiv:2307.09288.
+40
+## PAGE 49
+Anexos
+41
+## PAGE 50
+Anexo A
+Organigrama estructural del Gobierno
+Regional de La Araucanía
+Este anexo reúne la representación visual íntegra de la estructura orgánica del Gobierno
+Regional de La Araucanía. Su objetivo es complementar la contextualización presentada en
+el Capítulo 2, permitiendo apreciar con detalle la ubicación jerárquica del Departamento de
+TecnologíasdelaInformación(DTI)comounaunidadestratégicadesoportetransversaldependiente
+delaAdministraciónRegional(ConsejoparalaTransparencia,2025).
+## PAGE 51
+CapítuloA.OrganigramaestructuraldelGobiernoRegionaldeLaAraucanía
+COSORE Gobernador Regional Consejo Regional
+Gabinete y Secretaría Ejecutiva del
+Comunicaciones Consejo Regional
+Departamento Jurídico Unidad de Control
+Sección de Rendiciones
+Sección de Control Interno
+Sección de Auditoría
+Administrador Regional Interna
+Departamento de Medio Departamento de
+Departamento de Gestión Ambiente, Emergencia y Tecnologías de la
+Estratégica
+Riesgo Información
+División de Administración División de Planificación y División de Presupuesto e División de Desarrollo División de Infraestructura División de Fomento e
+y Finanzas Desarrollo Regional Inversión Regional Social y Humano y Transporte Industria
+Unidad de Planificación,
+Unidad de Planificación Unidad de Bienestar Social Unidad de Transporte y Unidadde Fomento
+Unidad de Tesorería Políticas Pública y Presupuestaria y Cultural Telecomunicaciones Productivo
+Ordenamiento Territorial
+Unidad de Desarrollo Unidad de Ciencia,
+Unidad de Operación de Unidad de Inversión Social Unidad de Agua y
+Unidad de Funcionamiento Territorial, Local y Inversiones y Equidad Territorial Saneamiento Sanitario Tecnología, Conocimiento
+Participación Ciudadana e Innovación (CTCI)
+Unidad de Relaciones
+Unidad de Admisibilidad y Unidad de Validación de Internacionales, Comercio
+Oficina de Partes Evaluación Estados de Pago Unidad Administrativa Unidad de Energía Exterior y Atracción de
+Inversiones
+Unidad deInversión Unidad de Asociatividad
+Unidad de Desarrollo de Unidad Administrativa Unidad Administrativa Municipal y Activos no Empresarial y
+Personas
+Financieros Cooperativismo
+Unidad de Inversión
+Unidad de Contabilidad Unidad Administrativa
+Infraestructura Pública
+Unidad Administrativa
+FiguraA.1:OrganigramaestructuraldelGobiernoRegionaldeLaAraucanía
+43
+## PAGE 52
+Anexo B
+Pauta de entrevistas e informe de
+diagnóstico operacional (A1.1)
+Este anexo contiene la pauta formal de entrevistas semiestructuradas aplicada al personal del
+DTI, el registro consolidado de hallazgos por funcionario y el inventario de insumos recopilados
+duranteelhitodelevantamientooperacional.
+## PAGE 53
+CapítuloB.Pautadeentrevistaseinformedediagnósticooperacional(A1.1)
+ACTIVIDAD A1.1
+PAUTA DE ENTREVISTAS E INFORME DE
+DIAGNÓSTICO
+PROYECTO: Prototipo Funcional de un Sistema Web para la Gestión Centralizada de
+Información y Solicitudes del Departamento de Tecnologías de la Información del GORE
+Araucanía
+ACTIVIDAD: A1.1 Levantamiento y Diagnóstico
+FECHA DE EJECUCIÓN: 07 al 21 de Septiembre de 2026
+AUTOR: Benjamín Jared Cruzado Fuentes
+SUPERVISOR: Diego Iturra Neira (Encargado DTI)
+1. Bitácora de Decisiones Metodológicas y Marco de Trabajo
+Para fines de registro académico e histórico del proyecto de práctica, se documentan las
+siguientes decisiones clave adoptadas durante la ejecución del hito A1.1:
+● Estrategia de Levantamiento (Individual + Consenso): Inicialmente se planteó
+una sola reunión plenaria. No obstante, por indicación del supervisor en terreno
+(Diego Iturra), se adoptó una estrategia de trabajo en dos etapas secuenciales:
+Etapa A (Entrevistas individuales 1 a 1): Entrevistas particulares a 5 de los
+6 integrantes del DTI (quedando 1 persona ausente por licencia médica). En
+el caso de la funcionaria ausente, se revisaron sus insumos y documentación
+técnica entregados previamente para identificar la problemática de su área,
+omitiendo únicamente la pauta de preguntas profundas. Esta modalidad
+individual permitió levantar requerimientos específicos y fuentes de
+información particulares de cada unidad sin sesgos grupales.
+Etapa B (Sesión General de Consenso y Validaciones): Instancia plenaria
+con el equipo del DTI con el fin de exponer los hallazgos unificados, resolver
+discrepancias en los flujos de trabajo actuales y consolidar la información
+requerida para dar paso a la Actividad A1.2 (Matriz de requerimientos).
+● Tratamiento de la Información de Entrada: Se identificó una alta dispersión de
+datos operativos alojados en múltiples planillas de cálculo de Microsoft Excel y
+Google Sheets. Se decidió tomar estas planillas como la línea base (semilla de
+datos) para estructurar la Ficha Unificada del Funcionario y el módulo de inventario
+(ITAM).
+45
+## PAGE 54
+CapítuloB.Pautadeentrevistaseinformedediagnósticooperacional(A1.1)
+2. Instrumento de Levantamiento: Pauta Formal de Entrevista
+Bloque A: Apertura y Enfoque del Diagnóstico
+● P1.1 (Bienvenida y Propósito de la Entrevista): Saludo inicial y agradecimiento
+por el tiempo otorgado, explicando que el objetivo principal del levantamiento es
+comprender los flujos operacionales diarios, puntos de dolor y registros actuales
+para alimentar el diseño del prototipo web de titulación.
+● P1.2 (Contexto en el Plan de Trabajo): Presentación del marco metodológico del
+proyecto dentro de la Fase 1: Análisis y Levantamiento de Requerimientos
+(correspondiente al hito A1.1) y su articulación con las 4 fases globales del Plan de
+Trabajo (Fase 1: Levantamiento -> Fase 2: Diseño -> Fase 3: Desarrollo -> Fase 4:
+Pruebas y Cierre).
+Bloque B: Diagnóstico General y Necesidades de Centralización
+● P2.1: Desde su perspectiva operacional y trabajo del día a día, ¿qué procesos o
+flujos de información consideran indispensables centralizar en la nueva plataforma
+web?
+● P2.2: Pensando en la estructura general del sistema, ¿cuáles consideran que
+deberían ser los módulos o secciones principales que compongan la aplicación?
+Bloque C: Diagnóstico de Insumos y Registros Actuales
+● P3.1 (Catastro de Equipos): Considerando que existe un levantamiento en curso
+de computadores y sistemas operativos en la institución, ¿cómo visualizan la
+integración de dicho catastro dentro del inventario inicial del sistema web?
+● P3.2 (Integración Formulario vs. Sistema Web): Respecto al flujo actual de
+digitalización mediante Google Forms/Scripts para la solicitud de accesos:
+○ a) ¿Prefieren que el sistema web reemplace directamente el formulario para
+recepcionar solicitudes en la plataforma?
+○ b) ¿O consideran más oportuno mantener el Google Form y conectar los
+datos automáticamente a la base de datos de la plataforma web?
+● P3.3 (Estado y Calidad de los Datos): Con relación a las planillas Excel utilizadas
+actualmente, ¿consideran que la información está lo suficientemente actualizada
+como para ser cargada como base de datos inicial, o prefieren realizar una
+limpieza/actualización de los datos directamente sobre el nuevo sistema web?
+● P3.4 (Criterios de Filtro y Atributos): Al analizar las columnas y datos que maneja
+cada integrante en sus planillas locales, ¿cómo proponen organizar, filtrar o
+descartar la información para su centralización?
+Bloque D: Reglas de Negocio, Roles y Trazabilidad
+● P4.1 (Perfiles y Accesos): ¿El sistema será de uso exclusivo para el personal del
+DTI o se contempla acceso para funcionarios de otras divisiones del GORE
+46
+## PAGE 55
+CapítuloB.Pautadeentrevistaseinformedediagnósticooperacional(A1.1)
+Araucanía? ¿Todos los integrantes del DTI tendrán el mismo nivel de permisos o
+existirá una jerarquía de perfiles?
+● P4.2 (Auditoría e Historial): ¿Es necesario mantener un registro de trazabilidad (log
+de eventos) sobre las modificaciones realizadas (por ejemplo, cambios de
+asignación de equipos o modificaciones en permisos de acceso)?
+Bloque E: Requerimientos Técnicos, Arquitectura y UI/UX
+● P5.1 (Diseño de Interfaz): ¿Tienen preferencias visuales, lineamientos de diseño o
+estándares institucionales específicos para la interfaz gráfica del sistema?
+● P5.2 (Stack Tecnológico): Respecto a las tecnologías de desarrollo (Frontend,
+Backend, Base de Datos), ¿existen restricciones técnicas por parte del DTI o se
+otorga libertad para proponer soluciones basadas en tecnologías Open Source?
+Bloque F: Cierre e Insumos Operativos
+● P6.1: ¿Qué planillas, formatos, scripts o archivos de registro locales me pueden
+compartir para analizar su estructura de campos e incluirlos en el diseño del modelo
+de datos?
+47
+## PAGE 56
+CapítuloB.Pautadeentrevistaseinformedediagnósticooperacional(A1.1)
+3. Registro Consolidado de Hallazgos y Respuestas por
+Funcionario
+Nota sobre la sistematización de hallazgos: Las entrevistas individuales se ejecutaron
+bajo un enfoque incremental y no redundante, registrando únicamente las observaciones y
+reglas de negocio no manifestadas por los entrevistados previos. Los datos presentados
+corresponden exclusivamente a los aportes específicos y requerimientos particulares de
+cada funcionario según su área.
+Funcionario Hallazgos y Requerimientos Levantados
+• Centralización de datos de funcionarios, equipamiento y accesos con
+búsqueda rápida por RUT.
+• Control de inventario departamental y seguimiento de equipos dados de
+baja en bodega.
+Janis
+• Perfilado de acceso: Administrador (gestión total) y Practicante/Lector (solo
+Jouannet
+consulta).
+• Registro auditable (log) de cambios sobre asignaciones de activos y
+permisos.
+• Interfaz alineada a colores institucionales del GORE, limpia y no recargada.
+• Registro histórico y trazabilidad bidireccional entre funcionarios y equipos.
+• Consulta por equipo: historial completo de uso buscando por MAC.
+• Consulta por funcionario: equipos vigentes e historial asignado previamente.
+Manuel
+• Línea base: el historial comenzará a registrarse dinámicamente desde la
+López
+marcha blanca.
+• Libertad técnica total para elegir el stack (Backend, Frontend y BD Open
+Source).
+• Búsqueda y vinculación bidireccional de equipos accesible directamente por
+Willy
+Dirección MAC.
+• Registro y consulta del estado de contratos, datos generales, vigencia,
+plazos, valores y link al documento digital.
+José Miguel
+• Rol Editor exclusivo para Diego Iturra; perfil Lector para el resto del equipo.
+Sáez
+• (Nota: Se descarta la implementación de Chatbot por redundancia con
+Google Drive).
+• Alertas automáticas para fin de ejecución, garantías, pagos, montos y
+plazos de contratos.
+• Control del ciclo de vida de licitaciones (Enviado a funcionamiento,
+Diego Iturra
+Publicación, Ofertas, Orden de compra; Resuelto/Modificado/Cancelado).
+• Rediseño de administración de tickets por correo: asignación de técnico,
+progreso y feedback/notificaciones automáticas al usuario.
+• Catastro en desarrollo de funcionarios vinculados a sus computadores y
+Jovani
+especificaciones.
+Coronado
+• Registro, control y seguimiento de notebooks/equipos de préstamo
+(Practicante)
+temporal.
+48
+## PAGE 57
+CapítuloB.Pautadeentrevistaseinformedediagnósticooperacional(A1.1)
+• Aporte de la matriz de datos de personal con atributos clave: Resolución
+Vanesa Exenta, División, Unidad, Funcionario, Cargo, Sistema Auth, Encargado de
+Adriazola Área, Consultor activo, Lobby, Firma DocDigital, Correo GORE, Firmas e
+Intranet2.
+(Propuesta de Inducción)
+Benjamín
+• Módulo con documentación básica, guías y enlaces de interés para acelerar
+Cruzado
+el aprendizaje de futuros practicantes en el DTI.
+4. Inventario de Insumos y Documentación Recopilada
+Como resultado del proceso de entrevistas y diagnóstico operacional con el equipo del DTI,
+se identificaron y recopilaron diversos insumos de información, planillas locales y
+repositorios de datos. A continuación, se consolida el inventario de archivos y accesos
+proporcionados por cada funcionario, los cuales constituirán la base para el modelado de
+datos y la estructuración de la Ficha Unificada del Funcionario:
+Fun. Insumo / Estructura Simplificada de
+Descripción del Contenido
+Resp. Archivo Campos
+Planilla Excel: Matriz maestra que consolida la
+Vanesa Consolidados estructura organizacional y las - Estructura Administrativa
+Adriazola de Funcionarios marcas de acceso a sistemas del - Indicadores de Estado y Acceso
+y cargos 2026 personal del GORE Araucanía
+- Datos de Configuración Técnica e
+Matriz unificada de inventario
+Identificación
+técnico, configuración de redes y
+Planilla Excel: - Especificaciones de Hardware e
+Willy registro base de
+informática Inventario (ITAM)
+solicitudes/tickets de soporte del
+- Registro Operativo y Flujo de
+GORE Araucanía.
+Tickets de Soporte
+- Datos de la Solicitud e Identificación
+Planilla Excel /
+Matriz de registro, seguimiento - Datos del Solicitante y
+Formulario:
+operativo y control de Aprobaciones
+Registro de
+aprobaciones para solicitudes de - Datos del Funcionario / Usuario
+solicitudes de
+habilitación, modificación o baja Final
+accesos
+de accesos informáticos de - Justificación y Respaldo
+informáticos
+funcionarios. - Gestión Operativa TI y Sistemas
+GORE. 2
+Solicitados
+Janis • Tablas y Repositorios en BD
+Código /
+Jouannet • Estructura de Reglas de Negocio en
+Script: Lógica del servidor en Google
+Código:
+Backend y Apps Script que procesa las
+- Vínculos Laborales Validados
+Frontend solicitudes, aplica reglas de
+- Restricciones por Vínculo
+Registro de validación de negocio, asigna
+- Mantenimiento de Catálogo
+solicitudes de permisos según vínculo laboral,
+- Estructura Jerárquica y
+accesos gestiona perfiles y ejecuta el flujo
+Aprobadores
+informáticos de correos de aprobación.
+- Lógica de Asignación Automática de
+GORE
+Correos
+49
+## PAGE 58
+CapítuloB.Pautadeentrevistaseinformedediagnósticooperacional(A1.1)
+Repositorio institucional • Estructura de Directorios por
+centralizado que contiene los Proceso Licitatorio
+Carpeta expedientes digitales, bases • Documentos Administrativos y
+José
+Compartida técnicas, antecedentes Legales (PDF)
+Miguel
+Google Drive: administrativos, circulares • Aclaraciones y Modificaciones
+Sáez
+LICITACION aclaratorias y ofertas de • Archivos de Trabajo Interno (OF /
+proveedores de los procesos de POF / Editables)
+licitación. • Ofertas de Proveedores (.zip)
+Planilla Excel: Levamiento en desarrollo que
+PLANILLA vincula a los funcionarios de la
+CATASTRO DE institución con su equipamiento • Identificación del Usuario
+Jovani
+BAJAS DE computacional asignado y • Atributos del Equipo
+Coronado
+EQUIPOS especificaciones técnicas, • Estado y Asignación
+FUNCIONARIO además de llevar el control de
+S equipos de préstamo temporal.
+Script y
+Sistema automatizado de
+Planilla Excel
+recepción, flujo operativo y • Datos del Requerimiento
+en Google
+Diego registro histórico de solicitudes • Identificación del Solicitante
+Drive
+Iturra de soporte técnico ingresadas • Gestión Operativa del Ticket.
+Mesa Soporte -
+vía correo electrónico a la casilla • Cierre y Evaluación
+Google
+corporativa del DTI.
+Workspace
+5. Síntesis y Diagnóstico Integral del Levantamiento
+El proceso de levantamiento realizado en el Departamento de Tecnologías de la Información
+(DTI) del GORE Araucanía evidencia una operación caracterizada por la fragmentación de
+información y el uso de repositorios aislados (planillas Excel locales, formularios
+independientes y flujos por correo). Aunque el departamento mantiene un control operativo
+de sus áreas, la falta de una plataforma centralizada genera cuellos de botella en la
+trazabilidad, duplicidad de datos y tiempos elevados de consulta.
+A partir del análisis consolidado con el equipo técnico, se diagnostican las siguientes
+brechas y oportunidades de mejora estructuradas por dominio:
+● Gestión de Personal y Ficha Unificada: Existe la necesidad crítica de consolidar
+una Ficha Unificada del Funcionario. Actualmente, los datos administrativos y de
+accesos a sistemas (Auth, DocDigital, Lobby, Intranet2) se gestionan de forma
+desligada del equipamiento informático.
+● Gestión de Activos (ITAM) y Trazabilidad: Se identifica la carencia de un historial
+dinámico que vincule el ciclo de vida de los equipos con sus usuarios. El sistema
+debe resolver la trazabilidad bidireccional registrando la memoria de asignaciones de
+manera auditable a partir de la marcha blanca.
+● Control de Contratos y Alertas: La administración de contratos se respalda en
+repositorios en Drive sin un sistema proactivo de notificaciones, lo que exige
+implementar alertas automáticas de vencimientos, garantías y control de estados de
+licitación dirigidos a la jefatura.
+50
+## PAGE 59
+CapítuloB.Pautadeentrevistaseinformedediagnósticooperacional(A1.1)
+● Atención y Gestión de Requerimientos (Tickets): Si bien el DTI cuenta
+actualmente con un flujo funcional implementado mediante formularios, scripts y
+planillas en Google Drive para la atención de soporte, se requiere modernizar la
+experiencia operativa e incorporar capacidad analítica. El nuevo sistema web debe
+migrar este flujo hacia un módulo integrado que centralice las solicitudes en la Ficha
+del Funcionario y proporcione un dashboard con estadísticas de atención (tiempos
+de respuesta, volumen de tickets por área y tipos de incidencia más frecuentes) para
+la toma de decisiones directivas.
+● Inducción y Capacitación Interna (Onboarding DTI): Se constata la ausencia de
+un repositorio centralizado de documentación operacional, guías de procedimiento y
+accesos rápidos para nuevos integrantes del departamento. Para acelerar la curva
+de aprendizaje de practicantes y nuevos funcionarios, se identifica la necesidad de
+incorporar un módulo de inducción que sistematice la documentación base y las
+mejores prácticas del DTI.
+Conclusión del Diagnóstico:
+El diagnóstico confirma la factibilidad y necesidad imperativa de desarrollar el prototipo web
+centralizado. Los insumos recopilados constituyen una base sólida y estructurada para dar
+paso inmediato a la Actividad A1.2: Matriz de Requerimientos Funcionales y No
+Funcionales, asegurando la alineación entre las necesidades operativas del DTI y las
+exigencias de la Ley N.º 21.180 sobre Transformación Digital del Estado.
+51
+## PAGE 60
+Anexo C
+Presentación ejecutiva de validación de
+requerimientos (Fase 1)
+Este anexo reúne las láminas de la presentación ejecutiva elaborada a partir de las entrevistas
+individuales y utilizada como base para la sesión plenaria de consenso con el equipo del
+DepartamentodeTecnologíasdelaInformación(DTI).Elmaterialpresentalapropuestapreliminar
+de estructura modular, los Requerimientos No Funcionales (RNF) y la priorización inicial del
+alcance del sistema, los cuales fueron posteriormente revisados y ajustados a partir de las
+observacionesdelequipo.
+## PAGE 61
+CapítuloC.Presentaciónejecutivadevalidaciónderequerimientos(Fase1)
+PROTOTIPO FUNCIONAL DE UN SISTEMA WEB PARA
+LA GESTIÓN CENTRALIZADA DE INFORMACIÓN Y
+SOLICITUDES DEL DEPARTAMENTO DE TECNOLOGÍAS
+DE LA INFORMACIÓN DEL GOBIERNO REGIONAL DE LA
+ARAUCANÍA
+Fase 1: Análisis y Levantamiento de Requerimientos
+Autor: Benjamín Jared Cruzado Fuentes
+Supervisor: Diego Iturra Neira (Encargado DTI)
+Resumen Ejecutivo de la Propuesta
+Problema Alcance
+Datos operacionales y de activos fragmentados Desarrollo de un prototipo web exclusivo para el
+en planillas aisladas, generando opacidad e DTI, enfocado únicamente en la gestión de
+ineficiencia en el soporte. inventario y tickets, sin integración con sistemas
+institucionales externos.
+Objetivo Cronograma
+Desarrollar un prototipo web funcional para Desarrollo iterativo de 16 semanas (4 fases
+centralizar la información y solicitudes del DTI operativas), ejecutado entre septiembre y
+del GORE Araucanía diciembre de 2026.
+Solución Beneficios
+Plataforma web cliente-servidor que unifica la Optimiza la atención de soporte, garantiza la
+gestión de activos (ITAM), accesos y tickets en un trazabilidad de activos por funcionario y alinea la
+repositorio auditable. gestión con la Ley de Transformación Digital.
+53
+## PAGE 62
+CapítuloC.Presentaciónejecutivadevalidaciónderequerimientos(Fase1)
+Plan de Trabajo y Estado Actual
+Priorización de Módulos (Alcance MoSCoW)
+Módulo 1: Ficha Unificada
+Must Have
+del Funcionario
+Módulo 2: Gestión de Must Have
+Activos de TI e Inventario M pr u o s to t ti H p a o v . e (Alta): Funcionalidad crítica imprescindible para el
+Should Have (Media): Funcionalidad importante que agrega un alto
+valor operacional.
+Módulo 3: Gestión de Won't Have Could Have (Baja): Funcionalidad deseable sujeto a disponibilidad
+Contratos y Licitaciones de tiempo en el desarrollo.
+Won't Have (Fuera de Alcance): Funcionalidad identificada pero
+descartada explícitamente para el alcance del prototipo funcional
+en esta etapa de práctica.
+Módulo 4: Solicitudes y
+Must Have
+Tickets de Soporte
+Módulo 5: Onboarding e
+Could Have
+Inducción DTI
+54
+## PAGE 63
+CapítuloC.Presentaciónejecutivadevalidaciónderequerimientos(Fase1)
+MÓDULO 1 · RF-FUN-01 A 05
+Ficha Unificada del Funcionario
+Funcionalidades
+1. Búsqueda y filtrado multicriterio de funcionarios.
+2. Consulta y edición de accesos institucionales.
+3. Visualización del equipamiento y activos asignados actualmente.
+4. Consulta del historial de trazabilidad de activos del funcionario.
+5. Gestión, sincronización y actualización de fichas de funcionarios.
+MÓDULO 2 · RF-INV-01 A 05
+Gestión de Activos e Inventario ITAM
+Funcionalidades
+1. Gestión y control de Bodega DTI (Equipos deteriorados o de baja).
+2. Gestión del Inventario Operativo e Insumos DTI.
+3. Asignación y desasignación de equipamiento computacional.
+4. Gestión y trazabilidad del parque computacional asignado.
+5. Gestión, trazabilidad y alertas de licencias y suscripciones (SCL).
+55
+## PAGE 64
+CapítuloC.Presentaciónejecutivadevalidaciónderequerimientos(Fase1)
+MÓDULO 4 · RF-SOP-01 A 07
+Solicitudes y Tickets de Soporte
+Funcionalidades
+1. Ingesta e ingreso automatizado de tickets de soporte (vía Email /
+Manual).
+2. Asignación de técnico responsable, categorización y gestión de
+estados.
+3. Búsqueda y filtrado multicriterio de tickets.
+4. Visualización de historial e interacción de tickets.
+5. Notificación de resolución y consulta de estado por el remitente.
+6. Visualización de métricas de atención y volumen de solicitudes
+en Dashboard técnico.
+Ingesta Categorización Estados Notificación
+7. Sistema de alertas preventivas y notificaciones por estado/SLA
+de tickets.
+MÓDULO 5 · RF-IND-01 A 03
+Onboarding e Inducción DTI
+Funcionalidades
+1. Publicación y edición de fichas/resúmenes de inducción.
+2. Visualización y consulta de resúmenes informativos.
+3. Panel de accesos rápidos e hipervínculos a fuentes oficiales.
+56
+## PAGE 65
+CapítuloC.Presentaciónejecutivadevalidaciónderequerimientos(Fase1)
+RNF-01 A RNF-07
+Requerimientos No Funcionales y Seguridad
+RNF-01 RNF-02 RNF-03
+Control de acceso y sesiones Registro de auditoría Tiempo de respuesta del
+sistema
+RNF-04 RNF-05 RNF-06
+Diseño de interfaz adaptativo Arquitectura de software Compatibilidad web
+modular
+RNF-07
+Trazabilidad y no alterabilidad
+de datos
+Espacio de Preguntas y Comentarios
+PROTOTIPO FUNCIONAL DE UN SISTEMA WEB PARA LA GESTIÓN CENTRALIZADA DE INFORMACIÓN Y
+SOLICITUDES DEL DEPARTAMENTO DE TECNOLOGÍAS DE LA INFORMACIÓN DEL GOBIERNO REGIONAL DE LA
+ARAUCANÍA
+57

@@ -2,6 +2,7 @@ export type JsonValue = string | number | boolean | null | JsonValue[] | { [key:
 
 export type TipoSolicitud = 'Habilitacion' | 'Modificacion' | 'Deshabilitacion';
 export type FiltroTipoSolicitud = '' | TipoSolicitud;
+export type EstadoSolicitud = 'Recibida' | 'Pendiente' | 'Procesada' | 'En Proceso' | 'Rechazado';
 
 export interface SolicitudResumen {
   idSolicitud: number;
@@ -9,7 +10,7 @@ export interface SolicitudResumen {
   tipoSolicitud: TipoSolicitud;
   rutFuncionario: string | null;
   nombreFuncionario: string | null;
-  estadoSolicitud: string;
+  estadoSolicitud: EstadoSolicitud;
   fechaRecepcion: string;
 }
 
@@ -25,7 +26,7 @@ export interface SolicitudDetalle {
   idSolicitud: number;
   codigoSolicitud: string;
   tipoSolicitud: TipoSolicitud;
-  estadoSolicitud: string;
+  estadoSolicitud: EstadoSolicitud;
   fechaRecepcion: string;
   datosJsonRecibidos: JsonValue;
   resultadoProcesado?: JsonValue | null;

@@ -161,7 +161,7 @@ public class SolicitudAprobacionService {
         if (solicitudes.marcarProcesada(id) != 1) {
             throw error(HttpStatus.CONFLICT, "No se pudo actualizar el estado de la solicitud.");
         }
-        return new SolicitudAprobacionResponse(id, solicitud.codigoSolicitud(), "Procesado",
+        return new SolicitudAprobacionResponse(id, solicitud.codigoSolicitud(), "Procesada",
                 funcionarioId, auditoria.id(), auditoria.fecha());
     }
 

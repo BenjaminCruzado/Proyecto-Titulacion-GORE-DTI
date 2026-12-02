@@ -13,9 +13,9 @@
       <div><p class="eyebrow"><span class="material-symbols-outlined" aria-hidden="true">inbox</span>Solicitud recibida</p><h1><span class="material-symbols-outlined" aria-hidden="true">description</span>{{ item.codigoSolicitud }}</h1><p class="intro">{{ item.tipoSolicitud }} · {{ item.estadoSolicitud }}</p></div>
       <div class="header-actions">
         <div class="received"><span>Fecha de recepción</span><strong>{{ item.fechaRecepcion | date:'dd-MM-yyyy HH:mm' }}</strong></div>
-        @if (!(item.tipoSolicitud === 'Habilitacion' && item.estadoSolicitud === 'Procesado')) {
-          <button class="save-progress" type="button" (click)="guardarProgreso()"
-            [disabled]="guardandoProgreso() || !preparacionLista() || !['Pendiente', 'En Proceso'].includes(item.estadoSolicitud)">
+        @if (!(item.tipoSolicitud === 'Habilitacion' && item.estadoSolicitud === 'Procesada')) {
+          <button id="requisito-guardar-progreso" class="save-progress" type="button" (click)="guardarProgreso()"
+            [disabled]="guardandoProgreso() || !preparacionLista() || !['Recibida', 'Pendiente', 'En Proceso'].includes(item.estadoSolicitud)">
             <span class="material-symbols-outlined" aria-hidden="true">save</span>{{ guardandoProgreso() ? 'Guardando…' : 'Guardar progreso' }}
           </button>
           <button class="approve-request" type="button" (click)="aprobar()"
@@ -27,10 +27,12 @@
     </header>
     @if (mensajeProgreso()) { <p class="progress-message success" role="status">{{ mensajeProgreso() }}</p> }
     @if (errorGuardarProgreso()) { <p class="progress-message failure" role="alert">{{ errorGuardarProgreso() }}</p> }
-    @if (item.tipoSolicitud === 'Habilitacion' && item.estadoSolicitud !== 'Procesado' && motivosAprobacion().length) {
+    @if (item.tipoSolicitud === 'Habilitacion' && item.estadoSolicitud !== 'Procesada' && motivosAprobacion().length) {
       <section class="progress-message failure" role="status" aria-labelledby="approval-block-title">
-        <strong id="approval-block-title">No se puede aprobar todavía. Revisa lo siguiente:</strong>
-        <ul>@for (motivo of motivosAprobacion(); track motivo) { <li>{{ motivo }}</li> }</ul>
+        <strong id="approval-block-title">Hay requisitos pendientes</strong>
+        <ul>@for (requisito of requisitosVisibles(); track requisito.mensaje) {
+          <li><button type="button" class="pending-requirement" (click)="navegarARequisito(requisito)">{{ requisito.mensaje }}</button></li>
+        }</ul>
       </section>
     } @else if (item.tipoSolicitud !== 'Habilitacion') {
       <p class="progress-message failure" role="status">El procesamiento definitivo aún está disponible solo para solicitudes de Habilitación.</p>
@@ -114,7 +116,7 @@
         }
       </div> }
 
-      <aside class="preparation-column" aria-label="Preparación de datos para PostgreSQL">
+      <aside id="requisito-preparacion-general" tabindex="-1" class="preparation-column" aria-label="Preparación de datos para PostgreSQL">
         @if (esHabilitacionProcesada()) {
           <section class="card processed-summary" aria-labelledby="processed-title">
             <h2 id="processed-title"><span class="material-symbols-outlined" aria-hidden="true">task_alt</span>Resultado aplicado al aprobar</h2>
@@ -184,15 +186,15 @@
         <h2 class="preparation-heading"><span class="material-symbols-outlined" aria-hidden="true">database</span>Preparación de datos para PostgreSQL</h2>
         <app-usuario-preparacion [usuario]="funcionario()" [progreso]="progreso()"
           [modoHabilitacion]="item.tipoSolicitud === 'Habilitacion'" />
-        <section class="card access-preparation-card">
+        <section id="requisito-accesos-preparacion-seccion" tabindex="-1" class="card access-preparation-card">
           <h2><span class="material-symbols-outlined" aria-hidden="true">vpn_key</span>Preparación de accesos</h2>
           <app-accesos-solicitud #accesosPreparacion modo="preparacion" [payload]="payload" [progreso]="progreso()" />
         </section>
-        <section class="card access-preparation-card">
+        <section id="requisito-grupos-correo-seccion" tabindex="-1" class="card access-preparation-card">
           <h2><span class="material-symbols-outlined" aria-hidden="true">mail</span>Preparación de grupos de correo</h2>
           <app-grupos-correo-solicitud #gruposCorreoPreparacion modo="preparacion" [payload]="payload" [progreso]="progreso()" />
         </section>
-        <section class="card access-preparation-card">
+        <section id="requisito-carpetas-preparacion-seccion" tabindex="-1" class="card access-preparation-card">
           <h2><span class="material-symbols-outlined" aria-hidden="true">folder_shared</span>Preparación de carpetas</h2>
           <app-accesos-solicitud #carpetasPreparacion modo="carpetas-preparacion" [payload]="payload" [progreso]="progreso()"
             [editarPermisoCarpeta]="item.tipoSolicitud === 'Habilitacion'" />

@@ -6,6 +6,7 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FuncionarioApiService } from '../../funcionarios/services/funcionario-api.service';
 import { SistemaCatalogo } from '../../funcionarios/models/funcionario.model';
 import { DecisionPreparacion, JsonValue, PreparacionMethasys, SolicitudPreparacion } from '../models/solicitud.model';
+import { requisitoTargetId } from '../utils/requisito-target.util';
 import { ordenarGruposAcceso } from '../../../shared/utils/acceso-order.util';
 
 type DecisionMethasys = 'PENDIENTE' | 'HABILITAR' | 'NO_HABILITAR';
@@ -107,6 +108,24 @@ export class MethasysPreparacionComponent implements OnChanges {
     }
     return motivos;
   }
+
+  destinoMotivoAprobacion(motivo: string): string {
+    if ((this.cargando() && motivo.startsWith('Espera a que termine'))
+        || (this.error() && motivo === this.error()) || !this.grupos().length) {
+      return requisitoTargetId('methasys-seccion');
+    }
+    for (const grupo of this.grupos()) for (const subgrupo of grupo.subgrupos) for (const perfil of subgrupo.perfiles) {
+      const referencia = `${perfil.sistema.codigoCatalogo} (${subgrupo.nombre})`;
+      if (!motivo.includes(referencia)) continue;
+      return motivo.includes('Falta decidir')
+        ? this.targetDecisionId(perfil.sistema.idSistema)
+        : this.targetPerfilId(perfil.sistema.idSistema);
+    }
+    return requisitoTargetId('methasys-seccion');
+  }
+
+  targetPerfilId(idSistema: number): string { return requisitoTargetId('methasys-perfil', String(idSistema)); }
+  targetDecisionId(idSistema: number): string { return requisitoTargetId('methasys-decision', String(idSistema)); }
 
   private valorSolicitado(): boolean {
     const payload = this.objeto(this.payload);

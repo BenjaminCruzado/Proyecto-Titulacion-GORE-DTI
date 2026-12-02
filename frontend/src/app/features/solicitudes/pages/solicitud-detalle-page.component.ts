@@ -12,6 +12,7 @@ import { RutFormatPipe } from '../../../shared/pipes/rut-format.pipe';
 
 interface CampoJson { key: string; value: JsonValue | undefined; }
 interface SeccionJson { titulo: string; campos: { key: string; etiqueta: string }[]; }
+interface RequisitoPendiente { mensaje: string; destino: string; }
 interface CarpetaEvaluadaSnapshot {
   claveOrigen: string;
   codigoCatalogo: string;
@@ -153,6 +154,10 @@ export class SolicitudDetallePageComponent implements OnInit {
     this.api.guardarProgreso(id, progreso).subscribe({
       next: (respuesta) => {
         this.progreso.set(respuesta.datosJsonPreparacion);
+        const actual = this.detalle();
+        if (actual && respuesta.estadoSolicitud) {
+          this.detalle.set({ ...actual, estadoSolicitud: respuesta.estadoSolicitud });
+        }
         this.firmaProgresoGuardado = this.firmaPreparacion(respuesta.datosJsonPreparacion);
         this.mensajeProgreso.set('Progreso guardado correctamente.');
         this.guardandoProgreso.set(false);
@@ -174,6 +179,55 @@ export class SolicitudDetallePageComponent implements OnInit {
 
   puedeAprobar(): boolean {
     return this.motivosAprobacion().length === 0;
+  }
+
+  requisitosVisibles(): RequisitoPendiente[] {
+    return this.requisitosPendientes().slice(0, 2);
+  }
+
+  requisitosPendientes(): RequisitoPendiente[] {
+    return this.motivosAprobacion().map((mensaje) => ({
+      mensaje,
+      destino: this.destinoMotivo(mensaje),
+    }));
+  }
+
+  navegarARequisito(requisito: RequisitoPendiente): void {
+    const destino = document.getElementById(requisito.destino);
+    if (!(destino instanceof HTMLElement)) return;
+    const acordeon = destino.closest('details');
+    if (acordeon) acordeon.open = true;
+    destino.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const control = destino.matches('input, select, textarea, button')
+      ? destino
+      : destino.querySelector<HTMLElement>('input:not(:disabled), select:not(:disabled), textarea:not(:disabled), button:not(:disabled)');
+    (control ?? destino).focus({ preventScroll: true });
+  }
+
+  private destinoMotivo(mensaje: string): string {
+    if (this.usuarioPreparacion?.motivosValidacionAprobacion().includes(mensaje)) {
+      return this.usuarioPreparacion.destinoMotivoAprobacion(mensaje);
+    }
+    if (this.accesosPreparacion?.motivosValidacionAprobacion().includes(mensaje)) {
+      return this.accesosPreparacion.destinoMotivoAprobacion(mensaje);
+    }
+    if (this.carpetasPreparacion?.motivosValidacionAprobacion().includes(mensaje)) {
+      return this.carpetasPreparacion.destinoMotivoAprobacion(mensaje);
+    }
+    if (this.gruposCorreoPreparacion?.motivosValidacionAprobacion().includes(mensaje)) {
+      return this.gruposCorreoPreparacion.destinoMotivoAprobacion(mensaje);
+    }
+    if (this.methasysPreparacion?.motivosValidacionAprobacion().includes(mensaje)) {
+      return this.methasysPreparacion.destinoMotivoAprobacion(mensaje);
+    }
+    if (mensaje.includes('Guarda la preparación')) return 'requisito-preparacion-general';
+    if (mensaje.includes('sección de información del funcionario')) return 'requisito-funcionario-seccion';
+    if (mensaje.includes('sección de accesos')) return 'requisito-accesos-preparacion-seccion';
+    if (mensaje.includes('sección de carpetas')) return 'requisito-carpetas-preparacion-seccion';
+    if (mensaje.includes('sección de grupos de correo')) return 'requisito-grupos-correo-seccion';
+    if (mensaje.includes('sección Methasys')) return 'requisito-methasys-seccion';
+    if (mensaje.includes('decisiones contradictorias')) return 'requisito-accesos-preparacion-seccion';
+    return 'requisito-preparacion-general';
   }
 
   motivosAprobacion(): string[] {
@@ -355,7 +409,7 @@ export class SolicitudDetallePageComponent implements OnInit {
   }
   esHabilitacionProcesada(): boolean {
     const item = this.detalle();
-    return item?.tipoSolicitud === 'Habilitacion' && item.estadoSolicitud === 'Procesado';
+    return item?.tipoSolicitud === 'Habilitacion' && item.estadoSolicitud === 'Procesada';
   }
   snapshotFuncionario(): Record<string, JsonValue> | null {
     const value = this.resultadoAprobacion()?.['funcionario'];

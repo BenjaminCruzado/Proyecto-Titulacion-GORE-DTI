@@ -1,0 +1,18 @@
+server:
+  address: 127.0.0.1
+
+rfcon01:
+  test-data-reset:
+    enabled: true
+
+auth:
+  local-password-setup:
+    enabled: true
+  email-verification:
+    enabled: false
+  google:
+    enabled: false
+
+google:
+  drive:
+    redirect-uri: ${GOOGLE_DRIVE_REDIRECT_URI:http://localhost:4200/api/integraciones/google-drive/callback}

@@ -1,0 +1,340 @@
+WORKBOOK docs\Prototipado\01-Requerimientos\TABLAS FASE 1.xlsx
+
+## SHEET HALLAZGOS
+ | Funcionario | Hallazgos y Requerimientos Levantados
+ | Janis Jouannet | • Centralización de datos de funcionarios, equipamiento y accesos con búsqueda rápida por RUT. /  / • Control de inventario departamental y seguimiento de equipos dados de baja en bodega. /  / • Perfilado de acceso: Administrador (gestión total) y Practicante/Lector (solo consulta). /  / • Registro auditable (log) de cambios sobre asignaciones de activos y permisos. /  / • Interfaz alineada a colores institucionales del GORE, limpia y no recargada.
+ | Manuel López | • Registro histórico y trazabilidad bidireccional entre funcionarios y equipos.  /  / • Consulta por equipo: historial completo de uso buscando por MAC.  /  / • Consulta por funcionario: equipos vigentes e historial asignado previamente.  /  / • Línea base: el historial comenzará a registrarse dinámicamente desde la marcha blanca. /  / • Libertad técnica total para elegir el stack (Backend, Frontend y BD Open Source).
+ | Willy | • Búsqueda y vinculación bidireccional de equipos accesible directamente por Dirección MAC.
+ | José Miguel Sáez | • Registro y consulta del estado de contratos, datos generales, vigencia, plazos, valores y link al documento digital. /  / • Rol Editor exclusivo para Diego Iturra; perfil Lector para el resto del equipo. /  / • (Nota: Se descarta la implementación de Chatbot por redundancia con Google Drive).
+ | Diego Iturra | • Alertas automáticas para fin de ejecución, garantías, pagos, montos y plazos de contratos. /  / • Control del ciclo de vida de licitaciones (Enviado a funcionamiento $\rightarrow$ Publicación $\rightarrow$ Ofertas $\rightarrow$ Orden de compra $\rightarrow$ Resuelto/Modificado/Cancelado). /  / • Rediseño de administración de tickets por correo: asignación de técnico, progreso y feedback/notificaciones automáticas al usuario.
+ | Jovani Coronado / (Practicante) | • Catastro en desarrollo de funcionarios vinculados a sus computadores y especificaciones. /  / • Registro, control y seguimiento de notebooks/equipos de préstamo temporal.
+ | Vanesa Adriazola | • Aporte de la matriz de datos de personal con atributos clave: Resolución Exenta, División, Unidad, Funcionario, Cargo, Sistema Auth, Encargado de Área, Consultor activo, Lobby, Firma DocDigital, Correo GORE, Firmas e Intranet2.
+ | Benjamín Cruzado / (Propuesta de Inducción) | • Módulo con documentación básica, guías y enlaces de interés para acelerar el aprendizaje de futuros practicantes en el DTI.
+
+## SHEET INSUMOS
+ | Funcionario Responsable | Insumo / Archivo | Descripción del Contenido | Estructura Simplificada de Campos | Estructura de campos identificada:
+ | Vanesa Adriazola | Planilla Excel:  /  / Consolidados de Funcionarios y cargos 2026 | Matriz maestra que consolida la estructura organizacional y las marcas de acceso a sistemas del personal del GORE Araucanía | - Estructura Administrativa   / - Indicadores de Estado y Acceso | - Estructura Administrativa:  / RES. EX (Resolución Exenta de contratación), Division, Unidad, FUNCIONARIO, CARGOS, Encargado de Area / Encargado de Unidad.    / - Indicadores de Estado y Acceso:  / Consultor activo, Sistema Auth, Lobby, Firma DocDigital y Correo GORE, FIRMAS, Intranet2.
+ | Willy | Planilla Excel:  /  / informatica | Matriz unificada de inventario técnico, configuración de redes y registro base de solicitudes/tickets de soporte del GORE Araucanía. | - Datos de Configuración Técnica e Identificación    / - Especificaciones de Hardware e Inventario (ITAM)  / - Registro Operativo y Flujo de Tickets de Soporte | - Datos de Configuración Técnica e Identificación: / RUT, Funcionario, Dirección IP, Dirección MAC.    / - Especificaciones de Hardware e Inventario (ITAM): / Categoría / Tipo de Equipo, Marca, Modelo, N° de Serie, Código de Inventario / Patrimonio, Sistema Operativo, Estado.    / - Registro Operativo y Flujo de Tickets de Soporte: / Código / ID Ticket, Asunto / Categoría de Incidencia, Prioridad, Técnico Responsable Asignado, Estado del Ticket (Pendiente, En Proceso, Resuelto), Fecha / Hora de Registro, Solución Aplicada.
+ | Janis Jouannet | Planilla Excel / Formulario:  /  / Registro de solicitudes de accesos informáticos GORE. 2 | Matriz de registro, seguimiento operativo y control de aprobaciones para solicitudes de habilitación, modificación o baja de accesos informáticos de funcionarios. | - Datos de la Solicitud e Identificación / - Datos del Solicitante y Aprobaciones / - Datos del Funcionario / Usuario Final / - Justificación y Respaldo  / - Gestión Operativa TI y Sistemas Solicitados | - Datos de la Solicitud e Identificación: / ID Solicitud (ej. ACC-20260811-0001), Fecha Registro, Estado (RECIBIDA, etc.), Tipo Solicitud (HABILITACIÓN), Fecha Requerida, Hora Requerida.    / - Datos del Solicitante y Aprobaciones: / División Solicitante, Unidad Solicitante, Nombre Solicitante, Cargo Solicitante, Correo Solicitante, Jefe Directo, Correo Jefe de División, Token Aprobación Jefe, Token Aprobación Unidad, Estado Aprobación, Token Edición, Confirmado por, Fecha Confirmación.    / - Datos del Funcionario / Usuario Final: / RUT Usuario (Clave primaria), Nombre Usuario, División Usuario, Unidad Usuario, Cargo Usuario, Vínculo con la Institución (CONTRATA, etc.), Correo Usuario, Teléfono Usuario, Teléfono Personal, Correo Personal, Correo Autenticado.    / - Justificación y Respaldo: / Motivo (ej. Incorporación funcionario), Observaciones, PDF (URL de respaldo en Google Drive).    / - Gestión Operativa TI y Sistemas Solicitados: / Responsable TI, Fecha Cierre, Observación TI, Perfil similar Methasys, Methasys solicitado, Código Methasys (histórico - no usar).
+ |  | Código / Script: /   / Backend y Frontend Registro de solicitudes de accesos informáticos GORE | Lógica del servidor en Google Apps Script que procesa las solicitudes, aplica reglas de validación de negocio, asigna permisos según vínculo laboral, gestiona perfiles y ejecuta el flujo de correos de aprobación. | • Tablas y Repositorios en BD / • Estructura de Reglas de Negocio en Código: / - Vínculos Laborales Validados / - Restricciones por Vínculo / - Mantenimiento de Catálogo / - Estructura Jerárquica y Aprobadores / - Lógica de Asignación Automática de Correos | • Tablas y Repositorios en BD: Solicitudes, DetalleAccesos, Catalogo, Configuracion, Funcionarios. / • Estructura de Reglas de Negocio en Código: / - Vínculos Laborales Validados: PLANTA, CONTRATA, HONORARIOS, PRACTICANTE. / - Restricciones por Vínculo: Para PRACTICANTE se deshabilitan accesos estándar/Intranet y se restringe la lista a: Equipo, Correo, Methasys, Grupos de Correo y Carpetas Compartidas. / - Mantenimiento de Catálogo: Categorías activas (Plataformas, Sistemas, GruposCorreo), perfiles por sistema y perfiles obsoletos deshabilitados (Perfil Funcionario RRHH). / - Estructura Jerárquica y Aprobadores: Matriz de Jefes Titulares y Subrogantes por División/Unidad (JEFATURAS_TITULARES_POR_AREA, SUBROGANTES_POR_AREA). / - Lógica de Asignación Automática de Correos: Asignación por defecto de usuario@example.invalid, correos por vínculo (planta@..., etc.) y correos institucionales de área restringidos.
+ | José Miguel Sáez | Carpeta Compartida Google Drive: /  / LICITACION | Repositorio institucional centralizado que contiene los expedientes digitales, bases técnicas, antecedentes administrativos, circulares aclaratorias y ofertas de proveedores de los procesos de licitación. | • Estructura de Directorios por Proceso Licitatorio / • Documentos Administrativos y Legales (PDF) / • Aclaraciones y Modificaciones / • Archivos de Trabajo Interno (OF / POF / Editables) / • Ofertas de Proveedores (.zip) | • Estructura de Directorios por Proceso Licitatorio / • Documentos Administrativos y Legales (PDF) / • Aclaraciones y Modificaciones / • Archivos de Trabajo Interno (OF / POF / Editables) / • Ofertas de Proveedores (.zip)
+ | Jovani Coronado | Planilla Excel: /  / PLANILLA CATASTRO DE BAJAS DE EQUIPOS FUNCIONARIOS | Levamiento en desarrollo que vincula a los funcionarios de la institución con su equipamiento computacional asignado y especificaciones técnicas, además de llevar el control de equipos de préstamo temporal. | • Identificación del Usuario / • Atributos del Equipo  / • Estado y Asignación | • Identificación del Usuario:  / Nombre del Funcionario, División / Unidad.    / • Atributos del Equipo:  / Tipo de Equipo (Desktop / Notebook / Préstamo Temporal), Marca, Modelo, Número de Serie, Dirección MAC / IP, Sistema Operativo (Windows 10 / versión).    / • Estado y Asignación:  / Estado del equipo, Fecha de asignación / préstamo, Observaciones.
+ | Diego Iturra | Script y Planilla Excel en Google Drive /  / Mesa Soporte - Google Workspace | Sistema automatizado de recepción, flujo operativo y registro histórico de solicitudes de soporte técnico ingresadas vía correo electrónico a la casilla corporativa del DTI. | • Datos del Requerimiento    / • Identificación del Solicitante    / • Gestión Operativa del Ticket.    / • Cierre y Evaluación | • Datos del Requerimiento:  / ID/Código correlativo de ticket (ej. TCK-2026-0001), Asunto/Título del correo, Descripción/Cuerpo del requerimiento, Fecha/Hora de ingreso.    / • Identificación del Solicitante:  / Dirección de correo corporativo del remitente, Funcionario solicitante (RUT / Nombre).    / • Gestión Operativa del Ticket:  / Categoría técnica (Hardware, Software, Redes, Accesos/Permisos, Telefonía), Prioridad (Baja, Media, Alta, Crítica), Técnico DTI asignado/responsable, Estado operativo (Pendiente, En Proceso, Resuelto, Cerrado).    / • Cierre y Evaluación:  / Solución técnica aplicada, Notificación enviada al remitente, Fecha/Hora de resolución, Tiempos de atención/SLA.
+
+## SHEET RF GENERAL
+ | Módulo | Insumo / Archivo de Origen Asociado | Código | Nombre de la Funcionalidad | Prioridad (MoSCoW)
+ | Módulo 1: Ficha Unificada del Funcionario | Planilla Excel: / - Consolidados de Funcionarios y cargos 2026 / - informática / - PLANILLA CATASTRO DE BAJAS DE EQUIPOS FUNCIONARIOS / Planilla Excel / Formulario: / - Registro de solicitudes de accesos informáticos GORE. 2 / Código / Script: / - Backend y Frontend Registro de solicitudes de accesos informáticos GORE | RF-FUN-01 | Búsqueda y filtrado multicriterio de funcionarios | Must Have
+ |  |  | RF-FUN-02 | Consulta y edición de accesos institucionales | Must Have
+ |  |  | RF-FUN-03 | Visualización del equipamiento y activos asignados actualmente | Must Have
+ |  |  | RF-FUN-04 | Consulta del historial de trazabilidad de activos del funcionario | Should Have
+ |  |  | RF-FUN-05 | Gestión, sincronización y actualización de fichas de funcionarios | Must Have
+ | Módulo 2: Gestión de Activos TI | Planilla Excel: / - informática / - PLANILLA CATASTRO DE BAJAS DE EQUIPOS FUNCIONARIOS | RF-ACT-01 | Gestión y control de activos en Bodega DTI | Must Have
+ |  |  | RF-ACT-02 | Gestión de activos e insumos TI disponibles | Must Have
+ |  |  | RF-ACT-03 | Asignación y desasignación de equipamiento computacional | Must Have
+ |  |  | RF-ACT-04 | Gestión y trazabilidad del parque computacional asignado | Should Have
+ |  |  | RF-ACT-05 | Gestión, trazabilidad y alertas de licencias y suscripciones TI (SCL) | Should Have
+ | Módulo 3: Gestión de Contratos y Licitaciones | Carpeta Compartida Google Drive: / - LICITACION | RF-CON-01 | Registro de metadatos de licitaciones y contratos DTI asistido por IA | Should Have
+ |  |  | RF-CON-02 | Sistema de alertas de vencimientos y garantías | Should Have
+ |  |  | RF-CON-03 | Deducción automatizada del ciclo de vida y estado de licitaciones mediante IA | Could Have
+ | Módulo 4: Solicitudes y Tickets de Soporte | Script y Planilla Excel en Google Drive: / - Mesa Soporte - Google Workspace | RF-SOP-01 | Ingesta e ingreso automatizado de tickets de soporte vía Email | Must Have
+ |  |  | RF-SOP-02 | Asignación de técnico responsable, categorización y gestión de estados | Must Have
+ |  |  | RF-SOP-03 | Búsqueda y filtrado multicriterio de tickets | Must Have
+ |  |  | RF-SOP-04 | Visualización de historial e interacción de tickets | Should Have
+ |  |  | RF-SOP-05 | Notificación de resolución y consulta de estado por el remitente | Must Have
+ |  |  | RF-SOP-06 | Visualización de métricas de atención y volumen de solicitudes en Dashboard técnico | Should Have
+ |  |  | RF-SOP-07 | Sistema de alertas preventivas y notificaciones por estado/SLA de tickets | Should Have
+ | Módulo 5: Onboarding e Inducción DTI | Documentación Interna / Manuales de Procedimiento DTI | RF-IND-01 | Publicación y edición de fichas/resúmenes de inducción (CRUD Admin) | Could Have
+ |  |  | RF-IND-02 | Visualización y consulta de resúmenes informativos (Vista Usuario) | Could Have
+ |  |  | RF-IND-03 | Panel de accesos rápidos e hipervínculos a fuentes oficiales (Redirección) | Could Have
+
+## SHEET RF CA M1
+|
+ | RF-FUN-01 — Búsqueda y filtrado multicriterio de funcionarios
+ | Descripción del requisito
+ | El sistema debe permitir a los usuarios DTI realizar búsquedas dinámicas y aplicar filtros combinados sobre la nómina de funcionarios (por RUT, nombre, división, departamento, sección, unidad y marcas de acceso a sistemas institucionales) para consolidar su información en una vista centralizada.
+ | N° | Criterio de aceptación
+ | 1.0 | El usuario puede realizar búsquedas ingresando el RUT o el nombre (parcial o completo) del funcionario. |  | preguntar si solo por esas dos cosas el nombre es completo
+ | 2.0 | El sistema permite filtrar la lista de funcionarios por unidad organizacional (División, Departamento, Sección o Unidad).
+ | 3.0 | El sistema permite filtrar a los funcionarios según sus marcas de acceso a sistemas institucionales (Auth, DocDigital, Lobby e Intranet). |  | definir cuales seran esas marcas
+ | 4.0 | El sistema despliega en tiempo real los resultados que coincidan con los criterios aplicados o informa mediante un mensaje si no se encuentran registros.
+ | 5.0 | El usuario puede seleccionar un funcionario de la lista resultante para acceder directamente a su Ficha Unificada.
+ | RF-FUN-02 — Consulta y edición de accesos institucionales
+ | Descripción del requisito
+ | El sistema debe permitir a los usuarios DTI visualizar, asignar, modificar y revocar los indicadores de acceso a plataformas institucionales (Auth, DocDigital, Ley del Lobby e Intranet) asociados al perfil de un funcionario, manteniendo el registro actualizado para fines de auditoría y control de seguridad.
+ | N° | Criterio de aceptación
+ | 1.0 | El sistema despliega dentro de la Ficha Unificada del Funcionario el estado de acceso (Habilitado/Deshabilitado). |  | cuales seran esos estados
+ | 2.0 | El usuario con rol Personal DTI / Jefe DTI puede marcar o desmarcar la disponibilidad de acceso a un sistema específico mediante la interfaz.
+ | 3.0 | El sistema solicita confirmación antes de guardar los cambios realizados en los permisos de acceso del funcionario.
+ | 4.0 | El sistema registra la fecha y el usuario técnico que realizó la actualización de las marcas de acceso.
+ | 5.0 | El sistema actualiza de manera inmediata las marcas en la vista general del funcionario tras la confirmación.
+ | RF-FUN-03 — Visualización del equipamiento y activos asignados actualmente
+ | Descripción del requisito
+ | El sistema debe permitir consultar dentro de la Ficha Unificada del Funcionario el detalle del parque computacional, periféricos y accesorios institucionales que tiene asignados en custodia actualmente, desplegando sus datos técnicos clave.
+ | N° | Criterio de aceptación
+ | 1.0 | El sistema despliega un listado o tarjetas con el equipamiento informático asociado al RUT del funcionario. |  | que cosas deben verse que esten asociadas: solo los computadores? o algo mas?
+ | 2.0 | Cada ítem asignado muestra sus metadatos principales (Tipo de equipo/categoría, Marca, Modelo, Número de Serie y Código de Inventario/Patrimonio). |  | que metadato por cada item?
+ | 3.0 | El sistema distingue visualmente entre componentes principales (ej. Laptop/Desktop) y accesorios o periféricos vinculados. |  | si no esta lo de perisfericos, esto ya no iria
+ | 4.0 | El sistema indica el estado operativo actual de cada activo asignado (ej. Disponible, En mantención). |  | nose si es necesario
+ | 5.0 | Si el funcionario no posee activos asignados a su nombre, el sistema muestra un mensaje claro informando la ausencia de registros.
+ | RF-FUN-04 — Consulta del historial de trazabilidad de activos del funcionario
+ | Descripción del requisito
+ | El sistema debe permitir consultar la hoja de vida tecnológica de un funcionario, desplegando el registro histórico completo de los equipos y activos de TI que le han sido asignados y desasignados a lo largo del tiempo. |  |  | seria solo lo del computador que debemos definir antes?
+ | N° | Criterio de aceptación
+ | 1.0 | El sistema despliega una sección o pestaña de trazabilidad histórica dentro de la Ficha Unificada del Funcionario.
+ | 2.0 | Cada registro del historial especifica la categoría del equipo, marca, modelo, número de serie, código de inventario, tipo de evento (Asignación / Devolución) y fecha del movimiento.
+ | 3.0 | El sistema incluye en el registro de cada traspaso el responsable o técnico DTI que ejecutó el movimiento. |  | nose si seria bueno, ya que el que lo hizo, no necesariamente es el que lo ponga en la plataforma
+ | 4.0 | Si el funcionario no registra historial previo de activos, el sistema muestra una indicación clara confirmando la ausencia de eventos pasados.
+ | 5.0
+ | RF-FUN-05 — Gestión, sincronización y actualización de fichas de funcionarios
+ | Descripción del requisito
+ | El sistema debe recibir de forma automatizada (vía backend) las solicitudes registradas en formularios externos (Google Forms de Janis) para la creación, modificación o desvinculación de funcionarios, desplegando una bandeja de revisión en el frontend para que el DTI valide, edite o complete los datos antes de confirmar su ingreso, actualización o desactivación en el sistema.
+ | N° | Criterio de aceptación
+ | 1.0 | El sistema despliega una bandeja de solicitudes donde el usuario DTI puede revisar los datos entrantes y comparar el RUT con la base de datos para identificar si corresponde a un alta, modificación o desvinculación.
+ | 2.0 | El sistema permite cambiar el estado de un perfil a "Desactivado/Inactivo" en caso de desvinculación o traslado, restringiendo nuevas asignaciones de activos.
+ | 3.0 | El usuario DTI puede editar, corregir o complementar los campos del formulario (ej. división, departamento, cargo) antes de otorgar la aprobación final.
+ | 4.0 | Al dar la aprobación final por parte del DTI, el sistema procesa el cambio: crea el nuevo perfil, actualiza los datos existentes o cambia el estado a "Desactivado/Inactivo" restringiendo asignaciones.
+ | 5.0 | El sistema mantiene un registro de auditoría con el origen del requerimiento (ID Form), los datos modificados por el técnico y la identidad del usuario DTI que aprobó la transacción.
+
+## SHEET RF CA M2
+ | RF-ACT-01 — Gestión y control de activos en Bodega DTI
+ | Descripción del requisito
+ | El sistema debe permitir consultar los activos en bodega, registrarlos, darles salida hacia el stock operativo tras su reparación (con su respectiva observación) o procesar su baja definitiva para reciclaje o donación (con motivo y comentario), incorporando búsquedas y métricas por categoría o marca.
+ | N° | Criterio de aceptación
+ | 1.0 | El sistema despliega una vista de los activos en bodega, permitiendo identificar su ubicación actual y filtrar por ubicación (ej. Bodega TI, Bodega Maquewe) y categoría.
+ | 2.0 | El usuario DTI puede registrar el ingreso de un activo a una bodega, especificando la ubicación, el motivo del ingreso y las observaciones de su estado físico o técnico.
+ | 3.0 | El sistema permite actualizar el estado de un activo en bodega, por ejemplo a "En Reparación" y posteriormente a "Operativo" tras su reparación, registrando la observación técnica y, cuando corresponda, trasladándolo al stock operativo disponible.
+ | 4.0 | El sistema permite procesar la baja definitiva de un activo, registrando el motivo formal, comentario y respaldo documental asociado, antes de actualizar su estado a "Dado de Baja", manteniendo su registro histórico.
+ | 5.0 | El panel de bodega incluye un área de métricas e indicadores que contabiliza la cantidad de activos almacenados agrupados por ubicación, categoría y marca.
+ | RF-ACT-02 — Gestión de activos e insumos TI disponibles
+ | Descripción del requisito
+ | El sistema debe permitir la creación, edición, visualización y búsqueda multicriterio (por categoría como impresoras, mouse, pendrives, o por marca/especificación) de todo el stock de activos disponibles, posibilitando su traslado a bodega o su asignación a funcionarios, e incluyendo un Dashboard con métricas globales por categoría.
+ | N° | Criterio de aceptación
+ | 1.0 | El usuario DTI puede registrar nuevos activos/insumos operativos en el stock y editar las especificaciones técnicas o marca de los existentes. |  | que especificaciones tecnicas debe tener cada cosa
+ | 2.0 | El sistema provee un buscador multicriterio que permite filtrar el stock operativo por categoría (impresoras, mouse, pendrives, etc.) y marca.
+ | 3.0 | El sistema permite cambiar el destino/estado de un activo del stock operativo, habilitando su envío a "Bodega DTI" o dejándolo disponible para "Asignación a Funcionario".
+ | 4.0 | La interfaz despliega un Dashboard interactivo con gráficos e indicadores de métricas globales que resumen el stock total disponible por categoría.
+ | 5.0 | El sistema valida que no se puedan registrar activos duplicados mediante la verificación del código de identificación o número de serie.
+ | RF-ACT-03 — Asignación y desasignación de equipamiento computacional
+ | Descripción del requisito
+ | El sistema debe permitir vincular un computador disponible en el stock operativo hacia la Ficha de un Funcionario (Módulo 1), así como desvincularlo para reubicarlo, devolverlo al stock operativo disponible o enviarlo a la bodega DTI.
+ | N° | Criterio de aceptación
+ | 1.0 | El sistema permite seleccionar un computador en estado "Disponible" e ingresarlo a la Ficha Unificada de un Funcionario mediante la búsqueda por RUT o Nombre.
+ | 2.0 | Al concretar la asignación, el sistema actualiza automáticamente el estado del equipo a "Asignado" y lo visibiliza en los activos vigentes del funcionario.
+ | 3.0 | El sistema permite ejecutar la desasignación de un computador desde la ficha del funcionario o desde el módulo de activos TI.
+ | 4.0 | Al desvincular un equipo, el sistema exige seleccionar el motivo del movimiento y el nuevo destino del activo (Devolver a Stock Operativo o Enviar a Bodega DTI).
+ | 5.0 | Cada proceso de asignación y desasignación genera un evento auditable que registra la fecha, la hora y el usuario DTI que realizó la operación.
+ | RF-ACT-04 — Gestión y trazabilidad del parque computacional asignado
+ | Descripción del requisito
+ | El sistema debe desplegar la lista general de todos los computadores que están actualmente en poder de los funcionarios, permitiendo consultar su detalle técnico, revisar la hoja de vida histórica de custodios anteriores y gestionar la eliminación de su asociación.
+ | N° | Criterio de aceptación
+ | 1.0 | El sistema despliega un listado consolidado del parque computacional asignado, mostrando la información del equipo y el nombre/RUT del funcionario custodio actual.
+ | 2.0 | El usuario puede seleccionar cualquier computador de la lista para desplegar su ficha de detalle técnico (procesador, RAM, almacenamiento, serie, marca). |  | cuales seran esas expecifiaciones que mostrara
+ | 3.0 | El sistema incluye una sección de "Hoja de Vida" dentro del detalle del equipo, mostrando el historial cronológico de todos los funcionarios que lo han tenido asignado anteriormente.
+ | 4.0 | El sistema exige la autorización de dos usuarios DTI para ejecutar la desvinculación administrativa por corrección de datos, revirtiendo el estado del equipo a disponible en el stock operativo sin generar un registro falso de uso en la hoja de vida ni activar procesos de ingreso a bodega.
+ | 5.0 | El listado permite realizar búsquedas y filtrados rápidos por serie del equipo, marca o datos del custodio actual. |  | que aspectos quiere para buscar
+ | RF-ACT-05 — Gestión, trazabilidad y alertas de licencias y suscripciones (SCL)
+ | Descripción del requisito
+ | El sistema debe permitir registrar, consultar y filtrar el registro general de licencias de software y suscripciones institucionales (SCL), desplegando alertas preventivas antes de sus fechas de vencimiento.
+ | N° | Criterio de aceptación
+ | 1.0 | El sistema provee un listado general de licencias y suscripciones (SCL) disponibles en la institución, con opción de búsqueda y filtros por nombre del software, proveedor, tipo de licencia y estado de vigencia (Vigente / Por Vencer / Vencida). |  | preguntar cuales seran los filtros
+ | 2.0 | El formulario de registro solicita campos obligatorios: Nombre del Software/Licencia, Cantidad total adquirida, Fecha de inicio, Fecha de vencimiento y Nombre/RUT del Proveedor. |  | cuales son los campos
+ | 3.0 | El sistema calcula automáticamente los días restantes antes del vencimiento y despliega un indicador visual de estado (ej. verde = vigente, amarillo = por vencer en <30 días, rojo = vencida). |  | ver los parametros de dias
+ | 4.0 | El sistema genera alertas o notificaciones automáticas dentro del panel DTI cuando una licencia ingresa al rango de vencimiento próximo configurado (ej. 30 días de anticipación).
+
+## SHEET RF CA M3
+ | RF-CON-01 — Registro de metadatos de licitaciones y contratos DTI asistido por IA
+ | Descripción del requisito
+ | El sistema debe permitir registrar la información básica de contratos y licitaciones informáticas (proveedor, fechas clave, montos y estado), incorporando apoyo de IA para analizar los documentos disponibles mediante la URL del expediente digital y permitiendo vincular dicha URL como referencia al expediente oficial.
+ | N° | Criterio de aceptación
+ | 1.0 | El sistema permite ingresar la URL del expediente o carpeta digital asociada al proceso de licitación o contrato y utilizarla como fuente para el análisis de los documentos disponibles. |  | tengo que ver si sera directo con el link o no
+ | 2.0 | El motor de IA identifica y propone valores para los campos disponibles, tales como Nombre del Servicio, RUT/Nombre del Proveedor, Número de Licitación/ID Mercado Público, Fecha de Inicio, Fecha de Término y Monto Total. |  | que datos especificos
+ | 3.0 | El sistema permite al usuario con rol Jefe DTI revisar, corregir y validar manualmente los campos propuestos por la IA antes de confirmar el registro en la base de datos.
+ | 4.0 | El sistema permite registrar y validar el formato de una URL o hipervínculo externo correspondiente al expediente o repositorio institucional de respaldo.
+ | 5.0 | El sistema permite asignar un estado al registro y validar la consistencia lógica de las fechas ingresadas, verificando que la fecha de término sea posterior a la fecha de inicio cuando corresponda.
+ | RF-CON-02 — Sistema de alertas de vencimientos y garantías
+ | Descripción del requisito
+ | El sistema debe generar notificaciones y alertas visuales automáticas en la plataforma con antelación al vencimiento de un contrato de TI o de sus boletas de garantía asociadas.
+ | N° | Criterio de aceptación
+ | 1.0 | El sistema permite configurar un parámetro de días de anticipación (ej. 30, 60 o 90 días) para el disparo de alertas de vencimiento.
+ | 2.0 | La interfaz despliega un indicador visual de color (ej. amarillo/rojo) en la lista de contratos cuando la fecha de término o la garantía esté próxima a vencer.
+ | 3.0 | El sistema muestra en un panel de alertas los contratos y boletas de garantía que se encuentren próximos a vencer.
+ | 4.0 | El sistema permite registrar la fecha de vencimiento específica para las boletas de garantía asociadas de forma independiente a la fecha del contrato.
+ | 5.0 | Las alertas se actualizan automáticamente según la fecha del sistema, removiéndose cuando el contrato cambia su estado a "Finalizado" o "Renovado". |  | esto tengo que verlo bien
+ | RF-CON-03 — Deducción automatizada del ciclo de vida y estado de licitaciones mediante IA
+ | Descripción del requisito
+ | El sistema debe permitir analizar mediante IA la documentación asociada a una licitación para identificar hitos del proceso y proponer de forma automatizada un estado correspondiente a su ciclo de vida.
+ | N° | Criterio de aceptación
+ | 1.0 | El sistema dispone de un mecanismo para consultar o analizar los archivos/documentos adjuntos a la carpeta digital del proceso de licitación.
+ | 2.0 | El motor de IA analiza el contenido documental e identifica hitos clave (ej. publicación de bases, acta de adjudicación, orden de compra o recepción conforme).
+ | 3.0 | El sistema propone un estado sugerido para el ciclo de vida del contrato (ej. Publicada, Adjudicada, En Ejecución, Finalizada) acompañado del nivel de certeza o respuesta justificativa del análisis.
+ | 4.0 | El sistema exige la confirmación o corrección manual por parte de un usuario con rol Jefe DTI antes de aplicar definitivamente la sugerencia de estado en el registro principal.
+ | 5.0 | El resultado del análisis por IA queda registrado en el historial del contrato indicando la fecha de evaluación y el estado sugerido versus el confirmado.
+
+## SHEET RF CA M4
+ | RF-SOP-01 — Ingesta e ingreso automatizado de tickets de soporte vía Email
+ | Descripción del requisito
+ | El sistema debe permitir la creación de tickets de atención informática de forma automática mediante la lectura de correos electrónicos recibidos en la casilla corporativa de soporte DTI.
+ | N° | Criterio de aceptación
+ | 1.0 | Ingesta automática mediante lectura de correos entrantes en usuario@example.invalid (extrayendo Asunto, Cuerpo, Remitente) |  | verificar los campos
+ | 2.0 | Asignación automática de código identificador único correlativo (ej. TK260760) al procesar el correo. |  | tengo que verificar los campos
+ | 3.0 | Asignación inicial en estado Nuevo pendiente de clasificación técnica
+ | 4.0
+ | 5.0
+ | RF-SOP-02 — Asignación de técnico responsable, categorización y gestión de estados
+ | Descripción del requisito
+ | El sistema debe permitir al equipo del DTI categorizar las incidencias, asignar o reasignar técnicos responsables y actualizar el estado operativo del ticket a lo largo de su ciclo de vida.
+ | N° | Criterio de aceptación
+ | 1.0 | El sistema permite modificar la categoría técnica del ticket (ej. Hardware, Software, Redes, Accesos/Permisos, Telefonía). |  | categorizar
+ | 2.0 | El sistema permite asignar o reasignar un técnico responsable de la lista de usuarios con rol DTI activos.
+ | 3.0 | El sistema permite cambiar el estado del ticket respetando el flujo: Pendiente, En Proceso, Resuelto, Cerrado. |  | verificar las categorias
+ | 4.0 | El sistema registra automáticamente en la bitácora de auditoría la fecha, hora, identidad del usuario DTI y los valores modificados (cambio de estado o técnico asignado), permitiendo la incorporación opcional de una nota o comentario explicativo.
+ | 5.0
+ | RF-SOP-03 — Búsqueda y filtrado multicriterio de tickets
+ | Descripción del requisito
+ | El sistema debe proporcionar una vista de tabla con herramientas de búsqueda y filtros combinables para explorar la totalidad de tickets registrados en la plataforma.
+ | N° | Criterio de aceptación
+ | 1.0 | El sistema provee un buscador por texto libre sobre el código de ticket, asunto del requerimiento y RUT/Nombre del funcionario solicitante.
+ | 2.0 | El sistema permite aplicar filtros multicriterio simultáneos por: Estado, Categoría, Técnico responsable asignado, Prioridad y Rango de fechas de creación. |  | verificar categorias
+ | 3.0
+ | 4.0
+ | 5.0
+ | RF-SOP-04 — Visualización de historial e interacción de tickets
+ | Descripción del requisito
+ | El sistema debe desplegar la información detallada, el historial de interacciones y la trazabilidad completa de cambios al seleccionar un ticket específico.
+ | N° | Criterio de aceptación
+ | 1.0 | El sistema despliega una vista de detalle al seleccionar un ticket del listado, mostrando la cronología completa de interacciones, notas, respuestas al usuario y registros de auditoría (cambios de estado o asignación).
+ | 2.0
+ | 3.0
+ | 4.0
+ | 5.0
+ | RF-SOP-05 — Notificación de resolución y consulta de estado por el remitente
+ | Descripción del requisito
+ | El sistema debe permitir registrar la solución técnica aplicada, notificar automáticamente la resolución al funcionario solicitante y reflejar el historial de solicitudes dentro de su Ficha Unificada. |  |  | es necesarioq ue se le mande un correo de como se cumplo? o solo de se cumplio?
+ | N° | Criterio de aceptación
+ | 1.0 | El sistema exige completar el campo obligatorio "Solución Aplicada" como condición para marcar un ticket en estado Resuelto.
+ | 2.0 | Al marcar un ticket como Resuelto, el sistema envía automáticamente una notificación por correo electrónico al funcionario solicitante con el resumen de la solución.
+ | 3.0 | El sistema vincula automáticamente el ticket resuelto o cerrado al historial visible en la Ficha Unificada del Funcionario (Módulo 1).
+ | 4.0
+ | 5.0
+ | RF-SOP-06 — Visualización de métricas de atención y volumen de solicitudes en Dashboard técnico
+ | Descripción del requisito
+ | El sistema debe desplegar un panel con indicadores clave de desempeño y gráficos interactivos que resuman el volumen y rendimiento de las atenciones de soporte técnico en tiempo real.
+ | N° | Criterio de aceptación
+ | 1.0 | El Dashboard despliega tarjetas resumidas con indicadores globales: Total de tickets abiertos, Total en proceso, Total resueltos y Tiempo promedio de resolución (en horas). |  | ver categorias
+ | 2.0 | El sistema incluye un gráfico con la distribución de tickets por Categoría (ej. Hardware vs. Software vs. Redes). |  | ver categorias
+ | 3.0 | El sistema muestra la carga de trabajo actual por técnico asignado (cantidad de tickets activos por usuario DTI).
+ | 4.0 | El panel permite filtrar las métricas por periodos de tiempo (Mes actual, Último trimestre, Año en curso).
+ | 5.0 | El sistema calcula y despliega el tiempo promedio de solución desglosado tanto por Categoría (Hardware, Software, Redes, etc.) como por Nivel de Prioridad/Urgencia (Baja, Media, Alta, Crítica).
+ | RF-SOP-07 — Sistema de alertas preventivas y notificaciones por estado/SLA de tickets
+ | Descripción del requisito
+ | El sistema debe emitir alertas e indicadores visuales automáticos dentro del panel DTI gatillados por eventos críticos del ciclo de vida y tiempos de respuesta de las solicitudes.
+ | N° | Criterio de aceptación
+ | 1.0 | Alerta por nuevo ingreso: El sistema genera una notificación visual inmediata en el panel DTI cuando ingresa un nuevo ticket vía correo electrónico o formulario.
+ | 2.0 | Alerta de asignación: El sistema destaca con un indicador de advertencia (ej. color amarillo) los tickets que superen las 2 horas en estado "Pendiente" sin un técnico asignado. |  | esto puede ser modificable los tiempos de espera
+ | 3.0 | Alerta por SLA/Riesgo de incumplimiento: El sistema calcula el tiempo límite de resolución según la prioridad (Baja, Media, Alta, Crítica) y muestra un indicador de riesgo (rojo) cuando el tiempo transcurrido supere el 80% del margen configurado. |  | esto puede ser modificable los tiempos de espera
+ | 4.0
+ | 5.0
+
+## SHEET RF CA M5
+ | RF-IND-01 — Publicación y edición de fichas/resúmenes de inducción
+ | Descripción del requisito
+ | El sistema debe permitir a los usuarios DTI crear, modificar, categorizar y eliminar fichas informativas de inducción técnica con un formato estandarizado.
+ | N° | Criterio de aceptación
+ | 1.0 | El sistema dispone de un formulario de administración que permite registrar una nueva ficha ingresando: Título, Bajada/Resumen corto, Categoría (ej. Correo, VPN, Carpetas Compartidas, Políticas) y Estado (Publicado/Borrador).
+ | 2.0 | El sistema permite modificar el contenido, título o categoría de cualquier ficha previamente creada.
+ | 3.0 | El sistema permite cambiar el estado de una ficha a "Borrador" o eliminarla definitivamente del catálogo visible para los usuarios.
+ | 4.0 | El sistema valida de forma obligatoria que el Título y la Bajada/Resumen de texto no se encuentren vacíos antes de guardar el registro.
+ | 5.0
+ | RF-IND-02 — Visualización y consulta de resúmenes informativos
+ | Descripción del requisito
+ | El sistema debe ofrecer a los funcionarios institucionales una vista de catálogo interactiva en modo solo lectura para consultar guías rápidas de orientación sobre los servicios de TI.
+ | N° | Criterio de aceptación
+ | 1.0 | El sistema despliega la información estructurada en tarjetas o bloques visuales en modo solo lectura, mostrando únicamente las fichas en estado "Publicado".
+ | 2.0 | El sistema provee un buscador por texto libre en tiempo real sobre el título y el resumen explicativo de las fichas.
+ | 3.0 | El sistema permite filtrar las tarjetas visualizadas mediante la selección de categorías específicas.
+ | 4.0
+ | 5.0
+ | RF-IND-03 — Panel de accesos rápidos e hipervínculos a fuentes oficiales
+ | Descripción del requisito
+ | El sistema debe vincular las fichas de inducción con repositorios oficiales externos mediante botones de redirección rápida hacia manuales o documentación detallada.
+ | N° | Criterio de aceptación
+ | 1.0 | El formulario de administración (RF-IND-01) permite adjuntar opcionalmente una dirección web externa (URL) a cada ficha de inducción.
+ | 2.0 | La tarjeta visual visible para el usuario despliega un botón de acción (ej. "Ver manual completo") que abre la URL asociada en una pestaña nueva del navegador.
+ | 3.0 | El sistema valida la sintaxis de la URL (presencia de protocolo http:// o https://) antes de guardar el registro en la base de datos.
+ | 4.0
+ | 5.0
+
+## SHEET RNF GENERAL
+ | Código | Nombre del Requerimiento No Funcional | Prioridad (MoSCoW)
+ | RNF-01 | Control de acceso y sesiones | Must Have
+ | RNF-02 | Registro de auditoría | Must Have
+ | RNF-03 | Tiempo de respuesta del sistema | Must Have
+ | RNF-04 | Diseño de interfaz adaptativo (Responsive) | Must Have
+ | RNF-05 | Arquitectura de software modular | Must Have
+ | RNF-06 | Compatibilidad web | Must Have
+ | RNF-07 | Trazabilidad y no alterabilidad de datos | Must Have
+
+## SHEET RNF CA
+ | RNF-01 — Control de acceso y sesiones
+ | Descripción del requisito
+ | El sistema debe implementar un esquema de autenticación y autorización basado en roles (RBAC) para controlar los privilegios de los usuarios y gestionar el ciclo de vida de las sesiones activas en la plataforma.
+ | N° | Criterio de aceptación
+ | 1.0 | El sistema restringe el acceso a las funciones de administración, edición y eliminación (CRUD) exclusivamente a los usuarios con rol "Jefe DTI" o "Funcionario DTI".
+ | 2.0 | El sistema contempla un rol de 'Practicante DTI', el cual dispone de permisos de solo lectura sobre las vistas del sistema.
+ | 3.0 | El sistema almacena las contraseñas de los usuarios encriptadas mediante algoritmos de hash seguros (ej. bcrypt o Argon2), impidiendo su visualización en texto plano.
+ | 4.0
+ | 5.0
+ | RNF-02 — Registro de auditoría (Audit Trail)
+ | Descripción del requisito
+ | El sistema debe registrar de forma automática, inalterable y cronológica las acciones críticas realizadas sobre el inventario, los permisos de acceso y las solicitudes de soporte.
+ | N° | Criterio de aceptación
+ | 1.0 | El sistema guarda un registro de auditoría cada vez que se crea, modifica o elimina un activo de hardware, software, asignación de usuario o estado de solicitud.
+ | 2.0 | Cada registro de auditoría almacena de forma obligatoria: ID de la transacción, fecha y hora exacta, usuario que ejecutó la acción, módulo afectado y detalle de la modificación.
+ | 3.0 | El sistema garantiza que los registros de auditoría sean de solo lectura, impidiendo su edición o eliminación manual por parte de cualquier rol dentro de la aplicación.
+ | 4.0
+ | 5.0
+ | RNF-03 — Tiempo de respuesta del sistema
+ | Descripción del requisito
+ | El sistema debe responder de forma ágil a las interacciones del usuario, optimizando el procesamiento de consultas a la base de datos e interfaz para evitar demoras operativas.
+ | N° | Criterio de aceptación
+ | 1.0 | El sistema completa la carga inicial de las páginas y dashboards principales en un tiempo máximo de 2 segundos bajo condiciones normales de la red local institucional.
+ | 2.0 | El sistema ejecuta búsquedas y filtrados de datos en tablas o inventarios desplieguen resultados en un tiempo igual o inferior a 1,5 segundos.
+ | 3.0 | El sistema despliega un indicador visual de carga (spinners o barras de progreso) si una petición de procesamiento interno toma más de 500 milisegundos.
+ | 4.0
+ | 5.0
+ | RNF-04 — Diseño de interfaz adaptativo (Responsive)
+ | Descripción del requisito
+ | El sistema debe contar con una interfaz de usuario limpia, intuitiva y adaptable a diferentes resoluciones de pantalla para facilitar el trabajo diario en el DTI.
+ | N° | Criterio de aceptación
+ | 1.0 | El sistema adapta su maquetación e interfaz visual de forma fluida a resoluciones de pantallas de escritorio (1920x1080) y dispositivos móviles/tablets (mínimo 768px de ancho).
+ | 2.0 | El sistema mantiene coherencia tipográfica, de colores e iconografía en todos sus módulos.
+ | 3.0 | El sistema despliega mensajes de confirmación antes de ejecutar acciones destructivas (ej. eliminar registros o reasignar equipos).
+ | 4.0
+ | 5.0
+ | RNF-05 — Arquitectura de software modular
+ | Descripción del requisito
+ | El sistema debe diseñarse bajo una arquitectura desacoplada (separación entre capa de presentación y lógica/datos) para facilitar el mantenimiento y escalabilidad futura.
+ | N° | Criterio de aceptación
+ | 1.0 | El sistema separa la capa de cliente (Front-end) de la capa de servidor y lógica de negocio (Back-end/API).
+ | 2.0 | El código fuente del proyecto se organiza en componentes modulares e independientes, permitiendo modificar un módulo (ej. Inducción) sin afectar la estabilidad de los demás (ej. Inventario).
+ | 3.0 | El sistema documenta el esquema de la base de datos relacional y las rutas o puntos de acceso internos para facilitar mantenimientos futuros.
+ | 4.0
+ | 5.0
+ | RNF-06 — Compatibilidad web
+ | Descripción del requisito
+ | El sistema debe ser totalmente ejecutable y accesible desde los navegadores web modernos utilizados en la red del Gobierno Regional de La Araucanía sin requerir extensiones o complementos de terceros.
+ | N° | Criterio de aceptación
+ | 1.0 | El sistema funciona de manera uniforme en las versiones actualizadas de los navegadores Google Chrome, Microsoft Edge y Mozilla Firefox.
+ | 2.0 | El sistema opera íntegramente mediante protocolos y estándares web abiertos (HTML5, CSS3, JavaScript/JSON), sin depender de complementos o ejecutables locales en el equipo del cliente.
+ | 3.0
+ | 4.0
+ | 5.0
+ | RNF-07 — Trazabilidad y no alterabilidad de datos
+ | Descripción del requisito
+ | El sistema debe incorporar mecanismos de persistencia de datos que aseguren la fidelidad, no alterabilidad y trazabilidad de las solicitudes y registros, alineándose con los principios de auditoría de la Ley N.º 21.180 sobre Transformación Digital del Estado.
+ | N° | Criterio de aceptación
+ | 1.0 | El sistema asigna un identificador único, correlativo e inalterable (folio/ID) a cada requerimiento registrado en la plataforma.
+ | 2.0 | El sistema estampa una marca de tiempo (timestamp) automática e inalterable en la base de datos al momento de crear o actualizar un registro.
+ | 3.0
+ | 4.0
+ | 5.0

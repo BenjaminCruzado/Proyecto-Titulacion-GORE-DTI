@@ -8,6 +8,7 @@ import { FuncionarioApiService } from '../../funcionarios/services/funcionario-a
 import { FuncionarioDetalle, FuncionarioResumen, Pagina, UnidadOrganizacional } from '../../funcionarios/models/funcionario.model';
 import { JsonValue } from '../models/solicitud.model';
 import { SolicitudPreparacion } from '../models/solicitud.model';
+import { requisitoTargetId } from '../utils/requisito-target.util';
 import { RutFormatPipe } from '../../../shared/pipes/rut-format.pipe';
 
 @Component({
@@ -378,6 +379,30 @@ export class UsuarioPreparacionComponent implements OnInit {
     if (this.errorUnidades()) motivos.push('No se pudo cargar el catálogo de unidades.');
     if (this.restaurandoJefe()) motivos.push('Espera a que termine la consulta del jefe directo.');
     return motivos;
+  }
+
+  destinoMotivoAprobacion(motivo: string): string {
+    const texto = motivo.toLocaleLowerCase();
+    if (texto.includes('rut')) return requisitoTargetId('funcionario-rut');
+    if (texto.includes('correo institucional')) return requisitoTargetId('funcionario-correo-institucional');
+    if (texto.includes('fecha de ingreso')) return requisitoTargetId('funcionario-fecha-ingreso');
+    if (texto.includes('primer nombre')) return requisitoTargetId('funcionario-primer-nombre');
+    if (texto.includes('segundo nombre')) return requisitoTargetId('funcionario-segundo-nombre');
+    if (texto.includes('primer apellido')) return requisitoTargetId('funcionario-primer-apellido');
+    if (texto.includes('segundo apellido')) return requisitoTargetId('funcionario-segundo-apellido');
+    if (texto.includes('teléfono personal')) return requisitoTargetId('funcionario-telefono-personal');
+    if (texto.includes('correo personal')) return requisitoTargetId('funcionario-correo-personal');
+    if (texto.includes('cargo')) return requisitoTargetId('funcionario-cargo');
+    if (texto.includes('piso/ubicación')) return requisitoTargetId('funcionario-piso');
+    if (texto.includes('código methasys')) return requisitoTargetId('funcionario-codigo-methasys');
+    if (texto.includes('vínculo institucional')) return requisitoTargetId('funcionario-vinculo');
+    if (texto.includes('carga de unidades') || texto.includes('catálogo de unidades')) {
+      return requisitoTargetId('funcionario-unidad-seccion');
+    }
+    if (texto.includes('consulta del jefe')) return requisitoTargetId('funcionario-jefe-seccion');
+    if (texto.includes('unidad')) return requisitoTargetId('funcionario-unidad');
+    if (texto.includes('jefe')) return requisitoTargetId('funcionario-jefe');
+    return requisitoTargetId('funcionario-seccion');
   }
 
   usuarioObjeto(): Record<string, JsonValue> {

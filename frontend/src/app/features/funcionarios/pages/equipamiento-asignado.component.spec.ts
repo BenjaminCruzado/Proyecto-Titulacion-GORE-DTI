@@ -59,16 +59,13 @@ describe('EquipamientoAsignadoComponent', () => {
     const fixture = TestBed.createComponent(EquipamientoAsignadoComponent);
     fixture.componentRef.setInput('funcionarioId', 29);
     fixture.detectChanges();
-    (fixture.nativeElement.querySelector('.details-toggle') as HTMLButtonElement).click();
+    abrirModalEspecificaciones(fixture);
     fixture.detectChanges();
 
-    const contenido = fixture.nativeElement.textContent as string;
-    expect(contenido).toContain('Marca del procesador');
-    expect(contenido).toContain('Intel');
-    expect(contenido).toContain('Familia del procesador');
-    expect(contenido).toContain('Core i7');
-    expect(contenido).toContain('Modelo específico del procesador');
-    expect(contenido).toContain('13700K');
+    const modal = fixture.nativeElement.querySelector('[role="dialog"]') as HTMLElement | null;
+    expect(modal).not.toBeNull();
+    expect(modal?.textContent).toContain('Especificaciones técnicas');
+    expect(modal?.querySelector('.technical-primary')?.textContent).toContain('Intel Core i7 13700K');
 
     fixture.destroy();
   });
@@ -78,18 +75,28 @@ describe('EquipamientoAsignadoComponent', () => {
     const fixture = TestBed.createComponent(EquipamientoAsignadoComponent);
     fixture.componentRef.setInput('funcionarioId', 29);
     fixture.detectChanges();
-    (fixture.nativeElement.querySelector('.details-toggle') as HTMLButtonElement).click();
+    abrirModalEspecificaciones(fixture);
     fixture.detectChanges();
 
-    const contenido = fixture.nativeElement.textContent as string;
-    expect(contenido).toContain('Core i7');
-    expect(contenido).not.toContain('Modelo específico del procesador');
-    expect(contenido).not.toContain('null');
-    expect(contenido).not.toContain('undefined');
+    const modal = fixture.nativeElement.querySelector('[role="dialog"]') as HTMLElement | null;
+    expect(modal).not.toBeNull();
+    const procesador = modal?.querySelector('.technical-primary .spec-item');
+    expect(procesador?.textContent).toContain('Intel Core i7');
+    expect(procesador?.textContent).not.toContain('null');
+    expect(procesador?.textContent).not.toContain('undefined');
+    expect(modal?.textContent).not.toContain('Modelo específico del procesador');
+    expect(procesador?.querySelector('dd')?.textContent?.trim()).toBe('Intel Core i7');
 
     fixture.destroy();
   });
 });
+
+function abrirModalEspecificaciones(fixture: { nativeElement: HTMLElement }): void {
+  const boton = Array.from(fixture.nativeElement.querySelectorAll('button'))
+    .find((element) => (element.textContent as string).trim() === 'Especificaciones') as HTMLButtonElement | undefined;
+  expect(boton).toBeDefined();
+  boton?.click();
+}
 
 function equipamientoConProcesador(modeloEspecificoProcesador: string | null) {
   return {

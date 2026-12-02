@@ -26,7 +26,9 @@ public class SolicitudPreparacionService {
         var progreso = repository.buscarPreparacion(id).orElseThrow(() ->
                 new ResponseStatusException(HttpStatus.NOT_FOUND, "La solicitud no tiene progreso guardado."));
         try {
-            return new SolicitudPreparacionResponse(id, objectMapper.readTree(progreso));
+            String estado = repository.estadoSolicitud(id).orElseThrow(() ->
+                    new ResponseStatusException(HttpStatus.NOT_FOUND, "No existe la solicitud indicada."));
+            return new SolicitudPreparacionResponse(id, objectMapper.readTree(progreso), estado);
         } catch (tools.jackson.core.JacksonException exception) {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,
                     "No se pudo leer el progreso guardado.", exception);
@@ -43,16 +45,17 @@ public class SolicitudPreparacionService {
         if (revision < 0) throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
                 "El progreso no incluye una revisión válida.");
         try {
-            String guardado = repository.actualizarPreparacion(id, revision, progreso.toString()).orElse(null);
+            var guardado = repository.actualizarPreparacion(id, revision, progreso.toString()).orElse(null);
             if (guardado == null) {
                 String estado = repository.estadoSolicitud(id).orElse(null);
                 if (estado == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "No existe la solicitud indicada.");
-                if ("Procesado".equals(estado) || "Rechazado".equals(estado)) throw new ResponseStatusException(HttpStatus.CONFLICT,
+                if ("Procesada".equals(estado) || "Rechazado".equals(estado)) throw new ResponseStatusException(HttpStatus.CONFLICT,
                         "No se puede modificar el progreso de una solicitud " + estado + ".");
                 throw new ResponseStatusException(HttpStatus.CONFLICT,
                         "El progreso fue modificado por otra operación. Recarga la solicitud antes de guardar.");
             }
-            return new SolicitudPreparacionResponse(id, objectMapper.readTree(guardado));
+            return new SolicitudPreparacionResponse(id, objectMapper.readTree(guardado.datosJsonPreparacion()),
+                    guardado.estadoSolicitud());
         } catch (DataAccessException exception) {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,
                     "No se pudo guardar el progreso de preparación.", exception);
@@ -69,16 +72,17 @@ public class SolicitudPreparacionService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La revisión o los datos del funcionario no son válidos.");
         }
         try {
-            String guardado = repository.actualizarUsuarioPreparacion(id, revision, usuario.toString()).orElse(null);
+            var guardado = repository.actualizarUsuarioPreparacion(id, revision, usuario.toString()).orElse(null);
             if (guardado == null) {
                 String estado = repository.estadoSolicitud(id).orElse(null);
                 if (estado == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "No existe la solicitud indicada.");
-                if ("Procesado".equals(estado) || "Rechazado".equals(estado)) throw new ResponseStatusException(HttpStatus.CONFLICT,
+                if ("Procesada".equals(estado) || "Rechazado".equals(estado)) throw new ResponseStatusException(HttpStatus.CONFLICT,
                         "No se puede modificar el progreso de una solicitud " + estado + ".");
                 throw new ResponseStatusException(HttpStatus.CONFLICT,
                         "El progreso fue modificado por otra operación. Recarga la solicitud antes de guardar.");
             }
-            return new SolicitudPreparacionResponse(id, objectMapper.readTree(guardado));
+            return new SolicitudPreparacionResponse(id, objectMapper.readTree(guardado.datosJsonPreparacion()),
+                    guardado.estadoSolicitud());
         } catch (DataAccessException exception) {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,
                     "No se pudo guardar la información del funcionario.", exception);

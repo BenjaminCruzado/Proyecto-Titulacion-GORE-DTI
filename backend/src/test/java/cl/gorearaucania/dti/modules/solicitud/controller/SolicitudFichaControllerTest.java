@@ -29,22 +29,22 @@ class SolicitudFichaControllerTest {
     void setUp() { mvc = MockMvcBuilders.standaloneSetup(new SolicitudFichaController(service)).build(); }
 
     @Test
-    void nuevaSolicitudResponde201ConEstadoPendiente() throws Exception {
+    void nuevaSolicitudResponde201ConEstadoRecibida() throws Exception {
         when(service.recibir(org.mockito.ArgumentMatchers.any())).thenReturn(new SolicitudFichaService.RecepcionResultado(
-                new RecepcionSolicitudFichaResponse(3, "JANIS-3", "Modificacion", "Pendiente",
+                new RecepcionSolicitudFichaResponse(3, "JANIS-3", "Modificacion", "Recibida",
                         OffsetDateTime.parse("2026-11-04T10:00:00Z")), true));
 
         mvc.perform(post("/api/solicitudes-ficha").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"codigoSolicitud\":\"JANIS-3\",\"tipoSolicitud\":\"Modificacion\",\"payload\":{\"dato\":1}}"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.idSolicitud").value(3))
-                .andExpect(jsonPath("$.estadoSolicitud").value("Pendiente"));
+                .andExpect(jsonPath("$.estadoSolicitud").value("Recibida"));
     }
 
     @Test
     void reintentoIdempotenteResponde200() throws Exception {
         when(service.recibir(org.mockito.ArgumentMatchers.any())).thenReturn(new SolicitudFichaService.RecepcionResultado(
-                new RecepcionSolicitudFichaResponse(3, "JANIS-3", "Modificacion", "Pendiente",
+                new RecepcionSolicitudFichaResponse(3, "JANIS-3", "Modificacion", "Recibida",
                         OffsetDateTime.parse("2026-11-04T10:00:00Z")), false));
 
         mvc.perform(post("/api/solicitudes-ficha").contentType(MediaType.APPLICATION_JSON)
@@ -65,7 +65,7 @@ class SolicitudFichaControllerTest {
     void aceptaMayusculasTildesYEspaciosExternosEnTipo() throws Exception {
         for (String tipo : new String[] {" HABILITACIÓN ", "  modificación", "DESHABILITACIÓN  "}) {
             when(service.recibir(any())).thenReturn(new SolicitudFichaService.RecepcionResultado(
-                    new RecepcionSolicitudFichaResponse(3, "JANIS-3", tipo.trim(), "Pendiente",
+                    new RecepcionSolicitudFichaResponse(3, "JANIS-3", tipo.trim(), "Recibida",
                             OffsetDateTime.parse("2026-11-04T10:00:00Z")), true));
 
             mvc.perform(post("/api/solicitudes-ficha").contentType(MediaType.APPLICATION_JSON)

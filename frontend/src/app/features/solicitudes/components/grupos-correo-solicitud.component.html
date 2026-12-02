@@ -21,12 +21,12 @@
   @if (preparacion().length) {
     <div class="mail-list">
       @for (grupo of preparacion(); track grupo.key) {
-        <article class="mail-row prepared" [class.unresolved]="!grupo.catalogo">
+        <article class="mail-row prepared" [id]="targetGrupoId(grupo.key)" tabindex="-1" [class.unresolved]="!grupo.catalogo">
           @if (grupo.catalogo) {
             <div class="mail-heading">
               <span><strong>{{ grupo.catalogo.nombre }}</strong><small>{{ grupo.catalogo.correo }} · ID: {{ grupo.catalogo.idGrupoCorreo }}</small></span>
               <label class="decision-field"><span>Decisión DTI</span>
-                <select [ngModel]="grupo.decision" (ngModelChange)="cambiarDecision(grupo.key, $event)"
+                <select [id]="targetDecisionId(grupo.key)" [ngModel]="grupo.decision" (ngModelChange)="cambiarDecision(grupo.key, $event)"
                   [attr.aria-label]="'Decisión para el grupo de correo ' + grupo.catalogo.nombre">
                   <option value="PENDIENTE">Pendiente de decisión</option><option value="HABILITAR">Habilitar</option><option value="NO_HABILITAR">No habilitar</option>
                 </select>

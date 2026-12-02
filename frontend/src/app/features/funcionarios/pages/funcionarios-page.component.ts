@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { Subject, catchError, debounceTime, distinctUntilChanged, of, switchMap } from 'rxjs';
@@ -27,7 +27,7 @@ export class FuncionariosPageComponent implements OnInit {
   private readonly busquedaEntrada = new Subject<string>();
   private readonly recargarFuncionarios = new Subject<void>();
   private readonly cargarUnidades = new Subject<UnidadCategoria | null>();
-  private readonly cargarHijas = new Subject<{ id: number; tipoNivel?: string } | null>();
+  private readonly cargarHijas = new Subject<{ id: number; depth: number } | null>();
 
   readonly categorias: { id: UnidadCategoria; nombre: string }[] = [
     { id: 'DIVISIONES', nombre: 'Divisiones' },
@@ -36,9 +36,16 @@ export class FuncionariosPageComponent implements OnInit {
     { id: 'OTRAS', nombre: 'Otros' },
   ];
   readonly categoria = signal<UnidadCategoria | null>(null);
+  readonly textoBusqueda = signal('');
+  readonly filtrosActivos = computed(() => Boolean(
+    this.textoBusqueda().trim() || this.termino().trim() || this.categoria() || this.unidadSeleccionada(),
+  ));
   readonly unidades = signal<UnidadOrganizacional[]>([]);
-  readonly hijas = signal<UnidadOrganizacional[]>([]);
-  readonly unidadPadreHijas = signal<UnidadOrganizacional | null>(null);
+  readonly niveles = signal<{ opciones: UnidadOrganizacional[]; seleccionada: number | null }[]>([]);
+  readonly espaciosReservados = computed(() => Array.from(
+    { length: Math.max(0, 2 - Math.max(0, this.niveles().length - (this.categoria() === 'UNIDAD_CONTROL' ? 1 : 0))) },
+    (_, index) => index,
+  ));
   readonly unidadSeleccionada = signal<UnidadOrganizacional | null>(null);
   readonly resultados = signal<Pagina<FuncionarioResumen> | null>(null);
   readonly cargando = signal(false);
@@ -56,7 +63,9 @@ export class FuncionariosPageComponent implements OnInit {
       distinctUntilChanged(),
       takeUntilDestroyed(this.destroyRef),
     ).subscribe((texto) => {
-      this.termino.set(texto.trim());
+      const termino = texto.trim();
+      if (termino === this.termino()) return;
+      this.termino.set(termino);
       this.pagina.set(0);
       this.recargarFuncionarios.next();
     });
@@ -95,24 +104,28 @@ export class FuncionariosPageComponent implements OnInit {
     ).subscribe((unidades) => {
       this.cargandoUnidades.set(false);
       this.unidades.set(unidades);
+      if (this.categoria()) this.niveles.set([{ opciones: unidades, seleccionada: null }]);
       if (this.categoria() === 'UNIDAD_CONTROL' && unidades.length === 1) {
-        this.seleccionarUnidad(unidades[0]);
+        this.seleccionarNivel(0, String(unidades[0].idUnidad));
       }
     });
 
     this.cargarHijas.pipe(
       switchMap((request) => {
-        if (!request) return of([] as UnidadOrganizacional[]);
+        if (!request) return of({ request, unidades: [] as UnidadOrganizacional[] });
         this.cargandoHijas.set(true);
-        return this.api.listarHijas(request.id, request.tipoNivel).pipe(catchError(() => {
+        return this.api.listarHijas(request.id).pipe(switchMap((unidades) => of({ request, unidades })), catchError(() => {
           this.errorUnidades.set(true);
-          return of([] as UnidadOrganizacional[]);
+          return of({ request, unidades: [] as UnidadOrganizacional[] });
         }));
       }),
       takeUntilDestroyed(this.destroyRef),
-    ).subscribe((unidades) => {
+    ).subscribe(({ request, unidades }) => {
       this.cargandoHijas.set(false);
-      this.hijas.set(unidades);
+      if (!request) return;
+      const niveles = this.niveles();
+      if (niveles[request.depth]?.seleccionada !== request.id) return;
+      if (unidades.length) this.niveles.set([...niveles.slice(0, request.depth + 1), { opciones: unidades, seleccionada: null }]);
     });
   }
 
@@ -121,49 +134,50 @@ export class FuncionariosPageComponent implements OnInit {
   }
 
   onBusqueda(event: Event): void {
-    this.busquedaEntrada.next((event.target as HTMLInputElement).value);
+    const texto = (event.target as HTMLInputElement).value;
+    this.textoBusqueda.set(texto);
+    this.busquedaEntrada.next(texto);
   }
 
   seleccionarCategoria(value: string): void {
     const categoria = value ? value as UnidadCategoria : null;
     this.categoria.set(categoria);
     this.unidades.set([]);
-    this.hijas.set([]);
-    this.unidadPadreHijas.set(null);
+    this.niveles.set([]);
     this.unidadSeleccionada.set(null);
     this.pagina.set(0);
     this.errorUnidades.set(false);
     this.cargarHijas.next(null);
-    if (categoria) {
-      this.cargarUnidades.next(categoria);
-      if (categoria === 'UNIDAD_CONTROL') return;
-    }
-    this.recargarFuncionarios.next();
+    this.cargarUnidades.next(categoria);
+    if (categoria !== 'UNIDAD_CONTROL') this.recargarFuncionarios.next();
   }
 
-  seleccionarUnidad(unidad: UnidadOrganizacional): void {
-    this.unidadSeleccionada.set(unidad);
-    this.hijas.set([]);
-    this.unidadPadreHijas.set(null);
+  seleccionarNivel(depth: number, value: string): void {
+    const id = value ? Number(value) : null;
+    const niveles = this.niveles().slice(0, depth + 1);
+    const nivel = niveles[depth];
+    if (!nivel) return;
+    niveles[depth] = { ...nivel, seleccionada: id };
+    this.niveles.set(niveles);
+    const unidad = id === null ? null : nivel.opciones.find((item) => item.idUnidad === id) ?? null;
+    const nivelRaiz = niveles[0];
+    const unidadBaseControl = !unidad && this.categoria() === 'UNIDAD_CONTROL' && nivelRaiz
+      ? nivelRaiz.opciones.find((item) => item.idUnidad === nivelRaiz.seleccionada) ?? null
+      : null;
+    const unidadFiltro = unidad ?? unidadBaseControl;
+    this.unidadSeleccionada.set(unidadFiltro);
     this.errorUnidades.set(false);
     this.pagina.set(0);
     this.recargarFuncionarios.next();
-
-    if (unidad.tipoNivel === 'División') {
-      this.unidadPadreHijas.set(unidad);
-      this.cargarHijas.next({ id: unidad.idUnidad, tipoNivel: 'Unidad' });
-    } else if (unidad.tipoNivel === 'Unidad de Control') {
-      this.unidadPadreHijas.set(unidad);
-      this.cargarHijas.next({ id: unidad.idUnidad });
+    if (this.categoria() === 'OTRAS') {
+      this.cargarHijas.next(null);
+    } else if (unidad) {
+      this.cargarHijas.next({ id: unidad.idUnidad, depth });
+    } else if (unidadBaseControl) {
+      this.cargarHijas.next({ id: unidadBaseControl.idUnidad, depth: 0 });
     } else {
       this.cargarHijas.next(null);
     }
-  }
-
-  seleccionarHija(unidad: UnidadOrganizacional): void {
-    this.unidadSeleccionada.set(unidad);
-    this.pagina.set(0);
-    this.recargarFuncionarios.next();
   }
 
   cambiarPagina(page: number): void {
@@ -173,10 +187,17 @@ export class FuncionariosPageComponent implements OnInit {
     this.recargarFuncionarios.next();
   }
 
-  limpiarUnidad(): void {
+  limpiarFiltros(): void {
+    this.busquedaEntrada.next('');
+    this.textoBusqueda.set('');
+    this.termino.set('');
+    this.categoria.set(null);
+    this.unidades.set([]);
+    this.niveles.set([]);
     this.unidadSeleccionada.set(null);
-    this.hijas.set([]);
-    this.unidadPadreHijas.set(null);
+    this.errorUnidades.set(false);
+    this.cargarHijas.next(null);
+    this.cargarUnidades.next(null);
     this.pagina.set(0);
     this.recargarFuncionarios.next();
   }

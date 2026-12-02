@@ -7,6 +7,9 @@ RUN mvn --batch-mode --no-transfer-progress package
 
 FROM eclipse-temurin:21-jre-alpine
 
+RUN apk add --no-cache tesseract-ocr tesseract-ocr-data-spa \
+  && tesseract --list-langs | grep -qx spa
+
 RUN addgroup -S spring && adduser -S spring -G spring
 WORKDIR /app
 COPY --from=build --chown=spring:spring /workspace/target/gore-dti-api-*.jar /app/app.jar

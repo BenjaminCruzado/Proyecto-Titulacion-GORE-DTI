@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+
+<html lang="es"><head><meta charset="utf-8"/><meta content="width=device-width, initial-scale=1.0" name="viewport"/><meta content="web_dashboard" name="shell-type"/><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;family=JetBrains+Mono:wght@400&amp;display=swap" rel="stylesheet"/><link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/><style>@layer base{html,body{margin:0;padding:0;}body{overscroll-behavior:none;}main>:first-child{margin-top:0!important;}main>:last-child{margin-bottom:0!important;}}::-webkit-scrollbar{display:none;}</style><script src="https://cdn.tailwindcss.com"></script><script id="tailwind-config">tailwind.config={darkMode:"class",theme:{extend:{"colors":{"secondary-fixed-dim":"#b4c5ff","error":"#ba1a1a","inverse-on-surface":"#eaf1ff","background":"#f8f9ff","on-secondary-fixed-variant":"#003ea8","on-surface":"#0b1c30","outline":"#74777f","on-primary-fixed-variant":"#30476a","on-primary":"#ffffff","tertiary-container":"#00301f","surface-container-highest":"#d3e4fe","surface-dim":"#cbdbf5","inverse-primary":"#b0c8f1","tertiary":"#00190e","on-secondary":"#ffffff","surface":"#f8f9ff","on-primary-fixed":"#001b3b","on-error":"#ffffff","on-tertiary-fixed":"#002114","inverse-surface":"#213145","surface-tint":"#485f83","primary-container":"#0f294a","on-tertiary-fixed-variant":"#005137","primary-fixed":"#d5e3ff","secondary":"#0051d5","on-background":"#0b1c30","surface-container-lowest":"#ffffff","on-primary-container":"#7a91b7","on-error-container":"#93000a","primary-fixed-dim":"#b0c8f1","surface-bright":"#f8f9ff","error-container":"#ffdad6","outline-variant":"#c4c6cf","surface-variant":"#d3e4fe","on-secondary-container":"#fefcff","secondary-container":"#316bf3","on-secondary-fixed":"#00174b","secondary-fixed":"#dbe1ff","on-tertiary-container":"#24a375","tertiary-fixed-dim":"#68dba9","surface-container-low":"#eff4ff","on-surface-variant":"#44474e","surface-container":"#e5eeff","surface-container-high":"#dce9ff","tertiary-fixed":"#85f8c4","primary":"#00142f","on-tertiary":"#ffffff"},"borderRadius":{"DEFAULT":"0.25rem","lg":"0.5rem","xl":"0.75rem","full":"9999px"},"spacing":{"space-md":"0.75rem","margin-md":"1.5rem","gutter":"1rem","margin-lg":"2rem","gutter-lg":"1.5rem","space-lg":"1.25rem","space-sm":"0.5rem","margin":"1rem","space-xl":"2rem","space-xs":"0.25rem"},"fontFamily":{"body-md":["Inter"],"caption":["Inter"],"headline-md":["Plus Jakarta Sans"],"body-lg":["Inter"],"headline-lg":["Plus Jakarta Sans"],"headline-sm":["Plus Jakarta Sans"],"display-lg-mobile":["Plus Jakarta Sans"],"display-lg":["Plus Jakarta Sans"],"label-sm":["Inter"],"code":["JetBrains Mono"],"label-md":["Inter"],"body-sm":["Inter"]},"fontSize":{"body-md":["14px",{"lineHeight":"20px","fontWeight":"400"}],"caption":["12px",{"lineHeight":"16px","fontWeight":"400"}],"headline-md":["20px",{"lineHeight":"28px","letterSpacing":"-0.01em","fontWeight":"600"}],"body-lg":["16px",{"lineHeight":"24px","fontWeight":"400"}],"headline-lg":["24px",{"lineHeight":"32px","letterSpacing":"-0.01em","fontWeight":"600"}],"headline-sm":["16px",{"lineHeight":"24px","fontWeight":"600"}],"display-lg-mobile":["26px",{"lineHeight":"34px","letterSpacing":"-0.015em","fontWeight":"700"}],"display-lg":["32px",{"lineHeight":"40px","letterSpacing":"-0.02em","fontWeight":"700"}],"label-sm":["11px",{"lineHeight":"14px","letterSpacing":"0.04em","fontWeight":"600"}],"code":["12px",{"lineHeight":"16px","fontWeight":"400"}],"label-md":["12px",{"lineHeight":"16px","letterSpacing":"0.02em","fontWeight":"600"}],"body-sm":["13px",{"lineHeight":"18px","fontWeight":"400"}]}}}};</script></head><body class="bg-background font-body-md text-on-surface antialiased"><header class="fixed top-0 left-0 w-full h-16 bg-primary-container z-50 flex items-center justify-between px-margin-lg shadow-[0_1px_8px_rgba(0,0,0,0.06)]"><div class="flex items-center gap-space-lg"><a class="flex items-center gap-space-md focus:outline-none" data-path="directorio-de-funcionarios" href="#"><img alt="GORE DTI Logo" class="h-8 w-auto object-contain" src="https://lh3.googleusercontent.com/aida/ALJJyrCP6UEb25z7D3twcUbbFJMD7kzxfxo1C4cbq219YXJxLniZIUDvAmSIKtLsW8ySETdgrPQcojuRVNBAWh-6inAbuWMz6zC-HsYdeAvGnFr9gV0ykNCUN7VYyXISi9NDxxlbmKIz0T_1bpv7zH1ayDhp-EIlb9Y51UAARKzLTOm16aF7t3_yJ-WAjz9VhL6ji0yNMkE5Xo3bgvtXzNZf8dyi_4u9kjYjCQSWDjebbrmlNg"/><div class="h-6 w-px bg-on-primary-container/30 hidden sm:block"></div><div class="flex flex-col"><span class="font-headline-sm text-headline-sm text-on-primary leading-tight tracking-tight">GORE La Araucanía</span><span class="font-caption text-caption text-on-primary-container">Plataforma de Gestión DTI - Ficha Unificada del Funcionario</span></div></a><nav class="hidden xl:flex items-center gap-space-xs ml-space-lg" data-active-classes="bg-secondary text-on-secondary font-headline-sm rounded-lg"><a aria-current="page" class="relative px-space-md py-space-xs transition-colors flex items-center gap-space-xs bg-secondary text-on-secondary font-headline-sm rounded-lg" data-path="directorio-de-funcionarios" href="#">Directorio de funcionarios</a><a class="relative px-space-md py-space-xs font-body-md text-body-md text-on-primary-container hover:text-on-primary hover:bg-primary-container rounded-lg transition-colors flex items-center gap-space-xs" data-path="solicitudes-recibidas" href="#"><span>Solicitudes recibidas</span><span class="bg-secondary-container text-on-secondary-container font-label-sm text-label-sm px-1.5 py-0.5 rounded-full">14</span></a></nav></div><div class="flex items-center gap-space-lg"><div class="hidden md:flex items-center gap-space-sm bg-primary/40 px-space-md py-1.5 rounded-lg"><div class="w-2 h-2 rounded-full bg-tertiary-fixed"></div><span class="font-label-sm text-label-sm text-on-primary-container tracking-wider uppercase">Sesión Activa</span></div><div class="flex items-center gap-space-md"><div class="relative flex items-center"><img alt="Profile" class="w-8 h-8 rounded-full object-cover ring-2 ring-secondary/50" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBj2Wvgrt8UP6PUCAVRrLz5Cv-AjVsCFx-CSL2-ISX1LxO85_P-halsq66Xsdae0k09VOmy6vjVMsB8SzsRI2Y7J9LwKTdU7EPVZ4I7M-dmsAyPRu1gOBWbLbJojaWQ7Czczcg29eSb_-uF7MOmV7mB0i5qND6be42c5xA-UxuqOvkqDAuJ1xVnuBwKMbmrtars_lbEYAiu-b3msNwxXUbbKa5ZVHDPqBTjBml_u_B0"/></div><div class="hidden lg:flex flex-col text-left"><div class="flex items-center gap-space-xs"><span class="font-headline-sm text-headline-sm text-on-primary">Rodrigo Muñoz P.</span><span class="bg-secondary text-on-secondary font-label-sm text-label-sm px-2 py-0.5 rounded-full font-semibold">PersonalDTI</span></div><span class="font-caption text-caption text-on-primary-container">Soporte &amp; Redes Internas</span></div><a class="flex items-center gap-1 ml-space-sm px-space-md py-1.5 font-label-md text-label-md text-on-primary-container hover:text-on-primary hover:bg-error/30 rounded-lg transition-colors" data-path="autenticacion" href="#" title="Cerrar sesión"><span class="material-symbols-outlined text-sm">logout</span><span class="hidden sm:inline">Cerrar sesión</span></a></div></div></header><aside class="fixed left-0 top-16 h-[calc(100vh-4rem)] w-64 bg-surface-container-low z-40 flex flex-col justify-between py-space-lg shadow-[0_1px_8px_rgba(0,0,0,0.03)]"><div class="flex flex-col gap-space-md px-space-md"><div class="px-space-md py-space-xs"><span class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Navegación Operativa</span></div><nav class="flex flex-col gap-1" data-active-classes="bg-secondary-container text-on-secondary-container font-headline-sm rounded-lg"><a aria-current="page" class="flex items-center justify-between px-space-md py-2.5 transition-colors bg-secondary-container text-on-secondary-container font-headline-sm rounded-lg" data-path="directorio-de-funcionarios" href="#"><span class="material-symbols-outlined">badge</span><span class="font-body-md text-body-md">Directorio Funcionarios</span></a><a class="flex items-center justify-between px-space-md py-2.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="solicitudes-recibidas" href="#"><div class="flex items-center gap-space-md"><span class="material-symbols-outlined">inbox</span><span class="font-body-md text-body-md">Solicitudes DTI</span></div><span class="bg-error-container text-on-error-container font-label-sm text-label-sm px-2 py-0.5 rounded-full font-semibold">14</span></a><a class="flex items-center gap-space-md px-space-md py-2.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="equipamiento-y-activos" href="#"><span class="material-symbols-outlined">devices</span><span class="font-body-md text-body-md">Activos Asignados</span></a><a class="flex items-center gap-space-md px-space-md py-2.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="cuentas-y-accesos" href="#"><span class="material-symbols-outlined">vpn_key</span><span class="font-body-md text-body-md">Accesos y Cuentas</span></a><a class="flex items-center gap-space-md px-space-md py-2.5 rounded-lg text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors" data-path="reportes-institucionales" href="#"><span class="material-symbols-outlined">analytics</span><span class="font-body-md text-body-md">Métricas DTI</span></a></nav></div><div class="px-space-md"><div class="bg-surface-container p-space-md rounded-xl flex flex-col gap-space-xs"><div class="flex items-center gap-space-xs text-secondary"><span class="material-symbols-outlined text-sm">support_agent</span><span class="font-label-md text-label-md font-semibold">Mesa de Ayuda DTI</span></div><span class="font-caption text-caption text-on-surface-variant">Anexo central: 4501 / 4502</span><span class="font-caption text-caption text-on-surface-variant">usuario@example.invalid</span></div></div></aside><div class="pl-64"><main class="w-full min-h-[calc(100vh-4rem)] pt-16 bg-background px-margin-lg py-margin-md"><div class="flex flex-col w-full pb-16">
+<!-- BARRA DE RETORNO Y BREADCRUMB -->
+<div class="flex flex-wrap items-center justify-between gap-space-sm mb-space-md">
+<div class="flex items-center gap-space-md">
+<a class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-container-low hover:bg-surface-container text-secondary transition-colors font-headline-sm text-headline-sm" data-path="solicitudes-recibidas" href="#">
+<span class="material-symbols-outlined text-base">arrow_back</span>
+<span>Volver a solicitudes</span>
+</a>
+<div class="h-4 w-px bg-outline-variant hidden sm:block"></div>
+<nav class="flex items-center gap-2 font-caption text-caption text-on-surface-variant">
+<span>Solicitudes DTI</span>
+<span class="material-symbols-outlined text-xs">chevron_right</span>
+<span>Recepción Janis</span>
+<span class="material-symbols-outlined text-xs">chevron_right</span>
+<span class="text-on-surface font-semibold">Detalle SOL-2024-0912</span>
+</nav>
+</div>
+<!-- Toggle demostrativo Snapshot / Edición -->
+<div class="flex items-center gap-2 bg-surface-container-high px-2 py-1 rounded-full">
+<span class="font-label-sm text-label-sm text-on-surface-variant pl-2">Modo visualización:</span>
+<button class="px-2.5 py-1 rounded-full bg-surface-container-lowest text-secondary font-label-sm text-label-sm shadow-sm transition-all" id="modePrepBtn" type="button">
+        Preparación en curso
+      </button>
+<button class="px-2.5 py-1 rounded-full text-on-surface-variant hover:text-on-surface font-label-sm text-label-sm transition-all" id="modeSnapBtn" type="button">
+        Procesada (Snapshot)
+      </button>
+</div>
+</div>
+<!-- SECCIÓN A: CABECERA CONTEXTUAL DE SOLICITUD -->
+<section class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm mb-space-lg">
+<div class="flex flex-col xl:flex-row xl:items-center justify-between gap-space-lg">
+<div class="flex flex-col sm:flex-row sm:items-start gap-space-md">
+<div class="w-12 h-12 rounded-xl bg-primary-container text-primary-fixed flex items-center justify-center shrink-0 shadow-sm">
+<span class="material-symbols-outlined text-2xl">receipt_long</span>
+</div>
+<div class="flex flex-col gap-1">
+<div class="flex flex-wrap items-center gap-space-sm">
+<span class="font-display-lg text-display-lg text-on-surface tracking-tight">SOL-2024-0912</span>
+<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full font-label-sm text-label-sm bg-secondary-fixed text-on-secondary-fixed">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+              Habilitación de Funcionario
+            </span>
+<span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full font-label-sm text-label-sm bg-surface-container-highest text-on-surface" id="badgeEstado">
+<span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
+              En Proceso DTI
+            </span>
+</div>
+<div class="flex flex-wrap items-center gap-y-1 gap-x-4 font-caption text-caption text-on-surface-variant mt-1">
+<span class="inline-flex items-center gap-1">
+<span class="material-symbols-outlined text-sm">schedule</span>
+              Ingreso: <strong>14/10/2024 - 09:15 hrs</strong>
+</span>
+<span class="inline-flex items-center gap-1">
+<span class="material-symbols-outlined text-sm">api</span>
+              Origen: <strong>Janis API (Integración RRHH v2.4)</strong>
+</span>
+<span class="inline-flex items-center gap-1">
+<span class="material-symbols-outlined text-sm">person_pin</span>
+              Solicitante: <strong>Mario Lagos C. (Jefatura DAF)</strong>
+</span>
+<span class="inline-flex items-center gap-1 text-on-tertiary-container font-medium">
+<span class="material-symbols-outlined text-sm text-tertiary-fixed-dim">sync</span>
+              SLA Resolución: <strong>24 hrs restantes</strong>
+</span>
+</div>
+</div>
+</div>
+<!-- Acciones de Cabecera -->
+<div class="flex flex-wrap items-center gap-space-sm shrink-0">
+<!-- Ver JSON Janis -->
+<button class="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-surface-container-low hover:bg-surface-container text-on-surface-variant hover:text-on-surface font-label-md text-label-md transition-colors" id="openJsonModalBtn" type="button">
+<span class="material-symbols-outlined text-sm">code_blocks</span>
+<span>Ver JSON Janis</span>
+</button>
+<!-- Guardar Progreso -->
+<div class="relative group">
+<button class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface font-label-md text-label-md transition-colors shadow-sm" id="saveDraftBtn" type="button">
+<span class="material-symbols-outlined text-sm">save</span>
+<span>Guardar progreso</span>
+</button>
+<div class="absolute left-1/2 -translate-x-1/2 top-full mt-1.5 hidden group-hover:block bg-inverse-surface text-inverse-on-surface px-2.5 py-1 rounded text-caption font-caption whitespace-nowrap shadow-md z-30">
+            Último autoguardado: hace 2 min
+          </div>
+</div>
+<!-- Aprobar y Guardar (con Tooltip cuando esté bloqueado) -->
+<div class="relative inline-block" id="approveActionContainer">
+<button class="cursor-not-allowed inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-surface-variant text-outline font-headline-sm text-headline-sm shadow-none transition-all" disabled="" id="btnAprobarGuardar" type="button">
+<span class="material-symbols-outlined text-base">verified</span>
+<span>Aprobar y guardar</span>
+</button>
+<!-- Tooltip informativo de validaciones pendientes -->
+<div class="absolute right-0 top-full mt-2 w-72 bg-inverse-surface text-inverse-on-surface p-3 rounded-xl shadow-xl z-30 font-caption text-caption" id="approveTooltip">
+<div class="flex items-center gap-1.5 font-semibold mb-1 text-tertiary-fixed">
+<span class="material-symbols-outlined text-sm">info</span>
+              Acción bloqueada
+            </div>
+<p class="leading-relaxed">Debes completar la decisión de perfiles en <span class="font-semibold text-inverse-on-surface">Methasys</span> antes de formalizar el alta institucional.</p>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- ALERTA DE SINCRONIZACIÓN Y ADVERTENCIAS DTI -->
+<div class="mb-space-lg p-space-md rounded-xl bg-surface-container-high flex flex-col md:flex-row md:items-center justify-between gap-space-md" id="bannerResolucionDTI">
+<div class="flex items-start gap-3">
+<span class="material-symbols-outlined text-secondary text-2xl shrink-0">rule</span>
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm text-on-surface">Control de Calidad y Homologación Janis</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">
+          Janis remitió datos crudos de contratación. Personal DTI debe contrastar la coherencia de cargos, crear cuenta en Directorio Activo y seleccionar exactamente los perfiles habilitados.
+        </span>
+</div>
+</div>
+<div class="flex items-center gap-2 shrink-0 self-end md:self-center">
+<span class="font-label-sm text-label-sm px-2.5 py-1 rounded-full bg-surface-container-lowest text-on-surface-variant font-code text-code">
+        Payload ID: 94a1-b842-fe
+      </span>
+</div>
+</div>
+<!-- LAYOUT PRINCIPAL A DOS COLUMNAS -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-space-lg items-start">
+<!-- COLUMNA IZQUIERDA: COMPARADOR JANIS VS FICHA CORREGIDA (4 cols) -->
+<div class="lg:col-span-4 flex flex-col gap-space-lg">
+<!-- Panel Datos de Identidad -->
+<section class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md">
+<div class="flex items-center justify-between pb-space-sm bg-surface-container-lowest">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-xl">person</span>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Identidad del Funcionario</h2>
+</div>
+<span class="font-label-sm text-label-sm bg-tertiary-fixed text-on-tertiary-fixed px-2 py-0.5 rounded-full flex items-center gap-1 font-semibold">
+<span class="w-1.5 h-1.5 rounded-full bg-on-tertiary-fixed"></span>
+            RUT Válido
+          </span>
+</div>
+<!-- Campo: RUT -->
+<div class="flex flex-col gap-1 bg-surface-container-low p-space-sm rounded-lg">
+<div class="flex items-center justify-between font-caption text-caption text-on-surface-variant">
+<span>Dato original recibido (Janis):</span>
+<span class="font-code text-code text-outline font-medium">16458920-k</span>
+</div>
+<label class="font-label-sm text-label-sm text-on-surface mt-1" for="inputRut">RUT Normalizado (Registro Civil)</label>
+<div class="relative">
+<input class="w-full h-9 px-3 font-code text-code text-on-surface bg-surface-container-lowest rounded-lg focus:outline-none focus:ring-2 focus:ring-secondary/50" id="inputRut" type="text" value="00.000.000-0"/>
+<span class="material-symbols-outlined absolute right-2.5 top-2 text-tertiary-fixed-dim text-sm" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+</div>
+</div>
+<!-- Campo: Nombres y Apellidos -->
+<div class="flex flex-col gap-1 bg-surface-container-low p-space-sm rounded-lg">
+<div class="flex items-center justify-between font-caption text-caption text-on-surface-variant">
+<span>Dato original recibido:</span>
+<span class="text-outline truncate max-w-[140px]">Camila Belen Munoz Perez</span>
+</div>
+<label class="font-label-sm text-label-sm text-on-surface mt-1" for="inputNombres">Nombres y Apellidos Oficiales</label>
+<input class="w-full h-9 px-3 font-body-sm text-body-sm text-on-surface bg-surface-container-lowest rounded-lg focus:outline-none focus:ring-2 focus:ring-secondary/50" id="inputNombres" type="text" value="Camila Belén Muñoz Pérez"/>
+<span class="font-caption text-caption text-on-tertiary-container flex items-center gap-1 mt-0.5">
+<span class="material-symbols-outlined text-xs">auto_fix_high</span> Tildes y mayúsculas ajustadas por DTI
+          </span>
+</div>
+<!-- Campo: Correo sugerido vs asignado -->
+<div class="flex flex-col gap-1 bg-surface-container-low p-space-sm rounded-lg">
+<div class="flex items-center justify-between font-caption text-caption text-on-surface-variant">
+<span>Sugerencia Janis:</span>
+<span class="font-code text-code text-outline truncate max-w-[140px]">usuario@example.invalid</span>
+</div>
+<label class="font-label-sm text-label-sm text-on-surface mt-1" for="inputEmail">Cuenta Google Workspace GORE</label>
+<div class="flex items-center">
+<input class="w-full h-9 px-3 font-code text-code text-on-surface bg-surface-container-lowest rounded-l-lg focus:outline-none focus:ring-2 focus:ring-secondary/50" id="inputEmail" type="text" value="camila.munoz"/>
+<span class="h-9 px-2.5 bg-surface-container-high text-on-surface-variant font-code text-code flex items-center rounded-r-lg whitespace-nowrap">@gorearaucania.cl</span>
+</div>
+<span class="font-caption text-caption text-on-surface-variant flex items-center gap-1 mt-0.5">
+<span class="material-symbols-outlined text-xs">check</span> Alias unificado disponible en Google Admin
+          </span>
+</div>
+<!-- Campo: Cargo Propuesto -->
+<div class="flex flex-col gap-1 bg-surface-container-low p-space-sm rounded-lg">
+<div class="flex items-center justify-between font-caption text-caption text-on-surface-variant">
+<span>Cargo según Janis:</span>
+<span class="text-outline truncate max-w-[140px]">Analista de Control</span>
+</div>
+<label class="font-label-sm text-label-sm text-on-surface mt-1" for="selectCargo">Cargo Oficial Catálogo GORE</label>
+<select class="w-full h-9 px-2.5 font-body-sm text-body-sm text-on-surface bg-surface-container-lowest rounded-lg focus:outline-none focus:ring-2 focus:ring-secondary/50" id="selectCargo">
+<option selected="" value="1">Analista de Control de Gestión y Presupuesto</option>
+<option value="2">Profesional de Apoyo Administrativo</option>
+<option value="3">Jefe de Unidad de Planificación</option>
+</select>
+</div>
+<!-- Campo: Unidad y Jefatura -->
+<div class="flex flex-col gap-2 bg-surface-container-low p-space-sm rounded-lg">
+<div class="flex items-center justify-between font-caption text-caption text-on-surface-variant">
+<span>Dependencia Solicitada:</span>
+<span class="text-outline font-semibold">DAF / Finanzas</span>
+</div>
+<div>
+<label class="font-label-sm text-label-sm text-on-surface" for="selectUnidad">Unidad Organizacional Destino</label>
+<select class="w-full h-9 px-2.5 font-body-sm text-body-sm text-on-surface bg-surface-container-lowest rounded-lg focus:outline-none focus:ring-2 focus:ring-secondary/50 mt-1" id="selectUnidad">
+<option selected="">División de Administración y Finanzas (DAF) › Depto. Presupuestos</option>
+<option>División de Fomento e Industrias (DIFOH)</option>
+<option>División de Infraestructura y Transporte (DIT)</option>
+</select>
+</div>
+<div>
+<label class="font-label-sm text-label-sm text-on-surface" for="selectJefatura">Confirmación Jefatura Directa</label>
+<select class="w-full h-9 px-2.5 font-body-sm text-body-sm text-on-surface bg-surface-container-lowest rounded-lg focus:outline-none focus:ring-2 focus:ring-secondary/50 mt-1" id="selectJefatura">
+<option selected="">Mario Lagos Concha (Jefe DAF - RUT 00.000.000-0)</option>
+<option>Patricia Alarcón V. (Subrogante DAF)</option>
+</select>
+</div>
+<div class="flex items-center justify-between pt-1">
+<span class="font-caption text-caption text-on-surface-variant">Homologación Methasys:</span>
+<span class="font-code text-code bg-surface-container-high px-2 py-0.5 rounded text-on-surface font-semibold">MET-1102</span>
+</div>
+</div>
+</section>
+<!-- Panel Auditoría & Meta Janis -->
+<section class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-3">
+<h3 class="font-headline-sm text-headline-sm text-on-surface flex items-center gap-2">
+<span class="material-symbols-outlined text-secondary text-base">security</span>
+          Metadatos de Integración Janis
+        </h3>
+<div class="space-y-2 font-caption text-caption">
+<div class="flex justify-between py-1 bg-surface-container-low px-2 rounded">
+<span class="text-on-surface-variant">ID Envío Janis:</span>
+<span class="font-code text-code text-on-surface font-medium">REQ-JNS-2024-88419</span>
+</div>
+<div class="flex justify-between py-1 bg-surface-container-low px-2 rounded">
+<span class="text-on-surface-variant">Fecha Contratación:</span>
+<span class="text-on-surface font-medium">01/11/2024 al 31/12/2025</span>
+</div>
+<div class="flex justify-between py-1 bg-surface-container-low px-2 rounded">
+<span class="text-on-surface-variant">Estamento:</span>
+<span class="text-on-surface font-medium">Contrata (Grado 10 ESM)</span>
+</div>
+<div class="flex justify-between py-1 bg-surface-container-low px-2 rounded">
+<span class="text-on-surface-variant">Certificado Firma Janis:</span>
+<span class="text-tertiary-fixed-dim font-code font-bold">SHA-256 Validado</span>
+</div>
+</div>
+</section>
+</div>
+<!-- COLUMNA DERECHA: PREPARACIÓN Y DECISIONES DTI (8 cols) -->
+<div class="lg:col-span-8 flex flex-col gap-space-lg">
+<!-- MODULO 1: SISTEMAS INSTITUCIONALES Y PLATAFORMAS -->
+<section class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm">
+<div class="flex items-center justify-between pb-space-sm mb-space-md">
+<div class="flex items-center gap-2">
+<div class="w-8 h-8 rounded-lg bg-secondary-fixed flex items-center justify-center text-on-secondary-fixed">
+<span class="material-symbols-outlined text-base">database</span>
+</div>
+<div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">1. Sistemas Institucionales y Plataformas</h2>
+<p class="font-caption text-caption text-on-surface-variant">Resolución DTI de aplicativos centrales solicitados por la jefatura</p>
+</div>
+</div>
+<span class="font-label-sm text-label-sm text-secondary bg-surface-container px-2 py-1 rounded-md">
+            4 Solicitados
+          </span>
+</div>
+<div class="flex flex-col gap-space-md">
+<!-- Recurso 1: Methasys (CON ADVERTENCIA PENDIENTE) -->
+<div class="p-space-md rounded-xl bg-surface-container-low transition-all" id="cardMethasys">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-space-sm mb-3">
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-lg bg-surface-container-lowest flex items-center justify-center text-primary font-bold font-code text-xs shadow-sm">
+                  MET
+                </div>
+<div>
+<div class="flex items-center gap-2">
+<span class="font-headline-sm text-headline-sm text-on-surface">Methasys GORE Araucanía</span>
+<span class="font-label-sm text-label-sm px-2 py-0.5 rounded bg-surface-container-high text-on-surface-variant font-code">MET-1102</span>
+</div>
+<span class="font-caption text-caption text-on-surface-variant">Sistema Integral de Gestión Financiera y de Iniciativas</span>
+</div>
+</div>
+<!-- Selector Decisión Methasys -->
+<div class="flex items-center gap-2">
+<label class="font-label-sm text-label-sm text-on-surface-variant hidden sm:inline" for="decisionMethasys">Decisión DTI:</label>
+<select class="h-9 px-3 rounded-lg bg-surface-container-lowest text-on-surface font-label-md text-label-md focus:outline-none focus:ring-2 focus:ring-secondary/50" id="decisionMethasys">
+<option selected="" value="pendiente">⚠ Pendiente definición</option>
+<option value="habilitar">✓ Habilitar cuenta</option>
+<option value="no_habilitar">✕ No habilitar</option>
+</select>
+</div>
+</div>
+<!-- Perfiles Methasys solicitados vs configurados -->
+<div class="bg-surface-container-lowest rounded-lg p-space-md flex flex-col gap-2.5">
+<div class="flex items-center justify-between text-caption font-caption text-on-surface-variant">
+<span>Perfiles de usuario solicitados vía Janis:</span>
+<span class="font-label-sm text-label-sm bg-error-container text-on-error-container px-2 py-0.5 rounded-full font-semibold" id="badgeMethasysStatus">
+                  Acción requerida: Marca al menos 1 perfil
+                </span>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-2 mt-1">
+<label class="flex items-start gap-2.5 p-2 rounded-lg hover:bg-surface-container-low cursor-pointer transition-colors">
+<input class="mt-0.5 rounded text-secondary focus:ring-secondary w-4 h-4" id="chkMet1" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-body-sm text-body-sm text-on-surface font-medium">Usuario General de Consulta</span>
+<span class="font-caption text-caption text-on-surface-variant">Acceso de sólo lectura a fichas presupuestarias</span>
+</div>
+</label>
+<label class="flex items-start gap-2.5 p-2 rounded-lg hover:bg-surface-container-low cursor-pointer transition-colors">
+<input class="mt-0.5 rounded text-secondary focus:ring-secondary w-4 h-4" id="chkMet2" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-body-sm text-body-sm text-on-surface font-medium">Gestor de Requerimientos DAF</span>
+<span class="font-caption text-caption text-on-surface-variant">Ingreso y edición de pre-compromisos presupuestarios</span>
+</div>
+</label>
+<label class="flex items-start gap-2.5 p-2 rounded-lg hover:bg-surface-container-low cursor-pointer transition-colors">
+<input class="mt-0.5 rounded text-secondary focus:ring-secondary w-4 h-4" id="chkMet3" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-body-sm text-body-sm text-on-surface font-medium">Visador de Etapas FNDR</span>
+<span class="font-caption text-caption text-on-surface-variant">Requiere firma electrónica avanzada en servidor</span>
+</div>
+</label>
+<label class="flex items-start gap-2.5 p-2 rounded-lg hover:bg-surface-container-low cursor-pointer transition-colors">
+<input class="mt-0.5 rounded text-secondary focus:ring-secondary w-4 h-4" id="chkMet4" type="checkbox"/>
+<div class="flex flex-col">
+<span class="font-body-sm text-body-sm text-on-surface font-medium">Operador de Modificaciones Presupuestarias</span>
+<span class="font-caption text-caption text-on-surface-variant">Acceso condicionado a resolución formal</span>
+</div>
+</label>
+</div>
+</div>
+</div>
+<!-- Recurso 2: SIGFE -->
+<div class="p-space-md rounded-xl bg-surface-container-low flex flex-col sm:flex-row sm:items-center justify-between gap-space-sm">
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-lg bg-surface-container-lowest flex items-center justify-center text-primary font-bold font-code text-xs shadow-sm">
+                SIG
+              </div>
+<div class="flex flex-col">
+<div class="flex items-center gap-2">
+<span class="font-headline-sm text-headline-sm text-on-surface">SIGFE - Dipres</span>
+<span class="font-label-sm text-label-sm px-2 py-0.5 rounded bg-surface-container-high text-on-surface-variant font-code">APP-002</span>
+</div>
+<span class="font-caption text-caption text-on-surface-variant">
+                  Perfil solicitado: <strong>Consultor Presupuestario</strong> (Rol estándar para DAF)
+                </span>
+</div>
+</div>
+<div class="flex items-center gap-2 shrink-0">
+<select class="h-9 px-3 rounded-lg bg-surface-container-lowest text-on-surface font-label-md text-label-md focus:outline-none focus:ring-2 focus:ring-secondary/50">
+<option selected="" value="habilitar">✓ Habilitar (Consultor Presupuestario)</option>
+<option value="no_habilitar">✕ No habilitar</option>
+<option value="pendiente">⚠ Pendiente de aprobación externa</option>
+</select>
+</div>
+</div>
+<!-- Recurso 3: Transparencia Activa APP-005 -->
+<div class="p-space-md rounded-xl bg-surface-container-low flex flex-col sm:flex-row sm:items-center justify-between gap-space-sm">
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-lg bg-surface-container-lowest flex items-center justify-center text-primary font-bold font-code text-xs shadow-sm">
+                TRA
+              </div>
+<div class="flex flex-col">
+<div class="flex items-center gap-2">
+<span class="font-headline-sm text-headline-sm text-on-surface">Portal Transparencia Activa</span>
+<span class="font-label-sm text-label-sm px-2 py-0.5 rounded bg-surface-container-high text-on-surface-variant font-code">APP-005</span>
+</div>
+<span class="font-caption text-caption text-on-surface-variant">
+                  Perfil: <strong>Operador de Carga Municipal y Regional</strong>
+</span>
+</div>
+</div>
+<div class="flex items-center gap-2 shrink-0">
+<select class="h-9 px-3 rounded-lg bg-surface-container-lowest text-on-surface font-label-md text-label-md focus:outline-none focus:ring-2 focus:ring-secondary/50">
+<option selected="" value="habilitar">✓ Habilitar (Carga y Declaración)</option>
+<option value="no_habilitar">✕ Denegar por perfil</option>
+</select>
+</div>
+</div>
+<!-- Recurso 4: FirmaGob APP-007 -->
+<div class="p-space-md rounded-xl bg-surface-container-low flex flex-col sm:flex-row sm:items-center justify-between gap-space-sm">
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-lg bg-surface-container-lowest flex items-center justify-center text-primary font-bold font-code text-xs shadow-sm">
+                FIR
+              </div>
+<div class="flex flex-col">
+<div class="flex items-center gap-2">
+<span class="font-headline-sm text-headline-sm text-on-surface">FirmaGob - Segpres</span>
+<span class="font-label-sm text-label-sm px-2 py-0.5 rounded bg-surface-container-high text-on-surface-variant font-code">APP-007</span>
+</div>
+<span class="font-caption text-caption text-on-surface-variant">
+                  Firma electrónica de documentos públicos. Vinculación ClaveÚnica.
+                </span>
+</div>
+</div>
+<div class="flex items-center gap-2 shrink-0">
+<select class="h-9 px-3 rounded-lg bg-surface-container-lowest text-on-surface font-label-md text-label-md focus:outline-none focus:ring-2 focus:ring-secondary/50">
+<option selected="" value="habilitar">✓ Habilitar Enrolamiento</option>
+<option value="no_habilitar">✕ No habilitar</option>
+</select>
+</div>
+</div>
+</div>
+</section>
+<!-- MODULO 2: GRUPOS DE CORREO INSTITUCIONAL -->
+<section class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm">
+<div class="flex items-center justify-between pb-space-sm mb-space-md">
+<div class="flex items-center gap-2">
+<div class="w-8 h-8 rounded-lg bg-secondary-fixed flex items-center justify-center text-on-secondary-fixed">
+<span class="material-symbols-outlined text-base">alternate_email</span>
+</div>
+<div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">2. Grupos de Correo y Listas de Distribución</h2>
+<p class="font-caption text-caption text-on-surface-variant">Asignación automática a grupos de Google Workspace del GORE Araucanía</p>
+</div>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant">2 Listas Solicitadas</span>
+</div>
+<div class="space-y-space-sm">
+<!-- Grupo 1 -->
+<div class="flex flex-col sm:flex-row sm:items-center justify-between p-space-md rounded-xl bg-surface-container-low gap-3">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-on-surface-variant">groups</span>
+<div>
+<span class="font-code text-code text-on-surface font-semibold">usuario@example.invalid</span>
+<span class="block font-caption text-caption text-on-surface-variant">Lista general obligatoria de comunicaciones corporativas del GORE</span>
+</div>
+</div>
+<div class="flex items-center gap-2">
+<span class="font-label-sm text-label-sm px-2 py-0.5 rounded bg-tertiary-fixed text-on-tertiary-fixed font-semibold">Mandatorio</span>
+<select class="h-8 px-2.5 rounded-lg bg-surface-container-lowest text-on-surface font-label-md text-label-md">
+<option selected="" value="habilitar">✓ Habilitar e incluir</option>
+<option value="no">✕ Excluir</option>
+</select>
+</div>
+</div>
+<!-- Grupo 2 -->
+<div class="flex flex-col sm:flex-row sm:items-center justify-between p-space-md rounded-xl bg-surface-container-low gap-3">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-on-surface-variant">forward_to_inbox</span>
+<div>
+<span class="font-code text-code text-on-surface font-semibold">usuario@example.invalid</span>
+<span class="block font-caption text-caption text-on-surface-variant">Recepción de tickets de conectividad interna e incidencias DTI</span>
+</div>
+</div>
+<div class="flex items-center gap-2">
+<select class="h-8 px-2.5 rounded-lg bg-surface-container-lowest text-on-surface font-label-md text-label-md">
+<option selected="" value="habilitar">✓ Habilitar e incluir</option>
+<option value="no">✕ Descartar (No aplica a DAF)</option>
+</select>
+</div>
+</div>
+</div>
+</section>
+<!-- MODULO 3: CARPETAS COMPARTIDAS EN GOOGLE DRIVE -->
+<section class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm">
+<div class="flex items-center justify-between pb-space-sm mb-space-md">
+<div class="flex items-center gap-2">
+<div class="w-8 h-8 rounded-lg bg-secondary-fixed flex items-center justify-center text-on-secondary-fixed">
+<span class="material-symbols-outlined text-base">folder_shared</span>
+</div>
+<div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">3. Almacenamiento y Carpetas Compartidas (Google Drive)</h2>
+<p class="font-caption text-caption text-on-surface-variant">Gobernanza de accesos a unidades compartidas corporativas</p>
+</div>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant">1 Unidad Compartida</span>
+</div>
+<div class="p-space-md rounded-xl bg-surface-container-low flex flex-col md:flex-row md:items-center justify-between gap-space-md">
+<div class="flex items-start gap-3">
+<span class="material-symbols-outlined text-secondary text-2xl">drive_file_move</span>
+<div>
+<div class="flex items-center gap-2">
+<span class="font-headline-sm text-headline-sm text-on-surface font-semibold">03. Proyectos TI DTI</span>
+<span class="font-label-sm text-label-sm bg-surface-container-high px-2 py-0.5 rounded text-on-surface-variant">Shared Drive ID: gdr-8481</span>
+</div>
+<p class="font-caption text-caption text-on-surface-variant mt-0.5">
+                Permiso solicitado por Janis: <strong class="text-on-surface">LECTURA Y ESCRITURA (Editor)</strong>
+</p>
+</div>
+</div>
+<!-- Selector Decisión DTI y Nivel de Permiso -->
+<div class="flex items-center gap-2 shrink-0">
+<label class="font-label-sm text-label-sm text-on-surface-variant hidden xl:inline" for="selectDrivePermiso">Permiso DTI Final:</label>
+<select class="h-9 px-3 rounded-lg bg-surface-container-lowest text-on-surface font-label-md text-label-md focus:outline-none focus:ring-2 focus:ring-secondary/50" id="selectDrivePermiso">
+<option selected="" value="lectura_escritura">✓ LECTURA Y ESCRITURA (Editor)</option>
+<option value="solo_lectura">👁 SOLO LECTURA (Lector)</option>
+<option value="sin_permiso">✕ SIN PERMISO (Revocar solicitud)</option>
+</select>
+</div>
+</div>
+</section>
+<!-- SECCIÓN D: PANEL DE VALIDACIONES Y CHECKLIST DE APROBACIÓN -->
+<section class="bg-surface-container-high/60 rounded-xl p-space-lg">
+<div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-space-md pb-2 bg-transparent">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-xl">fact_check</span>
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Checklist Institucional de Aprobación DTI</h3>
+</div>
+<span class="font-label-sm text-label-sm px-2.5 py-1 rounded-full bg-surface-container-lowest text-secondary font-semibold shadow-sm" id="badgeProgresoChecks">
+            3 de 4 Requisitos Validados
+          </span>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-space-sm mb-space-md">
+<div class="flex items-center gap-2.5 p-space-sm rounded-lg bg-surface-container-lowest shadow-sm">
+<span class="material-symbols-outlined text-tertiary-fixed-dim text-lg" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+<div class="flex flex-col">
+<span class="font-body-sm text-body-sm text-on-surface font-medium">Identificación y RUT</span>
+<span class="font-caption text-caption text-on-surface-variant">Validado con padrón y formato oficial</span>
+</div>
+</div>
+<div class="flex items-center gap-2.5 p-space-sm rounded-lg bg-surface-container-lowest shadow-sm">
+<span class="material-symbols-outlined text-tertiary-fixed-dim text-lg" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+<div class="flex flex-col">
+<span class="font-body-sm text-body-sm text-on-surface font-medium">Jefatura y Unidad GORE</span>
+<span class="font-caption text-caption text-on-surface-variant">Asignado a DAF / Jefatura Mario Lagos</span>
+</div>
+</div>
+<div class="flex items-center gap-2.5 p-space-sm rounded-lg bg-surface-container-lowest shadow-sm">
+<span class="material-symbols-outlined text-tertiary-fixed-dim text-lg" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+<div class="flex flex-col">
+<span class="font-body-sm text-body-sm text-on-surface font-medium">Permisos Drive y Correos</span>
+<span class="font-caption text-caption text-on-surface-variant">Políticas de distribución verificadas</span>
+</div>
+</div>
+<div class="flex items-center gap-2.5 p-space-sm rounded-lg bg-error-container text-on-error-container" id="checkMethasysBox">
+<span class="material-symbols-outlined text-error text-lg" style="font-variation-settings: 'FILL' 1;">warning</span>
+<div class="flex flex-col">
+<span class="font-body-sm text-body-sm font-semibold">1 Decisión DTI Pendiente</span>
+<span class="font-caption text-caption text-on-error-container">Revisar y asignar perfiles de Methasys</span>
+</div>
+</div>
+</div>
+<div class="p-space-sm rounded-lg bg-error-container/40 flex items-start gap-2.5" id="calloutValidacion">
+<span class="material-symbols-outlined text-error text-lg shrink-0 mt-0.5">info</span>
+<p class="font-caption text-caption text-on-surface leading-relaxed">
+            Para habilitar el botón <strong>"Aprobar y guardar"</strong>, todas las decisiones DTI deben estar formalizadas y sin recursos en estado pendiente. Al completar la selección, se activará la creación de cuenta en LDAP y Google Workspace.
+          </p>
+</div>
+</section>
+<!-- BARRA DE ACCIÓN INFERIOR -->
+<div class="flex flex-col sm:flex-row items-center justify-between gap-space-md pt-space-sm">
+<div class="flex items-center gap-2 text-on-surface-variant font-caption text-caption">
+<span class="material-symbols-outlined text-sm">schedule</span>
+<span>Última modificación local: Hoy a las 11:28 hrs</span>
+</div>
+<div class="flex items-center gap-space-sm w-full sm:w-auto justify-end">
+<button class="w-full sm:w-auto px-4 py-2 rounded-lg bg-surface-container hover:bg-surface-container-high text-on-surface font-headline-sm text-headline-sm transition-colors" type="button">
+            Guardar borrador
+          </button>
+<button class="w-full sm:w-auto cursor-not-allowed px-5 py-2 rounded-lg bg-surface-variant text-outline font-headline-sm text-headline-sm transition-colors shadow-none" disabled="" id="btnAprobarBottom" type="button">
+            Aprobar y guardar
+          </button>
+</div>
+</div>
+</div>
+</div>
+<!-- SECCIÓN E: VISTA MODAL / INSPECTOR JSON ORIGINAL DE JANIS -->
+<div class="fixed inset-0 z-50 hidden bg-primary-container/60 backdrop-blur-sm flex items-center justify-center p-4" id="modalJson">
+<div class="bg-surface-container-lowest rounded-2xl w-full max-w-3xl max-h-[870px] flex flex-col shadow-2xl overflow-hidden">
+<!-- Modal Header -->
+<div class="p-space-lg bg-surface-container-low flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl bg-primary text-on-primary flex items-center justify-center">
+<span class="material-symbols-outlined text-xl">data_object</span>
+</div>
+<div>
+<h3 class="font-headline-md text-headline-md text-on-surface">Estructura Original Janis (Payload JSON)</h3>
+<span class="font-code text-code text-on-surface-variant">Solicitud: SOL-2024-0912 · Evento: employee.onboarding.created</span>
+</div>
+</div>
+<button class="w-8 h-8 rounded-full hover:bg-surface-container flex items-center justify-center text-on-surface-variant hover:text-on-surface" id="closeJsonModalBtn" type="button">
+<span class="material-symbols-outlined text-lg">close</span>
+</button>
+</div>
+<!-- Modal Body (Code View) -->
+<div class="p-space-lg overflow-y-auto bg-primary text-inverse-on-surface font-code text-code leading-relaxed">
+<pre class="whitespace-pre-wrap"><code id="rawJanisJson">{
+  "header": {
+    "source_system": "Janis-RRHH-Core",
+    "version": "2.4.1",
+    "timestamp": "2024-10-14T09:15:32.118-03:00",
+    "event_id": "94a1-b842-fe2910a",
+    "signature": "sha256:d82f7c00e19a4b..."
+  },
+  "solicitud": {
+    "codigo": "SOL-2024-0912",
+    "tipo": "HABILITACION_FUNCIONARIO",
+    "solicitante": {
+      "nombre": "Mario Lagos Concha",
+      "cargo": "Jefe División Administración y Finanzas",
+      "rut": "00.000.000-0",
+      "email": "usuario@example.invalid"
+    },
+    "funcionario": {
+      "rut": "16458920-k",
+      "nombres": "Camila Belen",
+      "apellidos": "Munoz Perez",
+      "cargo_propuesto": "Analista de Control",
+      "unidad_organizacional": "DAF / Finanzas",
+      "estamento": "Contrata",
+      "fecha_inicio": "2024-11-01",
+      "correo_sugerido": "usuario@example.invalid"
+    },
+    "recursos_solicitados": {
+      "sistemas": [
+        {
+          "codigo": "MET-1102",
+          "nombre": "Methasys GORE",
+          "perfiles_sugeridos": ["Gestor de Requerimientos DAF"]
+        },
+        {
+          "codigo": "APP-002",
+          "nombre": "SIGFE - Dipres",
+          "perfiles_sugeridos": ["Consultor Presupuestario"]
+        },
+        {
+          "codigo": "APP-005",
+          "nombre": "Transparencia Activa",
+          "perfiles_sugeridos": ["Operador de Carga"]
+        },
+        {
+          "codigo": "APP-007",
+          "nombre": "FirmaGob Segpres"
+        }
+      ],
+      "grupos_correo": [
+        "usuario@example.invalid",
+        "usuario@example.invalid"
+      ],
+      "carpetas_drive": [
+        {
+          "id": "gdr-8481",
+          "nombre": "03. Proyectos TI DTI",
+          "permiso": "LECTURA Y ESCRITURA"
+        }
+      ]
+    }
+  }
+}</code></pre>
+</div>
+<!-- Modal Footer -->
+<div class="p-space-md bg-surface-container-low flex items-center justify-between">
+<span class="font-caption text-caption text-on-surface-variant flex items-center gap-1">
+<span class="material-symbols-outlined text-xs">lock</span> Solo lectura de auditoría
+        </span>
+<div class="flex items-center gap-2">
+<button class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-surface-container-lowest hover:bg-surface-container text-on-surface font-label-md text-label-md shadow-sm transition-colors" id="copyJsonBtn" type="button">
+<span class="material-symbols-outlined text-sm">content_copy</span>
+<span id="copyJsonText">Copiar JSON</span>
+</button>
+<button class="px-3.5 py-1.5 rounded-lg bg-secondary text-on-secondary font-label-md text-label-md transition-colors" id="closeJsonModalBtn2" type="button">
+            Cerrar
+          </button>
+</div>
+</div>
+</div>
+</div>
+<!-- NOTIFICACIÓN TOAST FLOTANTE -->
+<div class="fixed bottom-6 right-6 z-50 hidden bg-inverse-surface text-inverse-on-surface px-4 py-3 rounded-xl shadow-2xl flex items-center gap-3 font-body-sm text-body-sm transition-all" id="toastNotification">
+<span class="material-symbols-outlined text-tertiary-fixed text-lg">check_circle</span>
+<span id="toastMsg">Cambios guardados con éxito</span>
+</div>
+</div>
+<!-- SCRIPT DE MICROINTERACCIONES Y LÓGICA DE VALIDACIÓN -->
+<script>
+  (function initDetalleSolicitud() {
+    const decisionMethasys = document.getElementById('decisionMethasys');
+    const chkMet1 = document.getElementById('chkMet1');
+    const chkMet2 = document.getElementById('chkMet2');
+    const chkMet3 = document.getElementById('chkMet3');
+    const chkMet4 = document.getElementById('chkMet4');
+    const badgeMethasysStatus = document.getElementById('badgeMethasysStatus');
+    const checkMethasysBox = document.getElementById('checkMethasysBox');
+    const badgeProgresoChecks = document.getElementById('badgeProgresoChecks');
+    const calloutValidacion = document.getElementById('calloutValidacion');
+    const btnAprobarGuardar = document.getElementById('btnAprobarGuardar');
+    const btnAprobarBottom = document.getElementById('btnAprobarBottom');
+    const approveTooltip = document.getElementById('approveTooltip');
+    const saveDraftBtn = document.getElementById('saveDraftBtn');
+    const toastNotification = document.getElementById('toastNotification');
+    const toastMsg = document.getElementById('toastMsg');
+
+    // Modales JSON
+    const openJsonModalBtn = document.getElementById('openJsonModalBtn');
+    const closeJsonModalBtn = document.getElementById('closeJsonModalBtn');
+    const closeJsonModalBtn2 = document.getElementById('closeJsonModalBtn2');
+    const modalJson = document.getElementById('modalJson');
+    const copyJsonBtn = document.getElementById('copyJsonBtn');
+    const copyJsonText = document.getElementById('copyJsonText');
+
+    // Modos
+    const modePrepBtn = document.getElementById('modePrepBtn');
+    const modeSnapBtn = document.getElementById('modeSnapBtn');
+    const badgeEstado = document.getElementById('badgeEstado');
+
+    function showToast(msg) {
+      if (!toastNotification) return;
+      toastMsg.textContent = msg;
+      toastNotification.classList.remove('hidden');
+      setTimeout(() => {
+        toastNotification.classList.add('hidden');
+      }, 3200);
+    }
+
+    function checkMethasysCompleto() {
+      const decision = decisionMethasys.value;
+      const atLeastOneProfile = chkMet1.checked || chkMet2.checked || chkMet3.checked || chkMet4.checked;
+
+      if (decision === 'habilitar' && atLeastOneProfile) {
+        return true;
+      }
+      if (decision === 'no_habilitar') {
+        return true;
+      }
+      return false;
+    }
+
+    function actualizarEstadoValidaciones() {
+      const isOk = checkMethasysCompleto();
+
+      if (isOk) {
+        // Actualizar caja de checklist
+        checkMethasysBox.className = "flex items-center gap-2.5 p-space-sm rounded-lg bg-surface-container-lowest shadow-sm";
+        checkMethasysBox.innerHTML = `
+          <span class="material-symbols-outlined text-tertiary-fixed-dim text-lg" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+          <div class="flex flex-col">
+            <span class="font-body-sm text-body-sm text-on-surface font-medium">Perfiles Methasys</span>
+            <span class="font-caption text-caption text-on-surface-variant">Decisión formalizada y perfiles seleccionados</span>
+          </div>
+        `;
+
+        badgeProgresoChecks.textContent = "4 de 4 Requisitos Validados";
+        badgeProgresoChecks.className = "font-label-sm text-label-sm px-2.5 py-1 rounded-full bg-tertiary-fixed text-on-tertiary-fixed font-semibold shadow-sm";
+
+        badgeMethasysStatus.textContent = "✓ Configuración DTI completa";
+        badgeMethasysStatus.className = "font-label-sm text-label-sm bg-tertiary-fixed text-on-tertiary-fixed px-2 py-0.5 rounded-full font-semibold";
+
+        calloutValidacion.className = "p-space-sm rounded-lg bg-tertiary-fixed/30 flex items-start gap-2.5";
+        calloutValidacion.innerHTML = `
+          <span class="material-symbols-outlined text-on-tertiary-fixed text-lg shrink-0 mt-0.5">verified_user</span>
+          <p class="font-caption text-caption text-on-surface leading-relaxed">
+            <strong>Todas las validaciones están completas.</strong> La solicitud puede ser aprobada formalmente. Se provisionarán los accesos indicados y se despachará la notificación de bienvenida a <strong>usuario@example.invalid</strong>.
+          </p>
+        `;
+
+        // Activar botones de aprobación
+        btnAprobarGuardar.disabled = false;
+        btnAprobarGuardar.className = "cursor-pointer inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-secondary hover:bg-on-secondary-fixed-variant text-on-secondary font-headline-sm text-headline-sm shadow-md transition-all";
+        approveTooltip.classList.add('hidden');
+
+        btnAprobarBottom.disabled = false;
+        btnAprobarBottom.className = "w-full sm:w-auto cursor-pointer px-5 py-2 rounded-lg bg-secondary hover:bg-on-secondary-fixed-variant text-on-secondary font-headline-sm text-headline-sm transition-colors shadow-md";
+      } else {
+        // En estado pendiente o error
+        checkMethasysBox.className = "flex items-center gap-2.5 p-space-sm rounded-lg bg-error-container text-on-error-container";
+        checkMethasysBox.innerHTML = `
+          <span class="material-symbols-outlined text-error text-lg" style="font-variation-settings: 'FILL' 1;">warning</span>
+          <div class="flex flex-col">
+            <span class="font-body-sm text-body-sm font-semibold">1 Decisión DTI Pendiente</span>
+            <span class="font-caption text-caption text-on-error-container">Revisar y asignar perfiles de Methasys</span>
+          </div>
+        `;
+
+        badgeProgresoChecks.textContent = "3 de 4 Requisitos Validados";
+        badgeProgresoChecks.className = "font-label-sm text-label-sm px-2.5 py-1 rounded-full bg-surface-container-lowest text-secondary font-semibold shadow-sm";
+
+        if (decisionMethasys.value === 'pendiente') {
+          badgeMethasysStatus.textContent = "Acción requerida: Define decisión DTI";
+        } else {
+          badgeMethasysStatus.textContent = "Acción requerida: Marca al menos 1 perfil";
+        }
+        badgeMethasysStatus.className = "font-label-sm text-label-sm bg-error-container text-on-error-container px-2 py-0.5 rounded-full font-semibold";
+
+        calloutValidacion.className = "p-space-sm rounded-lg bg-error-container/40 flex items-start gap-2.5";
+        calloutValidacion.innerHTML = `
+          <span class="material-symbols-outlined text-error text-lg shrink-0 mt-0.5">info</span>
+          <p class="font-caption text-caption text-on-surface leading-relaxed">
+            Para habilitar el botón <strong>"Aprobar y guardar"</strong>, todas las decisiones DTI deben estar formalizadas y sin recursos en estado pendiente. Al completar la selección, se activará la creación de cuenta en LDAP y Google Workspace.
+          </p>
+        `;
+
+        btnAprobarGuardar.disabled = true;
+        btnAprobarGuardar.className = "cursor-not-allowed inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-surface-variant text-outline font-headline-sm text-headline-sm shadow-none transition-all";
+        approveTooltip.classList.remove('hidden');
+
+        btnAprobarBottom.disabled = true;
+        btnAprobarBottom.className = "w-full sm:w-auto cursor-not-allowed px-5 py-2 rounded-lg bg-surface-variant text-outline font-headline-sm text-headline-sm transition-colors shadow-none";
+      }
+    }
+
+    // Escuchadores de eventos para Methasys
+    decisionMethasys.addEventListener('change', () => {
+      if (decisionMethasys.value === 'habilitar' && !chkMet1.checked && !chkMet2.checked) {
+        chkMet2.checked = true; // Preseleccionar el sugerido por Janis
+      }
+      actualizarEstadoValidaciones();
+    });
+
+    [chkMet1, chkMet2, chkMet3, chkMet4].forEach(chk => {
+      chk.addEventListener('change', () => {
+        if (chk.checked && decisionMethasys.value === 'pendiente') {
+          decisionMethasys.value = 'habilitar';
+        }
+        actualizarEstadoValidaciones();
+      });
+    });
+
+    // Guardar borrador manual
+    saveDraftBtn.addEventListener('click', () => {
+      showToast("Borrador de decisiones DTI guardado localmente");
+    });
+
+    // Aprobar solicitud
+    btnAprobarGuardar.addEventListener('click', () => {
+      if (btnAprobarGuardar.disabled) return;
+      showToast("¡Solicitud SOL-2024-0912 APROBADA con éxito! Cuentas provisionadas.");
+      badgeEstado.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-tertiary-fixed-dim"></span> Aprobada y Ejecutada`;
+      badgeEstado.className = "inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full font-label-sm text-label-sm bg-tertiary-fixed text-on-tertiary-fixed";
+    });
+
+    if (btnAprobarBottom) {
+      btnAprobarBottom.addEventListener('click', () => {
+        if (btnAprobarBottom.disabled) return;
+        btnAprobarGuardar.click();
+      });
+    }
+
+    // Modal JSON
+    openJsonModalBtn.addEventListener('click', () => {
+      modalJson.classList.remove('hidden');
+    });
+
+    const closeModal = () => {
+      modalJson.classList.add('hidden');
+    };
+
+    closeJsonModalBtn.addEventListener('click', closeModal);
+    closeJsonModalBtn2.addEventListener('click', closeModal);
+    modalJson.addEventListener('click', (e) => {
+      if (e.target === modalJson) closeModal();
+    });
+
+    // Copiar JSON
+    copyJsonBtn.addEventListener('click', () => {
+      const code = document.getElementById('rawJanisJson').innerText;
+      navigator.clipboard.writeText(code).then(() => {
+        copyJsonText.textContent = "¡Copiado!";
+        setTimeout(() => {
+          copyJsonText.textContent = "Copiar JSON";
+        }, 2000);
+      });
+    });
+
+    // Toggle de Modo (Preparación vs Snapshot)
+    modeSnapBtn.addEventListener('click', () => {
+      modeSnapBtn.className = "px-2.5 py-1 rounded-full bg-surface-container-lowest text-secondary font-label-sm text-label-sm shadow-sm transition-all";
+      modePrepBtn.className = "px-2.5 py-1 rounded-full text-on-surface-variant hover:text-on-surface font-label-sm text-label-sm transition-all";
+
+      // Simular congelado snapshot
+      decisionMethasys.value = 'habilitar';
+      chkMet1.checked = true;
+      chkMet2.checked = true;
+      actualizarEstadoValidaciones();
+      showToast("Mostrando Snapshot inmutable procesado");
+    });
+
+    modePrepBtn.addEventListener('click', () => {
+      modePrepBtn.className = "px-2.5 py-1 rounded-full bg-surface-container-lowest text-secondary font-label-sm text-label-sm shadow-sm transition-all";
+      modeSnapBtn.className = "px-2.5 py-1 rounded-full text-on-surface-variant hover:text-on-surface font-label-sm text-label-sm transition-all";
+
+      decisionMethasys.value = 'pendiente';
+      chkMet1.checked = false;
+      chkMet2.checked = false;
+      chkMet3.checked = false;
+      chkMet4.checked = false;
+      actualizarEstadoValidaciones();
+      showToast("Modo preparación DTI reactivado");
+    });
+
+    // Inicializar estado
+    actualizarEstadoValidaciones();
+  })();
+</script></main></div></body></html>
