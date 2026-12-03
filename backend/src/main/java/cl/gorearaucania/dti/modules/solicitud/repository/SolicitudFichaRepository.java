@@ -43,11 +43,12 @@ public class SolicitudFichaRepository {
         return existentes.stream().findFirst();
     }
 
-    public long contarSolicitudes(String busqueda, String tipo) {
+    public long contarSolicitudes(String busqueda, String tipo, boolean incluirProcesadas) {
         Long total = jdbc.queryForObject("""
                 SELECT COUNT(*)
                 FROM public.solicitud_ficha sf
-                WHERE (?::text IS NULL OR sf.tipo_solicitud::text = ?)
+                WHERE (?::boolean OR sf.estado_solicitud::text IN ('Recibida', 'Pendiente', 'En Proceso'))
+                  AND (?::text IS NULL OR sf.tipo_solicitud::text = ?)
                   AND (?::text IS NULL
                     OR regexp_replace(sf.codigo_solicitud, '[[:space:]-]', '', 'g') ILIKE ?
                     OR COALESCE(sf.datos_json_recibidos #>> '{usuario,rut}',
@@ -56,11 +57,23 @@ public class SolicitudFichaRepository {
                                 sf.datos_json_recibidos #>> '{usuario,nombreCompleto}',
                                 sf.datos_json_recibidos #>> '{funcionario,nombre}',
                                 sf.datos_json_recibidos #>> '{funcionario,nombreCompleto}', '') ILIKE ?)
-                """, Long.class, tipo, tipo, busqueda, patronCodigo(busqueda), patron(busqueda), patron(busqueda));
+                """, Long.class, incluirProcesadas, tipo, tipo, busqueda, patronCodigo(busqueda), patron(busqueda), patron(busqueda));
         return total == null ? 0 : total;
     }
 
-    public List<SolicitudResumenRow> listarSolicitudes(String busqueda, String tipo, int limite, long offset) {
+    public long contarSolicitudes(String busqueda, String tipo) {
+        return contarSolicitudes(busqueda, tipo, false);
+    }
+
+    public SolicitudEstadosResumen contarEstadosActivos() {
+        return jdbc.queryForObject("""
+                SELECT COUNT(*) FILTER (WHERE estado_solicitud = 'Recibida'::public.solicitud_ficha_estado) AS recibidas,
+                       COUNT(*) FILTER (WHERE estado_solicitud = 'Pendiente'::public.solicitud_ficha_estado) AS pendientes
+                FROM public.solicitud_ficha
+                """, (rs, rowNum) -> new SolicitudEstadosResumen(rs.getLong("recibidas"), rs.getLong("pendientes")));
+    }
+
+    public List<SolicitudResumenRow> listarSolicitudes(String busqueda, String tipo, boolean incluirProcesadas, int limite, long offset) {
         return jdbc.query("""
                 SELECT sf.id_solicitud, sf.codigo_solicitud,
                        sf.tipo_solicitud::text AS tipo_solicitud,
@@ -73,7 +86,8 @@ public class SolicitudFichaRepository {
                        sf.estado_solicitud::text AS estado_solicitud,
                        sf.fecha_recepcion
                 FROM public.solicitud_ficha sf
-                WHERE (?::text IS NULL OR sf.tipo_solicitud::text = ?)
+                WHERE (?::boolean OR sf.estado_solicitud::text IN ('Recibida', 'Pendiente', 'En Proceso'))
+                  AND (?::text IS NULL OR sf.tipo_solicitud::text = ?)
                   AND (?::text IS NULL
                     OR regexp_replace(sf.codigo_solicitud, '[[:space:]-]', '', 'g') ILIKE ?
                     OR COALESCE(sf.datos_json_recibidos #>> '{usuario,rut}',
@@ -95,7 +109,11 @@ public class SolicitudFichaRepository {
                         rs.getString("tipo_solicitud"), rs.getString("rut_funcionario"),
                         rs.getString("nombre_funcionario"), rs.getString("estado_solicitud"),
                         rs.getObject("fecha_recepcion", OffsetDateTime.class)),
-                tipo, tipo, busqueda, patronCodigo(busqueda), patron(busqueda), patron(busqueda), limite, offset);
+                incluirProcesadas, tipo, tipo, busqueda, patronCodigo(busqueda), patron(busqueda), patron(busqueda), limite, offset);
+    }
+
+    public List<SolicitudResumenRow> listarSolicitudes(String busqueda, String tipo, int limite, long offset) {
+        return listarSolicitudes(busqueda, tipo, false, limite, offset);
     }
 
     public Optional<SolicitudDetalleRow> buscarPorId(Integer id) {
@@ -128,7 +146,8 @@ public class SolicitudFichaRepository {
                 SELECT resumen_cambios::text
                 FROM public.auditoria_ficha
                 WHERE id_solicitud = ?
-                  AND accion_realizada = 'Aprobacion_Habilitacion'::public.auditoria_ficha_accion
+                  AND accion_realizada IN ('Aprobacion_Habilitacion'::public.auditoria_ficha_accion,
+                                           'Aprobacion_Deshabilitacion'::public.auditoria_ficha_accion)
                 ORDER BY fecha_procesamiento DESC, id_auditoria DESC
                 LIMIT 1
                 """, (rs, rowNum) -> rs.getString(1), id).stream().findFirst();
@@ -205,6 +224,14 @@ public class SolicitudFichaRepository {
                 """, id);
     }
 
+    public Optional<String> buscarSnapshotDeshabilitacion(Integer id) {
+        return jdbc.query("""
+                SELECT resumen_cambios::text FROM public.auditoria_ficha
+                WHERE id_solicitud=? AND accion_realizada='Aprobacion_Deshabilitacion'::public.auditoria_ficha_accion
+                ORDER BY fecha_procesamiento DESC,id_auditoria DESC LIMIT 1
+                """,(rs,n)->rs.getString(1),id).stream().findFirst();
+    }
+
     private static String patron(String busqueda) {
         return busqueda == null ? null : "%" + busqueda.replace("\\", "\\\\")
                 .replace("%", "\\%").replace("_", "\\_") + "%";
@@ -261,4 +288,6 @@ public class SolicitudFichaRepository {
                                       String datosJsonPreparacion) {}
 
     public record PreparacionGuardada(String datosJsonPreparacion, String estadoSolicitud) {}
+
+    public record SolicitudEstadosResumen(long recibidas, long pendientes) {}
 }

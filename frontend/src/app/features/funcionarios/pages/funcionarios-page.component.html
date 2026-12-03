@@ -1,13 +1,9 @@
 <main class="directory">
   <header class="page-header">
     <div>
-      <p class="eyebrow"><span class="material-symbols-outlined" aria-hidden="true">badge</span>Módulo 1</p>
-      <h1>Funcionarios</h1>
-      <p class="intro">Busca en el directorio o selecciona una unidad organizacional.</p>
+      <p class="eyebrow"><span class="material-symbols-outlined" aria-hidden="true">groups</span>Módulo 1</p>
+      <h1>Directorio de Funcionarios</h1>
     </div>
-    @if (auth.usuario()?.rol === 'PersonalDTI') {
-      <a class="requests-link" routerLink="/solicitudes">Solicitudes recibidas</a>
-    }
   </header>
 
   @if (cargandoUnidades()) {
@@ -17,17 +13,10 @@
     <p class="status error" role="alert">No se pudieron cargar las unidades. Intenta nuevamente.</p>
   }
 
-  <section class="directory-filter-card" aria-label="Filtros y búsqueda">
-    <div class="filter-card-heading">
-      <h2>Filtros y búsqueda</h2>
-      @if (filtrosActivos()) {
-        <button class="text-button" type="button" (click)="limpiarFiltros()">Limpiar filtros</button>
-      }
-    </div>
-
+  <section class="directory-filter-card" aria-label="Filtros del directorio">
     <div class="filter-controls">
       <label class="search-field">
-        <span>Buscar funcionario</span>
+        <span class="search-label-heading"><span>Buscar funcionario</span>@if (filtrosActivos()) { <button class="text-button" type="button" (click)="limpiarFiltros()">Limpiar filtros</button> }</span>
         <span class="field-control"><span class="material-symbols-outlined" aria-hidden="true">search</span><input type="search" [value]="textoBusqueda()" placeholder="Nombre, apellido, RUT o código Methasys" (input)="onBusqueda($event)" /></span>
       </label>
       <label class="unit-select category-field">
@@ -64,18 +53,11 @@
 
   <section class="results">
     <div class="results-heading">
-      <div class="results-summary">
-        <div class="results-title-count">
-          <h2><span class="material-symbols-outlined" aria-hidden="true">groups</span>Directorio</h2>
-          @if (resultados(); as page) {
-            <p class="result-count">{{ page.totalElementos }} funcionarios</p>
-          }
-        </div>
-        @if (resultados(); as page) {
-          @if (cargando()) { <p class="refresh-status" role="status">Actualizando resultados…</p> }
-          @if (error()) { <p class="status error" role="alert">No se pudieron actualizar los funcionarios. Se mantienen los resultados anteriores.</p> }
-        }
-      </div>
+      <h2><span class="material-symbols-outlined" aria-hidden="true">groups</span>Directorio</h2>
+      @if (resultados()) {
+        @if (cargando()) { <p class="refresh-status" role="status">Actualizando resultados…</p> }
+        @if (error()) { <p class="status error" role="alert">No se pudieron actualizar los funcionarios. Se mantienen los resultados anteriores.</p> }
+      }
       @if (unidadSeleccionada()) {
         <span class="active-filter">{{ unidadSeleccionada()?.nombre }}</span>
       }
@@ -89,23 +71,20 @@
       @if (page.contenido.length) {
         <div class="table-wrap">
           <table>
-            <colgroup><col class="col-rut"><col class="col-name"><col class="col-role"><col class="col-unit"><col class="col-code"><col class="col-floor"><col class="col-action"></colgroup>
+            <colgroup><col class="col-rut"><col class="col-name"><col class="col-role"><col class="col-unit"><col class="col-code"><col class="col-floor"></colgroup>
             <thead>
-              <tr><th>RUT</th><th>Nombre</th><th>Cargo</th><th>Unidad</th><th>Código Methasys</th><th>Piso</th><th></th></tr>
+              <tr><th>RUT</th><th>Nombre</th><th>Cargo</th><th>Unidad</th><th><span class="code-header">CÓDIGO METHASYS</span></th><th>Piso</th></tr>
             </thead>
             <tbody>
               @for (funcionario of page.contenido; track funcionario.id) {
-                <tr>
+                <tr class="employee-row" tabindex="0" [attr.aria-label]="'Abrir ficha de ' + funcionario.nombreCompleto"
+                  (click)="abrirDesdeFila(funcionario, $event)" (keydown.enter)="abrirFicha(funcionario)">
                   <td>{{ funcionario.rut | rutFormat }}</td>
                   <td class="truncate" [title]="funcionario.nombreCompleto">{{ funcionario.nombreCompleto }}</td>
                   <td class="truncate" [title]="funcionario.cargo">{{ funcionario.cargo }}</td>
-                  <td class="truncate" [title]="funcionario.unidad.nombre">{{ funcionario.unidad.nombre }}</td>
-                  <td>{{ funcionario.codigoMethasys?.toString().trim() ? funcionario.codigoMethasys : '—' }}</td>
-                  <td>{{ ubicacionVisible(funcionario.pisoUbicacion) }}</td>
-                  <td><a class="view-link" [routerLink]="['/funcionarios', funcionario.id]"
-                    [attr.aria-label]="'Ver ficha de ' + funcionario.nombreCompleto" title="Ver ficha">
-                    <svg aria-hidden="true" viewBox="0 0 24 24" focusable="false"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
-                  </a></td>
+                  <td class="unit-cell" [title]="funcionario.unidad.nombre">{{ funcionario.unidad.nombre }}</td>
+                  <td class="code-cell">{{ funcionario.codigoMethasys?.toString().trim() ? funcionario.codigoMethasys : '—' }}</td>
+                  <td class="floor-cell">{{ ubicacionVisible(funcionario.pisoUbicacion) }}</td>
                 </tr>
               }
             </tbody>

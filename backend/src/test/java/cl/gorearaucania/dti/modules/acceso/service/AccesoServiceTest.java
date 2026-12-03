@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -46,6 +47,7 @@ class AccesoServiceTest {
         var context = org.springframework.security.core.context.SecurityContextHolder.createEmptyContext();
         context.setAuthentication(org.springframework.security.authentication.UsernamePasswordAuthenticationToken.authenticated(p, null, p.getAuthorities()));
         org.springframework.security.core.context.SecurityContextHolder.setContext(context);
+        lenient().when(repository.bloquearEstadoFuncionario(FUNCIONARIO_ID)).thenReturn("Activo");
         service = new AccesoService(repository);
     }
 

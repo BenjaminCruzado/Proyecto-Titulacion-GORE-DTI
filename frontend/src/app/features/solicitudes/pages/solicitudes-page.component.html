@@ -1,12 +1,9 @@
 <main class="requests-page">
-  <a class="back-link" routerLink="/funcionarios">← Volver al Módulo 1</a>
   <header class="page-header">
     <div>
       <p class="eyebrow"><span class="material-symbols-outlined" aria-hidden="true">inbox</span>Módulo 1</p>
-      <h1>Solicitudes recibidas</h1>
-      <p class="intro">Solicitudes almacenadas recibidas desde Janis.</p>
+      <h1>Solicitudes Recibidas</h1>
     </div>
-    @if (resultados(); as page) { <span class="total">{{ page.totalElementos }} solicitudes</span> }
   </header>
 
   <section class="filters" aria-label="Filtros de solicitudes">
@@ -21,9 +18,16 @@
         @for (item of tipos; track item.valor) { <option [value]="item.valor">{{ item.etiqueta }}</option> }
       </select></span>
     </label>
+    <label class="processed-filter">
+      <span>Historial</span>
+      <span class="processed-control"><input type="checkbox" [checked]="incluirProcesadas()" (change)="alternarProcesadas($any($event.target).checked)" /><span>Mostrar procesadas</span></span>
+    </label>
   </section>
 
   <section class="results" aria-live="polite">
+    <div class="results-heading">
+      <h2><span class="material-symbols-outlined" aria-hidden="true">inbox</span>Solicitudes</h2>
+    </div>
     @if (cargando()) {
       <p class="status" role="status">Cargando solicitudes…</p>
     } @else if (error()) {
@@ -36,17 +40,21 @@
       @if (page.contenido.length) {
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Código</th><th>Tipo</th><th>RUT</th><th>Funcionario</th><th>Recepción</th><th>Estado</th><th></th></tr></thead>
+            <colgroup>
+              <col class="type-column" /><col class="code-column" /><col class="employee-column" />
+              <col class="rut-column" /><col class="state-column" /><col class="received-column" />
+            </colgroup>
+            <thead><tr><th class="type-cell">Tipo</th><th>Código</th><th>Funcionario</th><th>RUT</th><th class="state-cell">Estado</th><th class="receipt-cell">Recepción</th></tr></thead>
             <tbody>
               @for (solicitud of page.contenido; track solicitud.idSolicitud) {
-                <tr>
+                <tr class="request-row" tabindex="0" [attr.aria-label]="'Abrir solicitud ' + solicitud.codigoSolicitud"
+                  (click)="abrirDesdeFila(solicitud, $event)" (keydown.enter)="abrir(solicitud)">
+                  <td class="type-cell"><span class="type-badge" [attr.data-type]="solicitud.tipoSolicitud"><span class="material-symbols-outlined" aria-hidden="true">{{ solicitud.tipoSolicitud === 'Habilitacion' ? 'person_add' : solicitud.tipoSolicitud === 'Deshabilitacion' ? 'person_remove' : 'description' }}</span>{{ etiquetaTipo(solicitud.tipoSolicitud) }}</span></td>
                   <td class="code">{{ solicitud.codigoSolicitud }}</td>
-                  <td>{{ etiquetaTipo(solicitud.tipoSolicitud) }}</td>
+                  <td class="employee-cell">{{ solicitud.nombreFuncionario || 'No informado' }}</td>
                   <td>{{ solicitud.rutFuncionario ? (solicitud.rutFuncionario | rutFormat) : 'No informado' }}</td>
-                  <td>{{ solicitud.nombreFuncionario || 'No informado' }}</td>
-                  <td>{{ solicitud.fechaRecepcion | date:'dd-MM-yyyy HH:mm' }}</td>
-                  <td><span class="status-badge" [attr.data-state]="solicitud.estadoSolicitud">{{ solicitud.estadoSolicitud }}</span></td>
-                  <td><button class="open-button" type="button" (click)="abrir(solicitud)">Ver solicitud</button></td>
+                  <td class="state-cell"><span class="status-badge" [attr.data-state]="solicitud.estadoSolicitud">{{ solicitud.estadoSolicitud }}</span></td>
+                  <td class="receipt-cell">{{ solicitud.fechaRecepcion | date:'dd-MM-yyyy HH:mm' }}</td>
                 </tr>
               }
             </tbody>

@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, DestroyRef, Input, OnInit, inject, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, HostListener, Input, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { Subject, catchError, debounceTime, distinctUntilChanged, forkJoin, map, of, switchMap } from 'rxjs';
@@ -25,6 +25,7 @@ export class UsuarioPreparacionComponent implements OnInit {
   @Input() modoHabilitacion = false;
 
   private readonly funcionariosApi = inject(FuncionarioApiService);
+  private readonly elementRef = inject(ElementRef<HTMLElement>);
   private readonly destroyRef = inject(DestroyRef);
   private readonly busquedaJefe = new Subject<string>();
   private readonly cambiosIdentificadores = new Subject<void>();
@@ -41,6 +42,7 @@ export class UsuarioPreparacionComponent implements OnInit {
 
   readonly textoJefe = signal('');
   readonly jefes = signal<FuncionarioResumen[]>([]);
+  readonly jefeSugerido = signal<FuncionarioResumen | null>(null);
   readonly jefeDropdownAbierto = signal(false);
   readonly cargandoJefes = signal(false);
   readonly errorJefes = signal<string | null>(null);
@@ -56,6 +58,7 @@ export class UsuarioPreparacionComponent implements OnInit {
   private coincidenciasIniciales: Record<string, string | null> = {};
   private jefeOriginalRecibido = '';
   private resolviendoJefeRecibido = false;
+  private seleccionarJefeSugeridoInicialmente = false;
 
   rutRecibido = '';
   telefonoPersonal = '';
@@ -111,16 +114,7 @@ export class UsuarioPreparacionComponent implements OnInit {
       switchMap((texto) => {
         const q = texto.trim();
         this.errorJefes.set(null);
-        if (q.length === 0) {
-          this.cargandoJefes.set(true);
-          return this.funcionariosApi.buscarFuncionarios({ q: '', unidadId: null, page: 0, size: 20 }).pipe(
-            catchError((error: unknown) => {
-              this.errorJefes.set(this.mensajeErrorConsulta(error));
-              return of(null);
-            }),
-          );
-        }
-        if (q.length < 2) {
+        if (!q) {
           this.cargandoJefes.set(false);
           return of(null);
         }
@@ -152,19 +146,27 @@ export class UsuarioPreparacionComponent implements OnInit {
       }),
       takeUntilDestroyed(this.destroyRef),
     ).subscribe((page: Pagina<FuncionarioResumen> | null) => {
-      this.jefes.set(page?.contenido ?? []);
+      const consultaInicial = this.resolviendoJefeRecibido;
       if (this.resolviendoJefeRecibido && page) {
         this.resolviendoJefeRecibido = false;
         const coincidencias = page.contenido.filter((jefe) =>
           this.normalizar(jefe.nombreCompleto) === this.normalizar(this.jefeOriginalRecibido)
           || this.normalizar(jefe.rut) === this.normalizar(this.jefeOriginalRecibido));
+        const sugerido = coincidencias.length === 1 ? coincidencias[0] : page.contenido[0] ?? null;
+        this.jefeSugerido.set(sugerido);
         if (coincidencias.length === 1) {
           this.coincidenciasIniciales['jefeDirecto'] = coincidencias[0].nombreCompleto;
-          this.seleccionarJefe(coincidencias[0]);
-        } else {
+          if (this.seleccionarJefeSugeridoInicialmente) this.seleccionarJefe(coincidencias[0]);
+        } else if (this.seleccionarJefeSugeridoInicialmente) {
           this.textoJefe.set('');
         }
+        this.seleccionarJefeSugeridoInicialmente = false;
+      } else if (this.resolviendoJefeRecibido && !page) {
+        this.resolviendoJefeRecibido = false;
+        this.seleccionarJefeSugeridoInicialmente = false;
       }
+      if (!consultaInicial) this.jefes.set(this.candidatosJefeVisibles(page?.contenido ?? []));
+      else if (!this.idJefePreparado()) this.jefes.set([]);
       this.cargandoJefes.set(false);
     });
 
@@ -196,8 +198,9 @@ export class UsuarioPreparacionComponent implements OnInit {
     });
     this.validarIdentificadores();
     if (preparado?.idJefeDirecto) this.restaurarJefe(preparado.idJefeDirecto);
-    if (!jefeYaSeleccionado && this.jefeOriginalRecibido.length >= 2) {
+    if (this.jefeOriginalRecibido.length >= 2 && !['no informado', 'no aplica', 'n/a'].includes(this.normalizar(this.jefeOriginalRecibido))) {
       this.resolviendoJefeRecibido = true;
+      this.seleccionarJefeSugeridoInicialmente = !jefeYaSeleccionado;
       this.busquedaJefe.next(this.jefeOriginalRecibido);
     }
   }
@@ -297,47 +300,63 @@ export class UsuarioPreparacionComponent implements OnInit {
     const actual = this.valorPreparado(key).trim();
     if (key === 'fechaIngreso') {
       const fechaFuente = this.fechaSolicitudDesdeAppScript();
-      if (!this.fechaRequeridaOriginal()) return 'Dato interno';
+      if (!this.fechaRequeridaOriginal()) return actual ? 'Editado' : 'Dato interno';
       if (!fechaFuente) return 'Revisar';
       return actual === fechaFuente ? 'Concordancia BD' : 'Editado';
     }
     const recibido = key === 'unidad' ? this.unidadOriginal() : this.valorOriginal(key);
     const fuente = recibido === 'No informado' || recibido === 'No informado por separado' ? '' : recibido.trim();
 
+    if (['primerNombre', 'primerApellido'].includes(key)) {
+      return actual && actual.length <= 50 ? 'Dato interno' : 'Revisar';
+    }
+    if (['segundoNombre', 'segundoApellido'].includes(key)) return 'Dato interno';
+
     if (key === 'unidad') {
       const unidad = this.unidadSeleccionada();
       const inicial = this.coincidenciasIniciales['unidad'];
       if (!unidad) {
-        if (inicial && this.unidadBusqueda().trim()) return 'Editado';
+        const busquedaActual = this.unidadBusqueda().trim();
+        if (busquedaActual && (!fuente || this.normalizar(busquedaActual) !== this.normalizar(fuente))) return 'Editado';
+        if (inicial && busquedaActual && this.normalizar(busquedaActual) !== this.normalizar(inicial)) return 'Editado';
         return fuente || this.unidadBusqueda().trim() ? 'Revisar' : 'Dato interno';
       }
       if ((inicial && this.normalizar(actual) !== this.normalizar(inicial))
-        || (fuente && this.normalizar(actual) !== this.normalizar(fuente))) return 'Editado';
+        || (fuente && this.normalizar(actual) !== this.normalizar(fuente)) || !fuente) return 'Editado';
       return 'Concordancia BD';
     }
     if (key === 'jefeDirecto') {
       const jefe = this.jefeSeleccionado();
       if (!jefe) {
+        const textoActual = this.textoJefe().trim();
+        if (textoActual && this.jefeOriginalRecibido
+          && this.normalizar(textoActual) !== this.normalizar(this.jefeOriginalRecibido)) return 'Editado';
         if (this.coincidenciasIniciales['jefeDirecto'] && this.textoJefe().trim()
           && this.normalizar(this.textoJefe()) !== this.normalizar(this.coincidenciasIniciales['jefeDirecto']!)) return 'Editado';
         return this.jefeOriginalRecibido || this.textoJefe().trim() ? 'Revisar' : 'Dato interno';
       }
-      if (this.jefeOriginalRecibido && this.normalizar(jefe.nombreCompleto) !== this.normalizar(this.jefeOriginalRecibido)) return 'Editado';
+      if (!this.jefeOriginalRecibido
+        || this.normalizar(jefe.nombreCompleto) !== this.normalizar(this.jefeOriginalRecibido)) return 'Editado';
       return 'Concordancia BD';
     }
     if (key === 'rut' && ((this.identificadoresValidados() && (!this.rutValido() || this.rutExistente())) || this.errorValidacionIdentificadores())) return 'Revisar';
     if (key === 'correoInstitucional' && ((actual && !this.correoInstitucionalValido()) || this.correoInstitucionalExistente())) return 'Revisar';
-    if (['codigoMethasys', 'pisoUbicacion'].includes(key)) return 'Dato interno';
-    if (['primerNombre', 'segundoNombre', 'primerApellido', 'segundoApellido'].includes(key)
-      && recibido === 'No informado por separado') return actual ? 'Editado' : 'Dato interno';
+    if (['correoInstitucional', 'pisoUbicacion', 'codigoMethasys'].includes(key) && !fuente) {
+      return actual ? 'Editado' : 'Dato interno';
+    }
+    if (['codigoMethasys', 'pisoUbicacion'].includes(key)) return actual ? 'Editado' : 'Dato interno';
     if (!fuente) return ['rut', 'primerNombre', 'primerApellido', 'cargo', 'calidadJuridica'].includes(key)
-      ? 'Revisar' : 'Dato interno';
+      ? 'Revisar' : actual ? 'Editado' : 'Dato interno';
 
     const coincide = key === 'rut'
       ? this.normalizarRut(actual) === this.normalizarRut(fuente)
       : this.normalizar(actual) === this.normalizar(fuente);
     if (coincide && actual) return 'Concordancia BD';
     return actual ? 'Editado' : 'Revisar';
+  }
+
+  campoInternoEditado(key: string): boolean {
+    return this.valorPreparado(key).trim().length > 0;
   }
 
   unidadOriginal(): string {
@@ -370,6 +389,8 @@ export class UsuarioPreparacionComponent implements OnInit {
       correoPersonal: this.correoPersonal, correoInstitucional: this.correoInstitucional,
       telefonoPersonal: this.telefonoPersonal, calidadJuridica: this.calidadJuridicaPreparada,
       cargo: this.cargo, fechaIngreso: this.fechaIngreso ?? '', unidad: this.unidadSeleccionada()?.nombre ?? '',
+      pisoUbicacion: this.pisoUbicacion === null ? '' : String(this.pisoUbicacion),
+      codigoMethasys: this.codigoMethasys === null ? '' : String(this.codigoMethasys),
       jefeDirecto: this.jefeSeleccionado()?.nombreCompleto ?? '',
     };
     return valores[key] ?? '';
@@ -568,15 +589,47 @@ export class UsuarioPreparacionComponent implements OnInit {
     this.jefeDropdownAbierto.set(true);
     this.idJefePreparado.set(null);
     this.jefePreparado.set(null);
+    this.resolviendoJefeRecibido = false;
+    this.seleccionarJefeSugeridoInicialmente = false;
+    if (!value.trim()) {
+      this.jefes.set(this.jefeSugerido() ? [this.jefeSugerido()!] : []);
+      this.cargandoJefes.set(false);
+      return;
+    }
+    this.jefes.set(this.candidatosJefeVisibles(this.jefes()));
     this.busquedaJefe.next(value);
   }
 
   abrirJefeDropdown(): void {
     this.jefeDropdownAbierto.set(true);
-    if (!this.textoJefe().trim()) this.busquedaJefe.next('');
+    const query = this.textoJefe().trim();
+    if (!query) {
+      this.jefes.set(this.jefeSugerido() ? [this.jefeSugerido()!] : []);
+      return;
+    }
+    if (this.jefes().length) this.jefes.set(this.candidatosJefeVisibles(this.jefes()));
+    else this.busquedaJefe.next(query);
+  }
+
+  private candidatosJefeVisibles(candidatos: FuncionarioResumen[]): FuncionarioResumen[] {
+    const query = this.normalizar(this.textoJefe());
+    if (!query) return this.jefeSugerido() ? [this.jefeSugerido()!] : [];
+    const coincide = (jefe: FuncionarioResumen) => this.normalizar(`${jefe.nombreCompleto} ${jefe.rut}`).includes(query);
+    const sugerido = this.jefeSugerido();
+    const filtrados = candidatos.filter(coincide);
+    const ordenados = sugerido && coincide(sugerido)
+      ? [sugerido, ...filtrados.filter((jefe) => jefe.id !== sugerido.id)] : filtrados;
+    return ordenados.slice(0, 6);
   }
 
   cerrarJefeDropdown(): void { this.jefeDropdownAbierto.set(false); }
+
+  @HostListener('document:pointerdown', ['$event'])
+  cerrarJefeAlHacerClicFuera(event: PointerEvent): void {
+    if (!this.jefeDropdownAbierto()) return;
+    const contenedor = this.elementRef.nativeElement.querySelector('#requisito-funcionario-jefe')?.closest('.autocomplete');
+    if (event.target instanceof Node && contenedor && !contenedor.contains(event.target)) this.cerrarJefeDropdown();
+  }
 
   seleccionarJefe(jefe: FuncionarioResumen): void {
     this.idJefePreparado.set(jefe.id);

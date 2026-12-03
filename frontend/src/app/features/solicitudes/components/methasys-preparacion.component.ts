@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, DestroyRef, Input, OnChanges, inject, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, HostListener, Input, OnChanges, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subject, catchError, debounceTime, distinctUntilChanged, of, switchMap } from 'rxjs';
@@ -25,6 +25,7 @@ export class MethasysPreparacionComponent implements OnChanges {
   @Input() modoHabilitacion = false;
 
   private readonly api = inject(FuncionarioApiService);
+  private readonly elementRef = inject(ElementRef<HTMLElement>);
   private readonly methasysApi = inject(MethasysSolicitudApiService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly busqueda$ = new Subject<string>();
@@ -35,6 +36,7 @@ export class MethasysPreparacionComponent implements OnChanges {
   readonly perfilesSeleccionados = signal<PerfilSeleccion[]>([]);
   readonly estadoConsulta = signal<PreparacionMethasysSeleccion['estadoConsulta']>('SIN_SELECCION');
   readonly funcionarioSeleccionado = signal<FuncionarioResumen | null>(null);
+  readonly sugeridoFormulario = signal<FuncionarioResumen | null>(null);
   readonly resultados = signal<FuncionarioResumen[]>([]);
   readonly textoBusqueda = signal('');
   readonly desplegarResultados = signal(false);
@@ -44,18 +46,28 @@ export class MethasysPreparacionComponent implements OnChanges {
   readonly decisionGlobalForzada = signal<DecisionPreparacion | null>(null);
   readonly referenciaEditada = signal(false);
   readonly catalogoCompletoVisible = signal(false);
+  readonly subgruposCatalogoAbiertos = signal<Set<string>>(new Set());
   private referenciaGuardada: PreparacionMethasysSeleccion | null = null;
   private consultaToken = 0;
   private catalogoToken = 0;
+  private sugerenciaInicialPendiente = false;
 
   constructor() {
     this.busqueda$.pipe(debounceTime(300), distinctUntilChanged(), switchMap((q) => {
-      if (q.trim().length < 2) return of(null);
+      if (!q.trim()) return of(null);
       this.errorBusqueda.set('');
       return this.api.buscarFuncionarios({ q: q.trim(), unidadId: null, page: 0, size: 100 }).pipe(
         catchError(() => { this.errorBusqueda.set('No se pudo consultar el directorio de funcionarios.'); return of(null); }));
     }), takeUntilDestroyed(this.destroyRef)).subscribe((pagina) => {
-      this.resultados.set(this.usaReferencia() ? pagina?.contenido ?? [] : []);
+      if (this.sugerenciaInicialPendiente) {
+        const original = this.valorAppscriptReferencia();
+        const candidatos = pagina?.contenido ?? [];
+        const exactos = candidatos.filter((funcionario) => this.normalizar(funcionario.nombreCompleto) === this.normalizar(original)
+          || this.normalizar(funcionario.rut) === this.normalizar(original));
+        this.sugeridoFormulario.set(exactos.length === 1 ? exactos[0] : candidatos[0] ?? null);
+        this.sugerenciaInicialPendiente = false;
+      }
+      this.resultados.set(this.usaReferencia() ? this.candidatosVisibles(pagina?.contenido ?? []) : []);
     });
   }
 
@@ -68,13 +80,27 @@ export class MethasysPreparacionComponent implements OnChanges {
     this.deshabilitadoPorDti.set(this.referenciaGuardada?.deshabilitadoPorDti ?? false);
     this.decisionGlobalForzada.set(this.referenciaGuardada?.decisionGlobal ?? null);
     this.referenciaEditada.set(this.referenciaGuardada?.referenciaEditada ?? false);
+    this.sugeridoFormulario.set(null);
+    this.sugerenciaInicialPendiente = false;
     if (this.usaReferencia()) {
       this.grupos.set([]);
       this.restaurarReferencia();
-      if (!this.referenciaGuardada?.referencia) {
-        const sugerencia = this.texto(this.objeto(this.payload)['perfilSimilarMethasys']);
+      const sugerencia = this.texto(this.objeto(this.payload)['perfilSimilarMethasys']).trim();
+      if (!this.referenciaGuardada?.referencia && sugerencia.length >= 2
+        && !['no informado', 'no aplica', 'n/a'].includes(this.normalizar(sugerencia))) {
         this.textoBusqueda.set(sugerencia);
-        if (sugerencia.trim().length >= 2) { this.desplegarResultados.set(true); this.busqueda$.next(sugerencia); }
+        this.sugerenciaInicialPendiente = true;
+        this.desplegarResultados.set(true);
+        this.busqueda$.next(sugerencia);
+      } else if (this.referenciaGuardada?.referencia && sugerencia.length >= 2
+        && !['no informado', 'no aplica', 'n/a'].includes(this.normalizar(sugerencia))) {
+        this.api.buscarFuncionarios({ q: sugerencia, unidadId: null, page: 0, size: 100 })
+          .pipe(catchError(() => of(null)), takeUntilDestroyed(this.destroyRef)).subscribe((pagina) => {
+            if (!pagina) return;
+            const exactos = pagina.contenido.filter((funcionario) => this.normalizar(funcionario.nombreCompleto) === this.normalizar(sugerencia)
+              || this.normalizar(funcionario.rut) === this.normalizar(sugerencia));
+            this.sugeridoFormulario.set(exactos.length === 1 ? exactos[0] : pagina.contenido[0] ?? null);
+          });
       }
       if (this.catalogoCompletoVisible()) this.cargarCatalogoCompletoMethasys();
       return;
@@ -158,6 +184,25 @@ export class MethasysPreparacionComponent implements OnChanges {
     if (visible) this.cargarCatalogoCompletoMethasys();
   }
 
+  subgrupoCatalogoAbierto(grupo: string, subgrupo: string): boolean {
+    return this.subgruposCatalogoAbiertos().has(this.claveSubgrupoCatalogo(grupo, subgrupo));
+  }
+
+  actualizarSubgrupoCatalogo(grupo: string, subgrupo: string, event: Event): void {
+    const abierto = (event.currentTarget as HTMLDetailsElement).open;
+    const clave = this.claveSubgrupoCatalogo(grupo, subgrupo);
+    this.subgruposCatalogoAbiertos.update((actuales) => {
+      const siguientes = new Set(actuales);
+      if (abierto) siguientes.add(clave);
+      else siguientes.delete(clave);
+      return siguientes;
+    });
+  }
+
+  private claveSubgrupoCatalogo(grupo: string, subgrupo: string): string {
+    return `${grupo}::${subgrupo}`;
+  }
+
   private cargarCatalogoCompletoMethasys(): void {
     if (this.grupos().length || this.cargando()) return;
     this.cargando.set(true);
@@ -190,10 +235,38 @@ export class MethasysPreparacionComponent implements OnChanges {
       this.error.set('');
       this.decisionGlobalForzada.set(null);
     }
+    if (!value.trim()) {
+      this.resultados.set(this.sugeridoFormulario() ? [this.sugeridoFormulario()!] : []);
+      return;
+    }
     this.resultados.set([]);
+    this.sugerenciaInicialPendiente = false;
     this.busqueda$.next(value);
   }
-  enfocarBusqueda(): void { this.desplegarResultados.set(true); if (this.textoBusqueda().trim().length >= 2) this.busqueda$.next(this.textoBusqueda()); }
+  @HostListener('document:pointerdown', ['$event'])
+  cerrarBusquedaAlHacerClicFuera(event: PointerEvent): void {
+    if (!this.desplegarResultados()) return;
+    const contenedor = this.elementRef.nativeElement.querySelector('.reference-picker');
+    if (event.target instanceof Node && contenedor && !contenedor.contains(event.target)) this.desplegarResultados.set(false);
+  }
+  enfocarBusqueda(): void {
+    this.desplegarResultados.set(true);
+    const query = this.textoBusqueda().trim();
+    if (!query) { this.resultados.set(this.sugeridoFormulario() ? [this.sugeridoFormulario()!] : []); return; }
+    if (this.resultados().length) this.resultados.set(this.candidatosVisibles(this.resultados()));
+    else this.busqueda$.next(query);
+  }
+
+  private candidatosVisibles(candidatos: FuncionarioResumen[]): FuncionarioResumen[] {
+    const query = this.normalizar(this.textoBusqueda());
+    if (!query) return this.sugeridoFormulario() ? [this.sugeridoFormulario()!] : [];
+    const coincide = (funcionario: FuncionarioResumen) => this.normalizar(`${funcionario.nombreCompleto} ${funcionario.rut}`).includes(query);
+    const filtrados = candidatos.filter(coincide);
+    const sugerido = this.sugeridoFormulario();
+    const ordenados = sugerido && coincide(sugerido)
+      ? [sugerido, ...filtrados.filter((funcionario) => funcionario.id !== sugerido.id)] : filtrados;
+    return ordenados.slice(0, 6);
+  }
   elegirFuncionario(funcionario: FuncionarioResumen): void {
     const anterior = this.funcionarioSeleccionado()?.id ?? this.referenciaGuardada?.idFuncionarioReferencia;
     this.textoBusqueda.set(this.etiquetaFuncionario(funcionario));
@@ -241,8 +314,13 @@ export class MethasysPreparacionComponent implements OnChanges {
     const resumen = { id: ref.idFuncionario, rut: ref.rut, nombreCompleto: ref.nombreCompleto, cargo: ref.cargo,
       unidad: { nombre: ref.unidad } } as FuncionarioResumen;
     this.funcionarioSeleccionado.set(resumen);
-    if (saved.estadoConsulta === 'CARGANDO' || saved.estadoConsulta === 'ERROR' || saved.estadoConsulta === 'SIN_SELECCION') {
-      // Never revive profile decisions from an interrupted/failed query; re-fetch instead.
+    const referenciaManual = !this.methasysSolicitado() && this.habilitacionDirecta();
+    if (saved.estadoConsulta === 'CARGANDO' || saved.estadoConsulta === 'ERROR' || saved.estadoConsulta === 'SIN_SELECCION'
+        || referenciaManual) {
+      // Manual Methasys cannot persist the inherited profile snapshot in `perfiles`:
+      // the backend reserves that list for profiles requested by AppScript. Re-fetch
+      // the reference employee's current profiles and restore only DTI decisions from
+      // `methasysDirectos`.
       this.perfilesSeleccionados.set([]); this.estadoConsulta.set('CARGANDO'); this.cargando.set(true);
       const token = ++this.consultaToken;
       this.methasysApi.listarPerfilesHabilitados(ref.idFuncionario).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
@@ -343,13 +421,14 @@ export class MethasysPreparacionComponent implements OnChanges {
   estadoReferenciaAppscript(): 'Concordancia BD' | 'Editado' | 'Revisar' {
     const seleccionado = this.funcionarioSeleccionado();
     const original = this.texto(this.objeto(this.payload)['perfilSimilarMethasys']).trim();
-    if (!seleccionado || !original) return 'Revisar';
+    if (!seleccionado) return 'Revisar';
     if (this.referenciaEditada()) return 'Editado';
+    if (!original) return 'Editado';
     const normalizado = (v: string) => v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLocaleLowerCase();
     const nombre = seleccionado.nombreCompleto;
     const etiqueta = this.etiquetaFuncionario(seleccionado);
     return [nombre, etiqueta]
-      .some(v => normalizado(v) === normalizado(original)) ? 'Concordancia BD' : 'Revisar';
+      .some(v => normalizado(v) === normalizado(original)) ? 'Concordancia BD' : 'Editado';
   }
   valorAppscriptReferencia(): string {
     const original = this.texto(this.objeto(this.payload)['perfilSimilarMethasys']).trim();
@@ -357,8 +436,28 @@ export class MethasysPreparacionComponent implements OnChanges {
   }
   validarParaAprobacion(): boolean { return this.motivosValidacionAprobacion().length === 0; }
   motivosValidacionAprobacion(): string[] {
-    if (!this.methasysSolicitado()) return [];
     if (!this.methasysActivo()) return [];
+    if (!this.methasysSolicitado()) {
+      if (!this.modoHabilitacion || !this.habilitacionDirecta()) return [];
+      const perfilesHabilitados = this.perfilesSeleccionados().some((perfil) => perfil.decision === 'HABILITAR')
+        || this.grupos().some((grupo) => grupo.subgrupos.some((subgrupo) =>
+          subgrupo.perfiles.some((perfil) => perfil.decision === 'HABILITAR')));
+      const issues: string[] = [];
+      if (this.funcionarioSeleccionado()) {
+        if (this.estadoConsulta() === 'CARGANDO') issues.push('Espera a que termine la consulta de perfiles Methasys.');
+        else if (this.estadoConsulta() === 'ERROR') issues.push(this.error() || 'No se pudo consultar Methasys.');
+        else if (this.estadoConsulta() === 'SIN_SELECCION') issues.push('Consulta los perfiles Methasys del funcionario de referencia.');
+        for (const perfil of this.perfilesSeleccionados()) {
+          if (perfil.decision === 'PENDIENTE') issues.push(`Falta decidir el perfil Methasys ${perfil.codigo}.`);
+        }
+      }
+      const referenciaListaConPerfiles = Boolean(this.funcionarioSeleccionado()
+        && this.estadoConsulta() === 'COMPLETA' && this.perfilesSeleccionados().length > 0);
+      if (!perfilesHabilitados && !referenciaListaConPerfiles) {
+        issues.push('Methasys fue habilitado, pero aún no hay ningún perfil seleccionado para aprobar.');
+      }
+      return issues;
+    }
     if (this.usaReferencia()) {
       const issues: string[] = [];
       if (!this.funcionarioSeleccionado()) {
@@ -369,8 +468,9 @@ export class MethasysPreparacionComponent implements OnChanges {
       else if (this.estadoConsulta() === 'ERROR') issues.push(this.error() || 'No se pudo consultar Methasys.');
       else if (this.estadoConsulta() === 'SIN_SELECCION') issues.push('Consulta los perfiles Methasys del funcionario de referencia.');
       for (const p of this.perfilesSeleccionados()) if (p.decision === 'PENDIENTE') issues.push(`Falta decidir el perfil Methasys ${p.codigo}.`);
-      if (this.funcionarioSeleccionado() && this.estadoConsulta() === 'SIN_PERFILES'
-          && this.decisionGlobalMethasys() === 'PENDIENTE') issues.push('Decide si rechazar o aprobar la sección Methasys sin perfiles asignados.');
+      if (this.funcionarioSeleccionado() && this.estadoConsulta() === 'SIN_PERFILES') {
+        issues.push('Methasys fue solicitado, pero el funcionario de referencia no tiene perfiles habilitados. Selecciona otro funcionario o deshabilita Methasys para continuar.');
+      }
       return issues;
     }
     const issues: string[] = [];
@@ -381,9 +481,18 @@ export class MethasysPreparacionComponent implements OnChanges {
     return issues;
   }
   destinoMotivoAprobacion(motivo: string): string {
+    if (motivo.includes('Methasys fue habilitado')) {
+      const perfilReferencia = this.perfilesSeleccionados().find((perfil) => perfil.decision !== 'HABILITAR');
+      if (perfilReferencia) return this.targetDecisionId(perfilReferencia.idSistema);
+      const perfilCatalogo = this.grupos().flatMap((grupo) => grupo.subgrupos.flatMap((subgrupo) => subgrupo.perfiles))
+        .find((perfil) => perfil.decision !== 'HABILITAR');
+      if (perfilCatalogo) return this.targetDecisionId(perfilCatalogo.sistema.idSistema);
+      return this.funcionarioSeleccionado() ? 'requisito-methasys-catalogo' : 'methasys-reference';
+    }
     if (this.usaReferencia()) {
       const perfil = this.perfilesSeleccionados().find(p => motivo.includes(p.codigo));
       if (perfil && motivo.includes('Falta decidir')) return this.targetDecisionId(perfil.idSistema);
+      if (motivo.includes('no tiene perfiles habilitados')) return 'requisito-methasys-activation';
       if (motivo.includes('funcionario de referencia')) return 'methasys-reference';
       return requisitoTargetId('methasys-seccion');
     }

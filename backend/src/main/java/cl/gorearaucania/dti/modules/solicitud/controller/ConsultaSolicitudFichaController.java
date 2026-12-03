@@ -2,6 +2,7 @@ package cl.gorearaucania.dti.modules.solicitud.controller;
 
 import cl.gorearaucania.dti.modules.solicitud.dto.SolicitudFichaDetalleDto;
 import cl.gorearaucania.dti.modules.solicitud.dto.SolicitudFichaPaginaDto;
+import cl.gorearaucania.dti.modules.solicitud.dto.SolicitudEstadosResumenDto;
 import cl.gorearaucania.dti.modules.solicitud.service.SolicitudFichaService;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -28,9 +29,17 @@ public class ConsultaSolicitudFichaController {
     public SolicitudFichaPaginaDto listar(
             @RequestParam(required = false) String q,
             @RequestParam(required = false) String tipo,
+            @RequestParam(defaultValue = "false") boolean incluirProcesadas,
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-        return service.listar(q, tipo, page, size);
+        return incluirProcesadas
+                ? service.listar(q, tipo, true, page, size)
+                : service.listar(q, tipo, page, size);
+    }
+
+    @GetMapping("/resumen-estados")
+    public SolicitudEstadosResumenDto resumenEstados() {
+        return service.resumenEstadosActivos();
     }
 
     @GetMapping("/{id}")

@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { Subject, catchError, debounceTime, distinctUntilChanged, of, switchMap } from 'rxjs';
 import {
   FuncionarioResumen,
@@ -11,18 +11,17 @@ import {
 } from '../models/funcionario.model';
 import { FuncionarioApiService } from '../services/funcionario-api.service';
 import { RutFormatPipe } from '../../../shared/pipes/rut-format.pipe';
-import { AuthService } from '../../../core/auth/auth.service';
 
 @Component({
   selector: 'app-funcionarios-page',
   standalone: true,
-  imports: [CommonModule, RouterLink, RutFormatPipe],
+  imports: [CommonModule, RutFormatPipe],
   templateUrl: './funcionarios-page.component.html',
   styleUrl: './funcionarios-page.component.scss',
 })
 export class FuncionariosPageComponent implements OnInit {
-  readonly auth = inject(AuthService);
   private readonly api = inject(FuncionarioApiService);
+  private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private readonly busquedaEntrada = new Subject<string>();
   private readonly recargarFuncionarios = new Subject<void>();
@@ -213,5 +212,16 @@ export class FuncionariosPageComponent implements OnInit {
     if (!coincidencia) return piso;
     const normalizado = coincidencia[1].replace(/^0+(?=\d)/, '');
     return normalizado === '0' ? 'Oficina de Partes' : `Piso ${normalizado}`;
+  }
+
+  abrirFicha(funcionario: FuncionarioResumen): void {
+    void this.router.navigate(['/funcionarios', funcionario.id]);
+  }
+
+  abrirDesdeFila(funcionario: FuncionarioResumen, event: MouseEvent): void {
+    const selection = window.getSelection();
+    if (selection && selection.toString().trim().length > 0) return;
+    if (event.button !== 0) return;
+    this.abrirFicha(funcionario);
   }
 }

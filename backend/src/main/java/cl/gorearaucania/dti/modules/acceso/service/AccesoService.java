@@ -8,9 +8,12 @@ import cl.gorearaucania.dti.modules.acceso.dto.AccesoDtos.CambioPerfilesDto;
 import cl.gorearaucania.dti.modules.acceso.dto.AccesoDtos.CambioPerfilesHistorialDto;
 import cl.gorearaucania.dti.modules.acceso.dto.AccesoDtos.CambioPermisoCarpetaDto;
 import cl.gorearaucania.dti.modules.acceso.dto.AccesoDtos.CambioPermisoCarpetaHistorialDto;
+import cl.gorearaucania.dti.modules.acceso.dto.AccesoDtos.CambioGrupoCorreoDto;
+import cl.gorearaucania.dti.modules.acceso.dto.AccesoDtos.CambioGrupoCorreoHistorialDto;
 import cl.gorearaucania.dti.modules.acceso.dto.AccesoDtos.EventoHistorialAccesoDto;
 import cl.gorearaucania.dti.modules.acceso.dto.AccesoDtos.GrupoCorreoAprobadoDto;
 import cl.gorearaucania.dti.modules.acceso.dto.AccesoDtos.GrupoSistemaDto;
+import cl.gorearaucania.dti.modules.acceso.dto.AccesoDtos.GrupoCorreoFuncionarioDto;
 import cl.gorearaucania.dti.modules.acceso.dto.AccesoDtos.SistemaAprobadoDto;
 import cl.gorearaucania.dti.modules.acceso.dto.AccesoDtos.SubgrupoSistemaDto;
 import cl.gorearaucania.dti.modules.acceso.dto.AccesoDtos.SistemaDto;
@@ -67,12 +70,13 @@ public class AccesoService {
     @Transactional(readOnly = true)
     public AccesosFuncionarioDto obtenerAccesos(Integer funcionarioId, boolean modoEdicion) {
         validarFuncionario(funcionarioId);
-        return agrupar(funcionarioId, repository.listarSistemas(funcionarioId, modoEdicion));
+        return agrupar(funcionarioId, repository.listarSistemas(funcionarioId, modoEdicion),
+                repository.listarGruposCorreo(funcionarioId, modoEdicion));
     }
 
     @Transactional(readOnly = true)
     public AccesosFuncionarioDto obtenerCatalogoCompleto() {
-        return agrupar(null, repository.listarSistemas(null, true));
+        return agrupar(null, repository.listarSistemas(null, true), List.of());
     }
 
     @Transactional(readOnly = true)
@@ -99,11 +103,17 @@ public class AccesoService {
 
     private ActualizacionAccesosDto actualizarTransaccional(Integer funcionarioId, ActualizarAccesosRequest request) {
         validarFuncionario(funcionarioId);
+        String estadoFuncionario = repository.bloquearEstadoFuncionario(funcionarioId);
+        if (!"Activo".equals(estadoFuncionario)) throw new ResponseStatusException(HttpStatus.CONFLICT,
+                "No se pueden modificar accesos de un funcionario que no está Activo.");
         List<CambioSolicitadoDto> solicitudes = request.cambios() == null ? List.of() : request.cambios();
         List<CambioPerfilesDto> solicitudesPerfiles = request.perfiles() == null ? List.of() : request.perfiles();
         List<CambioPermisoCarpetaDto> solicitudesPermisos = request.permisosCarpeta() == null
                 ? List.of() : request.permisosCarpeta();
-        if (solicitudes.isEmpty() && solicitudesPerfiles.isEmpty() && solicitudesPermisos.isEmpty()) {
+        List<CambioGrupoCorreoDto> solicitudesGruposCorreo = request.gruposCorreo() == null
+                ? List.of() : request.gruposCorreo();
+        if (solicitudes.isEmpty() && solicitudesPerfiles.isEmpty() && solicitudesPermisos.isEmpty()
+                && solicitudesGruposCorreo.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Debe indicar cambios de acceso o perfiles.");
         }
         Set<Integer> idsUnicos = new HashSet<>();
@@ -122,6 +132,28 @@ public class AccesoService {
         for (CambioPermisoCarpetaDto cambio : solicitudesPermisos) {
             if (!idsAccesoUnicos.add(cambio.idAcceso())) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "idAcceso no puede repetirse en permisosCarpeta");
+            }
+        }
+        Set<Integer> grupoCorreoIdsUnicos = new HashSet<>();
+        for (CambioGrupoCorreoDto cambio : solicitudesGruposCorreo) {
+            if (!grupoCorreoIdsUnicos.add(cambio.idGrupoCorreo())) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        "idGrupoCorreo no puede repetirse en gruposCorreo");
+            }
+        }
+
+        Map<Integer, GrupoCorreoFuncionarioDto> gruposCorreoCatalogo = new HashMap<>();
+        repository.listarGruposCorreo(funcionarioId, true).forEach(grupo -> gruposCorreoCatalogo.put(grupo.idGrupoCorreo(), grupo));
+        List<CambioGrupoCorreoHistorialDto> gruposCorreoEfectivos = new ArrayList<>();
+        for (CambioGrupoCorreoDto cambio : solicitudesGruposCorreo) {
+            GrupoCorreoFuncionarioDto grupo = gruposCorreoCatalogo.get(cambio.idGrupoCorreo());
+            if (grupo == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND,
+                    "No existe el grupo de correo " + cambio.idGrupoCorreo() + ".");
+            if (!grupo.estadoAcceso().equals(cambio.estadoAnterior())) throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "El estado del grupo de correo " + grupo.nombre() + " cambió; recarga los accesos antes de guardar.");
+            if (!cambio.estadoAnterior().equals(cambio.estadoNuevo())) {
+                gruposCorreoEfectivos.add(new CambioGrupoCorreoHistorialDto(grupo.idGrupoCorreo(), grupo.nombre(),
+                        grupo.correo(), cambio.estadoAnterior(), cambio.estadoNuevo()));
             }
         }
 
@@ -292,7 +324,8 @@ public class AccesoService {
             }
         }
 
-        if (cambiosEfectivos.isEmpty() && perfilesEfectivos.isEmpty() && permisosEfectivos.isEmpty()) {
+        if (cambiosEfectivos.isEmpty() && perfilesEfectivos.isEmpty() && permisosEfectivos.isEmpty()
+                && gruposCorreoEfectivos.isEmpty()) {
             return new ActualizacionAccesosDto(funcionarioId, null, null, List.of(), List.of());
         }
 
@@ -358,6 +391,14 @@ public class AccesoService {
                     "El permiso de " + cambio.nombreSistema() + " cambió; recarga los accesos antes de guardar.");
         }
 
+        for (CambioGrupoCorreoHistorialDto cambio : gruposCorreoEfectivos) {
+            int actualizados = "Habilitado".equals(cambio.estadoNuevo())
+                    ? repository.habilitarGrupoCorreo(funcionarioId, cambio.idGrupoCorreo())
+                    : repository.deshabilitarGrupoCorreo(funcionarioId, cambio.idGrupoCorreo());
+            if (actualizados != 1) throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "El grupo de correo " + cambio.nombre() + " cambió; recarga los accesos antes de guardar.");
+        }
+
         String json;
         try {
             Map<String, Object> resumen = new LinkedHashMap<>();
@@ -365,6 +406,11 @@ public class AccesoService {
             resumen.put("cambios", cambiosEfectivos);
             if (!perfilesEfectivos.isEmpty()) resumen.put("perfiles", perfilesEfectivos);
             if (!permisosEfectivos.isEmpty()) resumen.put("permisosCarpeta", permisosEfectivos);
+            if (!gruposCorreoEfectivos.isEmpty()) {
+                resumen.put("gruposCorreo", gruposCorreoEfectivos);
+                resumen.put("gruposCorreoIds", gruposCorreoEfectivos.stream()
+                        .map(CambioGrupoCorreoHistorialDto::idGrupoCorreo).toList());
+            }
             json = objectMapper.writeValueAsString(resumen);
         } catch (JsonProcessingException exception) {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,
@@ -395,7 +441,7 @@ public class AccesoService {
         try {
             for (HistorialRawRow fila : filas) {
                 JsonNode resumen = objectMapper.readTree(fila.resumenJson());
-                for (String clave : List.of("accesos", "perfiles", "permisosCarpeta")) {
+                for (String clave : List.of("accesos", "perfiles", "permisosCarpeta", "accesosDeshabilitados")) {
                     JsonNode elementos = resumen.path(clave);
                     if (!elementos.isArray()) continue;
                     for (JsonNode elemento : elementos) {
@@ -418,9 +464,11 @@ public class AccesoService {
             List<CambioAccesoDto> cambios = new ArrayList<>();
             List<CambioPerfilesHistorialDto> perfiles = new ArrayList<>();
             List<CambioPermisoCarpetaHistorialDto> permisosCarpeta = new ArrayList<>();
+            List<CambioGrupoCorreoHistorialDto> cambiosGruposCorreo = new ArrayList<>();
             List<SistemaAprobadoDto> sistemasAprobados = new ArrayList<>();
             List<GrupoCorreoAprobadoDto> gruposCorreo = new ArrayList<>();
             boolean aprobacion = "Aprobacion_Habilitacion".equals(raw.accion());
+            boolean deshabilitacion = "Aprobacion_Deshabilitacion".equals(raw.accion());
             if (aprobacion) {
                 JsonNode accesos = root.path("accesos");
                 if (accesos.isArray()) {
@@ -447,6 +495,26 @@ public class AccesoService {
                                 grupo.path("correo").isNull() || grupo.path("correo").isMissingNode()
                                         ? null : grupo.path("correo").asText()));
                     }
+                }
+            } else if (deshabilitacion) {
+                JsonNode revocados = root.path("accesosDeshabilitados");
+                if (revocados.isArray()) for (JsonNode acceso : revocados) {
+                    Integer idSistema = acceso.path("idSistema").canConvertToInt() ? acceso.path("idSistema").asInt() : null;
+                    String nombre = acceso.path("nombre").asText("");
+                    cambios.add(new CambioAccesoDto(idSistema, nombre, "Habilitado", "Deshabilitado"));
+                    List<String> anteriores = perfilesDesdeObservaciones(acceso.path("perfiles").asText(""));
+                    if (!anteriores.isEmpty()) perfiles.add(new CambioPerfilesHistorialDto(idSistema,
+                            idSistema == null ? nombre : nombresSistemas.getOrDefault(idSistema, nombre), List.of(), anteriores));
+                    String permiso = acceso.path("permisoCarpeta").asText("");
+                    if (!permiso.isBlank()) permisosCarpeta.add(new CambioPermisoCarpetaHistorialDto(
+                            acceso.path("idAcceso").asInt(), idSistema,
+                            idSistema == null ? nombre : nombresSistemas.getOrDefault(idSistema, nombre), permiso, null));
+                }
+                JsonNode grupos = root.path("gruposCorreoDeshabilitados");
+                if (grupos.isArray()) for (JsonNode grupo : grupos) {
+                    if (!grupo.path("idGrupoCorreo").canConvertToInt()) continue;
+                    cambiosGruposCorreo.add(new CambioGrupoCorreoHistorialDto(grupo.path("idGrupoCorreo").asInt(),
+                            grupo.path("nombre").asText(""), grupo.path("correo").asText(""), "Habilitado", "Deshabilitado"));
                 }
             } else {
                 JsonNode lista = root.path("cambios");
@@ -485,12 +553,22 @@ public class AccesoService {
                                 cambio.path("permisoNuevo").asText(null)));
                     }
                 }
+                JsonNode cambiosGrupos = root.path("gruposCorreo");
+                if (cambiosGrupos.isArray()) {
+                    for (JsonNode cambio : cambiosGrupos) {
+                        if (!cambio.path("idGrupoCorreo").canConvertToInt()) continue;
+                        cambiosGruposCorreo.add(new CambioGrupoCorreoHistorialDto(
+                                cambio.path("idGrupoCorreo").asInt(), cambio.path("nombre").asText(""),
+                                cambio.path("correo").asText(""), cambio.path("estadoAnterior").asText(""),
+                                cambio.path("estadoNuevo").asText("")));
+                    }
+                }
             }
             return new EventoHistorialAccesoDto(raw.idAuditoria(), raw.fecha(),
                     raw.idFuncionarioTecnico(), raw.funcionarioTecnico(),
-                    aprobacion ? "APROBACION_SOLICITUD" : "EDICION_DIRECTA", raw.accion(),
+                    aprobacion ? "APROBACION_SOLICITUD" : deshabilitacion ? "DESHABILITACION" : "EDICION_DIRECTA", raw.accion(),
                     raw.codigoSolicitud(), raw.tipoSolicitud(), cambios, perfiles, permisosCarpeta,
-                    sistemasAprobados, gruposCorreo);
+                    sistemasAprobados, gruposCorreo, cambiosGruposCorreo);
         } catch (JsonProcessingException exception) {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,
                     "No se pudo leer un registro del historial de accesos.", exception);
@@ -519,7 +597,8 @@ public class AccesoService {
         }
     }
 
-    private static AccesosFuncionarioDto agrupar(Integer funcionarioId, List<SistemaAccesoRow> sistemas) {
+    private static AccesosFuncionarioDto agrupar(Integer funcionarioId, List<SistemaAccesoRow> sistemas,
+                                                  List<GrupoCorreoFuncionarioDto> gruposCorreo) {
         Map<String, List<SistemaAccesoRow>> porGrupo = new LinkedHashMap<>();
         sistemas.forEach(sistema -> porGrupo.computeIfAbsent(sistema.grupo(), ignored -> new ArrayList<>()).add(sistema));
         List<GrupoSistemaDto> grupos = porGrupo.entrySet().stream()
@@ -537,7 +616,7 @@ public class AccesoService {
                     .toList();
             return new GrupoSistemaDto(entry.getKey(), directos, subgrupos);
         }).toList();
-        return new AccesosFuncionarioDto(funcionarioId, grupos);
+        return new AccesosFuncionarioDto(funcionarioId, grupos, gruposCorreo);
     }
 
     private static SistemaDto aSistema(SistemaAccesoRow sistema) {

@@ -48,22 +48,41 @@ public class AsignacionService {
 
     @Transactional
     public OperacionAsignacionDto devolverAStock(Integer idAsignacion, DevolucionRequest request) {
+        return devolverAStock(idAsignacion,request,false);
+    }
+
+    @Transactional
+    public OperacionAsignacionDto devolverPorDeshabilitacion(Integer idAsignacion,DevolucionRequest request) {
+        return devolverAStock(idAsignacion,request,true);
+    }
+
+    private OperacionAsignacionDto devolverAStock(Integer idAsignacion,DevolucionRequest request,boolean incluirEnCorreccion) {
         if (!"STOCK".equals(request.destino())) throw badRequest("Este endpoint solo admite destino STOCK. Para Bodega DTI utilice el ingreso de Bodega.");
         AsignacionLock referencia = repository.buscarAsignacion(idAsignacion);
         if (referencia == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Asignación no encontrada.");
+        // Las deshabilitaciones y las modificaciones de custodia toman primero el bloqueo del funcionario.
+        // Mantener este orden evita que una devolución compita con la deshabilitación por activo/asignación.
+        if (repository.bloquearEstadoFuncionario(referencia.idFuncionario()) == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Funcionario de la asignación no encontrado.");
+        }
         Integer idActivo = repository.activoIdDeAsignacion(idAsignacion);
         if (idActivo == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Activo de la asignación no encontrado.");
         RegistroActivo estado = repository.bloquearActivo(idActivo);
         if (estado == null) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Activo de la asignación no encontrado.");
-        List<AsignacionLock> vigentes = repository.bloquearAsignaciones(idActivo);
+        List<AsignacionLock> vigentes = incluirEnCorreccion
+                ? repository.bloquearAsignaciones(idActivo,true) : repository.bloquearAsignaciones(idActivo);
         if (!"Asignado".equals(estado.estado()) || estado.idBodega() != null || vigentes.size() != 1
                 || !vigentes.getFirst().id().equals(idAsignacion)
                 || !vigentes.getFirst().idFuncionario().equals(referencia.idFuncionario())) {
             throw conflicto("La asignación y el estado del activo son inconsistentes; no se modificó ningún dato.");
         }
+        if (repository.tieneCorreccionPendiente(idAsignacion)) {
+            throw conflicto("La asignación tiene una solicitud de corrección pendiente; no se puede devolver al stock.");
+        }
 
         int actor = ActorActual.idFuncionario();
-        if (repository.cerrarAsignacion(idAsignacion) != 1) throw conflicto("La asignación ya no está vigente.");
+        int cerradas=incluirEnCorreccion?repository.cerrarAsignacion(idAsignacion,true):repository.cerrarAsignacion(idAsignacion);
+        if (cerradas != 1) throw conflicto("La asignación ya no está vigente.");
         if (repository.actualizarActivo(idActivo, "Disponible", null) != 1) throw conflicto("No se pudo devolver el activo al stock.");
         String nota = "Devolución a stock operativo\nMotivo: " + limpiar(request.motivo())
                 + "\nDestino: Stock operativo\nObservación: " + limpiar(request.observacion());

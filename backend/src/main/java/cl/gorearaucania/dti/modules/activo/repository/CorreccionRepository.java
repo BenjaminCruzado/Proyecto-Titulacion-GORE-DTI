@@ -17,6 +17,28 @@ public class CorreccionRepository {
                 (rs,n)->rs.getInt(1),id);
         return rows.isEmpty()?null:rows.getFirst();
     }
+    public ReferenciaAsignacion referenciaAsignacion(Integer id) {
+        List<ReferenciaAsignacion> rows=jdbc.query("""
+                SELECT id_asignacion,id_activo,id_funcionario
+                FROM public.asignacion_activo WHERE id_asignacion=?
+                """,(rs,n)->new ReferenciaAsignacion(rs.getInt(1),rs.getInt(2),rs.getInt(3)),id);
+        return rows.isEmpty()?null:rows.getFirst();
+    }
+    public Integer funcionarioDeCorreccion(Integer id) {
+        List<Integer> rows=jdbc.query("""
+                SELECT aa.id_funcionario FROM public.solicitud_correccion sc
+                JOIN public.asignacion_activo aa ON aa.id_asignacion=sc.id_asignacion
+                WHERE sc.id_correccion=?
+                """,(rs,n)->rs.getInt(1),id);
+        return rows.isEmpty()?null:rows.getFirst();
+    }
+    public String bloquearFuncionario(Integer id) {
+        List<String> rows=jdbc.query("""
+                SELECT estado_operativo::text FROM public.funcionario
+                WHERE id_funcionario=? FOR UPDATE
+                """,(rs,n)->rs.getString(1),id);
+        return rows.isEmpty()?null:rows.getFirst();
+    }
     public SolicitudBase bloquearAsignacion(Integer id) {
         List<SolicitudBase> rows = jdbc.query("""
                 SELECT aa.id_asignacion, aa.id_activo, aa.id_funcionario, aa.estado_custodia::text,
@@ -103,7 +125,9 @@ public class CorreccionRepository {
                        NULLIF(BTRIM(r.primer_apellido),''),NULLIF(BTRIM(r.segundo_apellido),'')),'') AS resolutor,
                    sc.fecha_respuesta,
                    CASE WHEN sc.estado_solicitud='Rechazada'::public.correccion_estado
-                        THEN NULLIF(split_part(h.observacion, CHR(10)||'Motivo de rechazo: ', 2),'') END AS observacion_resolucion
+                        THEN NULLIF(split_part(h.observacion, CHR(10)||'Motivo de rechazo: ', 2),'')
+                        WHEN sc.estado_solicitud='Cancelada'::public.correccion_estado
+                        THEN h.observacion END AS observacion_resolucion
             FROM public.solicitud_correccion sc
             JOIN public.asignacion_activo aa ON aa.id_asignacion=sc.id_asignacion
             JOIN public.activo_inventario ai ON ai.id_activo=aa.id_activo
@@ -133,11 +157,11 @@ public class CorreccionRepository {
         return rows.isEmpty()?null:rows.getFirst();
     }
     public long contarResueltos() {
-        Long n=jdbc.queryForObject("SELECT COUNT(*) FROM public.solicitud_correccion WHERE estado_solicitud IN ('Aprobada'::public.correccion_estado,'Rechazada'::public.correccion_estado)",Long.class);
+        Long n=jdbc.queryForObject("SELECT COUNT(*) FROM public.solicitud_correccion WHERE estado_solicitud IN ('Aprobada'::public.correccion_estado,'Rechazada'::public.correccion_estado,'Cancelada'::public.correccion_estado)",Long.class);
         return n==null?0:n;
     }
     public List<SolicitudDto> listarResueltos(int limit,long offset) {
-        return jdbc.query(SELECT+" WHERE sc.estado_solicitud IN ('Aprobada'::public.correccion_estado,'Rechazada'::public.correccion_estado) ORDER BY sc.fecha_respuesta DESC NULLS LAST,sc.id_correccion DESC LIMIT ? OFFSET ?",MAPPER,limit,offset);
+        return jdbc.query(SELECT+" WHERE sc.estado_solicitud IN ('Aprobada'::public.correccion_estado,'Rechazada'::public.correccion_estado,'Cancelada'::public.correccion_estado) ORDER BY sc.fecha_respuesta DESC NULLS LAST,sc.id_correccion DESC LIMIT ? OFFSET ?",MAPPER,limit,offset);
     }
     public List<PeriodoCustodiaDto> hojaVida(Integer idActivo) {
         return jdbc.query("""
@@ -164,6 +188,7 @@ public class CorreccionRepository {
         return rows.isEmpty()?null:rows.getFirst();
     }
 
+    public record ReferenciaAsignacion(Integer idAsignacion,Integer idActivo,Integer idFuncionario) {}
     public record SolicitudBase(Integer idAsignacion,Integer idActivo,Integer idFuncionario,String estadoCustodia,String estadoActivo,Integer idBodega) {}
     public record SolicitudLock(Integer idCorreccion,Integer idAsignacion,Integer idActivo,Integer idFuncionario,Integer idSolicitante,String estado,String motivo) {}
     public record AsignacionActual(Integer idAsignacion,Integer idFuncionario) {}

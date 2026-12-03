@@ -10,6 +10,7 @@ import {
   CambioPermisoCarpeta,
   FuncionarioDetalle,
   GrupoSistema,
+  GrupoCorreoFuncionario,
   SubgrupoSistema,
   SistemaAcceso,
 } from '../models/funcionario.model';
@@ -133,8 +134,8 @@ type PestanaFicha = 'generales' | 'accesos' | 'equipamiento';
             @if (cargandoAccesos()) { <p role="status">Cargando accesos…</p> }
 
             @if (!editando() && accesos(); as consulta) {
-              @if (!tieneSistemas(consulta) && !carpetasCompartidasHabilitadas(consulta).length) {
-                <p class="empty">Este funcionario no tiene accesos habilitados.</p>
+              @if (!tieneSistemas(consulta) && !carpetasCompartidasHabilitadas(consulta).length && !gruposCorreoHabilitados(consulta).length) {
+                <p class="empty">Este funcionario aún no tiene accesos, perfiles ni grupos de correo asignados.</p>
               } @else {
                 <div class="groups-read">
                   @if (tieneSistemas(consulta)) {
@@ -161,6 +162,7 @@ type PestanaFicha = 'generales' | 'accesos' | 'equipamiento';
                       }
                     }
                   }
+                  @if (carpetasCompartidasHabilitadas(consulta).length) {
                   <section class="group-card read-group-card" aria-labelledby="drive-folders-title">
                     <h3 id="drive-folders-title"><span class="material-symbols-outlined read-category-icon" aria-hidden="true">folder_shared</span>Carpetas compartidas en Drive</h3>
                     @for (carpeta of carpetasCompartidasHabilitadas(consulta); track carpeta.idAcceso ?? carpeta.idSistema) {
@@ -171,10 +173,21 @@ type PestanaFicha = 'generales' | 'accesos' | 'equipamiento';
                         }
                       </div>
                     }
-                    @if (!carpetasCompartidasHabilitadas(consulta).length) {
-                      <p class="empty">No hay carpetas compartidas habilitadas.</p>
+                  </section>
+                  }
+                  @if (gruposCorreoHabilitados(consulta).length) {
+                  <section class="group-card read-group-card mail-groups-card" aria-labelledby="mail-groups-title">
+                    <h3 id="mail-groups-title"><span class="material-symbols-outlined read-category-icon" aria-hidden="true">mail</span>Grupos de correo</h3>
+                    @for (grupo of consulta.gruposCorreo ?? []; track grupo.idGrupoCorreo) {
+                      @if (grupo.estadoAcceso === 'Habilitado') {
+                        <div class="read-resource-row mail-read-row">
+                          <span class="read-resource-name" [attr.title]="grupo.nombre">{{ grupo.nombre }}</span>
+                          <div class="read-resource-details"><span class="access-chip">{{ grupo.correo }}</span></div>
+                        </div>
+                      }
                     }
                   </section>
+                  }
                 </div>
               }
             }
@@ -185,7 +198,7 @@ type PestanaFicha = 'generales' | 'accesos' | 'equipamiento';
               }
               <div class="groups-edit">
                 @for (grupo of editor.grupos; track grupo.nombre) {
-                  <section class="edit-group" [class.collapsed]="!grupoExpandido(grupo.nombre)">
+                  <section class="edit-group" [class.collapsed]="!grupoExpandido(grupo.nombre)" [class.other-platforms-group]="grupo.nombre === 'Otras plataformas institucionales'">
                     <button type="button" class="tree-toggle group-toggle" [attr.aria-expanded]="grupoExpandido(grupo.nombre)"
                             (click)="alternarGrupo(grupo.nombre)">
                       <span>{{ grupoExpandido(grupo.nombre) ? '▾' : '▸' }}</span>{{ grupo.nombre }}
@@ -213,6 +226,36 @@ type PestanaFicha = 'generales' | 'accesos' | 'equipamiento';
                     }
                   </section>
                 }
+                <section class="edit-group" [class.collapsed]="!grupoExpandido('Grupos de correo')">
+                  <button type="button" class="tree-toggle group-toggle" [attr.aria-expanded]="grupoExpandido('Grupos de correo')"
+                          (click)="alternarGrupo('Grupos de correo')">
+                    <span>{{ grupoExpandido('Grupos de correo') ? '▾' : '▸' }}</span>Grupos de correo
+                  </button>
+                  @if (grupoExpandido('Grupos de correo')) {
+                    @if ((editor.gruposCorreo ?? []).length) {
+                      <div class="resource-grid">
+                        @for (grupoCorreo of editor.gruposCorreo ?? []; track grupoCorreo.idGrupoCorreo) {
+                          <div class="system-container mail-group-system">
+                            <div class="system-row">
+                              <span class="resource-name"><strong>{{ grupoCorreo.nombre }}</strong><small>{{ grupoCorreo.correo }}</small></span>
+                              <span class="toggle-wrap mail-toggle-wrap">
+                                <label class="switch">
+                                  <input type="checkbox" [checked]="estadoGrupoCorreoBorrador(grupoCorreo.idGrupoCorreo) === 'Habilitado'"
+                                    [disabled]="guardando()" [attr.aria-label]="estadoGrupoCorreoBorrador(grupoCorreo.idGrupoCorreo) === 'Habilitado' ? 'Deshabilitar grupo de correo ' + grupoCorreo.nombre : 'Habilitar grupo de correo ' + grupoCorreo.nombre"
+                                    [attr.title]="estadoGrupoCorreoBorrador(grupoCorreo.idGrupoCorreo)"
+                                    (change)="cambiarEstadoGrupoCorreo(grupoCorreo, $event)">
+                                  <span class="slider" aria-hidden="true"></span>
+                                </label>
+                              </span>
+                            </div>
+                          </div>
+                        }
+                      </div>
+                    } @else {
+                      <p class="empty">No hay grupos de correo disponibles en el catálogo.</p>
+                    }
+                  }
+                </section>
               </div>
             }
           </section>
@@ -222,19 +265,40 @@ type PestanaFicha = 'generales' | 'accesos' | 'equipamiento';
       }
 
       <ng-template #recurso let-sistema>
-        <div class="system-container">
+        <div class="system-container" [class.folder-system-container]="esCarpeta(sistema)">
           <div class="system-row" [class.inactive]="sistema.estadoSistema !== 'Activo'">
-            <span class="resource-name"><strong>{{ sistema.nombre }}</strong><small>{{ sistema.codigoCatalogo }}@if (sistema.estadoSistema !== 'Activo') { · Inactivo (solo consulta) }</small></span>
-            <span class="toggle-wrap"><span>{{ estadoBorrador(sistema.idSistema) }}</span>
-              <label class="switch" [attr.aria-label]="'Acceso ' + sistema.nombre">
+            @if (esCarpeta(sistema)) {
+              <span class="resource-name folder-title"><strong>{{ sistema.nombre }}</strong></span>
+            } @else {
+              <span class="resource-name"><strong>{{ sistema.nombre }}</strong><small>{{ sistema.codigoCatalogo }}@if (sistema.estadoSistema !== 'Activo') { · Inactivo (solo consulta) }</small></span>
+            }
+            <span class="toggle-wrap">
+              <label class="switch">
                 <input type="checkbox" [checked]="estadoBorrador(sistema.idSistema) === 'Habilitado'"
                        [disabled]="sistema.estadoSistema !== 'Activo' || guardando() || (perfilesDisponibles(sistema).length > 0 && perfilesDesconocidos(sistema).length > 0)"
-                       [attr.aria-label]="'Acceso ' + sistema.nombre"
+                       [attr.aria-label]="estadoBorrador(sistema.idSistema) === 'Habilitado' ? 'Deshabilitar ' + sistema.nombre : 'Habilitar ' + sistema.nombre"
+                       [attr.title]="estadoBorrador(sistema.idSistema)"
                        (change)="cambiarEstado(sistema, $event)">
                 <span class="slider" aria-hidden="true"></span>
               </label>
             </span>
           </div>
+          @if (esCarpeta(sistema)) {
+            <div class="folder-meta-row">
+              <small>{{ sistema.codigoCatalogo }}</small>
+              @if (mostrarSelectorPermiso(sistema)) {
+                <span class="folder-permission-actions" role="group" [attr.aria-label]="'Permiso de carpeta para ' + sistema.nombre">
+                  <button type="button" class="folder-permission-button" [class.selected]="permisoCarpetaBorrador(sistema) === 'LECTURA'"
+                    [attr.aria-pressed]="permisoCarpetaBorrador(sistema) === 'LECTURA'" [disabled]="guardando()"
+                    (click)="cambiarPermisoCarpeta(sistema, 'LECTURA')">Lectura</button>
+                  <button type="button" class="folder-permission-button" [class.selected]="permisoCarpetaBorrador(sistema) === 'LECTURA Y ESCRITURA'"
+                    [attr.aria-pressed]="permisoCarpetaBorrador(sistema) === 'LECTURA Y ESCRITURA'" title="Lectura y escritura"
+                    aria-label="Lectura y escritura" [disabled]="guardando()"
+                    (click)="cambiarPermisoCarpeta(sistema, 'LECTURA Y ESCRITURA')">L+E</button>
+                </span>
+              }
+            </div>
+          }
           @if (perfilesDisponibles(sistema).length) {
             <div class="profile-editor" [attr.aria-disabled]="sistema.estadoSistema !== 'Activo' || guardando() || perfilesDesconocidos(sistema).length > 0">
               <div class="profile-editor-title">Perfiles habilitados</div>
@@ -249,16 +313,6 @@ type PestanaFicha = 'generales' | 'accesos' | 'equipamiento';
                 <p class="profile-warning" role="status">Hay perfiles almacenados fuera del catálogo vigente: {{ perfilesDesconocidos(sistema).join(', ') }}. No se modificaron para proteger esos datos.</p>
               }
             </div>
-          }
-          @if (mostrarSelectorPermiso(sistema)) {
-            <label class="folder-permission-editor"><span>Permiso de carpeta</span>
-              <select [value]="permisoCarpetaBorrador(sistema)"
-                (change)="cambiarPermisoCarpeta(sistema, $event)" [disabled]="guardando()"
-                [attr.aria-label]="'Permiso de carpeta para ' + sistema.nombre">
-                <option value="LECTURA">LECTURA</option>
-                <option value="LECTURA Y ESCRITURA">LECTURA Y ESCRITURA</option>
-              </select>
-            </label>
           }
         </div>
       </ng-template>
@@ -306,6 +360,12 @@ type PestanaFicha = 'generales' | 'accesos' | 'equipamiento';
                   </div>
                 </div>
               }
+              @for (cambio of cambiosGruposCorreoPendientes(); track cambio.idGrupoCorreo) {
+                <div class="change-row" role="listitem">
+                  <strong class="change-resource">{{ cambio.nombre }} · Grupo de correo</strong>
+                  <div class="change-values"><span class="change-badge" [class.change-positive]="cambio.estadoNuevo === 'Habilitado'" [class.change-negative]="cambio.estadoNuevo === 'Deshabilitado'">{{ cambio.estadoAnterior }} → {{ cambio.estadoNuevo }}</span></div>
+                </div>
+              }
             </div>
             @if (errorAccesos()) { <p class="error" role="alert">{{ errorAccesos() }}</p> }
             <div class="actions end">
@@ -320,7 +380,7 @@ type PestanaFicha = 'generales' | 'accesos' | 'equipamiento';
     </main>
   `,
   styles: [`
-    .detail-page { max-width: 1000px; margin: 0 auto; padding: 2rem; color: #1d2939; }
+    .detail-page { max-width: 1100px; margin: 0 auto; padding: 2rem; color: #1d2939; }
     a { color: #175cd3; text-decoration: none; }
     header { margin: 1.5rem 0; } header p { color: #667085; } h1 { margin: .25rem 0; }
     .tabs { display: flex; gap: .35rem; border-bottom: 1px solid #d0d5dd; margin: 1.5rem 0; }
@@ -334,7 +394,15 @@ type PestanaFicha = 'generales' | 'accesos' | 'equipamiento';
     .primary { color: white; border: 1px solid #175cd3; background: #175cd3; }
     .secondary { color: #344054; border: 1px solid #d0d5dd; background: white; }
     .groups-read, .groups-edit { display: grid; gap: .75rem; margin-top: 1rem; }
+    .resource-grid { display: grid; grid-template-columns: minmax(0, 1fr); column-gap: .875rem; row-gap: .625rem; align-items: stretch; }
     .group-card, .edit-group { border: 1px solid #eaecf0; border-radius: .65rem; padding: .9rem 1rem; }
+    .read-category-icon { margin-right: .45rem; color: #2563eb; vertical-align: middle; }
+    .read-resource-row { display: flex; justify-content: space-between; align-items: center; gap: .75rem; padding: .55rem 0; border-top: 1px solid #f2f4f7; }
+    .read-resource-name { color: #1d2939; font-weight: 600; }
+    .read-resource-details { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .35rem; }
+    .access-chip { display: inline-flex; align-items: center; padding: .22rem .55rem; border: 1px solid #dbeafe; border-radius: 9999px; background: #eff6ff; color: #1d4ed8; font-size: .78rem; font-weight: 600; }
+    .mail-read-row { min-width: 0; }
+    .mail-read-row .read-resource-name { overflow-wrap: anywhere; }
     h3 { margin: 0 0 .5rem; } h4 { margin: .6rem 0 .35rem; color: #475467; }
     .enabled { display: flex; justify-content: space-between; padding: .45rem 0; margin: 0; }
     .enabled span { color: #067647; font-size: .9rem; }
@@ -343,7 +411,24 @@ type PestanaFicha = 'generales' | 'accesos' | 'equipamiento';
     .tree-toggle { display: flex; align-items: center; gap: .55rem; width: 100%; border: 0; background: transparent; color: #1d2939; cursor: pointer; font: inherit; text-align: left; padding: .4rem 0; }
     .group-toggle { font-weight: 650; }
     .system-row { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .65rem .6rem; border-top: 1px solid #f2f4f7; }
+    .groups-edit .system-container { display: flex; width: 100%; height: auto; box-sizing: border-box; flex-direction: column; justify-content: flex-start; align-self: stretch; padding: .625rem .875rem; }
+    .groups-edit .folder-system-container { justify-content: space-between; }
+    .groups-edit .system-row { align-items: flex-start; gap: .75rem; padding: 0; border-top: 0; }
+    .groups-edit .other-platforms-group .system-row { box-sizing: border-box; min-height: 44px; }
+    .groups-edit .resource-name { flex: 1 1 auto; min-width: 0; overflow-wrap: break-word; word-break: normal; }
+    .groups-edit .toggle-wrap { flex: 0 0 auto; padding-top: .125rem; }
+    .groups-edit .switch { flex: 0 0 2.5rem; }
     .system-container { margin-left: 1.25rem; }
+    .mail-group-system { margin-left: .35rem; padding: .1rem .35rem; border: 1px solid #eaecf0; border-radius: .5rem; background: #fff; }
+    .mail-group-system .system-row { border-top: 0; }
+    .groups-edit .folder-title { padding-right: .75rem; }
+    .groups-edit .folder-meta-row { display: flex; min-height: 22px; align-items: center; justify-content: space-between; gap: .75rem; margin-top: .5rem; }
+    .groups-edit .folder-meta-row > small { min-width: 0; color: #667085; font-size: .78rem; }
+    .groups-edit .folder-permission-actions { display: flex; flex: 0 0 auto; align-items: center; gap: .25rem; }
+    .groups-edit .folder-permission-button { padding: .125rem .5rem; border: 1px solid #cbd5e1; border-radius: .375rem; background: #f1f5f9; color: #475569; cursor: pointer; font: inherit; font-size: 11px; font-weight: 500; line-height: 1.35; white-space: nowrap; }
+    .groups-edit .folder-permission-button:hover:not(:disabled) { background: #e2e8f0; }
+    .groups-edit .folder-permission-button.selected { border-color: #bfdbfe; background: #eff6ff; color: #1d4ed8; }
+    .groups-edit .folder-permission-button:disabled { cursor: not-allowed; opacity: .6; }
     .profile-editor { display: flex; flex-wrap: wrap; gap: .5rem; margin: .3rem .6rem; padding: .5rem; border: 1px solid #eaecf0; }
     .profile-warning { flex-basis: 100%; color: #b54708; }
     .system-row strong, .system-row small { display: block; } .system-row small { margin-top: .2rem; color: #667085; }
@@ -357,6 +442,8 @@ type PestanaFicha = 'generales' | 'accesos' | 'equipamiento';
     .switch input:checked + .slider::before { transform: translateX(1.1rem); }
     .switch input:focus-visible + .slider { outline: 3px solid #84caff; outline-offset: 2px; }
     .switch input:disabled + .slider { cursor: not-allowed; opacity: .6; }
+    @media (min-width: 768px) { .resource-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (min-width: 1024px) { .resource-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
     .notice { padding: .75rem; background: #ecfdf3; color: #067647; border-radius: .4rem; }
     .error { color: #b42318; } .overlay { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; padding: 1rem; background: #10182899; }
     .confirm-dialog { max-width: 620px; width: 100%; max-height: 85vh; overflow: auto; background: white; border-radius: .8rem; padding: 1.4rem; box-shadow: 0 20px 40px #10182833; }
@@ -390,6 +477,8 @@ export class FuncionarioDetailPageComponent implements OnInit {
   readonly perfilesBorrador = signal(new Map<number, string[]>());
   readonly permisosCarpetaOriginales = signal(new Map<number, PermisoCarpeta>());
   readonly permisosCarpetaBorrador = signal(new Map<number, PermisoCarpeta>());
+  readonly gruposCorreoOriginales = signal(new Map<number, EstadoAcceso>());
+  readonly gruposCorreoBorrador = signal(new Map<number, EstadoAcceso>());
   readonly catalogoPerfiles: Readonly<Record<string, readonly string[]>> = {
     'APP-002': ['Administrador', 'Oficina de Partes', 'Ver reservados'],
     'APP-001': ['Sujeto pasivo', 'Sujeto activo', 'Administrador', 'Asistente técnico'],
@@ -434,6 +523,7 @@ export class FuncionarioDetailPageComponent implements OnInit {
         const estados = this.estados(ordenado);
         const perfiles = this.perfilesDe(ordenado);
         const permisos = this.permisosCarpetaDe(ordenado);
+        const gruposCorreo = new Map((ordenado.gruposCorreo ?? []).map((grupo) => [grupo.idGrupoCorreo, grupo.estadoAcceso]));
         for (const sistema of this.sistemasDe(ordenado)) {
           if (this.esCarpeta(sistema) && sistema.estadoAcceso === 'Deshabilitado') {
             permisos.set(sistema.idSistema, 'LECTURA');
@@ -446,6 +536,8 @@ export class FuncionarioDetailPageComponent implements OnInit {
         this.perfilesBorrador.set(new Map([...perfiles].map(([id, valores]) => [id, [...valores]])));
         this.permisosCarpetaOriginales.set(new Map(permisos));
         this.permisosCarpetaBorrador.set(new Map(permisos));
+        this.gruposCorreoOriginales.set(new Map(gruposCorreo));
+        this.gruposCorreoBorrador.set(new Map(gruposCorreo));
         this.gruposAbiertos.set(new Set());
         this.subgruposAbiertos.set(new Set());
         this.editando.set(true);
@@ -465,6 +557,8 @@ export class FuncionarioDetailPageComponent implements OnInit {
     this.perfilesBorrador.set(new Map());
     this.permisosCarpetaOriginales.set(new Map());
     this.permisosCarpetaBorrador.set(new Map());
+    this.gruposCorreoOriginales.set(new Map());
+    this.gruposCorreoBorrador.set(new Map());
     this.errorAccesos.set('');
   }
 
@@ -491,7 +585,8 @@ export class FuncionarioDetailPageComponent implements OnInit {
     const cambios = this.cambiosPendientes();
     const cambiosPerfiles = this.perfilesPendientes();
     const cambiosPermisos = this.cambiosPermisosCarpetaPendientes();
-    if (!cambios.length && !cambiosPerfiles.length && !cambiosPermisos.length) { this.cancelarEdicion(); return; }
+    const cambiosGruposCorreo = this.cambiosGruposCorreoPendientes();
+    if (!cambios.length && !cambiosPerfiles.length && !cambiosPermisos.length && !cambiosGruposCorreo.length) { this.cancelarEdicion(); return; }
     const cambiosEstado = cambios.map((cambio) => {
       const sistema = this.sistemaPorId(cambio.idSistema);
       const permiso = sistema && this.esCarpeta(sistema) && cambio.estadoNuevo === 'Habilitado'
@@ -505,9 +600,10 @@ export class FuncionarioDetailPageComponent implements OnInit {
     });
     this.guardando.set(true);
     this.errorAccesos.set('');
-    this.api.actualizarAccesos(id, cambiosEstado, cambiosPerfiles, cambiosPermisos.map(({ idAcceso, permisoAnterior, permisoNuevo }) => ({
-      idAcceso, permisoAnterior, permisoNuevo,
-    }))).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+    this.api.actualizarAccesos(id, cambiosEstado, cambiosPerfiles,
+      cambiosPermisos.map(({ idAcceso, permisoAnterior, permisoNuevo }) => ({ idAcceso, permisoAnterior, permisoNuevo })),
+      cambiosGruposCorreo.map(({ idGrupoCorreo, estadoAnterior, estadoNuevo }) => ({ idGrupoCorreo, estadoAnterior, estadoNuevo })))
+      .pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (respuesta) => {
         this.guardando.set(false);
         this.confirmacion.set(null);
@@ -519,6 +615,7 @@ export class FuncionarioDetailPageComponent implements OnInit {
         if (cambiosPerfiles.length) partes.push(`${cambiosPerfiles.length} cambio(s) de perfiles`);
         const permisosGuardados = respuesta.permisosCarpeta?.length ?? cambiosPermisos.length;
         if (permisosGuardados) partes.push(`${permisosGuardados} permiso(s) de carpeta`);
+        if (cambiosGruposCorreo.length) partes.push(`${cambiosGruposCorreo.length} cambio(s) de grupos de correo`);
         this.mensaje.set(partes.length ? `Se guardaron ${partes.join(' y ')}.` : 'No había cambios que guardar.');
         this.cargarConsulta();
       },
@@ -545,16 +642,21 @@ export class FuncionarioDetailPageComponent implements OnInit {
   cambiarEstado(sistema: SistemaAcceso, event: Event): void {
     if (sistema.estadoSistema !== 'Activo' || this.perfilesDesconocidos(sistema).length) return;
     const habilitado = (event.target as HTMLInputElement).checked;
+    const estabaHabilitada = this.estadoBorrador(sistema.idSistema) === 'Habilitado';
     const nuevo = habilitado ? 'Habilitado' : 'Deshabilitado';
     const estados = new Map(this.borrador());
     estados.set(sistema.idSistema, nuevo);
     this.borrador.set(estados);
     if (habilitado && this.esCarpeta(sistema)) {
       const permisos = new Map(this.permisosCarpetaBorrador());
-      const originalDeshabilitado = this.original().get(sistema.idSistema) === 'Deshabilitado';
       const vigente = permisos.get(sistema.idSistema) ?? sistema.permisoCarpeta;
-      permisos.set(sistema.idSistema, originalDeshabilitado || !this.esPermisoCarpetaValido(vigente)
+      permisos.set(sistema.idSistema, !estabaHabilitada || !this.esPermisoCarpetaValido(vigente)
         ? 'LECTURA' : vigente);
+      this.permisosCarpetaBorrador.set(permisos);
+    }
+    if (!habilitado && this.esCarpeta(sistema)) {
+      const permisos = new Map(this.permisosCarpetaBorrador());
+      permisos.delete(sistema.idSistema);
       this.permisosCarpetaBorrador.set(permisos);
     }
     if (!habilitado && this.perfilesDisponibles(sistema).length) {
@@ -588,7 +690,28 @@ export class FuncionarioDetailPageComponent implements OnInit {
 
   totalCambiosPendientes(): number {
     return this.cambiosPendientes().length + this.perfilesPendientes().length
-      + this.cambiosPermisosCarpetaPendientes().length;
+      + this.cambiosPermisosCarpetaPendientes().length + this.cambiosGruposCorreoPendientes().length;
+  }
+
+  estadoGrupoCorreoBorrador(idGrupoCorreo: number): EstadoAcceso {
+    return this.gruposCorreoBorrador().get(idGrupoCorreo) ?? 'Deshabilitado';
+  }
+
+  cambiarEstadoGrupoCorreo(grupo: GrupoCorreoFuncionario, event: Event): void {
+    const nuevo: EstadoAcceso = (event.target as HTMLInputElement).checked ? 'Habilitado' : 'Deshabilitado';
+    const borrador = new Map(this.gruposCorreoBorrador());
+    borrador.set(grupo.idGrupoCorreo, nuevo);
+    this.gruposCorreoBorrador.set(borrador);
+    this.errorAccesos.set('');
+  }
+
+  cambiosGruposCorreoPendientes(): (GrupoCorreoFuncionario & { estadoAnterior: EstadoAcceso; estadoNuevo: EstadoAcceso })[] {
+    const catalogo = this.catalogo()?.gruposCorreo ?? [];
+    return catalogo.flatMap((grupo) => {
+      const estadoAnterior = this.gruposCorreoOriginales().get(grupo.idGrupoCorreo) ?? 'Deshabilitado';
+      const estadoNuevo = this.estadoGrupoCorreoBorrador(grupo.idGrupoCorreo);
+      return estadoAnterior === estadoNuevo ? [] : [{ ...grupo, estadoAnterior, estadoNuevo }];
+    });
   }
 
   resumenCambiosPendientes(): ResumenCambioAcceso[] {
@@ -641,13 +764,13 @@ export class FuncionarioDetailPageComponent implements OnInit {
   }
 
   permisoCarpetaBorrador(sistema: SistemaAcceso): PermisoCarpeta | '' {
+    if (this.estadoBorrador(sistema.idSistema) !== 'Habilitado') return '';
     return this.permisosCarpetaBorrador().get(sistema.idSistema)
       ?? sistema.permisoCarpeta ?? '';
   }
 
-  cambiarPermisoCarpeta(sistema: SistemaAcceso, event: Event): void {
-    if (!this.esCarpetaEditable(sistema)) return;
-    const permiso = (event.target as HTMLSelectElement).value;
+  cambiarPermisoCarpeta(sistema: SistemaAcceso, permiso: PermisoCarpeta): void {
+    if (!this.esCarpetaEditable(sistema) || this.estadoBorrador(sistema.idSistema) !== 'Habilitado') return;
     if (permiso !== 'LECTURA' && permiso !== 'LECTURA Y ESCRITURA') return;
     const borrador = new Map(this.permisosCarpetaBorrador());
     borrador.set(sistema.idSistema, permiso);
@@ -708,7 +831,7 @@ export class FuncionarioDetailPageComponent implements OnInit {
 
   hayCambiosPendientes(): boolean {
     return this.cambiosPendientes().length > 0 || this.perfilesPendientes().length > 0
-      || this.cambiosPermisosCarpetaPendientes().length > 0;
+      || this.cambiosPermisosCarpetaPendientes().length > 0 || this.cambiosGruposCorreoPendientes().length > 0;
   }
 
   validacionesEstadoPerfiles(): string[] {
@@ -752,17 +875,25 @@ export class FuncionarioDetailPageComponent implements OnInit {
   }
 
   grupoTieneRecursosVisibles(grupo: GrupoSistema): boolean {
-    return grupo.sistemas.some((sistema) => !this.esCarpeta(sistema))
+    return grupo.sistemas.some((sistema) => !this.esCarpeta(sistema) && this.sistemaTieneAccesoActivo(sistema))
       || grupo.subgrupos.some((subgrupo) => this.subgrupoTieneRecursosVisibles(subgrupo));
   }
 
   subgrupoTieneRecursosVisibles(subgrupo: SubgrupoSistema): boolean {
-    return subgrupo.sistemas.some((sistema) => !this.esCarpeta(sistema));
+    return subgrupo.sistemas.some((sistema) => !this.esCarpeta(sistema) && this.sistemaTieneAccesoActivo(sistema));
+  }
+
+  private sistemaTieneAccesoActivo(sistema: SistemaAcceso): boolean {
+    return sistema.estadoAcceso === 'Habilitado' || sistema.perfilesHabilitados.length > 0;
   }
 
   carpetasCompartidasHabilitadas(accesos: AccesosFuncionario): SistemaAcceso[] {
     return this.sistemasDe(accesos).filter((sistema) => this.esCarpeta(sistema)
       && sistema.estadoAcceso === 'Habilitado');
+  }
+
+  gruposCorreoHabilitados(accesos: AccesosFuncionario): GrupoCorreoFuncionario[] {
+    return (accesos.gruposCorreo ?? []).filter((grupo) => grupo.estadoAcceso === 'Habilitado');
   }
 
   permisoCarpetaCambioEstado(cambio: CambioAcceso): string | null {

@@ -154,7 +154,15 @@ export class AccesosSolicitudComponent implements OnChanges {
     const decisionFinal = this.decisionActual(key) === decision ? 'PENDIENTE' : decision;
     if (this.decisionActual(key) !== decisionFinal) this.decisionesLocalesPendientes.add(key);
     const actualizar = (recursos: RecursoPreparacion[]) => recursos.map((recurso) => {
-      if (recurso.key === key) return { ...recurso, decision: decisionFinal };
+      if (recurso.key === key) {
+        const permisoInicial = recurso.asignacionDirecta ? 'LECTURA'
+          : ['LECTURA', 'LECTURA Y ESCRITURA'].includes((recurso.permisoSolicitado ?? '').trim().toUpperCase())
+            ? recurso.permisoSolicitado.trim().toUpperCase() : 'LECTURA';
+        return { ...recurso, decision: decisionFinal,
+          ...(recurso.fuente === 'carpetas' && decisionFinal === 'HABILITAR' ? { permisoPreparado: permisoInicial } : {}),
+          ...(recurso.fuente === 'carpetas' && recurso.asignacionDirecta && decisionFinal === 'PENDIENTE'
+            ? { permisoPreparado: '' } : {}) };
+      }
       return { ...recurso, perfiles: recurso.perfiles.map((perfil) => perfil.key === key ? { ...perfil, decision: decisionFinal } : perfil) };
     });
     this.gruposPreparacion.set(this.gruposPreparacion().map((grupo) => ({
@@ -473,7 +481,8 @@ export class AccesosSolicitudComponent implements OnChanges {
       if (recurso.fuente === 'plataformas') {
         if (recurso.perfiles.length) {
           for (const perfil of recurso.perfiles) {
-            if (recurso.asignacionDirecta && perfil.decision === 'PENDIENTE') continue;
+            if ((recurso.asignacionDirecta || perfil.asignacionDirecta)
+                && perfil.decision === 'PENDIENTE') continue;
             if (!perfil.perfilInformado) {
               motivos.push(`${referencia}: el perfil está vacío y debe corregirse antes de aprobar.`);
             } else if (!this.perfilReconocido(recurso.codigo, perfil.perfil)) {

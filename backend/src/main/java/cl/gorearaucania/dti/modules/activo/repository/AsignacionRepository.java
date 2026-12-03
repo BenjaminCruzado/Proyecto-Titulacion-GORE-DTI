@@ -26,12 +26,27 @@ public class AsignacionRepository {
     }
 
     public List<AsignacionLock> bloquearAsignaciones(Integer idActivo) {
+        return bloquearAsignaciones(idActivo,false);
+    }
+
+    public List<AsignacionLock> bloquearAsignaciones(Integer idActivo,boolean incluirEnCorreccion) {
         return jdbc.query("""
                 SELECT id_asignacion, id_funcionario
                 FROM public.asignacion_activo
-                WHERE id_activo=? AND estado_custodia='Vigente'::public.asignacion_estado_custodia
+                WHERE id_activo=? AND estado_custodia IN (
+                    'Vigente'::public.asignacion_estado_custodia,
+                    CASE WHEN ? THEN 'Pendiente_Correccion'::public.asignacion_estado_custodia
+                         ELSE 'Vigente'::public.asignacion_estado_custodia END)
                 ORDER BY id_asignacion FOR UPDATE
-                """, (rs, n) -> new AsignacionLock(rs.getInt(1), rs.getInt(2)), idActivo);
+                """, (rs, n) -> new AsignacionLock(rs.getInt(1), rs.getInt(2)), idActivo,incluirEnCorreccion);
+    }
+
+    public boolean tieneCorreccionPendiente(Integer idAsignacion) {
+        Boolean pendiente=jdbc.queryForObject("""
+                SELECT EXISTS(SELECT 1 FROM public.solicitud_correccion
+                WHERE id_asignacion=? AND estado_solicitud='Pendiente'::public.correccion_estado)
+                """,Boolean.class,idAsignacion);
+        return Boolean.TRUE.equals(pendiente);
     }
 
     public AsignacionLock buscarAsignacion(Integer idAsignacion) {
@@ -64,10 +79,17 @@ public class AsignacionRepository {
     }
 
     public int cerrarAsignacion(Integer idAsignacion) {
+        return cerrarAsignacion(idAsignacion,false);
+    }
+
+    public int cerrarAsignacion(Integer idAsignacion,boolean incluirEnCorreccion) {
         return jdbc.update("""
                 UPDATE public.asignacion_activo SET estado_custodia='Devuelto'::public.asignacion_estado_custodia
-                WHERE id_asignacion=? AND estado_custodia='Vigente'::public.asignacion_estado_custodia
-                """, idAsignacion);
+                WHERE id_asignacion=? AND estado_custodia IN (
+                    'Vigente'::public.asignacion_estado_custodia,
+                    CASE WHEN ? THEN 'Pendiente_Correccion'::public.asignacion_estado_custodia
+                         ELSE 'Vigente'::public.asignacion_estado_custodia END)
+                """, idAsignacion,incluirEnCorreccion);
     }
 
     public List<AsignacionVigenteDto> listarVigentes(String q, int limit, long offset) {

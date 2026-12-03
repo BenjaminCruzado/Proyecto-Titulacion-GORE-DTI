@@ -131,10 +131,10 @@ app-equipamiento-asignado .assign-button { width: 132px; min-width: 132px; borde
 app-equipamiento-asignado .return-button { width: auto; min-width: 0; padding: 0 18px; }
 app-equipamiento-asignado .history-button:hover { background: #f8fafc; }
 app-equipamiento-asignado .assign-button:hover { border-color: #1d4ed8; background: #1d4ed8; }
-app-equipamiento-asignado .asset-actions { display: flex; flex-wrap: nowrap; align-items: center; gap: 8px; max-width: 100%; margin-top: 14px; overflow-x: auto; padding-bottom: 2px; }
-app-equipamiento-asignado .asset-exception-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 10px; padding-top: 10px; border-top: 1px solid #e2e8f0; }
+app-equipamiento-asignado .asset-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; max-width: 100%; margin-top: 14px; padding-bottom: 2px; }
+app-equipamiento-asignado .asset-exception-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; margin-top: 10px; padding-top: 10px; border-top: 1px solid #e2e8f0; }
 app-equipamiento-asignado .asset-action { display: inline-flex; align-items: center; justify-content: center; padding: 6px 12px; border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; color: #1d4ed8; cursor: pointer; font: inherit; font-size: 13px; font-weight: 500; line-height: 1.3; text-decoration: none; }
-app-equipamiento-asignado .asset-actions .asset-action { flex: 0 0 auto; padding: 5px 11px; border-color: #bfdbfe; border-radius: 8px; background: #fff; color: #1d4ed8; font-size: 12.5px; font-weight: 500; white-space: nowrap; }
+app-equipamiento-asignado .asset-actions .asset-action { flex: 0 0 auto; padding: 4px 10px; border-color: #bfdbfe; border-radius: 8px; background: #fff; color: #1d4ed8; font-size: 12px; font-weight: 500; white-space: nowrap; }
 app-equipamiento-asignado .asset-actions .asset-action:hover { border-color: #93c5fd; background: #eff6ff; color: #1d4ed8; }
 app-equipamiento-asignado .asset-action:hover { background: #f8fafc; }
 app-equipamiento-asignado .asset-action.warning,
@@ -343,10 +343,11 @@ app-funcionario-detail-page .section-heading.editing-heading .actions > .button.
 app-funcionario-detail-page .section-heading:not(.editing-heading) .actions > .button.primary { white-space: nowrap; }
 app-funcionario-detail-page .groups-read,
 app-funcionario-detail-page .groups-edit { gap: .9rem; }
+app-funcionario-detail-page .groups-edit { row-gap: .625rem; }
 app-funcionario-detail-page .groups-read { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 app-funcionario-detail-page .group-card,
 app-funcionario-detail-page .edit-group { box-shadow: 0 1px 2px rgb(15 23 42 / 4%); }
-app-funcionario-detail-page .groups-edit .edit-group { padding: 16px 20px; }
+app-funcionario-detail-page .groups-edit .edit-group { padding: 10px 16px; }
 app-funcionario-detail-page .groups-edit .edit-group.collapsed { padding: 0; border-color: transparent; background: transparent; box-shadow: none; }
 app-funcionario-detail-page .group-card > h3 { margin: -.2rem -.2rem .7rem; padding: .65rem .7rem; border-bottom: 1px solid #e8eef6; border-radius: .45rem; background: #eff4ff; color: var(--civic-navy); font-size: 1.02rem; }
 app-funcionario-detail-page .read-group-card > h3 { display: flex; align-items: center; gap: .6rem; }
@@ -368,14 +369,14 @@ app-funcionario-detail-page #drive-folders-title { display: flex; align-items: c
 app-funcionario-detail-page .enabled { min-height: 2.8rem; align-items: center; gap: .8rem; border-bottom: 1px solid #f0f3f8; }
 app-funcionario-detail-page .enabled:last-child { border-bottom: 0; }
 app-funcionario-detail-page .system-container { margin: .55rem 0 .55rem 1.25rem; padding: .4rem .75rem .55rem; border: 1px solid #e8eef6; border-radius: .65rem; background: #fbfcff; }
-app-funcionario-detail-page .resource-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; min-width: 0; }
-app-funcionario-detail-page .resource-grid > .system-container { min-width: 0; margin-left: 0; }
+app-funcionario-detail-page .resource-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 14px; row-gap: 10px; min-width: 0; }
+app-funcionario-detail-page .resource-grid > .system-container { min-width: 0; margin: 0; }
 app-funcionario-detail-page .edit-subgroup { min-width: 0; }
 app-funcionario-detail-page .tree-toggle > span { color: #2563eb; font-size: 1.15em; font-weight: 700; }
-app-funcionario-detail-page .groups-edit .edit-group > .group-toggle { box-sizing: border-box; margin: -16px -20px .75rem; width: calc(100% + 40px); padding: 14px 20px; border: 1px solid #e2e8f0; border-radius: 10px 10px 0 0; background: #f8fafc; color: #0f172a; font-size: 18px; font-weight: 700; }
+app-funcionario-detail-page .groups-edit .edit-group > .group-toggle { box-sizing: border-box; margin: -10px -16px .625rem; width: calc(100% + 32px); padding: 14px 16px; border: 1px solid #e2e8f0; border-radius: 10px 10px 0 0; background: #f8fafc; color: #0f172a; font-size: 18px; font-weight: 700; }
 app-funcionario-detail-page .groups-edit .edit-group.collapsed > .group-toggle { margin: 0; width: 100%; border-radius: 10px; }
 app-funcionario-detail-page .groups-edit .edit-group > .group-toggle > span { font-size: 1.3em; }
-app-funcionario-detail-page .groups-edit .subgroup-toggle { min-height: 42px; margin: 14px 0 12px; padding: 8px 12px; border: 1px solid #e2e8f0; border-left: 3px solid #2563eb; border-radius: 6px; background: #f1f5f9; color: #1e293b; font-size: 14px; font-weight: 600; }
+app-funcionario-detail-page .groups-edit .subgroup-toggle { min-height: 42px; margin: 10px 0; padding: 8px 12px; border: 1px solid #e2e8f0; border-left: 3px solid #2563eb; border-radius: 6px; background: #f1f5f9; color: #1e293b; font-size: 14px; font-weight: 600; }
 app-funcionario-detail-page .system-row { border-color: #edf1f7; }
 app-funcionario-detail-page .system-row > .resource-name { flex: 1; min-width: 0; padding-right: 12px; overflow-wrap: anywhere; word-break: break-word; }
 app-funcionario-detail-page .groups-edit .resource-grid .toggle-wrap { display: flex; flex-shrink: 0; align-items: center; gap: 8px; white-space: nowrap; }

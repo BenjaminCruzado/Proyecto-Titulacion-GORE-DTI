@@ -301,6 +301,7 @@ public class SolicitudAprobacionService {
         }
 
         JsonNode perfilesMethasysDirectos = progreso.path("methasysDirectos");
+        Map<Integer, String> decisionesDirectas = new LinkedHashMap<>();
         if (!perfilesMethasysDirectos.isMissingNode() && !perfilesMethasysDirectos.isNull()) {
             if (!perfilesMethasysDirectos.isArray()) throw error(HttpStatus.BAD_REQUEST,
                     "Los perfiles Methasys directos deben ser una lista.");
@@ -313,10 +314,35 @@ public class SolicitudAprobacionService {
                 if (entradas.stream().anyMatch(e -> "methasys".equals(e.fuente()) && idSistema == (e.idSistema() == null ? 0 : e.idSistema())))
                     throw error(HttpStatus.CONFLICT, "Un perfil Methasys no puede repetirse entre la solicitud y las asignaciones directas.");
                 String decision = decision(item.path("decision"), "perfil Methasys directo " + codigo);
+                decisionesDirectas.put(idSistema, decision);
                 if ("PENDIENTE".equals(decision)) continue;
                 entradas.add(new EntradaAcceso("methasys", "direct:methasys:" + idSistema, codigo,
                         decision, "", "", idSistema, ""));
             }
+        }
+        JsonNode seleccionMethasysDirecta = progreso.path("methasysSeleccion");
+        JsonNode referenciaMethasysDirecta = seleccionMethasysDirecta.path("idFuncionarioReferencia");
+        boolean habilitacionMethasysDirecta = !solicitaMethasys(original.path("methasysSolicitado"))
+                && seleccionMethasysDirecta.path("habilitacionDirecta").asBoolean(false);
+        if (habilitacionMethasysDirecta && !referenciaMethasysDirecta.isIntegralNumber()
+                && !decisionesDirectas.containsValue("HABILITAR")) throw error(HttpStatus.BAD_REQUEST,
+                "Methasys fue habilitado, pero debes aprobar al menos un perfil del catálogo.");
+        if (habilitacionMethasysDirecta && referenciaMethasysDirecta.isIntegralNumber()) {
+            int idFuncionarioReferencia = referenciaMethasysDirecta.asInt();
+            if (repository.contarFuncionario(idFuncionarioReferencia) != 1) throw error(HttpStatus.CONFLICT,
+                    "El funcionario de referencia Methasys ya no existe.");
+            List<SistemaRow> perfilesReferencia = repository.buscarMethasysHabilitados(idFuncionarioReferencia);
+            String estadoConsulta = texto(seleccionMethasysDirecta.path("estadoConsulta"));
+            if ((perfilesReferencia.isEmpty() && !"SIN_PERFILES".equals(estadoConsulta))
+                    || (!perfilesReferencia.isEmpty() && !"COMPLETA".equals(estadoConsulta))) throw error(
+                    HttpStatus.CONFLICT, "El estado de consulta Methasys no coincide con los perfiles vigentes.");
+            for (SistemaRow perfil : perfilesReferencia) {
+                String decisionPerfil = decisionesDirectas.get(perfil.id());
+                if (!"HABILITAR".equals(decisionPerfil) && !"NO_HABILITAR".equals(decisionPerfil)) throw error(
+                        HttpStatus.BAD_REQUEST, "Decide aprobar o rechazar todos los perfiles Methasys del funcionario de referencia.");
+            }
+            if (perfilesReferencia.isEmpty() && !decisionesDirectas.containsValue("HABILITAR")) throw error(
+                    HttpStatus.BAD_REQUEST, "Methasys fue habilitado, pero debes aprobar al menos un perfil del catálogo.");
         }
 
         LinkedHashSet<String> codigos = new LinkedHashSet<>();

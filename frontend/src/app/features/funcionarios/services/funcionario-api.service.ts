@@ -7,6 +7,7 @@ import {
   AccesosFuncionario,
   ActualizacionAccesos,
   CambioPermisoCarpeta,
+  CambioGrupoCorreo,
   EquipamientoFuncionario,
   EventoHistorialAcceso,
   EventoHistorialActivo,
@@ -110,8 +111,8 @@ export class FuncionarioApiService {
     idSistema: number;
     perfilesAnteriores: string[];
     perfilesNuevos: string[];
-  }[] = [], permisosCarpeta: CambioPermisoCarpeta[] = []): Observable<ActualizacionAccesos> {
-    return this.http.patch<ActualizacionAccesos>(`${this.funcionariosUrl}/${id}/accesos`, { cambios, perfiles, permisosCarpeta });
+  }[] = [], permisosCarpeta: CambioPermisoCarpeta[] = [], gruposCorreo: CambioGrupoCorreo[] = []): Observable<ActualizacionAccesos> {
+    return this.http.patch<ActualizacionAccesos>(`${this.funcionariosUrl}/${id}/accesos`, { cambios, perfiles, permisosCarpeta, gruposCorreo });
   }
 
   historialAccesos(id: number, page: number, size = 20): Observable<Pagina<EventoHistorialAcceso>> {

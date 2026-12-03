@@ -226,12 +226,14 @@ import { SolicitudCorreccionDialogComponent } from '../../activos/components/sol
     .heading p { color: #667085; margin: .35rem 0; }
     .pending-warning { margin: 1rem 0; padding: .75rem; border-left: 3px solid #f79009; background: #fffaeb; color: #93370d; }
     .asset-group { margin-top: 1.35rem; } .asset-group h3 { margin: 0 0 .6rem; }
-    .asset-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+    .asset-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; align-items: start; }
     .asset-card { border: 1px solid #eaecf0; border-radius: .65rem; padding: 1rem; background: white; }
     .asset-summary { display: flex; align-items: flex-start; justify-content: space-between; gap: .75rem; }
     .asset-summary h4 { margin: 0; color: #1d2939; font-size: 1rem; }
     .asset-summary p { margin: .35rem 0 0; color: #475467; }
     .asset-identifier { color: #667085 !important; font-size: .85rem; overflow-wrap: anywhere; }
+    @media (min-width: 768px) { .asset-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (min-width: 1024px) { .asset-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
     .retry { display: inline-block; margin-top: .85rem; padding: .45rem 0; border: 0; background: none; color: #175cd3; cursor: pointer; font: inherit; font-weight: 600; }
     .pagination button { cursor: pointer; }
     .metadata { display: grid; grid-template-columns: minmax(135px, .8fr) 1.2fr; margin: .65rem 0 0; border-top: 1px solid #eaecf0; }

@@ -29,15 +29,26 @@ import { RutFormatPipe } from '../../../shared/pipes/rut-format.pipe';
             <p class="summary">{{ page.totalElementos }} operación(es) registradas · más recientes primero</p>
             <div class="events">
               @for (evento of page.contenido; track evento.idAuditoria) {
-                <article class="event-card" [class.approval-card]="evento.tipoEvento === 'APROBACION_SOLICITUD'">
+                <article class="event-card" [class.approval-card]="evento.tipoEvento === 'APROBACION_SOLICITUD'" [class.disable-card]="evento.tipoEvento === 'DESHABILITACION'">
                   <header class="event-heading">
-                    <div><h2 class="event-type" [class.approval-type]="evento.tipoEvento === 'APROBACION_SOLICITUD'">
-                      {{ evento.tipoEvento === 'APROBACION_SOLICITUD' ? 'Aprobación de solicitud' : 'Edición directa' }}
+                    <div><h2 class="event-type" [class.approval-type]="evento.tipoEvento === 'APROBACION_SOLICITUD' || evento.tipoEvento === 'DESHABILITACION'">
+                      {{ evento.tipoEvento === 'APROBACION_SOLICITUD' ? 'Aprobación de solicitud' : evento.tipoEvento === 'DESHABILITACION' ? 'Deshabilitación por solicitud' : 'Edición directa' }}
                     </h2></div>
                     <time [attr.datetime]="evento.fecha">{{ evento.fecha | date:'yyyy-MM-dd HH:mm:ss' }}</time>
                   </header>
                   <p class="actor">Responsable DTI: <strong>{{ evento.funcionarioTecnico || 'No disponible' }}</strong></p>
-                  @if (evento.tipoEvento === 'APROBACION_SOLICITUD') {
+                  @if (evento.tipoEvento === 'DESHABILITACION') {
+                    <p class="request-meta">Solicitud de origen: <strong>{{ evento.codigoSolicitud || 'Sin código disponible' }}</strong></p>
+                    <h3>Accesos y grupos revocados</h3>
+                    @if (evento.cambios.length || evento.cambiosGruposCorreo?.length) {
+                      <ul>
+                        @for (cambio of evento.cambios; track cambio.idSistema) { <li><strong>{{ cambio.nombreSistema }}</strong><span>Estado: {{ cambio.estadoAnterior }} → {{ cambio.estadoNuevo }}</span></li> }
+                        @for (cambio of evento.perfiles ?? []; track cambio.idSistema) { <li><strong>{{ cambio.nombreSistema || ('Sistema ' + cambio.idSistema) }}</strong><span>Perfiles revocados: {{ cambio.perfilesEliminados.join(', ') }}</span></li> }
+                        @for (cambio of evento.permisosCarpeta ?? []; track cambio.idAcceso) { <li><strong>{{ cambio.nombreSistema || ('Recurso ' + cambio.idSistema) }}</strong><span>Permiso revocado: {{ cambio.permisoAnterior }} → no vigente</span></li> }
+                        @for (cambio of evento.cambiosGruposCorreo ?? []; track cambio.idGrupoCorreo) { <li><strong>{{ cambio.nombre }} · Grupo de correo</strong><span>Estado: {{ cambio.estadoAnterior }} → {{ cambio.estadoNuevo }} · {{ cambio.correo }}</span></li> }
+                      </ul>
+                    } @else { <p class="muted">No hay accesos activos registrados en el snapshot de esta operación.</p> }
+                  } @else if (evento.tipoEvento === 'APROBACION_SOLICITUD') {
                     <p class="request-meta">Solicitud: <strong>{{ evento.codigoSolicitud || 'Sin código disponible' }}</strong>
                       @if (evento.tipoSolicitud) { <span> · {{ evento.tipoSolicitud }}</span> }
                     </p>
@@ -64,7 +75,7 @@ import { RutFormatPipe } from '../../../shared/pipes/rut-format.pipe';
                       }</ul>
                     }
                   } @else {
-                    @if (evento.cambios.length || evento.perfiles?.length || evento.permisosCarpeta?.length) {
+                    @if (evento.cambios.length || evento.perfiles?.length || evento.permisosCarpeta?.length || evento.cambiosGruposCorreo?.length) {
                       <h3>Cambios realizados</h3>
                       <ul>
                         @for (cambio of evento.cambios; track cambio.idSistema) {
@@ -82,6 +93,12 @@ import { RutFormatPipe } from '../../../shared/pipes/rut-format.pipe';
                           <li class="folder-permission-change">
                             <strong>{{ cambio.nombreSistema || ('Recurso ' + cambio.idSistema) }}</strong>
                             <span>Permiso de carpeta: {{ cambio.permisoAnterior ?? 'sin permiso' }} → {{ cambio.permisoNuevo ?? 'sin permiso' }}</span>
+                          </li>
+                        }
+                        @for (cambio of evento.cambiosGruposCorreo ?? []; track cambio.idGrupoCorreo) {
+                          <li class="mail-group-change">
+                            <strong>{{ cambio.nombre }} · Grupo de correo</strong>
+                            <span>Estado: {{ cambio.estadoAnterior }} → {{ cambio.estadoNuevo }} · {{ cambio.correo }}</span>
                           </li>
                         }
                       </ul>
@@ -116,6 +133,7 @@ import { RutFormatPipe } from '../../../shared/pipes/rut-format.pipe';
     li { display: flex; justify-content: space-between; gap: 1rem; padding: .55rem 0; border-top: 1px solid #f2f4f7; }
     .approved-resource { align-items: flex-start; } .approved-resource small { display: block; margin-top: .2rem; color: #667085; }
     .profile-change > span { display: grid; gap: .2rem; text-align: right; }
+    .mail-group-change > span { color: #475467; text-align: right; }
     .pagination { display: flex; align-items: center; justify-content: center; gap: 1rem; margin: 1rem 0; }
     .pagination button { border: 1px solid #d0d5dd; border-radius: .45rem; padding: .55rem .8rem; background: white; font: inherit; cursor: pointer; }
     .pagination button:disabled { color: #98a2b3; cursor: default; }

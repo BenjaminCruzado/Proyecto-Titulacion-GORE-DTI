@@ -42,4 +42,34 @@ describe('SolicitudesApiService: guardado de preparación', () => {
     });
     expect(estado).toBe('Pendiente');
   });
+
+  it('consulta la vista previa de deshabilitación desde el endpoint específico', () => {
+    api.vistaPreviaDeshabilitacion(9).subscribe();
+    const request = http.expectOne('/api/solicitudes-ficha/9/deshabilitacion/vista-previa');
+    expect(request.request.method).toBe('GET');
+    request.flush({ idSolicitud: 9 });
+  });
+
+  it('recupera el checklist persistente de deshabilitación', () => {
+    api.checklistDeshabilitacion(9).subscribe();
+    const request = http.expectOne('/api/solicitudes-ficha/9/deshabilitacion/checklist/sincronizar');
+    expect(request.request.method).toBe('POST');
+    request.flush({ idSolicitud: 9, revision: 1, tareas: [] });
+  });
+
+  it('persiste una marca con control optimista de versión', () => {
+    api.marcarTareaDeshabilitacion(9, 15, 2, true).subscribe();
+    const request = http.expectOne('/api/solicitudes-ficha/9/deshabilitacion/checklist/tareas/15');
+    expect(request.request.method).toBe('PUT');
+    expect(request.request.body).toEqual({ version: 2, completada: true });
+    request.flush({ idSolicitud: 9, revision: 3, tareas: [] });
+  });
+
+  it('envía la huella de vista previa para ejecutar la deshabilitación', () => {
+    api.ejecutarDeshabilitacion(9, 'snapshot', 4, 'checklist-hash').subscribe();
+    const request = http.expectOne('/api/solicitudes-ficha/9/deshabilitacion/ejecutar');
+    expect(request.request.method).toBe('POST');
+    expect(request.request.body).toEqual({ snapshotToken: 'snapshot', revisionChecklist: 4, snapshotChecklist: 'checklist-hash' });
+    request.flush({ idSolicitud: 9, estadoSolicitud: 'Procesada' });
+  });
 });

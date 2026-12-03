@@ -54,6 +54,20 @@ export interface Pagina<T> {
 export interface AccesosFuncionario {
   funcionarioId: number;
   grupos: GrupoSistema[];
+  gruposCorreo?: GrupoCorreoFuncionario[];
+}
+
+export interface GrupoCorreoFuncionario {
+  idGrupoCorreo: number;
+  nombre: string;
+  correo: string;
+  estadoAcceso: 'Habilitado' | 'Deshabilitado';
+}
+
+export interface CambioGrupoCorreo {
+  idGrupoCorreo: number;
+  estadoAnterior: 'Habilitado' | 'Deshabilitado';
+  estadoNuevo: 'Habilitado' | 'Deshabilitado';
 }
 
 export interface GrupoSistema {
@@ -111,6 +125,7 @@ export interface ActualizacionAccesos {
   fecha: string | null;
   cambios: CambioAcceso[];
   permisosCarpeta?: CambioPermisoCarpetaHistorial[];
+  gruposCorreo?: CambioGrupoCorreoHistorial[];
 }
 
 export interface CambioPermisoCarpeta {
@@ -132,7 +147,7 @@ export interface EventoHistorialAcceso {
   fecha: string;
   idFuncionarioTecnico: number;
   funcionarioTecnico: string | null;
-  tipoEvento: 'EDICION_DIRECTA' | 'APROBACION_SOLICITUD';
+  tipoEvento: 'EDICION_DIRECTA' | 'APROBACION_SOLICITUD' | 'DESHABILITACION';
   accion: string;
   codigoSolicitud: string | null;
   tipoSolicitud: string | null;
@@ -141,6 +156,15 @@ export interface EventoHistorialAcceso {
   permisosCarpeta?: CambioPermisoCarpetaHistorial[];
   sistemasAprobados: SistemaAprobadoHistorial[];
   gruposCorreo: GrupoCorreoAprobadoHistorial[];
+  cambiosGruposCorreo?: CambioGrupoCorreoHistorial[];
+}
+
+export interface CambioGrupoCorreoHistorial {
+  idGrupoCorreo: number;
+  nombre: string;
+  correo: string;
+  estadoAnterior: 'Habilitado' | 'Deshabilitado';
+  estadoNuevo: 'Habilitado' | 'Deshabilitado';
 }
 
 export interface CambioPerfilesHistorial {

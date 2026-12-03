@@ -9,17 +9,49 @@
   } @else if (errorProgresoCarga()) {
     <section class="state-card error" role="alert"><h1>No se pudo recuperar el progreso guardado</h1><p>Por seguridad, la preparación no se inicializó para evitar sobrescribir un progreso existente.</p></section>
   } @else if (detalle(); as item) {
-    <header class="page-header">
-      <div class="request-identity"><span class="request-avatar material-symbols-outlined" aria-hidden="true">inbox</span><div><p class="eyebrow">SOLICITUD RECIBIDA</p><h1>{{ item.codigoSolicitud }}</h1><p class="intro">{{ item.tipoSolicitud }} · {{ item.estadoSolicitud }} · Recibida el {{ item.fechaRecepcion | date:'dd-MM-yyyy HH:mm' }}</p></div></div>
+    <header class="page-header" [class.has-header-actions]="item.tipoSolicitud === 'Deshabilitacion' || item.tipoSolicitud === 'Habilitacion'">
+      <div class="request-identity"><span class="request-avatar material-symbols-outlined" aria-hidden="true">inbox</span><div><p class="eyebrow">SOLICITUD RECIBIDA</p><h1>{{ item.codigoSolicitud }}</h1>
+        @if (item.tipoSolicitud === 'Deshabilitacion') {
+          <p class="intro disable-request-meta"><span>Deshabilitación</span><span aria-hidden="true">·</span><time><span class="material-symbols-outlined" aria-hidden="true">schedule</span>{{ item.fechaRecepcion | date:'dd-MM-yyyy HH:mm' }}</time></p>
+        } @else if (item.tipoSolicitud === 'Habilitacion') {
+          <p class="intro disable-request-meta"><span>Habilitación</span><span aria-hidden="true">·</span><time><span class="material-symbols-outlined" aria-hidden="true">schedule</span>{{ item.fechaRecepcion | date:'dd-MM-yyyy HH:mm' }}</time></p>
+        } @else {
+          <p class="intro">{{ item.tipoSolicitud }} · {{ item.estadoSolicitud }} · Recibida el {{ item.fechaRecepcion | date:'dd-MM-yyyy HH:mm' }}</p>
+        }
+      </div></div>
+      @if (item.tipoSolicitud === 'Deshabilitacion') {
+        <div class="page-header-actions"><div class="header-action-row">
+          <button class="json-quick-action" type="button" title="Visualizar JSON original" aria-label="Visualizar JSON original" (click)="abrirJsonDeshabilitacion()"><span class="material-symbols-outlined" aria-hidden="true">data_object</span></button>
+          @if (item.estadoSolicitud !== 'Procesada') {
+            <button class="header-disable-button" type="button" (click)="abrirConfirmacionDeshabilitacion()" [disabled]="!puedeAprobarDeshabilitacion()">Aprobar deshabilitación</button>
+          }
+        </div></div>
+      } @else if (item.tipoSolicitud === 'Habilitacion') {
+        <div class="page-header-actions">
+          <div class="header-action-row">
+            <button class="json-quick-action" type="button" title="Visualizar JSON original" aria-label="Visualizar JSON original" (click)="abrirSolicitudOriginal()"><span class="material-symbols-outlined" aria-hidden="true">data_object</span></button>
+            @if (item.estadoSolicitud !== 'Procesada') {
+              <button class="header-approve-button" type="button" (click)="aprobar()" [disabled]="!puedeAprobarHabilitacion()">
+                {{ aprobando() ? 'Aprobando…' : 'Aprobar habilitación' }}
+              </button>
+            }
+          </div>
+        </div>
+      }
     </header>
-    @if (mensajeProgreso()) { <p class="progress-message success" role="status">{{ mensajeProgreso() }}</p> }
+    @if (mensajeProgreso() && item.tipoSolicitud !== 'Habilitacion') { <p class="progress-message success" role="status">{{ mensajeProgreso() }}</p> }
     @if (errorGuardarProgreso()) { <p class="progress-message failure" role="alert">{{ errorGuardarProgreso() }}</p> }
-    @if (item.tipoSolicitud !== 'Habilitacion') {
+    @if (item.tipoSolicitud === 'Modificacion') {
       <p class="progress-message failure" role="status">El procesamiento definitivo aún está disponible solo para solicitudes de Habilitación.</p>
     }
     @if (mensajeAprobacion()) { <p class="progress-message success" role="status">{{ mensajeAprobacion() }}</p> }
     @if (errorAprobacion()) { <p class="progress-message failure" role="alert">{{ errorAprobacion() }}</p> }
 
+    @if (item.tipoSolicitud === 'Deshabilitacion') {
+      <app-solicitud-deshabilitacion [detalle]="item"
+        (estadoSolicitudActualizado)="actualizarEstadoSolicitud($event)"
+        (puedeAprobarActualizado)="actualizarPuedeAprobarDeshabilitacion($event)" />
+    } @else {
     <div class="detail-columns" [class.habilitacion-view]="item.tipoSolicitud === 'Habilitacion'">
       @if (item.tipoSolicitud !== 'Habilitacion') { <div class="original-column" aria-label="Información original recibida desde Janis">
         <section class="card" aria-labelledby="general-title">
@@ -96,11 +128,10 @@
         }
       </div> }
 
-      <aside id="requisito-preparacion-general" tabindex="-1" class="preparation-column" aria-label="Datos del funcionario">
+      <aside id="requisito-preparacion-general" tabindex="-1" class="preparation-column" aria-label="Datos del funcionario" (input)="programarAutoguardadoDesdeEntrada($event)" (change)="guardarTrasCambio($event)" (click)="guardarTrasSeleccion($event)">
         @if (esHabilitacionProcesada()) {
           <section class="card processed-summary" aria-labelledby="processed-title">
             <h2 id="processed-title"><span class="material-symbols-outlined" aria-hidden="true">task_alt</span>Resultado aplicado al aprobar</h2>
-            <button class="original-request-button" type="button" (click)="abrirSolicitudOriginal()">Ver solicitud original</button>
             @if (jsonOriginalVisible()) {
               <div class="json-modal-backdrop" (click)="cerrarSolicitudOriginal()">
                 <section class="json-modal" role="dialog" aria-modal="true" aria-labelledby="original-json-title"
@@ -163,19 +194,6 @@
             }
           </section>
         } @else {
-        <section class="section-intro-card"><span class="material-symbols-outlined" aria-hidden="true">contact_page</span><div class="section-copy"><h2>Datos del funcionario</h2><p>Verifica y completa la información antes de guardar.</p></div>
-          <div class="section-actions">
-            @if (!(item.tipoSolicitud === 'Habilitacion' && item.estadoSolicitud === 'Procesada')) {
-              <button id="requisito-guardar-progreso" class="button secondary" type="button" (click)="guardarProgreso()"
-                  [disabled]="guardandoProgreso() || !['Recibida', 'Pendiente', 'En Proceso'].includes(item.estadoSolicitud)">
-                {{ guardandoProgreso() ? 'Guardando…' : 'Guardar progreso' }}
-              </button>
-              <button class="button primary" type="button" (click)="aprobar()" [disabled]="aprobando() || !puedeAprobar()">
-                {{ aprobando() ? 'Aprobando…' : 'Aprobar y guardar' }}
-              </button>
-            }
-          </div>
-        </section>
         @if (datosAdicionalesNoMapeados().length) {
           <section class="card supplemental-data-card">
             <h2><span class="material-symbols-outlined" aria-hidden="true">data_object</span>Datos adicionales de la solicitud</h2>
@@ -230,8 +248,24 @@
         }
       </aside>
     </div>
+    }
   }
 </main>
+
+@if (jsonOriginalVisible() && detalle()?.tipoSolicitud === 'Habilitacion' && !esHabilitacionProcesada()) {
+  <div class="json-modal-backdrop" (click)="cerrarSolicitudOriginal()">
+    <section class="json-modal" role="dialog" aria-modal="true" aria-labelledby="original-json-title" tabindex="-1" (click)="$event.stopPropagation()" (keydown.escape)="cerrarSolicitudOriginal()">
+      <header class="json-modal-header"><h3 id="original-json-title">Solicitud original recibida</h3><button type="button" class="json-modal-close" aria-label="Cerrar solicitud original" (click)="cerrarSolicitudOriginal()">Cerrar</button></header>
+      @if (!solicitudOriginalDisponible()) {
+        <p class="progress-message failure" role="status">No hay información original disponible para esta solicitud.</p>
+      } @else {
+        <p class="muted">JSON recibido originalmente. Vista de solo lectura.</p>
+        <pre class="original-json"><code>{{ solicitudOriginalFormateada() }}</code></pre>
+        <div class="json-modal-actions"><button type="button" class="original-request-button" (click)="copiarSolicitudOriginal()">Copiar JSON</button>@if (mensajeCopiaJsonOriginal()) { <span role="status">{{ mensajeCopiaJsonOriginal() }}</span> }</div>
+      }
+    </section>
+  </div>
+}
 
 <ng-template #jsonValue let-value let-depth="depth" let-key="key" let-omitAccessFieldWhenNotInformed="omitAccessFieldWhenNotInformed">
   @if (value === null || value === undefined || value === '') {

@@ -5,6 +5,7 @@ import cl.gorearaucania.dti.modules.solicitud.dto.RecepcionSolicitudFichaRespons
 import cl.gorearaucania.dti.modules.solicitud.dto.SolicitudFichaDetalleDto;
 import cl.gorearaucania.dti.modules.solicitud.dto.SolicitudFichaPaginaDto;
 import cl.gorearaucania.dti.modules.solicitud.dto.SolicitudFichaResumenDto;
+import cl.gorearaucania.dti.modules.solicitud.dto.SolicitudEstadosResumenDto;
 import cl.gorearaucania.dti.modules.solicitud.repository.SolicitudFichaRepository;
 import cl.gorearaucania.dti.modules.solicitud.repository.SolicitudFichaRepository.SolicitudPersistida;
 import org.springframework.dao.DataAccessException;
@@ -28,22 +29,40 @@ public class SolicitudFichaService {
         this.objectMapper = objectMapper;
     }
 
-    public SolicitudFichaPaginaDto listar(String q, String tipo, int page, int size) {
+    public SolicitudFichaPaginaDto listar(String q, String tipo, boolean incluirProcesadas, int page, int size) {
         String busqueda = q == null || q.isBlank() ? null : q.trim();
         if (busqueda != null && busqueda.length() > 120) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La búsqueda no puede superar 120 caracteres.");
         }
         String tipoNormalizado = normalizarFiltroTipo(tipo);
-        long total = repository.contarSolicitudes(busqueda, tipoNormalizado);
+        long total = repository.contarSolicitudes(busqueda, tipoNormalizado, incluirProcesadas);
         long offset = (long) page * size;
         List<SolicitudFichaResumenDto> contenido = repository.listarSolicitudes(busqueda,
-                        tipoNormalizado, size, offset).stream()
+                        tipoNormalizado, incluirProcesadas, size, offset).stream()
                 .map(row -> new SolicitudFichaResumenDto(row.idSolicitud(), row.codigoSolicitud(),
                         row.tipoSolicitud(), row.rutFuncionario(), row.nombreFuncionario(),
                         row.estadoSolicitud(), row.fechaRecepcion()))
                 .toList();
         int totalPaginas = total == 0 ? 0 : (int) ((total + size - 1) / size);
         return new SolicitudFichaPaginaDto(contenido, page, size, total, totalPaginas);
+    }
+
+    public SolicitudFichaPaginaDto listar(String q, String tipo, int page, int size) {
+        String busqueda = q == null || q.isBlank() ? null : q.trim();
+        String tipoNormalizado = normalizarFiltroTipo(tipo);
+        long total = repository.contarSolicitudes(busqueda, tipoNormalizado);
+        long offset = (long) page * size;
+        List<SolicitudFichaResumenDto> contenido = repository.listarSolicitudes(busqueda, tipoNormalizado, size, offset)
+                .stream().map(row -> new SolicitudFichaResumenDto(row.idSolicitud(), row.codigoSolicitud(),
+                        row.tipoSolicitud(), row.rutFuncionario(), row.nombreFuncionario(),
+                        row.estadoSolicitud(), row.fechaRecepcion())).toList();
+        int totalPaginas = total == 0 ? 0 : (int) ((total + size - 1) / size);
+        return new SolicitudFichaPaginaDto(contenido, page, size, total, totalPaginas);
+    }
+
+    public SolicitudEstadosResumenDto resumenEstadosActivos() {
+        var resumen = repository.contarEstadosActivos();
+        return new SolicitudEstadosResumenDto(resumen.recibidas(), resumen.pendientes());
     }
 
     public SolicitudFichaDetalleDto obtener(Integer id) {
@@ -53,6 +72,12 @@ public class SolicitudFichaService {
             tools.jackson.databind.JsonNode resultado = null;
             if ("Habilitacion".equals(row.tipoSolicitud()) && "Procesada".equals(row.estadoSolicitud())) {
                 resultado = repository.buscarSnapshotAprobacion(id)
+                        .map(json -> {
+                            try { return objectMapper.readTree(json); }
+                            catch (JacksonException exception) { throw new SnapshotInvalidoException(exception); }
+                        }).orElse(null);
+            } else if ("Deshabilitacion".equals(row.tipoSolicitud()) && "Procesada".equals(row.estadoSolicitud())) {
+                resultado = repository.buscarSnapshotDeshabilitacion(id)
                         .map(json -> {
                             try { return objectMapper.readTree(json); }
                             catch (JacksonException exception) { throw new SnapshotInvalidoException(exception); }

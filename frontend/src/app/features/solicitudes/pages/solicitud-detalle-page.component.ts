@@ -1,12 +1,13 @@
 import { CommonModule, DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit, ViewChild, inject, signal } from '@angular/core';
+import { Component, OnDestroy, OnInit, ViewChild, inject, signal } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { UsuarioPreparacionComponent } from '../components/usuario-preparacion.component';
 import { AccesosSolicitudComponent } from '../components/accesos-solicitud.component';
 import { GruposCorreoSolicitudComponent } from '../components/grupos-correo-solicitud.component';
 import { MethasysPreparacionComponent } from '../components/methasys-preparacion.component';
-import { SolicitudDetalle, JsonValue, SolicitudPreparacion } from '../models/solicitud.model';
+import { SolicitudDeshabilitacionComponent } from '../components/solicitud-deshabilitacion.component';
+import { EstadoSolicitud, SolicitudDetalle, JsonValue, SolicitudPreparacion } from '../models/solicitud.model';
 import { SolicitudesApiService } from '../services/solicitudes-api.service';
 import { RutFormatPipe } from '../../../shared/pipes/rut-format.pipe';
 
@@ -27,11 +28,11 @@ interface CarpetaEvaluadaSnapshot {
   selector: 'app-solicitud-detalle-page',
   standalone: true,
   imports: [CommonModule, DatePipe, RouterLink, UsuarioPreparacionComponent, AccesosSolicitudComponent,
-    GruposCorreoSolicitudComponent, MethasysPreparacionComponent, RutFormatPipe],
+    GruposCorreoSolicitudComponent, MethasysPreparacionComponent, RutFormatPipe, SolicitudDeshabilitacionComponent],
   templateUrl: './solicitud-detalle-page.component.html',
   styleUrl: './solicitud-detalle-page.component.scss',
 })
-export class SolicitudDetallePageComponent implements OnInit {
+export class SolicitudDetallePageComponent implements OnInit, OnDestroy {
   private readonly api = inject(SolicitudesApiService);
   private readonly route = inject(ActivatedRoute);
 
@@ -45,6 +46,7 @@ export class SolicitudDetallePageComponent implements OnInit {
   readonly aprobando = signal(false);
   readonly mensajeAprobacion = signal('');
   readonly errorAprobacion = signal('');
+  readonly deshabilitacionListaParaAprobar = signal(false);
   readonly progreso = signal<SolicitudPreparacion | null>(null);
   readonly jsonOriginalVisible = signal(false);
   readonly mensajeCopiaJsonOriginal = signal('');
@@ -57,6 +59,25 @@ export class SolicitudDetallePageComponent implements OnInit {
   @ViewChild('carpetasPreparacion') carpetasPreparacion?: AccesosSolicitudComponent;
   @ViewChild('gruposCorreoPreparacion') gruposCorreoPreparacion?: GruposCorreoSolicitudComponent;
   @ViewChild(MethasysPreparacionComponent) methasysPreparacion?: MethasysPreparacionComponent;
+  @ViewChild(SolicitudDeshabilitacionComponent) solicitudDeshabilitacion?: SolicitudDeshabilitacionComponent;
+
+  private autoguardadoTimer: ReturnType<typeof setTimeout> | null = null;
+  private autoguardadoPendiente = false;
+  private aprobacionPendiente = false;
+
+  abrirJsonDeshabilitacion(): void { this.solicitudDeshabilitacion?.openJson(); }
+  puedeAprobarDeshabilitacion(): boolean { return this.deshabilitacionListaParaAprobar(); }
+  abrirConfirmacionDeshabilitacion(): void { this.solicitudDeshabilitacion?.abrirConfirmacion(); }
+  actualizarPuedeAprobarDeshabilitacion(puedeAprobar: boolean): void {
+    this.deshabilitacionListaParaAprobar.set(puedeAprobar);
+  }
+  actualizarEstadoSolicitud(estadoSolicitud: EstadoSolicitud): void {
+    this.detalle.update((actual) => actual ? { ...actual, estadoSolicitud } : actual);
+  }
+
+  ngOnDestroy(): void {
+    if (this.autoguardadoTimer) clearTimeout(this.autoguardadoTimer);
+  }
 
   readonly secciones: SeccionJson[] = [
     { titulo: 'Datos del solicitante', campos: [
@@ -102,6 +123,10 @@ export class SolicitudDetallePageComponent implements OnInit {
     this.api.obtener(id).subscribe({
       next: (item) => {
         this.detalle.set(item);
+        if (item.tipoSolicitud === 'Deshabilitacion') {
+          this.cargando.set(false);
+          return;
+        }
         this.api.obtenerProgreso(id).subscribe({
           next: (respuesta) => {
             this.progreso.set(respuesta.datosJsonPreparacion);
@@ -146,30 +171,97 @@ export class SolicitudDetallePageComponent implements OnInit {
     const carpetas = this.carpetasPreparacion;
     const correo = this.gruposCorreoPreparacion;
     const methasys = this.methasysPreparacion;
-    if (!id || !usuario || !accesos || !carpetas || !correo || !methasys) return;
+    if (!id || !usuario || !accesos || !carpetas || !correo || !methasys
+        || !['Recibida', 'Pendiente', 'En Proceso'].includes(this.detalle()?.estadoSolicitud ?? '')) return;
+
+    if (this.guardandoProgreso()) {
+      this.autoguardadoPendiente = true;
+      return;
+    }
 
     const progreso = this.construirPreparacion();
     if (!progreso) return;
+    const firmaActual = this.firmaPreparacion(progreso);
+    if (this.firmaProgresoGuardado === firmaActual) return;
 
     this.guardandoProgreso.set(true);
     this.mensajeProgreso.set('');
     this.errorGuardarProgreso.set('');
     this.api.guardarProgreso(id, progreso).subscribe({
       next: (respuesta) => {
-        this.progreso.set(respuesta.datosJsonPreparacion);
+        const preparacionActual = this.construirPreparacion();
+        this.progreso.set(preparacionActual
+          ? { ...preparacionActual, revision: respuesta.datosJsonPreparacion.revision }
+          : respuesta.datosJsonPreparacion);
         const actual = this.detalle();
         if (actual && respuesta.estadoSolicitud) {
           this.detalle.set({ ...actual, estadoSolicitud: respuesta.estadoSolicitud });
         }
         this.firmaProgresoGuardado = this.firmaPreparacion(respuesta.datosJsonPreparacion);
-        this.mensajeProgreso.set('Progreso guardado correctamente.');
+        this.mensajeProgreso.set('Cambios guardados automáticamente.');
         this.guardandoProgreso.set(false);
+        if (this.aprobacionPendiente && !this.cambiosSinGuardar()) {
+          this.aprobacionPendiente = false;
+          this.aprobar();
+          return;
+        }
+        if (this.autoguardadoPendiente || this.cambiosSinGuardar()) {
+          this.autoguardadoPendiente = false;
+          if (this.autoguardadoTimer) clearTimeout(this.autoguardadoTimer);
+          this.autoguardadoTimer = setTimeout(() => {
+            this.autoguardadoTimer = null;
+            this.guardarProgreso();
+          }, 0);
+        }
       },
       error: (error: unknown) => {
         this.errorGuardarProgreso.set(this.mensajeErrorGuardar(error));
         this.guardandoProgreso.set(false);
+        this.autoguardadoPendiente = false;
+        this.aprobacionPendiente = false;
       },
     });
+  }
+
+  programarAutoguardadoDesdeEntrada(event: Event): void {
+    const target = event.target;
+    if (target instanceof HTMLInputElement && target.type === 'search') return;
+    if (!(target instanceof HTMLInputElement) && !(target instanceof HTMLTextAreaElement)) return;
+    this.programarAutoguardado(550);
+  }
+
+  guardarTrasCambio(event: Event): void {
+    const target = event.target;
+    if (target instanceof HTMLSelectElement
+        || (target instanceof HTMLInputElement && target.type !== 'search')
+        || target instanceof HTMLTextAreaElement) {
+      this.programarAutoguardado(0);
+    }
+  }
+
+  guardarTrasSeleccion(event: Event): void {
+    const target = event.target;
+    if (!(target instanceof HTMLElement)) return;
+    const button = target.closest('button');
+    if (!button) return;
+    if (button.matches('.candidate, .activation-switch')
+        || button.closest('.decision-control, .permission-options, [role="listbox"], [role="option"]')) {
+      this.programarAutoguardado(0);
+    }
+  }
+
+  private programarAutoguardado(delay: number): void {
+    const solicitud = this.detalle();
+    if (solicitud?.tipoSolicitud !== 'Habilitacion'
+        || !['Recibida', 'Pendiente', 'En Proceso'].includes(solicitud.estadoSolicitud)
+        || this.aprobando()) return;
+    if (this.autoguardadoTimer) clearTimeout(this.autoguardadoTimer);
+    this.mensajeProgreso.set('');
+    this.errorGuardarProgreso.set('');
+    this.autoguardadoTimer = setTimeout(() => {
+      this.autoguardadoTimer = null;
+      this.guardarProgreso();
+    }, delay);
   }
 
   cambiosSinGuardar(): boolean {
@@ -181,11 +273,25 @@ export class SolicitudDetallePageComponent implements OnInit {
   }
 
   puedeAprobar(): boolean {
-    return this.motivosAprobacion().length === 0;
+    return this.motivosAprobacion().every((motivo) => motivo !== 'Guarda la preparación completa antes de aprobar.');
+  }
+
+  puedeAprobarHabilitacion(): boolean {
+    const solicitud = this.detalle();
+    return Boolean(solicitud?.tipoSolicitud === 'Habilitacion'
+      && ['Pendiente', 'En Proceso'].includes(solicitud.estadoSolicitud)
+      && solicitud.estadoSolicitud !== 'Procesada'
+      && !this.aprobando() && !this.guardandoProgreso() && !this.autoguardadoPendiente
+      && this.autoguardadoTimer === null && !this.cambiosSinGuardar()
+      && this.requisitosPendientes().length === 0 && this.puedeAprobar());
   }
 
   requisitosVisibles(): RequisitoPendiente[] {
-    return this.requisitosPendientes().slice(0, 2);
+    const requisitos = this.requisitosPendientes();
+    const methasys = requisitos.find((requisito) => requisito.mensaje.includes('Methasys fue solicitado')
+      || requisito.mensaje.includes('Methasys fue habilitado'));
+    if (!methasys) return requisitos.slice(0, 2);
+    return [methasys, ...requisitos.filter((requisito) => requisito !== methasys)].slice(0, 2);
   }
 
   requisitosPendientes(): RequisitoPendiente[] {
@@ -318,7 +424,14 @@ export class SolicitudDetallePageComponent implements OnInit {
 
   aprobar(): void {
     const id = this.detalle()?.idSolicitud;
-    if (!id || !this.puedeAprobar()) return;
+    if (!id || !this.puedeAprobarHabilitacion()) return;
+    if (this.cambiosSinGuardar()) {
+      this.aprobacionPendiente = true;
+      if (this.autoguardadoTimer) clearTimeout(this.autoguardadoTimer);
+      this.autoguardadoTimer = null;
+      this.guardarProgreso();
+      return;
+    }
     this.aprobando.set(true);
     this.errorAprobacion.set('');
     this.mensajeAprobacion.set('');
@@ -355,7 +468,17 @@ export class SolicitudDetallePageComponent implements OnInit {
     const gruposCorreoDirectos = correo.exportarGruposDirectos?.() ?? [];
     const methasysDirectos = methasys.exportarPerfilesDirectos?.() ?? [];
     const versionAnterior = this.progreso()?.schemaVersion;
-    const version = versionAnterior === 1 || typeof methasys.exportarSeleccion !== 'function' ? 1 : 2;
+    const seleccionMethasys = methasys.exportarSeleccion();
+    const seleccionMethasysEditada = Boolean(
+      seleccionMethasys.idFuncionarioReferencia !== null
+      || seleccionMethasys.habilitacionDirecta
+      || seleccionMethasys.deshabilitadoPorDti
+      || seleccionMethasys.referenciaEditada
+      || methasysDirectos.length
+    );
+    // Los borradores históricos permanecen en v1 hasta que se use el flujo nuevo
+    // de Methasys; desde ahí se migra para persistir referencia y decisiones por perfil.
+    const version = versionAnterior !== 1 || seleccionMethasysEditada ? 2 : 1;
     const base: SolicitudPreparacion = {
       schemaVersion: version,
       revision: this.progreso()?.revision ?? 0,
@@ -368,7 +491,7 @@ export class SolicitudDetallePageComponent implements OnInit {
       ...(accesosDirectos.length ? { accesosDirectos } : {}),
       ...(gruposCorreoDirectos.length ? { gruposCorreoDirectos } : {}),
       ...(methasysDirectos.length ? { methasysDirectos } : {}),
-      ...(version === 1 ? { methasys: methasys.exportarPreparacion() } : { methasysSeleccion: methasys.exportarSeleccion() }),
+      ...(version === 1 ? { methasys: methasys.exportarPreparacion() } : { methasysSeleccion: seleccionMethasys }),
     };
     return base;
   }

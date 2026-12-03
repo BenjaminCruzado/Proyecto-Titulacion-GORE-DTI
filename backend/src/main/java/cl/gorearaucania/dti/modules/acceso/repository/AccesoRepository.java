@@ -1,6 +1,7 @@
 package cl.gorearaucania.dti.modules.acceso.repository;
 
 import cl.gorearaucania.dti.modules.acceso.dto.AccesoDtos.CambioAccesoDto;
+import cl.gorearaucania.dti.modules.acceso.dto.AccesoDtos.GrupoCorreoFuncionarioDto;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
@@ -22,6 +23,12 @@ public class AccesoRepository {
                 "SELECT EXISTS (SELECT 1 FROM public.funcionario WHERE id_funcionario = ?)",
                 Boolean.class, id);
         return Boolean.TRUE.equals(existe);
+    }
+
+    public String bloquearEstadoFuncionario(Integer id) {
+        List<String> estados = jdbc.query("SELECT estado_operativo::text FROM public.funcionario WHERE id_funcionario=? FOR UPDATE",
+                (rs, rowNum) -> rs.getString(1), id);
+        return estados.isEmpty() ? null : estados.getFirst();
     }
 
     public List<MethasysAsignadoRow> buscarMethasysHabilitados(Integer funcionarioId) {
@@ -56,6 +63,39 @@ public class AccesoRepository {
                        OR s.grupo = 'Carpetas compartidas en Drive')
                 ORDER BY s.grupo, s.subgrupo NULLS FIRST, s.nombre_sistema, s.id_sistema
                 """, SISTEMA_ROW_MAPPER, funcionarioId, incluirDeshabilitados);
+    }
+
+    public List<GrupoCorreoFuncionarioDto> listarGruposCorreo(Integer funcionarioId, boolean incluirDeshabilitados) {
+        return jdbc.query("""
+                SELECT gc.id_grupo_correo, gc.nombre, gc.correo,
+                       COALESCE(fgc.estado::text, 'Deshabilitado') AS estado_acceso
+                FROM public.grupo_correo gc
+                LEFT JOIN public.funcionario_grupo_correo fgc
+                  ON fgc.id_grupo_correo = gc.id_grupo_correo AND fgc.id_funcionario = ?
+                WHERE ? = TRUE OR fgc.estado = 'Habilitado'::public.acceso_estado
+                ORDER BY gc.nombre, gc.correo, gc.id_grupo_correo
+                """, (rs, rowNum) -> new GrupoCorreoFuncionarioDto(rs.getInt("id_grupo_correo"),
+                rs.getString("nombre"), rs.getString("correo"), rs.getString("estado_acceso")),
+                funcionarioId, incluirDeshabilitados);
+    }
+
+    public int habilitarGrupoCorreo(Integer funcionarioId, Integer grupoId) {
+        return jdbc.update("""
+                INSERT INTO public.funcionario_grupo_correo (id_funcionario, id_grupo_correo, estado)
+                VALUES (?, ?, 'Habilitado'::public.acceso_estado)
+                ON CONFLICT (id_funcionario, id_grupo_correo) DO UPDATE
+                SET estado = 'Habilitado'::public.acceso_estado, fecha_actualizacion = NOW()
+                WHERE funcionario_grupo_correo.estado = 'Deshabilitado'::public.acceso_estado
+                """, funcionarioId, grupoId);
+    }
+
+    public int deshabilitarGrupoCorreo(Integer funcionarioId, Integer grupoId) {
+        return jdbc.update("""
+                UPDATE public.funcionario_grupo_correo
+                SET estado = 'Deshabilitado'::public.acceso_estado, fecha_actualizacion = NOW()
+                WHERE id_funcionario = ? AND id_grupo_correo = ?
+                  AND estado = 'Habilitado'::public.acceso_estado
+                """, funcionarioId, grupoId);
     }
 
     public Map<Integer, AccesoActualRow> obtenerAccesos(Integer funcionarioId, List<Integer> sistemaIds) {
@@ -170,6 +210,7 @@ public class AccesoRepository {
                     (accion_realizada = 'Edicion_Directa'::public.auditoria_ficha_accion
                      AND resumen_cambios ->> 'tipo' = 'ActualizacionAccesos')
                     OR accion_realizada = 'Aprobacion_Habilitacion'::public.auditoria_ficha_accion
+                    OR accion_realizada = 'Aprobacion_Deshabilitacion'::public.auditoria_ficha_accion
                   )
                 """, Long.class, funcionarioId);
         return total == null ? 0 : total;
@@ -213,6 +254,7 @@ public class AccesoRepository {
                     (a.accion_realizada = 'Edicion_Directa'::public.auditoria_ficha_accion
                      AND a.resumen_cambios ->> 'tipo' = 'ActualizacionAccesos')
                     OR a.accion_realizada = 'Aprobacion_Habilitacion'::public.auditoria_ficha_accion
+                    OR a.accion_realizada = 'Aprobacion_Deshabilitacion'::public.auditoria_ficha_accion
                   )
                 ORDER BY a.fecha_procesamiento DESC, a.id_auditoria DESC
                 LIMIT ? OFFSET ?

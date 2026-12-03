@@ -8,6 +8,8 @@ import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.lenient;
+import static org.mockito.ArgumentMatchers.anyInt;
 
 import cl.gorearaucania.dti.modules.activo.dto.AsignacionDtos.CrearAsignacionRequest;
 import cl.gorearaucania.dti.modules.activo.dto.AsignacionDtos.DevolucionRequest;
@@ -39,7 +41,10 @@ class AsignacionServiceTest {
     @Mock private HistorialActivoService historial;
     private AsignacionService service;
 
-    @BeforeEach void setUp() { service = new AsignacionService(repository, historial); }
+    @BeforeEach void setUp() {
+        lenient().when(repository.bloquearEstadoFuncionario(anyInt())).thenReturn("Activo");
+        service = new AsignacionService(repository, historial);
+    }
 
     @Test void asignaActivoPrincipalYRegistraUnEvento() {
         when(repository.bloquearEstadoFuncionario(10)).thenReturn("Activo");
@@ -133,6 +138,22 @@ class AsignacionServiceTest {
         when(repository.bloquearAsignaciones(4)).thenReturn(List.of());
         assertEquals(HttpStatus.CONFLICT, assertThrows(ResponseStatusException.class,
                 () -> service.devolverAStock(70, new DevolucionRequest("Motivo", "STOCK", null))).getStatusCode());
+        verifyNoInteractions(historial);
+    }
+
+    @Test void noDevuelveAlStockUnaAsignacionConCorreccionPendiente() {
+        when(repository.buscarAsignacion(70)).thenReturn(new AsignacionLock(70,10));
+        when(repository.activoIdDeAsignacion(70)).thenReturn(4);
+        when(repository.bloquearActivo(4)).thenReturn(new RegistroActivo(4,"Asignado",null));
+        when(repository.bloquearAsignaciones(4)).thenReturn(List.of(new AsignacionLock(70,10)));
+        when(repository.tieneCorreccionPendiente(70)).thenReturn(true);
+
+        assertEquals(HttpStatus.CONFLICT,assertThrows(ResponseStatusException.class,
+                ()->service.devolverAStock(70,new DevolucionRequest("Motivo","STOCK",null))).getStatusCode());
+
+        verify(repository).tieneCorreccionPendiente(70);
+        org.mockito.Mockito.verify(repository,org.mockito.Mockito.never()).cerrarAsignacion(anyInt());
+        org.mockito.Mockito.verify(repository,org.mockito.Mockito.never()).actualizarActivo(anyInt(),org.mockito.ArgumentMatchers.anyString(),org.mockito.ArgumentMatchers.isNull());
         verifyNoInteractions(historial);
     }
 

@@ -4,7 +4,7 @@
         @if (modoHabilitacion) {
           <span class="activation-control">
             <span [class.enabled-label]="methasysActivo()">{{ methasysActivo() ? 'Habilitado' : 'Deshabilitado' }}</span>
-            <button type="button" class="activation-switch" role="switch" [class.checked]="methasysActivo()"
+            <button id="requisito-methasys-activation" type="button" class="activation-switch" role="switch" [class.checked]="methasysActivo()"
               [attr.aria-checked]="methasysActivo()" [attr.aria-label]="methasysActivo() ? 'Deshabilitar Methasys' : 'Habilitar Methasys'"
               (click)="alternarActivacionMethasys()"><span></span></button>
           </span>
@@ -16,7 +16,7 @@
             {{ catalogoCompletoVisible() ? 'Mostrar solo solicitados' : 'Ver todo el catálogo' }}
           </button>
         } @else if (methasysActivo()) {
-          <button type="button" class="catalog-toggle" (click)="alternarCatalogoCompleto()">
+          <button id="requisito-methasys-catalogo" type="button" class="catalog-toggle" (click)="alternarCatalogoCompleto()">
             {{ catalogoCompletoVisible() ? 'Mostrar solo solicitados' : 'Ver todo el catálogo' }}
           </button>
         }
@@ -91,7 +91,7 @@
     <div class="groups">
       @for (grupo of grupos(); track grupo.nombre) {
           @for (subgrupo of subgruposCatalogoVisibles(grupo); track subgrupo.nombre) {
-            <details class="catalog-subgroup-accordion">
+            <details class="catalog-subgroup-accordion" [open]="subgrupoCatalogoAbierto(grupo.nombre, subgrupo.nombre)" (toggle)="actualizarSubgrupoCatalogo(grupo.nombre, subgrupo.nombre, $event)">
               <summary>{{ subgrupo.nombre }} <span class="subgroup-count">{{ subgrupo.perfiles.length }} perfiles</span></summary>
               <div class="profile-list catalog-subgroup-profiles">
                 @for (perfil of subgrupo.perfiles; track perfil.sistema.idSistema) {
@@ -102,8 +102,7 @@
                         <small>{{ perfil.sistema.codigoCatalogo }}</small>
                       </div>
                       <div class="decision-control" role="group" [id]="targetDecisionId(perfil.sistema.idSistema)" [attr.aria-label]="'Decisión DTI para ' + perfil.sistema.nombre">
-                        <button type="button" [class.reject-active]="perfil.decision === 'NO_HABILITAR'" [attr.aria-pressed]="perfil.decision === 'NO_HABILITAR'" (click)="cambiarDecision(perfil.sistema.idSistema, 'NO_HABILITAR')">Rechazar</button>
-                        <button type="button" [class.approve-active]="perfil.decision === 'HABILITAR'" [attr.aria-pressed]="perfil.decision === 'HABILITAR'" (click)="cambiarDecision(perfil.sistema.idSistema, 'HABILITAR')">Aprobar</button>
+                        <button type="button" [class.enable-active]="perfil.decision === 'HABILITAR'" [attr.aria-pressed]="perfil.decision === 'HABILITAR'" (click)="cambiarDecision(perfil.sistema.idSistema, 'HABILITAR')">Habilitar</button>
                       </div>
                     </div>
                   </article>

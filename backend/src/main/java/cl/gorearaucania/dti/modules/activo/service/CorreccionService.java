@@ -24,11 +24,19 @@ public class CorreccionService {
 
     @Transactional
     public SolicitudDto solicitar(SolicitudRequest request) {
-        Integer activoId=repository.activoIdAsignacion(request.idAsignacion());
-        if(activoId==null) throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Asignación no encontrada.");
-        repository.bloquearActivo(activoId);
+        ReferenciaAsignacion referencia=repository.referenciaAsignacion(request.idAsignacion());
+        if(referencia==null) throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Asignación no encontrada.");
+        // Orden común de bloqueo: funcionario -> activo -> asignación.
+        // La deshabilitación usa el mismo primer bloqueo para impedir altas tardías de correcciones.
+        String estadoFuncionario=repository.bloquearFuncionario(referencia.idFuncionario());
+        if(estadoFuncionario==null) throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Funcionario de la asignación no encontrado.");
+        if(!"Activo".equals(estadoFuncionario)) throw conflicto("Solo se pueden solicitar correcciones para funcionarios Activos.");
+        repository.bloquearActivo(referencia.idActivo());
         SolicitudBase asignacion=repository.bloquearAsignacion(request.idAsignacion());
         if(asignacion==null) throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Asignación no encontrada.");
+        if(!asignacion.idFuncionario().equals(referencia.idFuncionario())
+                || !asignacion.idActivo().equals(referencia.idActivo()))
+            throw conflicto("La asignación cambió mientras se iniciaba la solicitud de corrección.");
         validarAsignacion(asignacion, request.idAsignacion());
         if(repository.tienePendiente(request.idAsignacion())) throw conflicto("Ya existe una solicitud pendiente para esta asignación.");
         int actor=ActorActual.idFuncionario();
@@ -43,10 +51,16 @@ public class CorreccionService {
         if(!List.of("APROBAR","RECHAZAR").contains(decision)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"La decisión debe ser APROBAR o RECHAZAR.");
         if("RECHAZAR".equals(decision)&&(request.motivoRechazo()==null||request.motivoRechazo().isBlank()))
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"El motivo de rechazo es obligatorio.");
+        Integer funcionarioId=repository.funcionarioDeCorreccion(id);
+        if(funcionarioId==null) throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Solicitud de corrección no encontrada.");
+        int actor=ActorActual.idFuncionario();
+        String estadoFuncionario=repository.bloquearFuncionario(funcionarioId);
+        if(estadoFuncionario==null) throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Funcionario de la asignación no encontrado.");
+        if(!"Activo".equals(estadoFuncionario)) throw conflicto("La corrección no se puede resolver porque el funcionario ya no está Activo.");
         SolicitudLock solicitud=repository.bloquearSolicitud(id);
         if(solicitud==null) throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Solicitud de corrección no encontrada.");
+        if(!solicitud.idFuncionario().equals(funcionarioId)) throw conflicto("La asignación cambió mientras se resolvía la corrección.");
         if(!"Pendiente".equals(solicitud.estado())) throw conflicto("La solicitud ya fue resuelta.");
-        int actor=ActorActual.idFuncionario();
         if(actor==solicitud.idSolicitante()) throw conflicto("Quien solicitó la corrección no puede resolverla.");
 
         repository.bloquearActivo(solicitud.idActivo());

@@ -10,7 +10,15 @@ import java.util.List;
 public final class AccesoDtos {
     private AccesoDtos() {}
 
-    public record AccesosFuncionarioDto(Integer funcionarioId, List<GrupoSistemaDto> grupos) {}
+    public record AccesosFuncionarioDto(Integer funcionarioId, List<GrupoSistemaDto> grupos,
+                                        List<GrupoCorreoFuncionarioDto> gruposCorreo) {
+        public AccesosFuncionarioDto(Integer funcionarioId, List<GrupoSistemaDto> grupos) {
+            this(funcionarioId, grupos, List.of());
+        }
+    }
+
+    public record GrupoCorreoFuncionarioDto(Integer idGrupoCorreo, String nombre, String correo,
+                                            String estadoAcceso) {}
 
     public record MethasysPerfilAsignadoDto(Integer idSistema, String codigoCatalogo, String subgrupo,
                                              String nombreSistema, String estadoSistema) {}
@@ -40,14 +48,27 @@ public final class AccesoDtos {
     public record ActualizarAccesosRequest(
             List<@Valid CambioSolicitadoDto> cambios,
             List<@Valid CambioPerfilesDto> perfiles,
-            List<@Valid CambioPermisoCarpetaDto> permisosCarpeta) {
+            List<@Valid CambioPermisoCarpetaDto> permisosCarpeta,
+            List<@Valid CambioGrupoCorreoDto> gruposCorreo) {
         public ActualizarAccesosRequest(List<CambioSolicitadoDto> cambios) {
-            this(cambios, null, null);
+            this(cambios, null, null, null);
         }
         public ActualizarAccesosRequest(List<CambioSolicitadoDto> cambios, List<CambioPerfilesDto> perfiles) {
-            this(cambios, perfiles, null);
+            this(cambios, perfiles, null, null);
+        }
+        public ActualizarAccesosRequest(List<CambioSolicitadoDto> cambios, List<CambioPerfilesDto> perfiles,
+                                        List<CambioPermisoCarpetaDto> permisosCarpeta) {
+            this(cambios, perfiles, permisosCarpeta, null);
         }
     }
+
+    public record CambioGrupoCorreoDto(
+            @NotNull @Positive Integer idGrupoCorreo,
+            @NotNull @Pattern(regexp = "Habilitado|Deshabilitado") String estadoAnterior,
+            @NotNull @Pattern(regexp = "Habilitado|Deshabilitado") String estadoNuevo) {}
+
+    public record CambioGrupoCorreoHistorialDto(Integer idGrupoCorreo, String nombre, String correo,
+                                                String estadoAnterior, String estadoNuevo) {}
 
     public record CambioPermisoCarpetaDto(
             @NotNull @Positive Integer idAcceso,
@@ -100,7 +121,8 @@ public final class AccesoDtos {
             List<CambioPerfilesHistorialDto> perfiles,
             List<CambioPermisoCarpetaHistorialDto> permisosCarpeta,
             List<SistemaAprobadoDto> sistemasAprobados,
-            List<GrupoCorreoAprobadoDto> gruposCorreo) {}
+            List<GrupoCorreoAprobadoDto> gruposCorreo,
+            List<CambioGrupoCorreoHistorialDto> cambiosGruposCorreo) {}
 
     public record CambioPerfilesHistorialDto(
             Integer idSistema,

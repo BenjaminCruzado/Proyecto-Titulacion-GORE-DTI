@@ -101,7 +101,7 @@
 </ng-template>
 
 <ng-template #filaPreparacion let-recurso>
-  <div class="prepared-resource" [id]="targetRecursoId(recurso.key)" tabindex="-1" [class.unresolved]="!recurso.sistema">
+  <div class="prepared-resource" [class.folder-resource]="modo === 'carpetas-preparacion'" [id]="targetRecursoId(recurso.key)" tabindex="-1" [class.unresolved]="!recurso.sistema">
     <div class="resource-heading">
       <div class="resource-identity">
         @if (modo === 'carpetas-preparacion' && !recurso.sistema) {
@@ -109,7 +109,11 @@
         } @else {
           <strong>{{ recurso.nombre || 'Nombre no informado' }}</strong>
         }
-        <small>{{ recurso.codigo }}</small>
+        @if (modo === 'carpetas-preparacion' && !recurso.asignacionDirecta) {
+          <small class="folder-meta">{{ recurso.codigo }} · Solicitado: <strong>{{ recurso.permisoSolicitado || 'No informado' }}</strong></small>
+        } @else {
+          <small>{{ recurso.codigo }}</small>
+        }
         @if (!recurso.sistema) {
           @if (errorCatalogo()) { <em class="warning">No se pudo verificar este código en el catálogo.</em> }
           @else { <em class="warning">Código no encontrado en sistema_institucional.</em> }
@@ -119,17 +123,20 @@
       </div>
       @if (!recurso.perfiles.length) {
         <div class="decision-control" role="group" tabindex="-1" [id]="targetDecisionId(recurso.key)" [attr.aria-label]="'Decisión DTI para ' + recurso.nombre">
-          <button type="button" [class.reject-active]="decisionActual(recurso.key) === 'NO_HABILITAR'" [attr.aria-pressed]="decisionActual(recurso.key) === 'NO_HABILITAR'" [disabled]="!recurso.sistema || recurso.sistema.estadoSistema !== 'Activo' || decisionPlataformaBloqueada(recurso)" (click)="cambiarDecision(recurso.key, 'NO_HABILITAR')">Rechazar</button>
-          <button type="button" [class.approve-active]="decisionActual(recurso.key) === 'HABILITAR'" [attr.aria-pressed]="decisionActual(recurso.key) === 'HABILITAR'" [disabled]="!recurso.sistema || recurso.sistema.estadoSistema !== 'Activo' || decisionPlataformaBloqueada(recurso)" (click)="cambiarDecision(recurso.key, 'HABILITAR')">Aprobar</button>
+          @if (recurso.asignacionDirecta) {
+            <button type="button" [class.enable-active]="decisionActual(recurso.key) === 'HABILITAR'" [attr.aria-pressed]="decisionActual(recurso.key) === 'HABILITAR'" [disabled]="!recurso.sistema || recurso.sistema.estadoSistema !== 'Activo' || decisionPlataformaBloqueada(recurso)" (click)="cambiarDecision(recurso.key, 'HABILITAR')">Habilitar</button>
+          } @else {
+            <button type="button" [class.reject-active]="decisionActual(recurso.key) === 'NO_HABILITAR'" [attr.aria-pressed]="decisionActual(recurso.key) === 'NO_HABILITAR'" [disabled]="!recurso.sistema || recurso.sistema.estadoSistema !== 'Activo' || decisionPlataformaBloqueada(recurso)" (click)="cambiarDecision(recurso.key, 'NO_HABILITAR')">Rechazar</button>
+            <button type="button" [class.approve-active]="decisionActual(recurso.key) === 'HABILITAR'" [attr.aria-pressed]="decisionActual(recurso.key) === 'HABILITAR'" [disabled]="!recurso.sistema || recurso.sistema.estadoSistema !== 'Activo' || decisionPlataformaBloqueada(recurso)" (click)="cambiarDecision(recurso.key, 'HABILITAR')">Aprobar</button>
+          }
         </div>
       }
     </div>
     @if (modo === 'carpetas-preparacion' && editarPermisoCarpeta) {
-      @if (decisionActual(recurso.key) === 'NO_HABILITAR') {
-        <div class="resource-details"><span class="detail-label">Permiso solicitado</span><span class="requested-permission">{{ recurso.permisoSolicitado || 'No informado' }}</span><p class="folder-no-permission">No se habilitará el permiso solicitado.</p></div>
+      @if (!recurso.asignacionDirecta && decisionActual(recurso.key) === 'NO_HABILITAR') {
+        <div class="resource-details"><p class="folder-no-permission">No se habilitará el permiso solicitado.</p></div>
       } @else if (decisionActual(recurso.key) === 'HABILITAR') {
         <div class="resource-details">
-          <span class="detail-label">Permiso solicitado</span><span class="requested-permission">{{ recurso.permisoSolicitado || 'No informado' }}</span>
           <div class="folder-permission-control"><strong>Permiso que se aplicará</strong>
             <div class="permission-options" role="group" tabindex="-1" [id]="targetPermisoId(recurso.key)" [attr.aria-label]="'Permiso final para carpeta ' + recurso.nombre">
               <button type="button" [class.active]="recurso.permisoPreparado === 'LECTURA'" [attr.aria-pressed]="recurso.permisoPreparado === 'LECTURA'" [disabled]="!recurso.sistema || recurso.sistema.estadoSistema !== 'Activo'" (click)="cambiarPermiso(recurso.key, 'LECTURA')">Solo lectura</button>
@@ -137,8 +144,6 @@
             </div>
           </div>
         </div>
-      } @else {
-        <div class="resource-details"><span class="detail-label">Permiso solicitado</span><span class="requested-permission">{{ recurso.permisoSolicitado || 'No informado' }}</span></div>
       }
     }
     @if (recurso.perfiles.length) {
@@ -151,8 +156,12 @@
               @if (perfil.asignacionDirecta && !recurso.asignacionDirecta) { <small class="profile-additional-badge" title="Perfil adicional del catálogo (asignación directa DTI)">+</small> }
             </div>
             <div class="decision-control" role="group" tabindex="-1" [id]="targetDecisionId(perfil.key)" [attr.aria-label]="'Decisión DTI para ' + perfil.perfil + ' (' + recurso.codigo + ')'" [attr.data-request-key]="perfil.key">
-              <button type="button" [class.reject-active]="decisionActual(perfil.key) === 'NO_HABILITAR'" [attr.aria-pressed]="decisionActual(perfil.key) === 'NO_HABILITAR'" [disabled]="!perfil.perfilInformado || !recurso.sistema || recurso.sistema.estadoSistema !== 'Activo' || decisionPlataformaBloqueada(recurso)" (click)="cambiarDecision(perfil.key, 'NO_HABILITAR')">Rechazar</button>
-              <button type="button" [class.approve-active]="decisionActual(perfil.key) === 'HABILITAR'" [attr.aria-pressed]="decisionActual(perfil.key) === 'HABILITAR'" [disabled]="!perfil.perfilInformado || !recurso.sistema || recurso.sistema.estadoSistema !== 'Activo' || decisionPlataformaBloqueada(recurso)" (click)="cambiarDecision(perfil.key, 'HABILITAR')">Aprobar</button>
+              @if (perfil.asignacionDirecta) {
+                <button type="button" [class.enable-active]="decisionActual(perfil.key) === 'HABILITAR'" [attr.aria-pressed]="decisionActual(perfil.key) === 'HABILITAR'" [disabled]="!perfil.perfilInformado || !recurso.sistema || recurso.sistema.estadoSistema !== 'Activo' || decisionPlataformaBloqueada(recurso)" (click)="cambiarDecision(perfil.key, 'HABILITAR')">Habilitar</button>
+              } @else {
+                <button type="button" [class.reject-active]="decisionActual(perfil.key) === 'NO_HABILITAR'" [attr.aria-pressed]="decisionActual(perfil.key) === 'NO_HABILITAR'" [disabled]="!perfil.perfilInformado || !recurso.sistema || recurso.sistema.estadoSistema !== 'Activo' || decisionPlataformaBloqueada(recurso)" (click)="cambiarDecision(perfil.key, 'NO_HABILITAR')">Rechazar</button>
+                <button type="button" [class.approve-active]="decisionActual(perfil.key) === 'HABILITAR'" [attr.aria-pressed]="decisionActual(perfil.key) === 'HABILITAR'" [disabled]="!perfil.perfilInformado || !recurso.sistema || recurso.sistema.estadoSistema !== 'Activo' || decisionPlataformaBloqueada(recurso)" (click)="cambiarDecision(perfil.key, 'HABILITAR')">Aprobar</button>
+              }
             </div>
           </div>
         }

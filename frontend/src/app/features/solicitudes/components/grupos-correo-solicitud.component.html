@@ -51,8 +51,7 @@
             <div class="mail-heading">
               <span><strong>{{ grupo.catalogo?.nombre }}</strong><small>{{ grupo.catalogo?.correo }}</small></span>
               <div class="decision-control" role="group" [id]="targetDecisionId(grupo.key)" [attr.aria-label]="'Decisión para el grupo de correo ' + grupo.catalogo?.nombre">
-                <button type="button" [class.reject-active]="grupo.decision === 'NO_HABILITAR'" [attr.aria-pressed]="grupo.decision === 'NO_HABILITAR'" (click)="cambiarDecision(grupo.key, 'NO_HABILITAR')">Rechazar</button>
-                <button type="button" [class.approve-active]="grupo.decision === 'HABILITAR'" [attr.aria-pressed]="grupo.decision === 'HABILITAR'" (click)="cambiarDecision(grupo.key, 'HABILITAR')">Aprobar</button>
+                <button type="button" [class.enable-active]="grupo.decision === 'HABILITAR'" [attr.aria-pressed]="grupo.decision === 'HABILITAR'" (click)="cambiarDecision(grupo.key, 'HABILITAR')">Habilitar</button>
               </div>
             </div>
           </article>

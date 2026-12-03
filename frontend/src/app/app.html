@@ -16,13 +16,16 @@
       <p class="navigation-label">Módulo 1</p>
       <nav class="primary-navigation">
         <a routerLink="/funcionarios" routerLinkActive="active">
-          <span class="navigation-icon material-symbols-outlined" aria-hidden="true">badge</span>
+          <span class="navigation-icon material-symbols-outlined" aria-hidden="true">groups</span>
           <span>Directorio de Funcionarios</span>
         </a>
         @if (usuario.rol === 'PersonalDTI') {
           <a routerLink="/solicitudes" routerLinkActive="active">
             <span class="navigation-icon material-symbols-outlined" aria-hidden="true">inbox</span>
-            <span>Solicitudes recibidas</span>
+            <span>Solicitudes Recibidas</span>
+            @if (solicitudesRecibidas() + solicitudesPendientes() > 0) {
+              <span class="request-count" [class.request-count-pending]="solicitudesRecibidas() === 0">{{ solicitudesRecibidas() + solicitudesPendientes() }}</span>
+            }
           </a>
         }
       </nav>

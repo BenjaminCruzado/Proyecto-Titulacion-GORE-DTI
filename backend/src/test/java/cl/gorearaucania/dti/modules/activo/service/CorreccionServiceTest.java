@@ -34,24 +34,42 @@ class CorreccionServiceTest {
     @BeforeEach void init(){service=new CorreccionService(repo,activos,historial);}
 
     @Test void solicitaCorreccionParaAsignacionDeCualquierCategoriaSinCambiarSuVigencia(){
-        when(repo.activoIdAsignacion(51)).thenReturn(8);when(repo.bloquearAsignacion(51)).thenReturn(base(51,8,20));
+        when(repo.referenciaAsignacion(51)).thenReturn(new ReferenciaAsignacion(51,8,20));
+        when(repo.bloquearFuncionario(20)).thenReturn("Activo");
+        when(repo.bloquearAsignacion(51)).thenReturn(base(51,8,20));
         when(repo.tienePendiente(51)).thenReturn(false);when(repo.crearSolicitud(51,99,"Asignación equivocada")).thenReturn(70);
         when(repo.obtener(70)).thenReturn(dto(70,51,8,"Pendiente",99,null));
         try(MockedStatic<ActorActual> actor=mockStatic(ActorActual.class)){
             actor.when(ActorActual::idFuncionario).thenReturn(99);
             assertEquals("Pendiente",service.solicitar(new SolicitudRequest(51," Asignación equivocada ")).estado());
         }
+        verify(repo).bloquearFuncionario(20);verify(repo).bloquearActivo(8);
         verify(repo).crearSolicitud(51,99,"Asignación equivocada");verifyNoInteractions(historial);
         verify(repo,never()).cerrarAdministrativamente(anyInt());verify(repo,never()).devolverActivoAStock(anyInt());
     }
 
     @Test void impideSolicitudDuplicadaPendiente(){
-        when(repo.activoIdAsignacion(51)).thenReturn(8);when(repo.bloquearAsignacion(51)).thenReturn(base(51,8,20));when(repo.tienePendiente(51)).thenReturn(true);
+        when(repo.referenciaAsignacion(51)).thenReturn(new ReferenciaAsignacion(51,8,20));
+        when(repo.bloquearFuncionario(20)).thenReturn("Activo");
+        when(repo.bloquearAsignacion(51)).thenReturn(base(51,8,20));when(repo.tienePendiente(51)).thenReturn(true);
         assertEquals(HttpStatus.CONFLICT,assertThrows(ResponseStatusException.class,()->service.solicitar(new SolicitudRequest(51,"Motivo"))).getStatusCode());
         verify(repo,never()).crearSolicitud(anyInt(),anyInt(),anyString());
     }
 
+    @Test void rechazaSolicitudDeCorreccionSiElFuncionarioYaFueDesactivado(){
+        when(repo.referenciaAsignacion(51)).thenReturn(new ReferenciaAsignacion(51,8,20));
+        when(repo.bloquearFuncionario(20)).thenReturn("Desactivado");
+
+        assertEquals(HttpStatus.CONFLICT,assertThrows(ResponseStatusException.class,
+                ()->service.solicitar(new SolicitudRequest(51,"Motivo"))).getStatusCode());
+
+        verify(repo,never()).bloquearActivo(anyInt());
+        verify(repo,never()).bloquearAsignacion(anyInt());
+        verify(repo,never()).crearSolicitud(anyInt(),anyInt(),anyString());
+    }
+
     @Test void impideQueSolicitanteResuelvaSuPropiaSolicitud(){
+        when(repo.funcionarioDeCorreccion(70)).thenReturn(20);when(repo.bloquearFuncionario(20)).thenReturn("Activo");
         when(repo.bloquearSolicitud(70)).thenReturn(lock(70,"Pendiente"));
         try(MockedStatic<ActorActual> actor=mockStatic(ActorActual.class)){
             actor.when(ActorActual::idFuncionario).thenReturn(99);
@@ -61,6 +79,7 @@ class CorreccionServiceTest {
     }
 
     @Test void aprobacionCierraLaAsignacionActualYRegistraSoloCorreccionAdmin(){
+        when(repo.funcionarioDeCorreccion(70)).thenReturn(20);when(repo.bloquearFuncionario(20)).thenReturn("Activo");
         when(repo.bloquearSolicitud(70)).thenReturn(lock(70,"Pendiente"));when(repo.asignacionesVigentes(8)).thenReturn(List.of(new AsignacionActual(51,20)));
         when(repo.bloquearAsignacion(51)).thenReturn(base(51,8,20));when(repo.cerrarAdministrativamente(51)).thenReturn(1);
         when(repo.devolverActivoAStock(8)).thenReturn(1);when(repo.resolver(70,"Aprobada",101)).thenReturn(1);
@@ -74,6 +93,7 @@ class CorreccionServiceTest {
     }
 
     @Test void rechazoMantieneLaAsignacionYGuardaMotivoEnEventoAdministrativo(){
+        when(repo.funcionarioDeCorreccion(70)).thenReturn(20);when(repo.bloquearFuncionario(20)).thenReturn("Activo");
         when(repo.bloquearSolicitud(70)).thenReturn(lock(70,"Pendiente"));when(repo.asignacionesVigentes(8)).thenReturn(List.of(new AsignacionActual(51,20)));
         when(repo.bloquearAsignacion(51)).thenReturn(base(51,8,20));when(repo.resolver(70,"Rechazada",101)).thenReturn(1);
         try(MockedStatic<ActorActual> actor=mockStatic(ActorActual.class)){
@@ -85,7 +105,9 @@ class CorreccionServiceTest {
     }
 
     @Test void rechazaSolicitudParaAsignacionInconsistente(){
-        when(repo.activoIdAsignacion(51)).thenReturn(8);when(repo.bloquearAsignacion(51)).thenReturn(new SolicitudBase(51,8,20,"Vigente","Disponible",null));
+        when(repo.referenciaAsignacion(51)).thenReturn(new ReferenciaAsignacion(51,8,20));
+        when(repo.bloquearFuncionario(20)).thenReturn("Activo");
+        when(repo.bloquearAsignacion(51)).thenReturn(new SolicitudBase(51,8,20,"Vigente","Disponible",null));
         assertEquals(HttpStatus.CONFLICT,assertThrows(ResponseStatusException.class,()->service.solicitar(new SolicitudRequest(51,"Motivo"))).getStatusCode());
         verifyNoInteractions(historial);
     }
@@ -96,6 +118,7 @@ class CorreccionServiceTest {
     }
 
     @Test void intentoDeResolverUnaSolicitudYaProcesadaDevuelveConflicto(){
+        when(repo.funcionarioDeCorreccion(70)).thenReturn(20);when(repo.bloquearFuncionario(20)).thenReturn("Activo");
         when(repo.bloquearSolicitud(70)).thenReturn(lock(70,"Aprobada"));
         try(MockedStatic<ActorActual> actor=mockStatic(ActorActual.class)){
             actor.when(ActorActual::idFuncionario).thenReturn(101);
@@ -105,6 +128,7 @@ class CorreccionServiceTest {
     }
 
     @Test void errorAlRegistrarAuditoriaRevierteTodaLaCorreccion(){
+        when(repo.funcionarioDeCorreccion(70)).thenReturn(20);when(repo.bloquearFuncionario(20)).thenReturn("Activo");
         when(repo.bloquearSolicitud(70)).thenReturn(lock(70,"Pendiente"));when(repo.asignacionesVigentes(8)).thenReturn(List.of(new AsignacionActual(51,20)));
         when(repo.bloquearAsignacion(51)).thenReturn(base(51,8,20));when(repo.cerrarAdministrativamente(51)).thenReturn(1);
         when(repo.devolverActivoAStock(8)).thenReturn(1);when(repo.resolver(70,"Aprobada",101)).thenReturn(1);
