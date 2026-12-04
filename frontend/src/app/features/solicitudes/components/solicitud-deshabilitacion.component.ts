@@ -131,11 +131,21 @@ export class SolicitudDeshabilitacionComponent implements OnInit {
 
   taskSubtitle(task: DeshabilitacionChecklistTask): string {
     const detail = task.detalle?.trim() ?? '';
-    if (!detail) return '';
-    if (task.tipoRelacion === 'ACCESO') return detail.split('·')[0].trim();
+    if (task.tipoRelacion === 'ACCESO') return detail ? detail.split('·')[0].trim() : '';
     if (task.tipoRelacion === 'GRUPO_CORREO') return detail;
-    const serial = detail.split('·').map((part) => part.trim()).find((part) => /^Serie\s+/i.test(part));
-    return serial ?? detail.split('·').map((part) => part.trim()).filter(Boolean)[0] ?? '';
+    const serialValue = task.numeroSerie?.trim()
+      || detail.split('·').map((part) => part.trim()).find((part) => /^Serie\s+/i.test(part))?.replace(/^Serie\s+/i, '')
+      || '';
+    return `S/N: ${serialValue || 'Sin serie'}`;
+  }
+
+  taskTitle(task: DeshabilitacionChecklistTask): string {
+    if (task.tipoRelacion !== 'ACTIVO') return task.titulo;
+    const tipo = task.tipoActivo?.trim();
+    if (tipo) return tipo;
+    const modelo = task.modeloActivo?.trim();
+    if (modelo) return modelo;
+    return `Activo #${task.idRelacion}`;
   }
 
   formatRut(value: string | null | undefined): string {

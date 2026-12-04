@@ -44,12 +44,12 @@
             <div class="task-grid">@for (task of group.tasks; track task.idTarea) {
               <button class="task-row" [class.completed]="task.completada" type="button" [disabled]="savingTask() !== null || loading() || running() || !checklistEditable()" [attr.aria-pressed]="task.completada" [attr.aria-label]="(task.completada ? 'Marcar pendiente: ' : 'Marcar completada: ') + task.titulo" (click)="markTask(task, !task.completada)">
                 <span class="task-state-icon material-symbols-outlined" aria-hidden="true">{{ task.completada ? 'check_circle' : 'radio_button_unchecked' }}</span>
-                <span class="task-copy"><strong>{{ task.titulo }}</strong>@if(taskSubtitle(task)){<small>{{ taskSubtitle(task) }}</small>}</span>
+                <span class="task-copy"><strong>{{ taskTitle(task) }}</strong>@if(taskSubtitle(task)){<small>{{ taskSubtitle(task) }}</small>}</span>
               </button>
             }</div>
           </section>
         } @empty { <p class="muted">No hay relaciones activas que requieran gestión operativa.</p> }
-        @if(hasStaleTasks()){<details class="stale-tasks"><summary>Historial de recursos que dejaron de estar vigentes</summary><div class="stale-list">@for(task of checklistData.tareas; track task.idTarea){@if(!task.vigente){<p><strong>{{ task.titulo }}</strong>@if(taskSubtitle(task)){<small>{{ taskSubtitle(task) }}</small>}</p>}}</div></details>}
+        @if(hasStaleTasks()){<details class="stale-tasks"><summary>Historial de recursos que dejaron de estar vigentes</summary><div class="stale-list">@for(task of checklistData.tareas; track task.idTarea){@if(!task.vigente){<p><strong>{{ taskTitle(task) }}</strong>@if(taskSubtitle(task)){<small>{{ taskSubtitle(task) }}</small>}</p>}}</div></details>}
       </section>
     }
     @if (data.bloqueos.length) { <section class="card alert-card"><h3>La operación requiere revisión</h3><ul>@for (block of data.bloqueos; track block) { <li>{{ block }}</li> }</ul></section> }
@@ -65,17 +65,16 @@
         <h2 id="confirm-title">Confirmar deshabilitación</h2>
         <button class="modal-close" type="button" aria-label="Cerrar confirmación" title="Cerrar" (click)="confirmOpen.set(false)">×</button>
       </header>
-      <p>¿Estás seguro de que deseas aprobar la deshabilitación de <strong>{{ data.identidad.nombreRegistrado }}</strong> ({{ formatRut(data.identidad.rutRegistrado) }})?</p>
+      <div class="target-identity">
+        <strong>{{ data.identidad.nombreRegistrado }}</strong>
+        <span>RUT {{ formatRut(data.identidad.rutRegistrado) }}</span>
+      </div>
       <div class="operation-summary">
-        <h3>Operaciones que realizará el sistema</h3>
+        <h3>Cambios que se aplicarán:</h3>
         <ul>
-          @if(data.accesos.length){<li>Revocar <strong>{{ data.accesos.length }} accesos y permisos internos</strong>.</li>}
-          @if(data.gruposCorreo.length){<li>Desactivar <strong>{{ data.gruposCorreo.length }} relaciones con grupos de correo</strong>.</li>}
-          @if(data.activos.length){<li>Devolver <strong>{{ data.activos.length }} activos liberables</strong> al stock general, sin asignarlos a bodega.</li>}
-          @if(data.correccionesPendientes.length){<li>Cancelar {{ data.correccionesPendientes.length }} correcciones pendientes asociadas, conservando sus solicitudes e historial.</li>}
-          @if(data.subordinados.length){<li>Eliminar {{ data.subordinados.length }} relaciones de jefatura; los funcionarios quedarán sin jefe asignado.</li>}
-          <li>Cambiar el estado del funcionario a <strong>Desactivado</strong>.</li>
-          <li>Conservar la información y los historiales, y registrar la aprobación en auditoría.</li>
+          <li>Se revocarán <strong>{{ data.accesos.length + data.gruposCorreo.length }} accesos y permisos</strong>.</li>
+          <li>Se devolverán <strong>{{ data.activos.length }} activos</strong> al stock general.</li>
+          <li>El estado del funcionario pasará a <strong>Desactivado</strong>.</li>
         </ul>
       </div>
       <div class="modal-actions"><button class="secondary" type="button" (click)="confirmOpen.set(false)">Cancelar</button><button class="danger" type="button" (click)="ejecutar()" [disabled]="!puedeConfirmarDeshabilitacion()">{{ running() ? 'Procesando…' : 'Confirmar deshabilitación' }}</button></div>

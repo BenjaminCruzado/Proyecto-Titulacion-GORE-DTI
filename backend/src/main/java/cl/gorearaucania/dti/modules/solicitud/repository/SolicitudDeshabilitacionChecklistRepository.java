@@ -26,6 +26,9 @@ public class SolicitudDeshabilitacionChecklistRepository {
         return jdbc.query("""
                 SELECT t.id_tarea,t.clave_tarea,t.tipo_relacion,t.id_relacion,t.categoria,t.titulo,t.detalle,
                        t.vigente,t.completada,t.version,t.huella_recurso,t.recurso_snapshot::text,
+                       t.recurso_snapshot ->> 'tipo' AS tipo_activo,
+                       t.recurso_snapshot ->> 'modelo' AS modelo_activo,
+                       t.recurso_snapshot ->> 'serie' AS numero_serie,
                        t.id_funcionario_ultima_marca,t.fecha_ultima_marca,
                        NULLIF(CONCAT_WS(' ',NULLIF(BTRIM(f.primer_nombre),''),NULLIF(BTRIM(f.segundo_nombre),''),
                            NULLIF(BTRIM(f.primer_apellido),''),NULLIF(BTRIM(f.segundo_apellido),'')),'') AS ultima_marca_nombre
@@ -37,7 +40,8 @@ public class SolicitudDeshabilitacionChecklistRepository {
                 rs.getString("categoria"), rs.getString("titulo"), rs.getString("detalle"), rs.getBoolean("vigente"),
                 rs.getBoolean("completada"), rs.getLong("version"), rs.getString("huella_recurso").trim(),
                 rs.getString("recurso_snapshot"),(Integer)rs.getObject("id_funcionario_ultima_marca"),
-                rs.getString("ultima_marca_nombre"),rs.getObject("fecha_ultima_marca",OffsetDateTime.class)), solicitudId);
+                rs.getString("ultima_marca_nombre"),rs.getObject("fecha_ultima_marca",OffsetDateTime.class),
+                rs.getString("tipo_activo"),rs.getString("modelo_activo"),rs.getString("numero_serie")), solicitudId);
     }
 
     public void insertar(int solicitudId, NuevaTarea tarea) {
@@ -96,5 +100,5 @@ public class SolicitudDeshabilitacionChecklistRepository {
     public record Tarea(long id, String clave, String tipoRelacion, int idRelacion, String categoria,
             String titulo, String detalle, boolean vigente, boolean completada, long version,
             String huella, String snapshot,Integer idFuncionarioUltimaMarca,String ultimaMarcaNombre,
-            OffsetDateTime fechaUltimaMarca) {}
+            OffsetDateTime fechaUltimaMarca, String tipoActivo, String modeloActivo, String numeroSerie) {}
 }

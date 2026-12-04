@@ -101,6 +101,33 @@ dd { min-width: 0; margin: 0; overflow-wrap: anywhere; }
 .json-modal-actions [role='status'] { color: #475467; }
 .folder-audit-list dd { display: grid; gap: .25rem; }
 .permission-modified { justify-self: start; margin-top: .2rem; padding: .2rem .45rem; border-radius: .3rem; background: #fff4e5; color: #93370d; font-size: .8rem; }
+.habilitacion-confirm-backdrop { position: fixed; inset: 0; z-index: 1100; display: grid; place-items: center; padding: 1rem; background: rgb(15 23 42 / 48%); }
+.habilitacion-confirm-modal { width: min(650px, 100%); max-height: 90vh; overflow: auto; padding: 22px; border: 1px solid #e2e8f0; border-top: 4px solid #2563eb; border-radius: 14px; background: #fff; box-shadow: 0 24px 48px rgb(15 23 42 / 24%); }
+.habilitacion-confirm-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: -2px 0 12px; }
+.habilitacion-confirm-header h2 { margin: 0; font-size: 20px; }
+.habilitacion-confirm-close { display: grid; flex: 0 0 32px; width: 32px; height: 32px; place-items: center; padding: 0 0 2px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: #64748b; font: inherit; font-size: 24px; line-height: 1; cursor: pointer; }
+.habilitacion-confirm-close:hover:not(:disabled) { border-color: #e2e8f0; background: #f8fafc; color: #334155; }
+.habilitacion-confirm-close:disabled { opacity: .5; cursor: not-allowed; }
+.habilitacion-confirm-identity { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; margin: 4px 0 0; }
+.habilitacion-confirm-identity strong { color: #0f172a; font-size: 16px; font-weight: 600; }
+.habilitacion-confirm-identity > span { margin-top: 2px; color: #64748b; font-size: 14px; }
+.habilitacion-confirm-summary { margin-top: 16px; padding: 16px; border: 1px solid #e2e8f0; border-radius: 12px; background: #f8fafc; }
+.habilitacion-confirm-summary h3 { margin: 0 0 10px; }
+.habilitacion-confirm-summary > ul { margin: 0; padding-left: 20px; }
+.habilitacion-confirm-summary > ul > li + li { margin-top: 6px; }
+.habilitacion-detail-toggle { margin-left: 6px; padding: 0; border: 0; background: transparent; color: #2563eb; cursor: pointer; font: inherit; font-size: 12px; }
+.habilitacion-detail-toggle:hover { text-decoration: underline; }
+.habilitacion-detail-list { max-height: 10rem; overflow-y: auto; margin-top: 8px; padding: 8px 10px; border: 1px solid #e2e8f0; border-radius: 8px; background: #fff; }
+.habilitacion-detail-group + .habilitacion-detail-group { margin-top: 8px; padding-top: 8px; border-top: 1px solid #e2e8f0; }
+.habilitacion-detail-group h4 { margin: 0 0 4px; color: #334155; font-size: 12px; }
+.habilitacion-detail-group ul { display: grid; gap: 4px; margin: 0; padding-left: 18px; color: #475569; font-size: 12px; }
+.habilitacion-detail-group li > span { margin-left: 6px; color: #64748b; }
+.habilitacion-confirm-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 22px; }
+.habilitacion-cancel-button, .habilitacion-submit-button { min-height: 40px; padding: 0 14px; border: 1px solid #cbd5e1; border-radius: 8px; font: inherit; font-weight: 600; cursor: pointer; }
+.habilitacion-cancel-button { background: #fff; color: #334155; }
+.habilitacion-submit-button { border-color: #2563eb; background: #2563eb; color: #fff; }
+.habilitacion-submit-button:hover:not(:disabled) { border-color: #1d4ed8; background: #1d4ed8; }
+.habilitacion-cancel-button:disabled, .habilitacion-submit-button:disabled { opacity: .5; cursor: not-allowed; }
 @media (max-width: 700px) {
   .detail-page { padding: 1rem; }
   .page-header { align-items: flex-start; flex-direction: column; }

@@ -12,6 +12,7 @@
 .mail-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
 .mail-heading > span { min-width: 0; overflow-wrap: anywhere; }
 .mail-heading small { display: block; margin-top: .2rem; color: #667085; }
+.mail-heading strong .catalog-origin-plus { display: inline; margin-left: 4px; color: #2563eb; font-size: inherit; font-weight: 600; }
 .decision-control { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: 0; border-radius: 0; background: transparent; }
 .decision-control button { flex: 1; padding: .35rem .45rem; border: 1px solid #cbd5e1; border-radius: 6px; background: #fff; color: #334155; font: inherit; font-size: .72rem; font-weight: 600; white-space: nowrap; box-shadow: 0 1px 2px rgba(15, 23, 42, .04); cursor: pointer; }
 .decision-control button.approve-active { border-color: #86efac; background: #dcfce7; color: #15803d; font-weight: 700; }

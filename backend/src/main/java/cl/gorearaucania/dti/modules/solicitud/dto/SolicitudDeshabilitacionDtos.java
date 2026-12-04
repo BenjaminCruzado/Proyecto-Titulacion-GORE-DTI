@@ -14,7 +14,8 @@ public final class SolicitudDeshabilitacionDtos {
 
     public record TareaChecklistDto(long idTarea, String clave, String tipoRelacion, int idRelacion,
             String categoria, String titulo, String detalle, boolean vigente, boolean completada,
-            long version,Integer idFuncionarioUltimaMarca,String ultimaMarcaNombre,OffsetDateTime fechaUltimaMarca) {}
+            long version,Integer idFuncionarioUltimaMarca,String ultimaMarcaNombre,OffsetDateTime fechaUltimaMarca,
+            String tipoActivo, String modeloActivo, String numeroSerie) {}
 
     public record ChecklistDto(int idSolicitud, long revision, String snapshotHash, int tareasVigentes,
             int tareasCompletadas, boolean permiteAprobar, List<TareaChecklistDto> tareas) {}

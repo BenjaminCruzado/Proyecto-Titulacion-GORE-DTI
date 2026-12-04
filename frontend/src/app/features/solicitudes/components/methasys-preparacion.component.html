@@ -64,6 +64,29 @@
           }
         </div>
       }
+      @if (methasysActivo()) {
+        @for (grupo of grupos(); track grupo.nombre) {
+          @for (subgrupo of subgruposCatalogoHabilitados(grupo); track subgrupo.nombre) {
+            <section class="resource-subgroup active-catalog-profiles">
+              <h4>{{ subgrupo.nombre }}</h4>
+              <div class="profile-list">
+                @for (perfil of subgrupo.perfiles; track perfil.sistema.idSistema) {
+                  <article class="profile-card" [id]="targetPerfilId(perfil.sistema.idSistema)" tabindex="-1">
+                    <div class="profile-heading">
+                      <div><strong>{{ perfil.sistema.nombre }}<span class="catalog-additional-plus" title="Perfil adicional del catálogo (asignación directa DTI)">+</span></strong><small>{{ perfil.sistema.codigoCatalogo }}</small></div>
+                      <div class="decision-control" role="group" [id]="targetDecisionId(perfil.sistema.idSistema)"
+                        [attr.aria-label]="'Decisión DTI para ' + perfil.sistema.nombre">
+                        <button type="button" class="enable-active" aria-pressed="true"
+                          (click)="cambiarDecision(perfil.sistema.idSistema, 'HABILITAR')">Habilitar</button>
+                      </div>
+                    </div>
+                  </article>
+                }
+              </div>
+            </section>
+          }
+        }
+      }
       @if (catalogoCompletoVisible()) {
         <div class="catalog-divider"><span>Recursos adicionales del catálogo (asignación directa DTI)</span></div>
         <ng-container [ngTemplateOutlet]="catalogoMethasys"></ng-container>

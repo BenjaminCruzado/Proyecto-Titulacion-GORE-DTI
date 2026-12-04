@@ -10,10 +10,14 @@ import { SolicitudDeshabilitacionComponent } from '../components/solicitud-desha
 import { EstadoSolicitud, SolicitudDetalle, JsonValue, SolicitudPreparacion } from '../models/solicitud.model';
 import { SolicitudesApiService } from '../services/solicitudes-api.service';
 import { RutFormatPipe } from '../../../shared/pipes/rut-format.pipe';
+import { AuthService } from '../../../core/auth/auth.service';
 
 interface CampoJson { key: string; value: JsonValue | undefined; }
 interface SeccionJson { titulo: string; campos: { key: string; etiqueta: string }[]; }
 interface RequisitoPendiente { mensaje: string; destino: string | null; }
+interface RecursoDetalleHabilitacion { categoria: string; nombre: string; codigo: string; detalle?: string; }
+interface CorreoDetalleHabilitacion { categoria: string; nombre: string; correo: string; }
+interface ElementoDetalleHabilitacion { nombre: string; codigo?: string; detalle?: string; correo?: string; }
 interface CarpetaEvaluadaSnapshot {
   claveOrigen: string;
   codigoCatalogo: string;
@@ -33,6 +37,7 @@ interface CarpetaEvaluadaSnapshot {
   styleUrl: './solicitud-detalle-page.component.scss',
 })
 export class SolicitudDetallePageComponent implements OnInit, OnDestroy {
+  readonly auth = inject(AuthService);
   private readonly api = inject(SolicitudesApiService);
   private readonly route = inject(ActivatedRoute);
 
@@ -46,6 +51,8 @@ export class SolicitudDetallePageComponent implements OnInit, OnDestroy {
   readonly aprobando = signal(false);
   readonly mensajeAprobacion = signal('');
   readonly errorAprobacion = signal('');
+  readonly confirmacionHabilitacionVisible = signal(false);
+  readonly detalleHabilitacionVisible = signal(false);
   readonly deshabilitacionListaParaAprobar = signal(false);
   readonly progreso = signal<SolicitudPreparacion | null>(null);
   readonly jsonOriginalVisible = signal(false);
@@ -440,6 +447,7 @@ export class SolicitudDetallePageComponent implements OnInit, OnDestroy {
         const actual = this.detalle();
         if (actual) this.detalle.set({ ...actual, estadoSolicitud: resultado.estadoSolicitud });
         this.mensajeAprobacion.set('Solicitud aprobada. Se creó el funcionario correctamente.');
+        this.confirmacionHabilitacionVisible.set(false);
         this.aprobando.set(false);
         this.api.obtener(id).subscribe({ next: (detalle) => this.detalle.set(detalle), error: () => undefined });
       },
@@ -448,6 +456,64 @@ export class SolicitudDetallePageComponent implements OnInit, OnDestroy {
         this.aprobando.set(false);
       },
     });
+  }
+
+  abrirConfirmacionHabilitacion(): void {
+    if (!this.puedeAprobarHabilitacion()) return;
+    this.errorAprobacion.set('');
+    this.detalleHabilitacionVisible.set(false);
+    this.confirmacionHabilitacionVisible.set(true);
+  }
+
+  cerrarConfirmacionHabilitacion(): void {
+    if (!this.aprobando() && !this.guardandoProgreso()) this.confirmacionHabilitacionVisible.set(false);
+  }
+
+  private recursosHabilitacionParaConfirmar(): RecursoDetalleHabilitacion[] {
+    return [
+      ...(this.accesosPreparacion?.detalleHabilitacion() ?? []),
+      ...(this.carpetasPreparacion?.detalleHabilitacion() ?? []),
+      ...(this.methasysPreparacion?.detalleHabilitacion() ?? []),
+    ];
+  }
+
+  private correosHabilitacionParaConfirmar(): CorreoDetalleHabilitacion[] {
+    return this.gruposCorreoPreparacion?.detalleHabilitacion() ?? [];
+  }
+
+  totalAccesosYCorreosHabilitacion(): number {
+    return this.recursosHabilitacionParaConfirmar().length + this.correosHabilitacionParaConfirmar().length;
+  }
+
+  detalleHabilitacionPorCategoria(): { categoria: string; elementos: ElementoDetalleHabilitacion[] }[] {
+    const grupos = new Map<string, ElementoDetalleHabilitacion[]>();
+    for (const recurso of this.recursosHabilitacionParaConfirmar()) {
+      const elementos = grupos.get(recurso.categoria) ?? [];
+      elementos.push({ nombre: recurso.nombre, codigo: recurso.codigo, detalle: recurso.detalle });
+      grupos.set(recurso.categoria, elementos);
+    }
+    for (const correo of this.correosHabilitacionParaConfirmar()) {
+      const elementos = grupos.get(correo.categoria) ?? [];
+      elementos.push({ nombre: correo.nombre, correo: correo.correo });
+      grupos.set(correo.categoria, elementos);
+    }
+    return [...grupos].map(([categoria, elementos]) => ({ categoria, elementos }));
+  }
+
+  nombreFuncionarioConfirmacionHabilitacion(): string {
+    const usuario = this.usuarioPreparacion?.exportarPreparacion();
+    return usuario ? [usuario.primerNombre, usuario.segundoNombre, usuario.primerApellido, usuario.segundoApellido]
+      .map((parte) => parte.trim()).filter(Boolean).join(' ') : '';
+  }
+
+  rutFuncionarioConfirmacionHabilitacion(): string {
+    return this.usuarioPreparacion?.exportarPreparacion().rut ?? '';
+  }
+
+  unidadFuncionarioConfirmacionHabilitacion(): string {
+    const unidad = this.usuarioPreparacion?.unidadSeleccionada()?.nombre
+      ?? this.usuarioPreparacion?.exportarPreparacion().busquedaUnidad;
+    return unidad?.trim() || 'No informada';
   }
 
   alternarCatalogoCarpetas(): void { this.carpetasPreparacion?.alternarCatalogoCompleto(); }

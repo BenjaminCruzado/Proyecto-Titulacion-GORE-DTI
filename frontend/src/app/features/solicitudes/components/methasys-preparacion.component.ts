@@ -102,7 +102,7 @@ export class MethasysPreparacionComponent implements OnChanges {
             this.sugeridoFormulario.set(exactos.length === 1 ? exactos[0] : pagina.contenido[0] ?? null);
           });
       }
-      if (this.catalogoCompletoVisible()) this.cargarCatalogoCompletoMethasys();
+      if (!this.cargando() && this.debeCargarCatalogoMethasys()) this.cargarCatalogoCompletoMethasys();
       return;
     }
     this.funcionarioSeleccionado.set(null);
@@ -169,12 +169,28 @@ export class MethasysPreparacionComponent implements OnChanges {
     const idsReferencia = new Set(seleccionados.map((perfil) => perfil.idSistema));
     const codigosReferencia = new Set(seleccionados.map((perfil) => this.normalizar(perfil.codigo)));
     return subgrupo.perfiles.filter((perfil) => !idsReferencia.has(perfil.sistema.idSistema)
-      && !codigosReferencia.has(this.normalizar(perfil.sistema.codigoCatalogo)));
+      && !codigosReferencia.has(this.normalizar(perfil.sistema.codigoCatalogo))
+      && perfil.decision !== 'HABILITAR');
+  }
+
+  perfilesCatalogoHabilitados(subgrupo: SubgrupoMethasys): PerfilMethasys[] {
+    const seleccionados = this.perfilesSeleccionados();
+    const idsReferencia = new Set(seleccionados.map((perfil) => perfil.idSistema));
+    const codigosReferencia = new Set(seleccionados.map((perfil) => this.normalizar(perfil.codigo)));
+    return subgrupo.perfiles.filter((perfil) => !idsReferencia.has(perfil.sistema.idSistema)
+      && !codigosReferencia.has(this.normalizar(perfil.sistema.codigoCatalogo))
+      && perfil.decision === 'HABILITAR');
   }
 
   subgruposCatalogoVisibles(grupo: GrupoMethasys): SubgrupoMethasys[] {
     return grupo.subgrupos
       .map((subgrupo) => ({ ...subgrupo, perfiles: this.perfilesCatalogoVisibles(subgrupo) }))
+      .filter((subgrupo) => subgrupo.perfiles.length > 0);
+  }
+
+  subgruposCatalogoHabilitados(grupo: GrupoMethasys): SubgrupoMethasys[] {
+    return grupo.subgrupos
+      .map((subgrupo) => ({ ...subgrupo, perfiles: this.perfilesCatalogoHabilitados(subgrupo) }))
       .filter((subgrupo) => subgrupo.perfiles.length > 0);
   }
 
@@ -201,6 +217,11 @@ export class MethasysPreparacionComponent implements OnChanges {
 
   private claveSubgrupoCatalogo(grupo: string, subgrupo: string): string {
     return `${grupo}::${subgrupo}`;
+  }
+
+  private debeCargarCatalogoMethasys(): boolean {
+    return this.catalogoCompletoVisible()
+      || (this.progreso?.methasysDirectos ?? []).some((perfil) => perfil.decision === 'HABILITAR');
   }
 
   private cargarCatalogoCompletoMethasys(): void {
@@ -291,6 +312,7 @@ export class MethasysPreparacionComponent implements OnChanges {
           ? restaurados.map(p => ({ ...p, decision: 'NO_HABILITAR' })) : restaurados);
         this.estadoConsulta.set(perfiles.length ? 'COMPLETA' : 'SIN_PERFILES');
         this.cargando.set(false);
+        if (this.debeCargarCatalogoMethasys()) this.cargarCatalogoCompletoMethasys();
       },
       error: (e: unknown) => {
         if (token !== this.consultaToken || this.funcionarioSeleccionado()?.id !== funcionario.id) return;
@@ -328,7 +350,8 @@ export class MethasysPreparacionComponent implements OnChanges {
           const restaurados = this.restaurarDecisiones(items, ref.idFuncionario);
           this.perfilesSeleccionados.set(this.decisionGlobalForzada() === 'NO_HABILITAR'
             ? restaurados.map(p => ({ ...p, decision: 'NO_HABILITAR' })) : restaurados);
-          this.estadoConsulta.set(items.length ? 'COMPLETA' : 'SIN_PERFILES'); this.cargando.set(false); },
+          this.estadoConsulta.set(items.length ? 'COMPLETA' : 'SIN_PERFILES'); this.cargando.set(false);
+          if (this.debeCargarCatalogoMethasys()) this.cargarCatalogoCompletoMethasys(); },
         error: () => { if (token !== this.consultaToken) return; this.estadoConsulta.set('ERROR'); this.error.set('No se pudo consultar Methasys.'); this.cargando.set(false); },
       });
       return;
@@ -365,6 +388,24 @@ export class MethasysPreparacionComponent implements OnChanges {
   exportarPreparacion(): PreparacionMethasys[] {
     return this.grupos().flatMap(g => g.subgrupos.flatMap(s => s.perfiles.map(p => ({ idSistema: p.sistema.idSistema,
       codigo: p.sistema.codigoCatalogo, decision: p.decision as DecisionPreparacion }))));
+  }
+  detalleHabilitacion(): { categoria: string; nombre: string; codigo: string; detalle: string }[] {
+    const aprobados = new Map<number, { categoria: string; nombre: string; codigo: string; detalle: string }>();
+    for (const perfil of this.perfilesSeleccionados()) {
+      if (perfil.decision !== 'HABILITAR') continue;
+      aprobados.set(perfil.idSistema, {
+        categoria: 'Methasys', nombre: perfil.nombre, codigo: perfil.codigo, detalle: perfil.subgrupo,
+      });
+    }
+    for (const grupo of this.grupos()) for (const subgrupo of grupo.subgrupos) for (const perfil of subgrupo.perfiles) {
+      if (perfil.decision !== 'HABILITAR') continue;
+      const id = perfil.sistema.idSistema;
+      if (!aprobados.has(id)) aprobados.set(id, {
+        categoria: 'Methasys', nombre: perfil.sistema.nombre, codigo: perfil.sistema.codigoCatalogo,
+        detalle: subgrupo.nombre,
+      });
+    }
+    return [...aprobados.values()];
   }
   exportarPerfilesDirectos(): PreparacionMethasys[] {
     const perfilesSolicitados = new Set(this.perfilesSeleccionados().map((perfil) => perfil.idSistema));

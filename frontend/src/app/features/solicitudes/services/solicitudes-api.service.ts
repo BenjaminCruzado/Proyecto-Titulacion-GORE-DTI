@@ -123,4 +123,7 @@ export interface DeshabilitacionChecklistTask {
   idFuncionarioUltimaMarca: number | null;
   ultimaMarcaNombre: string | null;
   fechaUltimaMarca: string | null;
+  tipoActivo: string | null;
+  modeloActivo: string | null;
+  numeroSerie: string | null;
 }

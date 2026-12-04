@@ -7,6 +7,7 @@ import cl.gorearaucania.dti.modules.activo.service.AsignacionService;
 import cl.gorearaucania.dti.modules.activo.service.HistorialActivoService;
 import cl.gorearaucania.dti.modules.solicitud.repository.SolicitudDeshabilitacionRepository;
 import cl.gorearaucania.dti.modules.solicitud.repository.SolicitudDeshabilitacionChecklistRepository;
+import cl.gorearaucania.dti.modules.solicitud.repository.SolicitudDeshabilitacionChecklistRepository.Tarea;
 import cl.gorearaucania.dti.modules.solicitud.repository.SolicitudDeshabilitacionRepository.*;
 import cl.gorearaucania.dti.security.AuthRepository;
 import cl.gorearaucania.dti.security.FuncionarioPrincipal;
@@ -78,7 +79,7 @@ class SolicitudDeshabilitacionServiceTest {
 
     @Test void normalizaKMinusculaYValidaSuDigitoVerificador() {
         String json="{\"usuario\":{\"rut\":\"1.000.005-k\",\"nombre\":\"José Pérez\"}}";
-        when(repository.buscarSolicitud(ID,false)).thenReturn(Optional.of(new SolicitudRow(ID,"ACC-TEST","Deshabilitacion","Pendiente",
+        lenient().when(repository.buscarSolicitud(ID,false)).thenReturn(Optional.of(new SolicitudRow(ID,"ACC-TEST","Deshabilitacion","Pendiente",
                 OffsetDateTime.parse("2026-12-01T10:00:00Z"),json)));
         when(repository.contarRutNormalizado("1000005K")).thenReturn(1);
         when(repository.buscarFuncionarioPorRut("1000005-K",false))
@@ -161,13 +162,35 @@ class SolicitudDeshabilitacionServiceTest {
         verify(repository).marcarProcesada(ID);
     }
 
+    @Test void checklistExponeTipoModeloYSerieDesdeElSnapshotDelActivo() {
+        fixture("{\"usuario\":{\"rut\":\"12345678-5\",\"nombre\":\"José Pérez\"}}", "Activo", 1);
+        when(repository.listarActivosFuncionario(7, true)).thenReturn(List.of(new ActivoRow(30, 17, "1321321",
+                "All in One", "Dell", "Latitude 5440", "1321313", "Asignado", null, "Vigente", 1, false)));
+        when(checklistRepository.cabecera(eq(ID), eq(true))).thenReturn(Optional.of(
+                new SolicitudDeshabilitacionChecklistRepository.Cabecera(0, "0".repeat(64))));
+        when(checklistRepository.cabecera(eq(ID), eq(false))).thenReturn(Optional.of(
+                new SolicitudDeshabilitacionChecklistRepository.Cabecera(1, "1".repeat(64))));
+        when(checklistRepository.tareas(eq(ID), eq(true))).thenReturn(new ArrayList<>());
+        when(checklistRepository.tareas(eq(ID), eq(false))).thenReturn(List.of(new Tarea(8, "ACTIVO:30", "ACTIVO", 30,
+                "Activos asignados", "1321321", "All in One · Serie 1321313", true, false, 1,
+                "hash", "{\"tipo\":\"All in One\",\"modelo\":\"Latitude 5440\",\"serie\":\"1321313\"}",
+                null, null, null, "All in One", "Latitude 5440", "1321313")));
+
+        var result = service.checklist(ID);
+
+        var activo = result.tareas().stream().filter(t -> "ACTIVO".equals(t.tipoRelacion())).findFirst().orElseThrow();
+        assertEquals("All in One", activo.tipoActivo());
+        assertEquals("Latitude 5440", activo.modeloActivo());
+        assertEquals("1321313", activo.numeroSerie());
+    }
+
     private void fixture(String json,String state,int count) {
-        when(repository.buscarSolicitud(ID,false)).thenReturn(Optional.of(new SolicitudRow(ID,"ACC-TEST","Deshabilitacion","Pendiente",
+        lenient().when(repository.buscarSolicitud(ID,false)).thenReturn(Optional.of(new SolicitudRow(ID,"ACC-TEST","Deshabilitacion","Pendiente",
                 OffsetDateTime.parse("2026-12-01T10:00:00Z"),json)));
         lenient().when(repository.buscarSolicitud(ID,true)).thenReturn(Optional.of(new SolicitudRow(ID,"ACC-TEST","Deshabilitacion","Pendiente",
                 OffsetDateTime.parse("2026-12-01T10:00:00Z"),json)));
         lenient().when(repository.contarRutNormalizado(anyString())).thenReturn(count);
-        if(count==1) when(repository.buscarFuncionarioPorRut("12345678-5",false)).thenReturn(List.of(funcionario(state)));
+        if(count==1) lenient().when(repository.buscarFuncionarioPorRut("12345678-5",false)).thenReturn(List.of(funcionario(state)));
         if(count==1) lenient().when(repository.buscarFuncionarioPorRut("12345678-5",true)).thenReturn(List.of(funcionario(state)));
         lenient().when(repository.listarActivosFuncionario(anyInt(),anyBoolean())).thenReturn(List.of());
         lenient().when(repository.listarAccesosHabilitados(anyInt(),anyBoolean())).thenReturn(List.of());

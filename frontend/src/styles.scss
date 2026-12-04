@@ -488,3 +488,5 @@ app-solicitud-detalle-page .processed-summary .original-json { border: 1px solid
 .catalog-subgroup-accordion[open] > summary::after { transform: rotate(180deg); }
 .catalog-subgroup-accordion > summary .subgroup-count { margin-left: auto; color: #64748B; font-size: .8rem; font-weight: 500; }
 .catalog-subgroup-profiles { margin-top: 12px; }
+/* Neutral placeholder for empty/unassigned values in data tables. */
+.empty-value { color: #94a3b8; }

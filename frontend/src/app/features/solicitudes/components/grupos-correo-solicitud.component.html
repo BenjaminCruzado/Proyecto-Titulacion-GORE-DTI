@@ -44,9 +44,19 @@
 
         </article>
       }
-      @if (catalogoCompletoVisible() && gruposAdicionales().length) {
+      @for (grupo of gruposAdicionalesHabilitados(); track grupo.key) {
+        <article class="mail-row prepared direct-mail" [id]="targetGrupoId(grupo.key)" tabindex="-1">
+          <div class="mail-heading">
+            <span><strong>{{ grupo.catalogo?.nombre }} <span class="catalog-origin-plus" title="Grupo adicional del catálogo (asignación directa DTI)">+</span></strong><small>{{ grupo.catalogo?.correo }}</small></span>
+            <div class="decision-control" role="group" [id]="targetDecisionId(grupo.key)" [attr.aria-label]="'Decisión para el grupo de correo ' + grupo.catalogo?.nombre">
+              <button type="button" class="enable-active" aria-pressed="true" (click)="cambiarDecision(grupo.key, 'HABILITAR')">Habilitar</button>
+            </div>
+          </div>
+        </article>
+      }
+      @if (catalogoCompletoVisible() && gruposCatalogoDisponibles().length) {
         <div class="catalog-divider"><span>Recursos adicionales del catálogo (asignación directa DTI)</span></div>
-        @for (grupo of gruposAdicionales(); track grupo.key) {
+        @for (grupo of gruposCatalogoDisponibles(); track grupo.key) {
           <article class="mail-row prepared direct-mail" [id]="targetGrupoId(grupo.key)" tabindex="-1">
             <div class="mail-heading">
               <span><strong>{{ grupo.catalogo?.nombre }}</strong><small>{{ grupo.catalogo?.correo }}</small></span>

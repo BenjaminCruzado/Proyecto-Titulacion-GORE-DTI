@@ -129,8 +129,11 @@ class SolicitudFichaRepositoryTest {
         ArgumentCaptor<String> sql = ArgumentCaptor.forClass(String.class);
         verify(jdbc).query(sql.capture(), any(RowMapper.class), org.mockito.ArgumentMatchers.eq(12));
         assertTrue(sql.getValue().contains("FROM public.auditoria_ficha"));
-        assertTrue(sql.getValue().contains("WHERE id_solicitud = ?"));
+        assertTrue(sql.getValue().contains("LEFT JOIN public.funcionario"));
+        assertTrue(sql.getValue().contains("a.id_funcionario_ti_registro"));
+        assertTrue(sql.getValue().contains("a.fecha_procesamiento"));
+        assertTrue(sql.getValue().contains("WHERE a.id_solicitud = ?"));
         assertTrue(sql.getValue().contains("Aprobacion_Habilitacion"));
-        assertTrue(sql.getValue().contains("ORDER BY fecha_procesamiento DESC, id_auditoria DESC"));
+        assertTrue(sql.getValue().contains("ORDER BY a.fecha_procesamiento DESC, a.id_auditoria DESC"));
     }
 }

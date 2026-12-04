@@ -56,7 +56,7 @@
         <div class="table-wrap"><table><thead><tr><th>Activo</th><th>Categoría</th><th>N.º de serie</th><th>Ubicación</th><th>Estado</th><th>Ingreso</th><th>Acciones</th></tr></thead>
           <tbody>@for (activo of page.contenido; track activo.idActivo) {
             <tr><td><strong>{{ activo.tipoEquipo }}</strong><small>{{ activo.marca }} {{ activo.modelo }} · {{ activo.identificadorVisual || ('ID ' + activo.idActivo) }}</small></td>
-              <td>{{ activo.categoriaEquipo }}</td><td class="code">{{ activo.numeroSerie || '—' }}</td><td>{{ activo.ubicacionBodega || (activo.estadoOperativo === 'Dado de Baja' ? 'Sin ubicación física' : '—') }}</td>
+              <td>{{ activo.categoriaEquipo }}</td><td class="code"><span [class.empty-value]="!activo.numeroSerie">{{ activo.numeroSerie || '—' }}</span></td><td>@if (activo.ubicacionBodega) { {{ activo.ubicacionBodega }} } @else if (activo.estadoOperativo === 'Dado de Baja') { Sin ubicación física } @else { <span class="empty-value">—</span> }</td>
               <td><span class="state-badge" [attr.data-state]="activo.estadoOperativo">{{ activo.etiquetaEstado }}</span></td>
               <td>{{ activo.fechaIngreso | date:'dd-MM-yyyy' }}</td>
               <td class="actions"><a [routerLink]="['/bodega/activos', activo.idActivo]">Detalle</a>

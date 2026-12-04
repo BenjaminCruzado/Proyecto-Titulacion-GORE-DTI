@@ -6,6 +6,7 @@ import cl.gorearaucania.dti.modules.solicitud.dto.SolicitudFichaDetalleDto;
 import cl.gorearaucania.dti.modules.solicitud.dto.SolicitudFichaPaginaDto;
 import cl.gorearaucania.dti.modules.solicitud.dto.SolicitudFichaResumenDto;
 import cl.gorearaucania.dti.modules.solicitud.dto.SolicitudEstadosResumenDto;
+import cl.gorearaucania.dti.modules.solicitud.dto.SolicitudAprobacionMetadataDto;
 import cl.gorearaucania.dti.modules.solicitud.repository.SolicitudFichaRepository;
 import cl.gorearaucania.dti.modules.solicitud.repository.SolicitudFichaRepository.SolicitudPersistida;
 import org.springframework.dao.DataAccessException;
@@ -70,21 +71,26 @@ public class SolicitudFichaService {
                 new ResponseStatusException(HttpStatus.NOT_FOUND, "No existe la solicitud solicitada."));
         try {
             tools.jackson.databind.JsonNode resultado = null;
+            SolicitudAprobacionMetadataDto aprobacion = null;
             if ("Habilitacion".equals(row.tipoSolicitud()) && "Procesada".equals(row.estadoSolicitud())) {
-                resultado = repository.buscarSnapshotAprobacion(id)
-                        .map(json -> {
-                            try { return objectMapper.readTree(json); }
-                            catch (JacksonException exception) { throw new SnapshotInvalidoException(exception); }
-                        }).orElse(null);
+                var snapshot = repository.buscarSnapshotAprobacion(id).orElse(null);
+                if (snapshot != null) {
+                    try { resultado = objectMapper.readTree(snapshot.resumenJson()); }
+                    catch (JacksonException exception) { throw new SnapshotInvalidoException(exception); }
+                    aprobacion = metadataAprobacion(snapshot);
+                }
             } else if ("Deshabilitacion".equals(row.tipoSolicitud()) && "Procesada".equals(row.estadoSolicitud())) {
                 resultado = repository.buscarSnapshotDeshabilitacion(id)
                         .map(json -> {
                             try { return objectMapper.readTree(json); }
                             catch (JacksonException exception) { throw new SnapshotInvalidoException(exception); }
                         }).orElse(null);
+                aprobacion = repository.buscarSnapshotAprobacion(id)
+                        .map(this::metadataAprobacion).orElse(null);
             }
             return new SolicitudFichaDetalleDto(row.idSolicitud(), row.codigoSolicitud(), row.tipoSolicitud(),
-                    row.estadoSolicitud(), row.fechaRecepcion(), objectMapper.readTree(row.datosJsonRecibidos()), resultado);
+                    row.estadoSolicitud(), row.fechaRecepcion(), objectMapper.readTree(row.datosJsonRecibidos()),
+                    resultado, aprobacion);
         } catch (SnapshotInvalidoException exception) {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,
                     "No se pudo leer el snapshot de aprobación.", exception.getCause());
@@ -92,6 +98,12 @@ public class SolicitudFichaService {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR,
                     "No se pudo leer el contenido original de la solicitud.", exception);
         }
+    }
+
+    private SolicitudAprobacionMetadataDto metadataAprobacion(
+            SolicitudFichaRepository.SnapshotAprobacionRow snapshot) {
+        return new SolicitudAprobacionMetadataDto(snapshot.idFuncionarioResponsable(),
+                snapshot.nombreResponsable(), snapshot.fechaProcesamiento());
     }
 
     private static final class SnapshotInvalidoException extends RuntimeException {

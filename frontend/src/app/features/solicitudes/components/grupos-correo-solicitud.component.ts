@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, DestroyRef, Input, OnChanges, inject, signal } from '@angular/core';
+import { Component, DestroyRef, Input, OnChanges, SimpleChanges, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FuncionarioApiService } from '../../funcionarios/services/funcionario-api.service';
@@ -52,11 +52,23 @@ export class GruposCorreoSolicitudComponent implements OnChanges {
   readonly catalogoCompletoCargando = signal(false);
   readonly errorCatalogoCompleto = signal('');
   private catalogoCompleto: GrupoCorreoCatalogo[] | null = null;
+  private catalogoSolicitado: GrupoCorreoCatalogo[] | null = null;
+  private consultaCatalogoEnCurso = false;
+  private readonly decisionesDirectasLocales = new Map<string, DecisionGrupoCorreo>();
 
-  ngOnChanges(): void {
+  ngOnChanges(changes: SimpleChanges): void {
     const grupos = this.leerGruposOriginales();
     this.originales.set(grupos);
-    if (this.modo === 'preparacion') this.consultarCatalogo(grupos);
+    if (this.modo !== 'preparacion') return;
+    if (changes['payload'] || changes['modo'] || (this.catalogoSolicitado === null && !this.consultaCatalogoEnCurso)) {
+      this.consultarCatalogo(grupos);
+      return;
+    }
+    if (changes['progreso'] && this.catalogoSolicitado !== null) {
+      this.preparacion.set(this.armarPreparacion(grupos, this.catalogoSolicitado));
+      if (this.catalogoCompleto) this.aplicarCatalogoCompleto();
+      else if (this.hayGruposDirectosHabilitadosGuardados()) this.cargarCatalogoCompleto();
+    }
   }
 
   alternarCatalogoCompleto(): void {
@@ -64,23 +76,29 @@ export class GruposCorreoSolicitudComponent implements OnChanges {
     this.catalogoCompletoVisible.set(mostrar);
     if (!mostrar) return;
     if (this.catalogoCompleto) this.aplicarCatalogoCompleto();
-    else {
-      this.catalogoCompletoCargando.set(true);
-      this.errorCatalogoCompleto.set('');
-      this.catalogoApi.listarGruposCorreo().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
-      next: (items) => { this.catalogoCompleto = items; this.aplicarCatalogoCompleto(); this.catalogoCompletoCargando.set(false); },
-      error: () => { this.errorCatalogoCompleto.set('No se pudo cargar el catálogo completo de grupos de correo.'); this.catalogoCompletoCargando.set(false); },
-      });
-    }
+    else this.cargarCatalogoCompleto();
   }
 
   catalogoCompletoAbierto(): boolean { return this.catalogoCompletoVisible(); }
-  gruposSolicitados(): GrupoCorreoPreparacion[] { return this.preparacion().filter((grupo) => !grupo.asignacionDirecta); }
-  gruposAdicionales(): GrupoCorreoPreparacion[] { return this.preparacion().filter((grupo) => grupo.asignacionDirecta); }
+  gruposSolicitados(): GrupoCorreoPreparacion[] { return this.preparacion().filter((grupo) => !Boolean(grupo.asignacionDirecta)); }
+  gruposVisibles(): GrupoCorreoPreparacion[] {
+    return [...this.gruposSolicitados(), ...this.gruposAdicionalesHabilitados()];
+  }
+  gruposAdicionales(): GrupoCorreoPreparacion[] { return this.preparacion().filter((grupo) => Boolean(grupo.asignacionDirecta)); }
+  gruposAdicionalesHabilitados(): GrupoCorreoPreparacion[] {
+    return this.gruposAdicionales().filter((grupo) => grupo.decision === 'HABILITAR');
+  }
+  gruposCatalogoDisponibles(): GrupoCorreoPreparacion[] {
+    return this.gruposAdicionales().filter((grupo) => grupo.decision !== 'HABILITAR');
+  }
 
   cambiarDecision(correo: string, decision: DecisionGrupoCorreo): void {
-    this.preparacion.set(this.preparacion().map((grupo) => grupo.key === correo
-      ? { ...grupo, decision: grupo.decision === decision ? 'PENDIENTE' : decision } : grupo));
+    this.preparacion.update((grupos) => grupos.map((grupo) => {
+      if (grupo.key !== correo) return grupo;
+      const decisionActual = grupo.decision === decision ? 'PENDIENTE' : decision;
+      if (Boolean(grupo.asignacionDirecta)) this.decisionesDirectasLocales.set(grupo.key, decisionActual);
+      return { ...grupo, decision: decisionActual };
+    }));
   }
 
   exportarPreparacion(): PreparacionGrupoCorreo[] {
@@ -90,6 +108,14 @@ export class GruposCorreoSolicitudComponent implements OnChanges {
       correo: grupo.catalogo?.correo ?? grupo.correoSolicitado,
       idGrupoCorreo: grupo.catalogo?.idGrupoCorreo ?? null,
       decision: grupo.decision as DecisionPreparacion,
+    }));
+  }
+
+  detalleHabilitacion(): { categoria: string; nombre: string; correo: string }[] {
+    return this.preparacion().filter((grupo) => grupo.decision === 'HABILITAR').map((grupo) => ({
+      categoria: 'Grupos de correo',
+      nombre: grupo.catalogo?.nombre ?? grupo.referencias[0]?.nombre ?? grupo.correoSolicitado,
+      correo: grupo.catalogo?.correo ?? grupo.correoSolicitado,
     }));
   }
 
@@ -108,7 +134,7 @@ export class GruposCorreoSolicitudComponent implements OnChanges {
     if (this.cargando()) motivos.push('Espera a que termine la consulta del catálogo de grupos de correo.');
     if (this.error()) motivos.push(this.error());
     for (const grupo of this.preparacion()) {
-      if (grupo.asignacionDirecta && grupo.decision === 'PENDIENTE') continue;
+      if (Boolean(grupo.asignacionDirecta) && grupo.decision === 'PENDIENTE') continue;
       if (!grupo.correoSolicitado.trim()) motivos.push(`El grupo «${grupo.key}» no tiene un correo informado.`);
       if (!grupo.catalogo) motivos.push(`El correo ${grupo.correoSolicitado || '(vacío)'} no está en el catálogo de grupos de correo.`);
       if (grupo.decision === 'PENDIENTE') motivos.push(`Falta decidir el grupo de correo ${grupo.correoSolicitado || '(sin correo)'}.`);
@@ -138,23 +164,35 @@ export class GruposCorreoSolicitudComponent implements OnChanges {
     this.preparacion.set([]);
     this.error.set('');
     if (!unicos.length) {
+      this.catalogoSolicitado = [];
+      this.consultaCatalogoEnCurso = false;
       this.cargando.set(false);
       this.preparacion.set(this.armarPreparacion(grupos, []));
+      if (this.catalogoCompleto) this.aplicarCatalogoCompleto();
+      else if (this.hayGruposDirectosHabilitadosGuardados()) this.cargarCatalogoCompleto();
       return;
     }
 
     this.cargando.set(true);
+    this.consultaCatalogoEnCurso = true;
     this.api.buscarGruposCorreo(unicos).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (catalogo) => {
+        this.catalogoSolicitado = catalogo;
+        this.consultaCatalogoEnCurso = false;
         this.preparacion.set(this.armarPreparacion(grupos, catalogo));
-        if (this.catalogoCompletoVisible() && this.catalogoCompleto) this.aplicarCatalogoCompleto();
+        if (this.catalogoCompleto) this.aplicarCatalogoCompleto();
+        else if (this.hayGruposDirectosHabilitadosGuardados()) this.cargarCatalogoCompleto();
         this.cargando.set(false);
       },
       error: (error: unknown) => {
+        this.catalogoSolicitado = [];
+        this.consultaCatalogoEnCurso = false;
         this.error.set(error instanceof HttpErrorResponse && error.status
           ? `No se pudo consultar el catálogo de grupos de correo (HTTP ${error.status}).`
           : 'No se pudo conectar con el catálogo de grupos de correo.');
         this.preparacion.set(this.armarPreparacion(grupos, []));
+        if (this.catalogoCompleto) this.aplicarCatalogoCompleto();
+        else if (this.hayGruposDirectosHabilitadosGuardados()) this.cargarCatalogoCompleto();
         this.cargando.set(false);
       },
     });
@@ -190,16 +228,40 @@ export class GruposCorreoSolicitudComponent implements OnChanges {
 
   private aplicarCatalogoCompleto(): void {
     if (!this.catalogoCompleto) return;
-    const solicitados = this.preparacion().filter((grupo) => !grupo.asignacionDirecta);
+    const solicitados = this.preparacion().filter((grupo) => !Boolean(grupo.asignacionDirecta));
+    const decisionesLocales = new Map(this.gruposAdicionales().map((grupo) => [grupo.key, grupo.decision] as const));
     const correosSolicitados = new Set(solicitados.map((grupo) => this.normalizarCorreo(grupo.catalogo?.correo ?? grupo.correoSolicitado)));
     const adicionales = this.catalogoCompleto.filter((grupo) => !correosSolicitados.has(this.normalizarCorreo(grupo.correo)))
       .map((catalogo) => {
         const guardado = this.progreso?.gruposCorreoDirectos?.find((item) => item.idGrupoCorreo === catalogo.idGrupoCorreo
           || this.normalizarCorreo(item.correo) === this.normalizarCorreo(catalogo.correo));
         return { key: `direct-grupo:${catalogo.idGrupoCorreo}`, correoSolicitado: catalogo.correo,
-          catalogo, referencias: [], decision: guardado?.decision ?? 'PENDIENTE' as const, asignacionDirecta: true };
+          catalogo, referencias: [], decision: this.decisionesDirectasLocales.get(`direct-grupo:${catalogo.idGrupoCorreo}`)
+            ?? decisionesLocales.get(`direct-grupo:${catalogo.idGrupoCorreo}`)
+            ?? guardado?.decision ?? 'PENDIENTE' as const, asignacionDirecta: true };
       });
     this.preparacion.set([...solicitados, ...adicionales]);
+  }
+
+  private hayGruposDirectosHabilitadosGuardados(): boolean {
+    return (this.progreso?.gruposCorreoDirectos ?? []).some((grupo) => grupo.decision === 'HABILITAR');
+  }
+
+  private cargarCatalogoCompleto(): void {
+    if (this.catalogoCompleto || this.catalogoCompletoCargando()) return;
+    this.catalogoCompletoCargando.set(true);
+    this.errorCatalogoCompleto.set('');
+    this.catalogoApi.listarGruposCorreo().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: (items) => {
+        this.catalogoCompleto = items;
+        this.aplicarCatalogoCompleto();
+        this.catalogoCompletoCargando.set(false);
+      },
+      error: () => {
+        this.errorCatalogoCompleto.set('No se pudo cargar el catálogo completo de grupos de correo.');
+        this.catalogoCompletoCargando.set(false);
+      },
+    });
   }
 
   private leerGruposOriginales(): GrupoCorreoOriginal[] {

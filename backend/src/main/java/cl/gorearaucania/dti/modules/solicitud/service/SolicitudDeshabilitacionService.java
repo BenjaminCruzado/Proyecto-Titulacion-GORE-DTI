@@ -213,7 +213,8 @@ public class SolicitudDeshabilitacionService {
         Cabecera header=checklistRepository.cabecera(solicitudId,false).orElseThrow();
         List<TareaChecklistDto> tasks=checklistRepository.tareas(solicitudId,false).stream().map(t->new TareaChecklistDto(
                 t.id(),t.clave(),t.tipoRelacion(),t.idRelacion(),t.categoria(),t.titulo(),t.detalle(),t.vigente(),t.completada(),
-                t.version(),t.idFuncionarioUltimaMarca(),t.ultimaMarcaNombre(),t.fechaUltimaMarca())).toList();
+                t.version(),t.idFuncionarioUltimaMarca(),t.ultimaMarcaNombre(),t.fechaUltimaMarca(),
+                t.tipoActivo(),t.modeloActivo(),t.numeroSerie())).toList();
         int current=(int)tasks.stream().filter(TareaChecklistDto::vigente).count();
         int complete=(int)tasks.stream().filter(t->t.vigente()&&t.completada()).count();
         return new ChecklistDto(solicitudId,header.revision(),header.snapshotHash(),current,complete,current==complete,

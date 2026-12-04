@@ -30,6 +30,11 @@ export interface SolicitudDetalle {
   fechaRecepcion: string;
   datosJsonRecibidos: JsonValue;
   resultadoProcesado?: JsonValue | null;
+  aprobacion?: {
+    idFuncionarioResponsable: number | null;
+    nombreResponsable: string | null;
+    fechaProcesamiento: string | null;
+  } | null;
 }
 
 export type DecisionPreparacion = 'PENDIENTE' | 'HABILITAR' | 'NO_HABILITAR';

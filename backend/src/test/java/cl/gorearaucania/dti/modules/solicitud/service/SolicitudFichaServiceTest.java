@@ -80,14 +80,54 @@ class SolicitudFichaServiceTest {
         when(repository.buscarPorId(9)).thenReturn(Optional.of(new SolicitudFichaRepository.SolicitudDetalleRow(
                 9, "JANIS-9", "Habilitacion", "Procesada", OffsetDateTime.parse("2026-11-04T10:00:00Z"), original)));
         when(repository.buscarSnapshotAprobacion(9)).thenReturn(Optional.of(
-                "{\"snapshotVersion\":1,\"funcionario\":{\"cargo\":\"Analista\"}}"));
+                new SolicitudFichaRepository.SnapshotAprobacionRow(
+                        "{\"snapshotVersion\":1,\"funcionario\":{\"cargo\":\"Analista\"}}",
+                        21, "Técnico Histórico", OffsetDateTime.parse("2026-11-04T10:15:00Z"))));
         var consulta = new SolicitudFichaService(repository, tools.jackson.databind.json.JsonMapper.builder().build());
 
         var detalle = consulta.obtener(9);
 
         assertEquals("11-1", detalle.datosJsonRecibidos().get("usuario").get("rut").asString());
         assertEquals("Analista", detalle.resultadoProcesado().get("funcionario").get("cargo").asString());
+        assertEquals(21, detalle.aprobacion().idFuncionarioResponsable());
+        assertEquals("Técnico Histórico", detalle.aprobacion().nombreResponsable());
+        assertEquals(OffsetDateTime.parse("2026-11-04T10:15:00Z"), detalle.aprobacion().fechaProcesamiento());
         verify(repository).buscarSnapshotAprobacion(9);
+    }
+
+    @Test
+    void detalleProcesadaIncluyeMetadatosDeAprobacionNuevaDesdeAuditoria() {
+        when(repository.buscarPorId(11)).thenReturn(Optional.of(new SolicitudFichaRepository.SolicitudDetalleRow(
+                11, "JANIS-11", "Habilitacion", "Procesada", OffsetDateTime.parse("2026-12-04T10:00:00Z"), "{}")));
+        when(repository.buscarSnapshotAprobacion(11)).thenReturn(Optional.of(
+                new SolicitudFichaRepository.SnapshotAprobacionRow(
+                        "{\"snapshotVersion\":2,\"funcionario\":{\"cargo\":\"Profesional\"}}",
+                        22, "Técnica Actual", OffsetDateTime.parse("2026-12-04T10:05:00Z"))));
+        var consulta = new SolicitudFichaService(repository, tools.jackson.databind.json.JsonMapper.builder().build());
+
+        var detalle = consulta.obtener(11);
+
+        assertEquals(2, detalle.resultadoProcesado().get("snapshotVersion").asInt());
+        assertEquals("Técnica Actual", detalle.aprobacion().nombreResponsable());
+        assertEquals(OffsetDateTime.parse("2026-12-04T10:05:00Z"), detalle.aprobacion().fechaProcesamiento());
+    }
+
+    @Test
+    void detalleDeshabilitacionProcesadaExponeResponsableYFechaDesdeAuditoria() {
+        when(repository.buscarPorId(12)).thenReturn(Optional.of(new SolicitudFichaRepository.SolicitudDetalleRow(
+                12, "DESHAB-12", "Deshabilitacion", "Procesada", OffsetDateTime.parse("2026-12-04T10:00:00Z"), "{}")));
+        when(repository.buscarSnapshotDeshabilitacion(12)).thenReturn(Optional.of("{\"resultado\":\"desactivado\"}"));
+        when(repository.buscarSnapshotAprobacion(12)).thenReturn(Optional.of(
+                new SolicitudFichaRepository.SnapshotAprobacionRow(
+                        "{}", 23, "Responsable de Deshabilitación", OffsetDateTime.parse("2026-12-04T10:12:00Z"))));
+        var consulta = new SolicitudFichaService(repository, tools.jackson.databind.json.JsonMapper.builder().build());
+
+        var detalle = consulta.obtener(12);
+
+        assertEquals("desactivado", detalle.resultadoProcesado().get("resultado").asString());
+        assertEquals(23, detalle.aprobacion().idFuncionarioResponsable());
+        assertEquals("Responsable de Deshabilitación", detalle.aprobacion().nombreResponsable());
+        assertEquals(OffsetDateTime.parse("2026-12-04T10:12:00Z"), detalle.aprobacion().fechaProcesamiento());
     }
 
     @Test

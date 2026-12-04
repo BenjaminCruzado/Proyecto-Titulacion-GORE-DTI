@@ -83,8 +83,8 @@
                   <td class="truncate" [title]="funcionario.nombreCompleto">{{ funcionario.nombreCompleto }}</td>
                   <td class="truncate" [title]="funcionario.cargo">{{ funcionario.cargo }}</td>
                   <td class="unit-cell" [title]="funcionario.unidad.nombre">{{ funcionario.unidad.nombre }}</td>
-                  <td class="code-cell">{{ funcionario.codigoMethasys?.toString().trim() ? funcionario.codigoMethasys : '—' }}</td>
-                  <td class="floor-cell">{{ ubicacionVisible(funcionario.pisoUbicacion) }}</td>
+                  <td class="code-cell">@if (funcionario.codigoMethasys?.toString().trim()) { {{ funcionario.codigoMethasys }} } @else { <span class="empty-value">—</span> }</td>
+                  <td class="floor-cell">@if (funcionario.pisoUbicacion?.trim()) { {{ ubicacionVisible(funcionario.pisoUbicacion) }} } @else { <span class="empty-value">—</span> }</td>
                 </tr>
               }
             </tbody>

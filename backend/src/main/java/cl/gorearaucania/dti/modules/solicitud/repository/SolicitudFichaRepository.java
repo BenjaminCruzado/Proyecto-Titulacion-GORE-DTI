@@ -141,16 +141,28 @@ public class SolicitudFichaRepository {
         return resultados.stream().findFirst();
     }
 
-    public Optional<String> buscarSnapshotAprobacion(Integer id) {
+    public Optional<SnapshotAprobacionRow> buscarSnapshotAprobacion(Integer id) {
         return jdbc.query("""
-                SELECT resumen_cambios::text
-                FROM public.auditoria_ficha
-                WHERE id_solicitud = ?
-                  AND accion_realizada IN ('Aprobacion_Habilitacion'::public.auditoria_ficha_accion,
-                                           'Aprobacion_Deshabilitacion'::public.auditoria_ficha_accion)
-                ORDER BY fecha_procesamiento DESC, id_auditoria DESC
+                SELECT a.resumen_cambios::text AS resumen,
+                       a.id_funcionario_ti_registro AS id_responsable,
+                       NULLIF(CONCAT_WS(' ', NULLIF(BTRIM(f.primer_nombre), ''),
+                                            NULLIF(BTRIM(f.segundo_nombre), ''),
+                                            NULLIF(BTRIM(f.primer_apellido), ''),
+                                            NULLIF(BTRIM(f.segundo_apellido), '')), '') AS responsable,
+                       a.fecha_procesamiento
+                FROM public.auditoria_ficha a
+                LEFT JOIN public.funcionario f
+                  ON f.id_funcionario = a.id_funcionario_ti_registro
+                WHERE a.id_solicitud = ?
+                  AND a.accion_realizada IN ('Aprobacion_Habilitacion'::public.auditoria_ficha_accion,
+                                             'Aprobacion_Deshabilitacion'::public.auditoria_ficha_accion)
+                ORDER BY a.fecha_procesamiento DESC, a.id_auditoria DESC
                 LIMIT 1
-                """, (rs, rowNum) -> rs.getString(1), id).stream().findFirst();
+                """, (rs, rowNum) -> new SnapshotAprobacionRow(
+                    rs.getString("resumen"),
+                    (Integer) rs.getObject("id_responsable"),
+                    rs.getString("responsable"),
+                    rs.getObject("fecha_procesamiento", OffsetDateTime.class)), id).stream().findFirst();
     }
 
     public Optional<PreparacionGuardada> actualizarPreparacion(Integer id, int revisionEsperada, String progresoJson) {
@@ -290,4 +302,7 @@ public class SolicitudFichaRepository {
     public record PreparacionGuardada(String datosJsonPreparacion, String estadoSolicitud) {}
 
     public record SolicitudEstadosResumen(long recibidas, long pendientes) {}
+
+    public record SnapshotAprobacionRow(String resumenJson, Integer idFuncionarioResponsable,
+                                        String nombreResponsable, OffsetDateTime fechaProcesamiento) {}
 }

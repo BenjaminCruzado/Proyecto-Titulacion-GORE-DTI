@@ -10,6 +10,7 @@ import { AccesosSolicitudComponent } from '../components/accesos-solicitud.compo
 import { GruposCorreoSolicitudComponent } from '../components/grupos-correo-solicitud.component';
 import { MethasysPreparacionComponent } from '../components/methasys-preparacion.component';
 import { UsuarioPreparacionComponent } from '../components/usuario-preparacion.component';
+import { AuthService } from '../../../core/auth/auth.service';
 
 describe('SolicitudDetallePageComponent: motivos de aprobación', () => {
   it('incluye perfiles directos en datos_json_preparacion sin reemplazar los perfiles AppScript', () => {
@@ -271,6 +272,9 @@ describe('SolicitudDetallePageComponent: vista de Habilitación procesada', () =
           paramMap: { get: () => '16' },
         } } },
         { provide: SolicitudesApiService, useValue: api },
+        { provide: AuthService, useValue: { usuario: signal({
+          idFuncionario: 31, correoInstitucional: 'responsable@gore.cl', nombre: 'Responsable DTI Prueba', rol: 'PersonalDTI',
+        }) } },
       ],
     }).compileComponents();
   });
@@ -312,6 +316,31 @@ describe('SolicitudDetallePageComponent: vista de Habilitación procesada', () =
     expect(pagina.camposSnapshotFuncionario().some((campo: { key: string }) => campo.key === 'Primer nombre')).toBe(false);
     expect(pagina.camposSnapshotFuncionario().find((campo: { key: string }) => campo.key === 'Unidad').value)
       .toBe('Unidad de prueba');
+  });
+
+  it('muestra el responsable autenticado en la confirmación y los metadatos de auditoría en la solicitud procesada', () => {
+    const fixture = abrirFicha();
+    fixture.componentInstance.detalle.update((actual) => actual ? {
+      ...actual,
+      aprobacion: {
+        idFuncionarioResponsable: 31,
+        nombreResponsable: 'Responsable DTI Histórico',
+        fechaProcesamiento: '2026-12-03T13:07:00Z',
+      },
+    } : actual);
+    fixture.detectChanges();
+
+    const detalle = [...fixture.nativeElement.querySelectorAll('.approval-metadata')]
+      .find((elemento: HTMLElement) => elemento.textContent?.includes('Aprobó')) as HTMLElement;
+    expect(detalle.textContent).toContain('Responsable DTI Histórico');
+    expect(detalle.textContent).toContain('03-12-2026');
+
+    fixture.componentInstance.confirmacionHabilitacionVisible.set(true);
+    fixture.detectChanges();
+    const modal = fixture.nativeElement.querySelector('.habilitacion-confirm-modal') as HTMLElement;
+    expect(modal.textContent).toContain('Responsable DTI:');
+    expect(modal.textContent).toContain('Responsable DTI Prueba');
+    fixture.destroy();
   });
 
   it('abre una vista de solo lectura con el JSON recibido y copia ese mismo JSON', async () => {

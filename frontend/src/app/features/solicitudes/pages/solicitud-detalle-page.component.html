@@ -31,7 +31,7 @@
           <div class="header-action-row">
             <button class="json-quick-action" type="button" title="Visualizar JSON original" aria-label="Visualizar JSON original" (click)="abrirSolicitudOriginal()"><span class="material-symbols-outlined" aria-hidden="true">data_object</span></button>
             @if (item.estadoSolicitud !== 'Procesada') {
-              <button class="header-approve-button" type="button" (click)="aprobar()" [disabled]="!puedeAprobarHabilitacion()">
+              <button class="header-approve-button" type="button" (click)="abrirConfirmacionHabilitacion()" [disabled]="!puedeAprobarHabilitacion()">
                 {{ aprobando() ? 'Aprobando…' : 'Aprobar habilitación' }}
               </button>
             }
@@ -39,6 +39,15 @@
         </div>
       }
     </header>
+    @if (item.estadoSolicitud === 'Procesada' && item.aprobacion; as aprobacion) {
+      <p class="approval-metadata muted">
+        Aprobó <strong>{{ aprobacion.nombreResponsable || 'Responsable no disponible' }}</strong>
+        @if (aprobacion.fechaProcesamiento) {
+          <span aria-hidden="true">·</span>
+          <time [attr.datetime]="aprobacion.fechaProcesamiento">{{ aprobacion.fechaProcesamiento | date:'dd-MM-yyyy HH:mm' }}</time>
+        }
+      </p>
+    }
     @if (mensajeProgreso() && item.tipoSolicitud !== 'Habilitacion') { <p class="progress-message success" role="status">{{ mensajeProgreso() }}</p> }
     @if (errorGuardarProgreso()) { <p class="progress-message failure" role="alert">{{ errorGuardarProgreso() }}</p> }
     @if (item.tipoSolicitud === 'Modificacion') {
@@ -251,6 +260,66 @@
     }
   }
 </main>
+
+@if (confirmacionHabilitacionVisible() && detalle()?.tipoSolicitud === 'Habilitacion') {
+  <div class="habilitacion-confirm-backdrop" (click)="cerrarConfirmacionHabilitacion()">
+    <section class="habilitacion-confirm-modal" role="dialog" aria-modal="true" aria-labelledby="habilitacion-confirm-title"
+      tabindex="-1" (click)="$event.stopPropagation()" (keydown.escape)="cerrarConfirmacionHabilitacion()">
+      <header class="habilitacion-confirm-header">
+        <h2 id="habilitacion-confirm-title">Confirmar habilitación</h2>
+        <button type="button" class="habilitacion-confirm-close" aria-label="Cerrar confirmación"
+          [disabled]="aprobando() || guardandoProgreso()" (click)="cerrarConfirmacionHabilitacion()">×</button>
+      </header>
+      <div class="habilitacion-confirm-identity">
+        <strong>{{ nombreFuncionarioConfirmacionHabilitacion() || 'Nombre no informado' }}</strong>
+        <span>RUT {{ rutFuncionarioConfirmacionHabilitacion() | rutFormat }}</span>
+      </div>
+      <p class="muted">Responsable DTI: <strong>{{ auth.usuario()?.nombre || 'Nombre no disponible' }}</strong></p>
+      <div class="habilitacion-confirm-summary">
+        <h3>Al confirmar esta acción:</h3>
+        <ul>
+          <li>Se asignarán <strong>{{ totalAccesosYCorreosHabilitacion() }} accesos y permisos</strong>.
+            <button type="button" class="habilitacion-detail-toggle" [attr.aria-expanded]="detalleHabilitacionVisible()"
+              (click)="detalleHabilitacionVisible.set(!detalleHabilitacionVisible())">
+              {{ detalleHabilitacionVisible() ? 'Ocultar detalle' : 'Ver detalle' }}
+            </button>
+            @if (detalleHabilitacionVisible()) {
+              <div class="habilitacion-detail-list" role="region" aria-label="Accesos y grupos que se asignarán">
+                @for (grupo of detalleHabilitacionPorCategoria(); track grupo.categoria) {
+                  <section class="habilitacion-detail-group">
+                    <h4>{{ grupo.categoria }}</h4>
+                    <ul>
+                      @for (elemento of grupo.elementos; track $index) {
+                        <li><strong>{{ elemento.nombre }}</strong>
+                          @if (elemento.codigo) { <span>{{ elemento.codigo }}</span> }
+                          @if (elemento.correo) { <span>{{ elemento.correo }}</span> }
+                          @if (elemento.detalle) { <span>{{ elemento.detalle }}</span> }
+                        </li>
+                      }
+                    </ul>
+                  </section>
+                }
+                @if (!detalleHabilitacionPorCategoria().length) { <p>No hay accesos ni grupos seleccionados para habilitar.</p> }
+              </div>
+            }
+          </li>
+          <li>Se asignará a la unidad <strong>{{ unidadFuncionarioConfirmacionHabilitacion() }}</strong>.</li>
+          <li>El estado del funcionario pasará a <strong>Activo</strong>.</li>
+        </ul>
+      </div>
+      @if (errorAprobacion()) { <p class="progress-message failure" role="alert">{{ errorAprobacion() }}</p> }
+      @if (errorGuardarProgreso()) { <p class="progress-message failure" role="alert">{{ errorGuardarProgreso() }}</p> }
+      <div class="habilitacion-confirm-actions">
+        <button class="habilitacion-cancel-button" type="button" [disabled]="aprobando() || guardandoProgreso()"
+          (click)="cerrarConfirmacionHabilitacion()">Cancelar</button>
+        <button class="habilitacion-submit-button" type="button" (click)="aprobar()"
+          [disabled]="!puedeAprobarHabilitacion() || aprobando() || guardandoProgreso()">
+          {{ aprobando() || guardandoProgreso() ? 'Procesando…' : 'Confirmar habilitación' }}
+        </button>
+      </div>
+    </section>
+  </div>
+}
 
 @if (jsonOriginalVisible() && detalle()?.tipoSolicitud === 'Habilitacion' && !esHabilitacionProcesada()) {
   <div class="json-modal-backdrop" (click)="cerrarSolicitudOriginal()">

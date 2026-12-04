@@ -118,6 +118,7 @@ export class AccesosSolicitudComponent implements OnChanges {
     if (changes['progreso'] && this.gruposPreparacion().length
         && !changes['payload'] && !changes['modo']) {
       this.restaurarProgreso(this.progreso, true);
+      if (this.hayAdicionalesHabilitadosGuardados()) this.cargarCatalogoCompleto();
     }
     if (this.modo === 'original' || this.modo === 'carpetas-original') {
       const originales = this.modo === 'carpetas-original' ? entradas : entradas.filter((item) => item.codigo);
@@ -155,12 +156,12 @@ export class AccesosSolicitudComponent implements OnChanges {
     if (this.decisionActual(key) !== decisionFinal) this.decisionesLocalesPendientes.add(key);
     const actualizar = (recursos: RecursoPreparacion[]) => recursos.map((recurso) => {
       if (recurso.key === key) {
-        const permisoInicial = recurso.asignacionDirecta ? 'LECTURA'
+        const permisoInicial = Boolean(recurso.asignacionDirecta) ? 'LECTURA'
           : ['LECTURA', 'LECTURA Y ESCRITURA'].includes((recurso.permisoSolicitado ?? '').trim().toUpperCase())
             ? recurso.permisoSolicitado.trim().toUpperCase() : 'LECTURA';
         return { ...recurso, decision: decisionFinal,
           ...(recurso.fuente === 'carpetas' && decisionFinal === 'HABILITAR' ? { permisoPreparado: permisoInicial } : {}),
-          ...(recurso.fuente === 'carpetas' && recurso.asignacionDirecta && decisionFinal === 'PENDIENTE'
+          ...(recurso.fuente === 'carpetas' && Boolean(recurso.asignacionDirecta) && decisionFinal === 'PENDIENTE'
             ? { permisoPreparado: '' } : {}) };
       }
       return { ...recurso, perfiles: recurso.perfiles.map((perfil) => perfil.key === key ? { ...perfil, decision: decisionFinal } : perfil) };
@@ -228,15 +229,88 @@ export class AccesosSolicitudComponent implements OnChanges {
   }
 
   recursosSolicitados(recursos: RecursoPreparacion[]): RecursoPreparacion[] {
-    return recursos.filter((recurso) => !recurso.asignacionDirecta);
+    return recursos.filter((recurso) => !Boolean(recurso.asignacionDirecta)
+      || (['Accesos generales', 'Intranet institucional', 'Carpetas compartidas en Drive', 'Plataformas institucionales'].includes(recurso.grupo)
+        ? recurso.decision === 'HABILITAR'
+        : !this.catalogoVisible(recurso.grupo)
+          && (recurso.decision === 'HABILITAR' || recurso.perfiles.some((perfil) => perfil.decision === 'HABILITAR'))));
+  }
+
+  recursosArriba(grupo: string, recursos: RecursoPreparacion[]): RecursoPreparacion[] {
+    if (grupo === 'Plataformas institucionales') {
+      const solicitados = recursos.filter((recurso) => !Boolean(recurso.asignacionDirecta));
+      const adicionalesHabilitados = recursos.flatMap((recurso) => {
+        if (!Boolean(recurso.asignacionDirecta)) return [];
+        if (!recurso.perfiles.length) return recurso.decision === 'HABILITAR' ? [recurso] : [];
+        const perfilesHabilitados = recurso.perfiles.filter((perfil) => perfil.decision === 'HABILITAR');
+        return perfilesHabilitados.length ? [{ ...recurso, perfiles: perfilesHabilitados }] : [];
+      });
+      return [...solicitados, ...adicionalesHabilitados];
+    }
+    if (grupo === 'Otras plataformas institucionales') {
+      const solicitados = recursos.filter((recurso) => !Boolean(recurso.asignacionDirecta));
+      const adicionalesHabilitados = recursos.flatMap((recurso) => {
+        if (!Boolean(recurso.asignacionDirecta)) return [];
+        if (!recurso.perfiles.length) return recurso.decision === 'HABILITAR' ? [recurso] : [];
+        const perfilesHabilitados = recurso.perfiles.filter((perfil) => perfil.decision === 'HABILITAR');
+        return perfilesHabilitados.length ? [{ ...recurso, perfiles: perfilesHabilitados }] : [];
+      });
+      return [...solicitados, ...adicionalesHabilitados];
+    }
+    if (!['Accesos generales', 'Intranet institucional', 'Carpetas compartidas en Drive'].includes(grupo)) {
+      return this.recursosSolicitados(recursos);
+    }
+    const solicitados = recursos.filter((recurso) => !Boolean(recurso.asignacionDirecta));
+    const habilitados = recursos.filter((recurso) => Boolean(recurso.asignacionDirecta) && recurso.decision === 'HABILITAR');
+    const ordenOriginal = new Map(this.entradasSolicitadas().map((entrada, indice) => [entrada.key, indice] as const));
+    const indiceOriginal = (recurso: RecursoPreparacion): number => Math.min(
+      ...recurso.clavesOrigen.map((clave) => ordenOriginal.get(clave) ?? Number.MAX_SAFE_INTEGER),
+      Number.MAX_SAFE_INTEGER,
+    );
+    solicitados.sort((a, b) => indiceOriginal(a) - indiceOriginal(b));
+    return [...solicitados, ...habilitados];
   }
 
   recursosAdicionales(recursos: RecursoPreparacion[]): RecursoPreparacion[] {
-    return recursos.filter((recurso) => recurso.asignacionDirecta);
+    return recursos.flatMap((recurso) => {
+      if (!Boolean(recurso.asignacionDirecta)) return [];
+      if (['Accesos generales', 'Intranet institucional', 'Carpetas compartidas en Drive', 'Plataformas institucionales'].includes(recurso.grupo)) {
+        if (recurso.grupo === 'Plataformas institucionales' && recurso.perfiles.length) {
+          const perfilesPendientes = recurso.perfiles.filter((perfil) => perfil.decision !== 'HABILITAR');
+          return perfilesPendientes.length ? [{ ...recurso, perfiles: perfilesPendientes }] : [];
+        }
+        return recurso.decision === 'HABILITAR' ? [] : [recurso];
+      }
+      if (recurso.grupo === 'Otras plataformas institucionales' && recurso.perfiles.length) {
+        const perfilesPendientes = recurso.perfiles.filter((perfil) => perfil.decision !== 'HABILITAR');
+        return perfilesPendientes.length ? [{ ...recurso, perfiles: perfilesPendientes }] : [];
+      }
+      return recurso.grupo === 'Otras plataformas institucionales' && recurso.decision === 'HABILITAR' ? [] : [recurso];
+    });
   }
 
+  mostrarIndicadorAdicional(recurso: RecursoPreparacion): boolean {
+    if (!Boolean(recurso.asignacionDirecta)) return false;
+    if (['Plataformas institucionales', 'Otras plataformas institucionales'].includes(recurso.grupo) && recurso.perfiles.length) {
+      return recurso.perfiles.some((perfil) => perfil.decision === 'HABILITAR');
+    }
+    return ['Accesos generales', 'Intranet institucional', 'Carpetas compartidas en Drive', 'Plataformas institucionales', 'Otras plataformas institucionales'].includes(recurso.grupo)
+      && recurso.decision === 'HABILITAR';
+  }
+
+  mostrarIndicadorPerfilAdicional(recurso: RecursoPreparacion, perfil: PerfilPreparacion): boolean {
+    return Boolean(perfil.asignacionDirecta)
+      && (!Boolean(recurso.asignacionDirecta)
+        || (['Plataformas institucionales', 'Otras plataformas institucionales'].includes(recurso.grupo)
+          && perfil.decision === 'HABILITAR'));
+  }
+
+  esAsignacionDirecta(recurso: RecursoPreparacion): boolean { return Boolean(recurso.asignacionDirecta); }
+  esPerfilDirecto(perfil: PerfilPreparacion): boolean { return Boolean(perfil.asignacionDirecta); }
+
   perfilesVisibles(recurso: RecursoPreparacion): PerfilPreparacion[] {
-    return recurso.perfiles.filter((perfil) => !perfil.asignacionDirecta || this.catalogoVisible(recurso.grupo));
+    return recurso.perfiles.filter((perfil) => !Boolean(perfil.asignacionDirecta)
+      || this.catalogoVisible(recurso.grupo) || perfil.decision === 'HABILITAR');
   }
 
   tieneRecursosAdicionales(grupo: GrupoVista<RecursoPreparacion>): boolean {
@@ -250,13 +324,13 @@ export class AccesosSolicitudComponent implements OnChanges {
     ]);
     const directos: PreparacionAccesoDirecto[] = [];
     for (const recurso of recursos) {
-      const perfilesDirectos = recurso.perfiles.filter((perfil) => perfil.asignacionDirecta);
+      const perfilesDirectos = recurso.perfiles.filter((perfil) => Boolean(perfil.asignacionDirecta));
       if (recurso.fuente === 'plataformas' && perfilesDirectos.length) {
         for (const perfil of perfilesDirectos) if (perfil.decision !== 'PENDIENTE') directos.push({
           fuente: 'plataformas', codigo: recurso.codigo, idSistema: recurso.sistema!.idSistema,
           perfil: perfil.perfil, decision: perfil.decision as DecisionPreparacion,
         });
-      } else if (recurso.asignacionDirecta && recurso.decision !== 'PENDIENTE') {
+      } else if (Boolean(recurso.asignacionDirecta) && recurso.decision !== 'PENDIENTE') {
         directos.push({ fuente: recurso.fuente, codigo: recurso.codigo, idSistema: recurso.sistema!.idSistema,
           decision: recurso.decision as DecisionPreparacion,
           ...(recurso.fuente === 'carpetas' ? { permisoPreparado: recurso.permisoPreparado } : {}) });
@@ -319,13 +393,21 @@ export class AccesosSolicitudComponent implements OnChanges {
     const grupos = this.agruparPreparacion(entradas, this.catalogoSolicitado, this.ordenCatalogo(this.catalogoSolicitado));
     this.gruposPreparacion.set(this.asegurarCategoriasAcceso(grupos));
     this.restaurarProgreso(this.progreso, true);
-    if (this.todasLasSeccionesAbiertas() || this.gruposCatalogoAbiertos().size) this.reconstruirConAdicionales();
+    if (this.catalogoCompleto || this.todasLasSeccionesAbiertas() || this.gruposCatalogoAbiertos().size) this.reconstruirConAdicionales();
   }
 
   private reconstruirConAdicionales(): void {
-    const solicitadosActuales = this.gruposPreparacion().flatMap((grupo) => [
+    const gruposActuales = this.gruposPreparacion();
+    const recursosAdicionalesPersistentes = gruposActuales
+      .filter((grupo) => ['Accesos generales', 'Intranet institucional', 'Carpetas compartidas en Drive', 'Plataformas institucionales', 'Otras plataformas institucionales'].includes(grupo.nombre))
+      .flatMap((grupo) => [...grupo.recursos, ...grupo.subgrupos.flatMap((subgrupo) => subgrupo.recursos)])
+      .filter((recurso) => Boolean(recurso.asignacionDirecta)
+        && (recurso.decision === 'HABILITAR'
+          || (['Otras plataformas institucionales', 'Plataformas institucionales'].includes(recurso.grupo)
+            && recurso.perfiles.some((perfil) => perfil.decision === 'HABILITAR'))));
+    const solicitadosActuales = gruposActuales.flatMap((grupo) => [
       ...grupo.recursos, ...grupo.subgrupos.flatMap((subgrupo) => subgrupo.recursos),
-    ]).filter((recurso) => !recurso.asignacionDirecta);
+    ]).filter((recurso) => !Boolean(recurso.asignacionDirecta));
     if (!this.catalogoCompleto) return;
     const solicitados = solicitadosActuales.map((recurso) => {
       const sistema = recurso.sistema ?? this.catalogoCompleto!.find((item) => item.codigoCatalogo === recurso.codigo) ?? null;
@@ -344,15 +426,38 @@ export class AccesosSolicitudComponent implements OnChanges {
     const idsSolicitados = new Set(solicitados.map((recurso) => recurso.sistema?.idSistema).filter((id): id is number => id !== undefined));
     const clavesSolicitadas = new Set(solicitados.map((recurso) => `${recurso.fuente}:${recurso.codigo}`));
     const recursosDirectos: RecursoPreparacion[] = [];
+    const clavesDirectas = new Set<string>();
+    const sistemasDirectosGuardados = this.catalogoCompleto.filter((sistema) => this.catalogoAplicaAlModo(sistema)
+      && (this.progreso?.accesosDirectos ?? []).some((entrada) => entrada.decision === 'HABILITAR'
+        && entrada.idSistema === sistema.idSistema && entrada.codigo === sistema.codigoCatalogo));
+    for (const sistema of sistemasDirectosGuardados) {
+      if (idsSolicitados.has(sistema.idSistema)
+          || clavesSolicitadas.has(`${this.fuenteSistema(sistema)}:${sistema.codigoCatalogo}`)) continue;
+      const recurso = this.crearRecursoDirecto(sistema);
+      recursosDirectos.push(recurso);
+      clavesDirectas.add(recurso.key);
+    }
     for (const nombreGrupo of abiertos) {
       const sistemas = this.catalogoCompleto.filter((sistema) => this.categoriaAcceso(sistema.grupo) === nombreGrupo
         && this.catalogoAplicaAlModo(sistema) && !idsSolicitados.has(sistema.idSistema)
-        && !clavesSolicitadas.has(`${this.fuenteSistema(sistema)}:${sistema.codigoCatalogo}`));
-      for (const sistema of sistemas) recursosDirectos.push(this.crearRecursoDirecto(sistema));
+        && !clavesSolicitadas.has(`${this.fuenteSistema(sistema)}:${sistema.codigoCatalogo}`)
+        && !clavesDirectas.has(`direct:${sistema.idSistema}`));
+      for (const sistema of sistemas) {
+        const recurso = this.crearRecursoDirecto(sistema);
+        recursosDirectos.push(recurso);
+        clavesDirectas.add(recurso.key);
+      }
     }
-    this.gruposPreparacion.set(this.asegurarCategoriasAcceso(this.agruparPorGrupo([...solicitados, ...recursosDirectos],
+    const indicesDirectos = new Map(recursosDirectos.map((recurso, indice) => [recurso.key, indice] as const));
+    for (const recurso of recursosAdicionalesPersistentes) {
+      const indice = indicesDirectos.get(recurso.key);
+      if (indice === undefined) recursosDirectos.push(recurso);
+      else recursosDirectos[indice] = recurso;
+    }
+    const reconstruidos = this.asegurarCategoriasAcceso(this.agruparPorGrupo([...solicitados, ...recursosDirectos],
       (recurso) => ({ grupo: recurso.grupo, subgrupo: recurso.subgrupo }),
-      this.ordenCatalogo(this.catalogoCompleto), (recurso) => recurso.codigo)));
+      this.ordenCatalogo(this.catalogoCompleto), (recurso) => recurso.codigo));
+    this.gruposPreparacion.set(reconstruidos);
   }
 
   private catalogoAplicaAlModo(sistema: SistemaCatalogo): boolean {
@@ -360,6 +465,11 @@ export class AccesosSolicitudComponent implements OnChanges {
     if (sistema.estadoSistema !== 'Activo') return false;
     if (this.modo === 'carpetas-preparacion') return grupo === 'Carpetas compartidas en Drive';
     return grupo !== 'Carpetas compartidas en Drive' && grupo !== 'Methasys';
+  }
+
+  private hayAdicionalesHabilitadosGuardados(): boolean {
+    return (this.progreso?.accesosDirectos ?? []).some((entrada) => entrada.decision === 'HABILITAR'
+      && (this.modo !== 'carpetas-preparacion' || entrada.fuente === 'carpetas'));
   }
 
   private categoriaAcceso(grupo: string): string {
@@ -416,7 +526,7 @@ export class AccesosSolicitudComponent implements OnChanges {
     const filas = this.gruposPreparacion().flatMap((grupo) => [
       ...grupo.recursos,
       ...grupo.subgrupos.flatMap((subgrupo) => subgrupo.recursos),
-    ]).filter((recurso) => !recurso.asignacionDirecta);
+    ]).filter((recurso) => !Boolean(recurso.asignacionDirecta));
     const accesos: PreparacionRecurso[] = [];
     const intranets: PreparacionRecurso[] = [];
     const plataformas: PreparacionPerfilPlataforma[] = [];
@@ -424,7 +534,7 @@ export class AccesosSolicitudComponent implements OnChanges {
     for (const recurso of filas) {
       if (recurso.fuente === 'plataformas') {
         if (recurso.perfiles.length) {
-          for (const perfil of recurso.perfiles.filter((item) => !item.asignacionDirecta)) plataformas.push({
+          for (const perfil of recurso.perfiles.filter((item) => !Boolean(item.asignacionDirecta))) plataformas.push({
             claveOrigen: perfil.key,
             codigo: recurso.codigo,
             idSistema: recurso.sistema?.idSistema ?? null,
@@ -456,6 +566,24 @@ export class AccesosSolicitudComponent implements OnChanges {
     return { accesos, intranets, plataformas, carpetas };
   }
 
+  detalleHabilitacion(): { categoria: string; nombre: string; codigo: string; detalle?: string }[] {
+    const recursos = this.gruposPreparacion().flatMap((grupo) => [
+      ...grupo.recursos,
+      ...grupo.subgrupos.flatMap((subgrupo) => subgrupo.recursos),
+    ]);
+    return recursos.flatMap((recurso) => {
+      if (recurso.fuente === 'plataformas') {
+        const perfiles = recurso.perfiles.filter((perfil) => perfil.decision === 'HABILITAR');
+        if (perfiles.length) return perfiles.map((perfil) => ({
+          categoria: recurso.grupo, nombre: recurso.nombre, codigo: recurso.codigo, detalle: perfil.perfil,
+        }));
+      }
+      if (recurso.decision !== 'HABILITAR') return [];
+      return [{ categoria: recurso.grupo, nombre: recurso.nombre, codigo: recurso.codigo,
+        ...(recurso.fuente === 'carpetas' ? { detalle: recurso.permisoPreparado || recurso.permisoSolicitado } : {}) }];
+    });
+  }
+
   validarParaAprobacion(): boolean {
     return this.motivosValidacionAprobacion().length === 0;
   }
@@ -471,7 +599,7 @@ export class AccesosSolicitudComponent implements OnChanges {
       ...grupo.subgrupos.flatMap((subgrupo) => subgrupo.recursos),
     ]);
     for (const recurso of recursos) {
-      if (recurso.asignacionDirecta && recurso.decision === 'PENDIENTE'
+      if (Boolean(recurso.asignacionDirecta) && recurso.decision === 'PENDIENTE'
           && recurso.perfiles.every((perfil) => perfil.decision === 'PENDIENTE')) continue;
       const referencia = `${recurso.nombre} (${recurso.codigo})`;
       if (!recurso.sistema || !recurso.codigo || recurso.sistema.codigoCatalogo !== recurso.codigo) {
@@ -481,7 +609,7 @@ export class AccesosSolicitudComponent implements OnChanges {
       if (recurso.fuente === 'plataformas') {
         if (recurso.perfiles.length) {
           for (const perfil of recurso.perfiles) {
-            if ((recurso.asignacionDirecta || perfil.asignacionDirecta)
+            if ((Boolean(recurso.asignacionDirecta) || Boolean(perfil.asignacionDirecta))
                 && perfil.decision === 'PENDIENTE') continue;
             if (!perfil.perfilInformado) {
               motivos.push(`${referencia}: el perfil está vacío y debe corregirse antes de aprobar.`);
@@ -575,6 +703,7 @@ export class AccesosSolicitudComponent implements OnChanges {
     this.gruposPreparacion.set(this.asegurarCategoriasAcceso([]));
     if (!codigos.length) {
       this.cargandoCatalogo.set(false);
+      if (this.hayAdicionalesHabilitadosGuardados()) this.cargarCatalogoCompleto();
       return;
     }
     this.cargandoCatalogo.set(true);
@@ -584,6 +713,7 @@ export class AccesosSolicitudComponent implements OnChanges {
         this.gruposPreparacion.set(this.asegurarCategoriasAcceso(this.agruparPreparacion(entradas, sistemas, this.ordenCatalogo(sistemas))));
         this.cargandoCatalogo.set(false);
         if (this.todasLasSeccionesAbiertas() || this.gruposCatalogoAbiertos().size) this.reconstruirConAdicionales();
+        else if (this.hayAdicionalesHabilitadosGuardados()) this.cargarCatalogoCompleto();
         if (this.perfilesCargados) this.reagruparConPerfiles();
       },
       error: (error: unknown) => {
@@ -593,7 +723,7 @@ export class AccesosSolicitudComponent implements OnChanges {
         this.catalogoSolicitado = [];
         this.gruposPreparacion.set(this.asegurarCategoriasAcceso(this.agruparPreparacion(entradas, [], new Map())));
         this.cargandoCatalogo.set(false);
-        if (this.todasLasSeccionesAbiertas() || this.gruposCatalogoAbiertos().size) this.cargarCatalogoCompleto();
+        if (this.todasLasSeccionesAbiertas() || this.gruposCatalogoAbiertos().size || this.hayAdicionalesHabilitadosGuardados()) this.cargarCatalogoCompleto();
       },
     });
   }
@@ -730,7 +860,7 @@ export class AccesosSolicitudComponent implements OnChanges {
   private restaurarRecurso(recurso: RecursoPreparacion, progreso: SolicitudPreparacion | null,
     conservarDecisionesLocales: boolean): RecursoPreparacion {
     if (!progreso) return recurso;
-    if (recurso.asignacionDirecta) {
+    if (Boolean(recurso.asignacionDirecta)) {
       const entradas = progreso.accesosDirectos ?? [];
       if (recurso.fuente === 'plataformas' && recurso.perfiles.length) {
         return { ...recurso, perfiles: recurso.perfiles.map((perfil) => {
@@ -847,9 +977,9 @@ export class AccesosSolicitudComponent implements OnChanges {
   }
 
   private agregarPerfilesDeCatalogo(recurso: RecursoPreparacion, sistema: SistemaCatalogo): PerfilPreparacion[] {
-    const perfilesSolicitados = recurso.perfiles.filter((perfil) => !perfil.asignacionDirecta);
+    const perfilesSolicitados = recurso.perfiles.filter((perfil) => !Boolean(perfil.asignacionDirecta));
     const directosExistentes = new Map<string, PerfilPreparacion>();
-    for (const perfil of recurso.perfiles.filter((item) => item.asignacionDirecta)) {
+    for (const perfil of recurso.perfiles.filter((item) => Boolean(item.asignacionDirecta))) {
       const normalizado = this.normalizarPerfil(perfil.perfil);
       if (normalizado && !directosExistentes.has(normalizado)) directosExistentes.set(normalizado, perfil);
     }

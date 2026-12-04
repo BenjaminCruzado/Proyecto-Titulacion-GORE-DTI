@@ -64,13 +64,13 @@
         </button>
       </div>
     }
-    @if (recursosSolicitados(grupo.recursos).length) { <div class="group-resources">
-      @for (recurso of recursosSolicitados(grupo.recursos); track recurso.key) { <ng-container [ngTemplateOutlet]="filaPreparacion" [ngTemplateOutletContext]="{ $implicit: recurso }" /> }
+    @if (recursosArriba(grupo.nombre, grupo.recursos).length) { <div class="group-resources">
+      @for (recurso of recursosArriba(grupo.nombre, grupo.recursos); track recurso.key) { <ng-container [ngTemplateOutlet]="filaPreparacion" [ngTemplateOutletContext]="{ $implicit: recurso }" /> }
     </div> }
     @for (subgrupo of grupo.subgrupos; track subgrupo.nombre) {
-      @if (recursosSolicitados(subgrupo.recursos).length) {
+      @if (recursosArriba(grupo.nombre, subgrupo.recursos).length) {
         <section class="resource-subgroup"><h4>{{ subgrupo.nombre }}</h4>
-          <div class="group-resources">@for (recurso of recursosSolicitados(subgrupo.recursos); track recurso.key) { <ng-container [ngTemplateOutlet]="filaPreparacion" [ngTemplateOutletContext]="{ $implicit: recurso }" /> }</div>
+          <div class="group-resources">@for (recurso of recursosArriba(grupo.nombre, subgrupo.recursos); track recurso.key) { <ng-container [ngTemplateOutlet]="filaPreparacion" [ngTemplateOutletContext]="{ $implicit: recurso }" /> }</div>
         </section>
       }
     }
@@ -94,7 +94,7 @@
         }
       }
     }
-    @if (!recursosSolicitados(grupo.recursos).length && !grupo.subgrupos.length && !tieneRecursosAdicionales(grupo)) {
+    @if (!recursosArriba(grupo.nombre, grupo.recursos).length && !grupo.subgrupos.length && !tieneRecursosAdicionales(grupo)) {
       <p class="muted">Sin elementos solicitados</p>
     }
   </section>
@@ -107,9 +107,9 @@
         @if (modo === 'carpetas-preparacion' && !recurso.sistema) {
           <strong>Sin registro en catálogo</strong>
         } @else {
-          <strong>{{ recurso.nombre || 'Nombre no informado' }}</strong>
+          <strong>{{ recurso.nombre || 'Nombre no informado' }}@if (mostrarIndicadorAdicional(recurso)) { <span class="resource-origin-plus" title="Recurso adicional del catálogo (asignación directa DTI)">+</span> }</strong>
         }
-        @if (modo === 'carpetas-preparacion' && !recurso.asignacionDirecta) {
+        @if (modo === 'carpetas-preparacion' && !esAsignacionDirecta(recurso)) {
           <small class="folder-meta">{{ recurso.codigo }} · Solicitado: <strong>{{ recurso.permisoSolicitado || 'No informado' }}</strong></small>
         } @else {
           <small>{{ recurso.codigo }}</small>
@@ -123,7 +123,7 @@
       </div>
       @if (!recurso.perfiles.length) {
         <div class="decision-control" role="group" tabindex="-1" [id]="targetDecisionId(recurso.key)" [attr.aria-label]="'Decisión DTI para ' + recurso.nombre">
-          @if (recurso.asignacionDirecta) {
+          @if (esAsignacionDirecta(recurso)) {
             <button type="button" [class.enable-active]="decisionActual(recurso.key) === 'HABILITAR'" [attr.aria-pressed]="decisionActual(recurso.key) === 'HABILITAR'" [disabled]="!recurso.sistema || recurso.sistema.estadoSistema !== 'Activo' || decisionPlataformaBloqueada(recurso)" (click)="cambiarDecision(recurso.key, 'HABILITAR')">Habilitar</button>
           } @else {
             <button type="button" [class.reject-active]="decisionActual(recurso.key) === 'NO_HABILITAR'" [attr.aria-pressed]="decisionActual(recurso.key) === 'NO_HABILITAR'" [disabled]="!recurso.sistema || recurso.sistema.estadoSistema !== 'Activo' || decisionPlataformaBloqueada(recurso)" (click)="cambiarDecision(recurso.key, 'NO_HABILITAR')">Rechazar</button>
@@ -133,7 +133,7 @@
       }
     </div>
     @if (modo === 'carpetas-preparacion' && editarPermisoCarpeta) {
-      @if (!recurso.asignacionDirecta && decisionActual(recurso.key) === 'NO_HABILITAR') {
+      @if (!esAsignacionDirecta(recurso) && decisionActual(recurso.key) === 'NO_HABILITAR') {
         <div class="resource-details"><p class="folder-no-permission">No se habilitará el permiso solicitado.</p></div>
       } @else if (decisionActual(recurso.key) === 'HABILITAR') {
         <div class="resource-details">
@@ -153,10 +153,10 @@
           <div class="profile-decision" [id]="targetProfileId(perfil.key)" tabindex="-1">
             <div class="profile-label">
               <span class="profile-name">{{ perfil.perfil }} @if (!perfil.perfilInformado) { <em class="warning">No se recibió un perfil para este recurso.</em> }</span>
-              @if (perfil.asignacionDirecta && !recurso.asignacionDirecta) { <small class="profile-additional-badge" title="Perfil adicional del catálogo (asignación directa DTI)">+</small> }
+              @if (mostrarIndicadorPerfilAdicional(recurso, perfil)) { <small class="profile-additional-badge" title="Perfil adicional del catálogo (asignación directa DTI)">+</small> }
             </div>
             <div class="decision-control" role="group" tabindex="-1" [id]="targetDecisionId(perfil.key)" [attr.aria-label]="'Decisión DTI para ' + perfil.perfil + ' (' + recurso.codigo + ')'" [attr.data-request-key]="perfil.key">
-              @if (perfil.asignacionDirecta) {
+              @if (esPerfilDirecto(perfil)) {
                 <button type="button" [class.enable-active]="decisionActual(perfil.key) === 'HABILITAR'" [attr.aria-pressed]="decisionActual(perfil.key) === 'HABILITAR'" [disabled]="!perfil.perfilInformado || !recurso.sistema || recurso.sistema.estadoSistema !== 'Activo' || decisionPlataformaBloqueada(recurso)" (click)="cambiarDecision(perfil.key, 'HABILITAR')">Habilitar</button>
               } @else {
                 <button type="button" [class.reject-active]="decisionActual(perfil.key) === 'NO_HABILITAR'" [attr.aria-pressed]="decisionActual(perfil.key) === 'NO_HABILITAR'" [disabled]="!perfil.perfilInformado || !recurso.sistema || recurso.sistema.estadoSistema !== 'Activo' || decisionPlataformaBloqueada(recurso)" (click)="cambiarDecision(perfil.key, 'NO_HABILITAR')">Rechazar</button>
