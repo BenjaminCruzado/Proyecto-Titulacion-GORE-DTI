@@ -15,10 +15,11 @@ describe('BodegaApiService', () => {
   afterEach(() => http.verify());
 
   it('envía filtros de ubicación, categoría, estado y búsqueda al listado', () => {
-    service.listar({ q: 'Dell', ubicacionId: 1, categoria: 'Principal', estado: 'En Bodega', page: 0, size: 20 }).subscribe();
+    service.listar({ q: 'Dell', ubicacionId: 1, categoria: 'Principal', tipoEquipo: 'Notebook', estado: 'En Bodega', page: 0, size: 20 }).subscribe();
     const request = http.expectOne((req) => req.url === '/api/bodega/activos');
     expect(request.request.params.get('ubicacionId')).toBe('1');
     expect(request.request.params.get('categoria')).toBe('Principal');
+    expect(request.request.params.get('tipoEquipo')).toBe('Notebook');
     expect(request.request.params.get('estado')).toBe('En Bodega');
     expect(request.request.params.get('q')).toBe('Dell');
     request.flush({ contenido: [], pagina: 0, tamano: 20, totalElementos: 0, totalPaginas: 0 });

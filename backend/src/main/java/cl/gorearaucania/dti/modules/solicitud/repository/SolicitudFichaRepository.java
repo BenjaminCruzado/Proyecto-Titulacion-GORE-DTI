@@ -47,7 +47,8 @@ public class SolicitudFichaRepository {
         Long total = jdbc.queryForObject("""
                 SELECT COUNT(*)
                 FROM public.solicitud_ficha sf
-                WHERE (?::boolean OR sf.estado_solicitud::text IN ('Recibida', 'Pendiente', 'En Proceso'))
+                WHERE ((?::boolean AND sf.estado_solicitud::text IN ('Procesada', 'Rechazado'))
+                    OR (NOT ?::boolean AND sf.estado_solicitud::text IN ('Recibida', 'Pendiente')))
                   AND (?::text IS NULL OR sf.tipo_solicitud::text = ?)
                   AND (?::text IS NULL
                     OR regexp_replace(sf.codigo_solicitud, '[[:space:]-]', '', 'g') ILIKE ?
@@ -57,7 +58,7 @@ public class SolicitudFichaRepository {
                                 sf.datos_json_recibidos #>> '{usuario,nombreCompleto}',
                                 sf.datos_json_recibidos #>> '{funcionario,nombre}',
                                 sf.datos_json_recibidos #>> '{funcionario,nombreCompleto}', '') ILIKE ?)
-                """, Long.class, incluirProcesadas, tipo, tipo, busqueda, patronCodigo(busqueda), patron(busqueda), patron(busqueda));
+                """, Long.class, incluirProcesadas, incluirProcesadas, tipo, tipo, busqueda, patronCodigo(busqueda), patron(busqueda), patron(busqueda));
         return total == null ? 0 : total;
     }
 
@@ -86,7 +87,8 @@ public class SolicitudFichaRepository {
                        sf.estado_solicitud::text AS estado_solicitud,
                        sf.fecha_recepcion
                 FROM public.solicitud_ficha sf
-                WHERE (?::boolean OR sf.estado_solicitud::text IN ('Recibida', 'Pendiente', 'En Proceso'))
+                WHERE ((?::boolean AND sf.estado_solicitud::text IN ('Procesada', 'Rechazado'))
+                    OR (NOT ?::boolean AND sf.estado_solicitud::text IN ('Recibida', 'Pendiente')))
                   AND (?::text IS NULL OR sf.tipo_solicitud::text = ?)
                   AND (?::text IS NULL
                     OR regexp_replace(sf.codigo_solicitud, '[[:space:]-]', '', 'g') ILIKE ?
@@ -109,7 +111,7 @@ public class SolicitudFichaRepository {
                         rs.getString("tipo_solicitud"), rs.getString("rut_funcionario"),
                         rs.getString("nombre_funcionario"), rs.getString("estado_solicitud"),
                         rs.getObject("fecha_recepcion", OffsetDateTime.class)),
-                incluirProcesadas, tipo, tipo, busqueda, patronCodigo(busqueda), patron(busqueda), patron(busqueda), limite, offset);
+                incluirProcesadas, incluirProcesadas, tipo, tipo, busqueda, patronCodigo(busqueda), patron(busqueda), patron(busqueda), limite, offset);
     }
 
     public List<SolicitudResumenRow> listarSolicitudes(String busqueda, String tipo, int limite, long offset) {

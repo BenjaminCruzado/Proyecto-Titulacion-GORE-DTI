@@ -147,8 +147,8 @@
                   tabindex="-1" (click)="$event.stopPropagation()" (keydown.escape)="cerrarSolicitudOriginal()">
                   <header class="json-modal-header">
                     <h3 id="original-json-title">Solicitud original recibida</h3>
-                    <button type="button" class="json-modal-close" aria-label="Cerrar solicitud original"
-                      (click)="cerrarSolicitudOriginal()">Cerrar</button>
+                    <button type="button" class="modal-close-icon" aria-label="Cerrar solicitud original"
+                      (click)="cerrarSolicitudOriginal()">×</button>
                   </header>
                   @if (!solicitudOriginalDisponible()) {
                     <p class="progress-message failure" role="status">No hay información original disponible para esta solicitud.</p>
@@ -267,7 +267,7 @@
       tabindex="-1" (click)="$event.stopPropagation()" (keydown.escape)="cerrarConfirmacionHabilitacion()">
       <header class="habilitacion-confirm-header">
         <h2 id="habilitacion-confirm-title">Confirmar habilitación</h2>
-        <button type="button" class="habilitacion-confirm-close" aria-label="Cerrar confirmación"
+        <button type="button" class="modal-close-icon" aria-label="Cerrar confirmación"
           [disabled]="aprobando() || guardandoProgreso()" (click)="cerrarConfirmacionHabilitacion()">×</button>
       </header>
       <div class="habilitacion-confirm-identity">
@@ -324,7 +324,7 @@
 @if (jsonOriginalVisible() && detalle()?.tipoSolicitud === 'Habilitacion' && !esHabilitacionProcesada()) {
   <div class="json-modal-backdrop" (click)="cerrarSolicitudOriginal()">
     <section class="json-modal" role="dialog" aria-modal="true" aria-labelledby="original-json-title" tabindex="-1" (click)="$event.stopPropagation()" (keydown.escape)="cerrarSolicitudOriginal()">
-      <header class="json-modal-header"><h3 id="original-json-title">Solicitud original recibida</h3><button type="button" class="json-modal-close" aria-label="Cerrar solicitud original" (click)="cerrarSolicitudOriginal()">Cerrar</button></header>
+      <header class="json-modal-header"><h3 id="original-json-title">Solicitud original recibida</h3><button type="button" class="modal-close-icon" aria-label="Cerrar solicitud original" (click)="cerrarSolicitudOriginal()">×</button></header>
       @if (!solicitudOriginalDisponible()) {
         <p class="progress-message failure" role="status">No hay información original disponible para esta solicitud.</p>
       } @else {

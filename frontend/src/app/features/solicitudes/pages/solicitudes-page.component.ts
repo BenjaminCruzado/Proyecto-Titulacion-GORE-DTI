@@ -105,7 +105,7 @@ export class SolicitudesPageComponent implements OnInit {
     this.error.set(false);
     void this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: { page: this.pagina(), q: this.q() || null, tipo: this.tipo() || null },
+      queryParams: { page: this.pagina(), q: this.q() || null, tipo: this.tipo() || null, procesadas: this.incluirProcesadas() ? true : null },
       queryParamsHandling: 'merge',
       replaceUrl: true,
     });
@@ -113,7 +113,10 @@ export class SolicitudesPageComponent implements OnInit {
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: (page) => {
-          this.resultados.set(page);
+          const contenido = page.contenido.filter((solicitud) => this.incluirProcesadas()
+            ? solicitud.estadoSolicitud === 'Procesada' || solicitud.estadoSolicitud === 'Rechazado'
+            : solicitud.estadoSolicitud === 'Recibida' || solicitud.estadoSolicitud === 'Pendiente');
+          this.resultados.set({ ...page, contenido });
           this.cargando.set(false);
         },
         error: () => {

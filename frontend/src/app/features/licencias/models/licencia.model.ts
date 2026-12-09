@@ -14,7 +14,8 @@ export interface Licencia {
   fechaVencimiento: string;
   diasAlertaPrevia: number;
   diasRestantes: number;
-  estadoVigencia: 'Vigente' | 'Por Vencer' | 'Vencida';
+  estadoVigencia: 'Vigente' | 'Por Vencer' | 'Alerta <14' | 'Vencida';
+  activa: boolean;
   proveedor: Proveedor;
 }
 

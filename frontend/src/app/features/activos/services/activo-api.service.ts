@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { Observable } from 'rxjs';
-import { Activo, ActivoRequest, CatalogosActivo, Dashboard, PaginaActivos, Procesador, TipoEquipo } from '../models/activo.model';
+import { Activo, ActivoRequest, CatalogosActivo, CategoriaEquipo, Dashboard, PaginaActivos, Procesador, TipoEquipo } from '../models/activo.model';
 import { EventoHistorialActivo, Pagina } from '../../bodega/models/bodega.model';
 
 @Injectable({ providedIn: 'root' })
@@ -27,7 +27,7 @@ export class ActivoApiService {
     return this.http.get<{ disponible: boolean }>('/api/activos/validar-serie', { params });
   }
   crear(payload: ActivoRequest): Observable<Activo> { return this.http.post<Activo>('/api/activos', payload); }
-  crearTipo(nombre: string, requiereDetallePc: boolean): Observable<TipoEquipo> { return this.http.post<TipoEquipo>('/api/activos/tipos-equipo', { nombre, requiereDetallePc }); }
+  crearTipo(nombre: string, requiereDetallePc: boolean, categoriaPredeterminada: CategoriaEquipo): Observable<TipoEquipo> { return this.http.post<TipoEquipo>('/api/activos/tipos-equipo', { nombre, requiereDetallePc, categoriaPredeterminada }); }
   crearProcesador(payload: { marca: string; modeloFamilia: string; modeloEspecifico: string | null }): Observable<Procesador> { return this.http.post<Procesador>('/api/activos/procesadores', payload); }
   editar(id: number, payload: ActivoRequest): Observable<Activo> { return this.http.put<Activo>(`/api/activos/${id}`, payload); }
   corregirClasificacion(id: number, payload: { idTipoEquipo: number; categoriaEquipo: string; comentario: string; conservarDetalleComputador: boolean | null; detalleComputador: ActivoRequest['detalleComputador'] }): Observable<Activo> {

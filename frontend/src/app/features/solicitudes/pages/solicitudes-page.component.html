@@ -2,31 +2,31 @@
   <header class="page-header">
     <div>
       <p class="eyebrow"><span class="material-symbols-outlined" aria-hidden="true">inbox</span>Módulo 1</p>
-      <h1>Solicitudes Recibidas</h1>
+      <h1>Solicitudes recibidas</h1>
     </div>
   </header>
 
   <section class="filters" aria-label="Filtros de solicitudes">
-    <label>
+    <label class="search-field">
       <span>Buscar por código, RUT o nombre</span>
       <span class="field-control"><span class="material-symbols-outlined" aria-hidden="true">search</span><input type="search" [value]="q()" (input)="onBusqueda($event)" placeholder="Ej.: ACC-20261109-0002" /></span>
     </label>
-    <label>
+    <label class="type-filter">
       <span>Tipo de solicitud</span>
       <span class="field-control"><span class="material-symbols-outlined" aria-hidden="true">filter_list</span><select [value]="tipo()" (change)="seleccionarTipo($any($event.target).value)">
         <option value="">Todos los tipos</option>
         @for (item of tipos; track item.valor) { <option [value]="item.valor">{{ item.etiqueta }}</option> }
       </select></span>
     </label>
-    <label class="processed-filter">
-      <span>Historial</span>
-      <span class="processed-control"><input type="checkbox" [checked]="incluirProcesadas()" (change)="alternarProcesadas($any($event.target).checked)" /><span>Mostrar procesadas</span></span>
-    </label>
+    <div class="processed-filter"><span class="filter-label">Bandeja</span><div class="status-segmented" role="group" aria-label="Estado de las solicitudes">
+      <button type="button" [class.active]="!incluirProcesadas()" [attr.aria-pressed]="!incluirProcesadas()" (click)="alternarProcesadas(false)">Pendientes</button>
+      <button type="button" [class.active]="incluirProcesadas()" [attr.aria-pressed]="incluirProcesadas()" (click)="alternarProcesadas(true)">Procesadas</button>
+    </div></div>
   </section>
 
   <section class="results" aria-live="polite">
     <div class="results-heading">
-      <h2><span class="material-symbols-outlined" aria-hidden="true">inbox</span>Solicitudes</h2>
+      <h2><span class="material-symbols-outlined" aria-hidden="true">inbox</span>Solicitudes recibidas</h2>
     </div>
     @if (cargando()) {
       <p class="status" role="status">Cargando solicitudes…</p>
@@ -39,19 +39,19 @@
     } @else if (resultados(); as page) {
       @if (page.contenido.length) {
         <div class="table-wrap">
-          <table>
+          <table class="table-fixed w-full">
             <colgroup>
-              <col class="type-column" /><col class="code-column" /><col class="employee-column" />
+              <col class="code-column" /><col class="type-column" /><col class="employee-column" />
               <col class="rut-column" /><col class="state-column" /><col class="received-column" />
             </colgroup>
-            <thead><tr><th class="type-cell">Tipo</th><th>Código</th><th>Funcionario</th><th>RUT</th><th class="state-cell">Estado</th><th class="receipt-cell">Recepción</th></tr></thead>
+            <thead><tr><th style="width:24%">Código</th><th class="type-cell" style="width:16%">Tipo</th><th style="width:22%">Funcionario</th><th style="width:13%">RUT</th><th class="state-cell" style="width:11%">Estado</th><th class="receipt-cell" style="width:14%">Recepción</th></tr></thead>
             <tbody>
               @for (solicitud of page.contenido; track solicitud.idSolicitud) {
                 <tr class="request-row" tabindex="0" [attr.aria-label]="'Abrir solicitud ' + solicitud.codigoSolicitud"
                   (click)="abrirDesdeFila(solicitud, $event)" (keydown.enter)="abrir(solicitud)">
+                  <td class="code" [title]="solicitud.codigoSolicitud"><strong class="font-semibold text-slate-900">{{ solicitud.codigoSolicitud }}</strong></td>
                   <td class="type-cell"><span class="type-badge" [attr.data-type]="solicitud.tipoSolicitud"><span class="material-symbols-outlined" aria-hidden="true">{{ solicitud.tipoSolicitud === 'Habilitacion' ? 'person_add' : solicitud.tipoSolicitud === 'Deshabilitacion' ? 'person_remove' : 'description' }}</span>{{ etiquetaTipo(solicitud.tipoSolicitud) }}</span></td>
-                  <td class="code">{{ solicitud.codigoSolicitud }}</td>
-                  <td class="employee-cell">{{ solicitud.nombreFuncionario || 'No informado' }}</td>
+                  <td class="employee-cell" [title]="solicitud.nombreFuncionario || 'No informado'">{{ solicitud.nombreFuncionario || 'No informado' }}</td>
                   <td>{{ solicitud.rutFuncionario ? (solicitud.rutFuncionario | rutFormat) : 'No informado' }}</td>
                   <td class="state-cell"><span class="status-badge" [attr.data-state]="solicitud.estadoSolicitud">{{ solicitud.estadoSolicitud }}</span></td>
                   <td class="receipt-cell">{{ solicitud.fechaRecepcion | date:'dd-MM-yyyy HH:mm' }}</td>

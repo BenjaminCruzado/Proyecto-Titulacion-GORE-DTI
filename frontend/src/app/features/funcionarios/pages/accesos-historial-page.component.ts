@@ -118,7 +118,7 @@ import { RutFormatPipe } from '../../../shared/pipes/rut-format.pipe';
     </main>
   `,
   styles: [`
-    .history-page { max-width: 900px; margin: 0 auto; padding: 2rem; color: #1d2939; }
+    .history-page { width: 100%; max-width: 900px; margin: 0 auto; padding: 2rem; color: #1d2939; }
     a { color: #175cd3; text-decoration: none; } header { margin: 1.5rem 0; }
     header p { color: #667085; } h1 { margin: .25rem 0; } h2 { margin: 0; font-size: 1.05rem; }
     .summary, .actor { color: #667085; } .events { display: grid; gap: .8rem; }

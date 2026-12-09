@@ -17,12 +17,12 @@
       <nav class="primary-navigation">
         <a routerLink="/funcionarios" routerLinkActive="active">
           <span class="navigation-icon material-symbols-outlined" aria-hidden="true">groups</span>
-          <span>Directorio de Funcionarios</span>
+          <span>Directorio de funcionarios</span>
         </a>
         @if (usuario.rol === 'PersonalDTI') {
           <a routerLink="/solicitudes" routerLinkActive="active">
             <span class="navigation-icon material-symbols-outlined" aria-hidden="true">inbox</span>
-            <span>Solicitudes Recibidas</span>
+            <span>Solicitudes recibidas</span>
             @if (solicitudesRecibidas() + solicitudesPendientes() > 0) {
               <span class="request-count" [class.request-count-pending]="solicitudesRecibidas() === 0">{{ solicitudesRecibidas() + solicitudesPendientes() }}</span>
             }
@@ -32,10 +32,7 @@
       @if (usuario.rol === 'PersonalDTI' || usuario.rol === 'Practicante') {
         <p class="navigation-label module-two-label">Módulo 2</p>
         <nav class="primary-navigation">
-          <a routerLink="/bodega" routerLinkActive="active">
-            <span class="navigation-icon material-symbols-outlined" aria-hidden="true">inventory_2</span>
-            <span>Bodega</span>
-          </a>
+          <a routerLink="/inventario/metricas" routerLinkActive="active"><span class="navigation-icon material-symbols-outlined" aria-hidden="true">analytics</span><span>Métricas de activos</span></a>
           <a routerLink="/activos" routerLinkActive="active">
             <span class="navigation-icon material-symbols-outlined" aria-hidden="true">devices</span>
             <span>Stock operativo</span>
@@ -44,15 +41,19 @@
             <span class="navigation-icon material-symbols-outlined" aria-hidden="true">laptop_chromebook</span>
             <span>Parque computacional</span>
           </a>
-          <a routerLink="/correcciones-asignacion" routerLinkActive="active">
-            <span class="navigation-icon material-symbols-outlined" aria-hidden="true">rule</span>
-            <span>Solicitudes de corrección</span>
-            @if (correccionesPendientes() > 0) { <span class="correction-count">{{ correccionesPendientes() }}</span> }
+          <a routerLink="/bodega" routerLinkActive="active">
+            <span class="navigation-icon material-symbols-outlined" aria-hidden="true">inventory_2</span>
+            <span>Bodega</span>
           </a>
           <a routerLink="/licencias" routerLinkActive="active">
             <span class="navigation-icon material-symbols-outlined" aria-hidden="true">vpn_key</span>
             <span>Licencias y suscripciones</span>
             @if (alertasLicencias() > 0) { <span class="correction-count">{{ alertasLicencias() }}</span> }
+          </a>
+          <a routerLink="/correcciones-asignacion" routerLinkActive="active">
+            <span class="navigation-icon material-symbols-outlined" aria-hidden="true">rule</span>
+            <span>Solicitudes de corrección</span>
+            @if (correccionesPendientes() > 0) { <span class="correction-count">{{ correccionesPendientes() }}</span> }
           </a>
         </nav>
       }
@@ -61,7 +62,7 @@
         <nav class="primary-navigation">
           <a routerLink="/contratos-licitaciones" routerLinkActive="active">
             <span class="navigation-icon material-symbols-outlined" aria-hidden="true">folder_shared</span>
-            <span>Contratos y Licitaciones</span>
+            <span>Contratos y licitaciones</span>
           </a>
         </nav>
       }
@@ -72,3 +73,4 @@
 } @else {
   <router-outlet />
 }
+

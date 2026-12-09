@@ -36,6 +36,10 @@ public class FuncionarioService {
     }
 
     public PaginaDto<FuncionarioResumenDto> buscar(String q, Integer unidadId, int page, int size, String sort) {
+        return buscar(q, unidadId, page, size, sort, null);
+    }
+
+    public PaginaDto<FuncionarioResumenDto> buscar(String q, Integer unidadId, int page, int size, String sort, String estadoGrupo) {
         if (page < 0 || size < 1 || size > MAX_PAGE_SIZE) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Paginación inválida");
         }
@@ -47,8 +51,12 @@ public class FuncionarioService {
         if (texto != null && texto.length() > MAX_QUERY_LENGTH) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "q no puede superar 100 caracteres");
         }
+        String estadoNormalizado = estadoGrupo == null ? null : estadoGrupo.trim().toUpperCase(Locale.ROOT);
+        if (estadoNormalizado != null && !List.of("ACTIVOS", "INACTIVOS").contains(estadoNormalizado)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "estadoGrupo debe ser ACTIVOS o INACTIVOS");
+        }
         Pageable pageable = PageRequest.of(page, size, sort(sort));
-        Page<FuncionarioResumenDto> resultados = repository.findAll(especificacionBusqueda(terminos, unidadId), pageable)
+        Page<FuncionarioResumenDto> resultados = repository.findAll(especificacionBusqueda(terminos, unidadId, estadoNormalizado), pageable)
                 .map(FuncionarioService::aResumen);
         return PaginaDto.desde(resultados);
     }
@@ -167,10 +175,19 @@ public class FuncionarioService {
     }
 
     static Specification<FuncionarioEntity> especificacionBusqueda(List<String> terminos, Integer unidadId) {
+        return especificacionBusqueda(terminos, unidadId, null);
+    }
+
+    static Specification<FuncionarioEntity> especificacionBusqueda(List<String> terminos, Integer unidadId, String estadoGrupo) {
         return (root, query, builder) -> {
             List<jakarta.persistence.criteria.Predicate> criterios = new ArrayList<>();
             if (unidadId != null) {
                 criterios.add(builder.equal(root.get("unidadOrganizacional").get("idUnidadOrg"), unidadId));
+            }
+            if ("ACTIVOS".equals(estadoGrupo)) {
+                criterios.add(builder.equal(root.get("estadoOperativoTipado"), FuncionarioEntity.EstadoOperativo.Activo));
+            } else if ("INACTIVOS".equals(estadoGrupo)) {
+                criterios.add(builder.notEqual(root.get("estadoOperativoTipado"), FuncionarioEntity.EstadoOperativo.Activo));
             }
             if (!terminos.isEmpty()) {
                 for (String termino : terminos) {

@@ -1,26 +1,43 @@
 <div class="bodega-dialog-backdrop" role="presentation" (click)="cancelado.emit()">
-  <section class="bodega-dialog" role="dialog" aria-modal="true" [attr.aria-label]="titulo" (click)="$event.stopPropagation()">
+  <section class="bodega-dialog" [class.stock-ingress-dialog]="tipo === 'ingreso' && activoPreferidoId !== null" role="dialog" aria-modal="true" [attr.aria-label]="titulo" (click)="$event.stopPropagation()">
     <header class="dialog-header"><div><p class="eyebrow">Módulo 2 · Bodega</p><h2>{{ titulo }}</h2>
       @if (nombreActivo) { <p>{{ nombreActivo }}</p> }
-    </div><button type="button" class="icon-close" aria-label="Cerrar" (click)="cancelado.emit()">×</button></header>
+      @if (tipo === 'baja') { <small class="registration-date">Registro en el sistema · {{ fechaResolucionFormateada }}</small> }
+    </div><button type="button" class="modal-close-icon" aria-label="Cerrar" (click)="cancelado.emit()">×</button></header>
 
     @if (!confirmando) {
-      <form #form="ngForm" (ngSubmit)="continuar(form.valid ?? false)">
-        @if (tipo === 'ingreso') {
+      <form #form="ngForm" [class.ingreso-form]="tipo === 'ingreso'" (ngSubmit)="continuar(form.valid ?? false)">
+        @if (tipo === 'ingreso' && !activoBloqueado) {
           <section class="asset-search" aria-label="Buscar activos para ingreso">
-            <label for="asset-search-input">Buscar y seleccionar activo <span class="required">*</span></label>
+            <label for="asset-search-input"><span>Buscar y seleccionar activo <span class="required">*</span></span></label>
             <input id="asset-search-input" type="search" [value]="busquedaActivos" [readonly]="activoBloqueado"
               [attr.aria-readonly]="activoBloqueado ? 'true' : null"
               placeholder="ID, identificador, serie, marca o modelo" autocomplete="off"
               (input)="buscarCandidatos($event)" />
             @if (activoBloqueado && cargandoCandidatos && !candidatoElegido) { <p class="form-hint" role="status">Cargando y validando el activo seleccionado…</p> }
             @if (activoBloqueado && !cargandoCandidatos && !candidatoElegido && !error) { <p class="form-hint" role="status">No se pudo cargar el activo seleccionado. Cierra y vuelve a abrir el ingreso desde Stock operativo.</p> }
-            @if (cargandoCandidatos) { <p class="form-hint" role="status">Buscando activos…</p> }
-            @if (busquedaActivos.trim() && !cargandoCandidatos && !error && candidatos.length === 0) {
-              <p class="form-hint" role="status">No se encontraron activos disponibles o con asignación vigente.</p>
-            }
-            @if (!activoBloqueado && busquedaActivos.trim() && candidatos.length) {
-              <ul class="candidate-list" role="listbox" aria-label="Coincidencias de activos">
+          </section>
+        }
+        @if (tipo === 'ingreso') {
+          <label class="location-field"><span>Ubicación de ingreso</span>
+            <div class="location-segmented" role="group" aria-label="Ubicación de ingreso">
+              @for (item of ubicacionesIngreso(); track item.id) {
+                <button type="button" [class.active]="bodegaSeleccionada(item.id)"
+                  [attr.aria-pressed]="bodegaSeleccionada(item.id)" (click)="seleccionarBodega(item.id)">
+                  {{ etiquetaUbicacionIngreso(item.nombre) }}
+                </button>
+              }
+            </div>
+          </label>
+        }
+        @if (tipo === 'ingreso' && !activoBloqueado && !candidatoElegido && busquedaActivos.trim() && !cargandoCandidatos && candidatos.length === 0) {
+          <p class="form-hint empty-search-message" role="status">No se encontraron activos que coincidan con la búsqueda.</p>
+        }
+        @if (tipo === 'ingreso' && !activoBloqueado && !candidatoElegido && busquedaActivos.trim() && candidatos.length > 0) {
+          <section class="candidate-results" aria-label="Resultados de búsqueda" [attr.aria-busy]="cargandoCandidatos">
+            @if (candidatos.length) {
+              <ul class="candidate-list" role="listbox" aria-label="Coincidencias de activos"
+                [class.loading-results]="cargandoCandidatos">
                 @for (item of candidatos; track item.idActivo) {
                   <li>
                     <button type="button" class="candidate-option" role="option"
@@ -44,49 +61,54 @@
                 }
               </ul>
             }
-            @if (candidatoElegido) {
-              <div class="selected-candidate" aria-live="polite">
-                <div><strong>Activo seleccionado</strong><span>{{ nombreCandidatoSeleccionado() }}</span></div>
-                @if (!activoBloqueado) { <button type="button" class="text-action" (click)="borrarSeleccion()">Cambiar</button> }
-              </div>
-              @if (candidatoElegido.asignado) {
-                <p class="assignment-notice" role="status">
-                  El activo está asignado a <strong>{{ candidatoElegido.funcionarioActual || 'un funcionario' }}</strong>.
-                  Al confirmar, se cerrará su asignación vigente y dejará de aparecer en su equipamiento actual.
-                </p>
-              }
-            }
           </section>
         }
-        @if (tipo === 'ingreso' || tipo === 'traslado') {
-          <label>{{ tipo === 'ingreso' ? 'Ubicación de ingreso' : 'Ubicación de destino' }} <span class="required">*</span>
-            <select name="bodega" [(ngModel)]="idBodega" required>
-              <option value="">Selecciona una bodega</option>
-              @for (item of ubicaciones; track item.id) {
-                @if (tipo !== 'traslado' || item.id !== ubicacionActualId) {
-                  <option [value]="item.id">{{ item.nombre }}</option>
-                }
-              }
-            </select>
-          </label>
+        @if (tipo === 'ingreso' && candidatoElegido && !activoBloqueado) {
+          <div class="selected-candidate" aria-live="polite">
+            <div><strong>Activo seleccionado</strong><span>{{ nombreCandidatoSeleccionado() }}</span></div>
+            @if (!activoBloqueado) { <button type="button" class="text-action" aria-label="Quitar activo seleccionado" title="Quitar activo seleccionado" (click)="borrarSeleccion()">×</button> }
+          </div>
+          @if (candidatoElegido.asignado) {
+            <p class="assignment-notice" role="status">
+              El activo está asignado a <strong>{{ candidatoElegido.funcionarioActual || 'un funcionario' }}</strong>.
+              Al confirmar, se cerrará su asignación vigente y dejará de aparecer en su equipamiento actual.
+            </p>
+          }
         }
-        @if (tipo === 'ingreso' || tipo === 'traslado') {
-          <label>{{ tipo === 'ingreso' ? 'Motivo del ingreso o devolución' : 'Motivo' }} <span class="required">*</span><textarea name="motivo" [(ngModel)]="motivo" rows="2" required maxlength="1000"></textarea></label>
+        @if (tipo === 'traslado') {
+          <div class="destination-field"><span>Ubicación de destino</span><strong>{{ nombreDestinoTraslado() || 'No disponible' }}</strong></div>
         }
         @if (tipo === 'baja') {
           <div class="form-grid">
-            <label>Motivo formal <span class="required">*</span><input name="motivoFormal" [(ngModel)]="motivoFormal" required maxlength="1000" /></label>
-            <label>Destino del equipo <span class="required">*</span><input name="destino" [(ngModel)]="destino" required maxlength="120" placeholder="Reciclaje, donación…" /></label>
-            <label>Número de resolución <span class="required">*</span><input name="numeroResolucion" [(ngModel)]="numeroResolucion" required maxlength="100" /></label>
-            <label>Fecha de resolución <span class="required">*</span><input type="date" name="fechaResolucion" [(ngModel)]="fechaResolucion" required /></label>
+            <label><span>Motivo formal <span class="required">*</span></span><input name="motivoFormal" [(ngModel)]="motivoFormal" required maxlength="1000" /></label>
+            <label>Número de resolución<input name="numeroResolucion" [(ngModel)]="numeroResolucion" maxlength="100" /></label>
           </div>
         }
-        <label>{{ tipo === 'reparacion' || tipo === 'cierre-reparacion' ? 'Observación técnica' : tipo === 'salida-stock' ? 'Observación de salida' : 'Observación adicional' }} <span class="required">*</span>
-          <textarea name="observacion" [(ngModel)]="observacion" rows="3" required maxlength="2000"></textarea>
-        </label>
+        @if (tipo === 'salida-stock') {
+          <button type="button" class="repair-switch" role="switch" [class.active]="esReparacionMantenimiento"
+            [attr.aria-checked]="esReparacionMantenimiento" (click)="esReparacionMantenimiento = !esReparacionMantenimiento">
+            <span class="switch-track" aria-hidden="true"><span class="switch-knob"></span></span><span>Por reparación</span>
+          </button>
+          <label class="observation-field"><span>Observación de salida <span class="required">*</span></span>
+            <textarea name="observacion" [(ngModel)]="observacion" rows="3" required maxlength="2000"
+              placeholder="Describe el motivo de salida a stock operativo..."></textarea>
+          </label>
+        } @else if (tipo === 'traslado') {
+          <label class="observation-field"><span>Observación <span class="required">*</span></span>
+            <textarea name="observacion" [(ngModel)]="observacion" rows="3" required maxlength="2000"
+              placeholder="Describe el motivo del traslado..."></textarea>
+          </label>
+        } @else {
+          <label class="observation-field"><span>{{ tipo === 'ingreso' ? 'Observación' : tipo === 'reparacion' || tipo === 'cierre-reparacion' ? 'Observación de la reparación' : 'Observación adicional' }} @if (tipo !== 'baja') { <span class="required">*</span> }</span>
+            <textarea name="observacion" [(ngModel)]="observacion" rows="3" [required]="tipo !== 'baja'" maxlength="2000"></textarea>
+          </label>
+        }
         @if (error) { <p class="form-error" role="alert">{{ error }}</p> }
         <footer><button type="button" class="secondary-button" (click)="cancelado.emit()">Cancelar</button>
-          <button type="submit" class="primary-button">Revisar operación</button></footer>
+          <button type="submit" class="primary-button"
+            [disabled]="tipo === 'baja' ? !motivoFormal.trim() || guardando : tipo === 'ingreso' ? !canReviewOperation || !form.valid || guardando : tipo === 'salida-stock' || tipo === 'traslado' ? !observacion.trim() || !form.valid || guardando || (tipo === 'traslado' && destinoTrasladoId() === null) : !form.valid || guardando">
+            {{ tipo === 'baja' || tipo === 'ingreso' || tipo === 'salida-stock' || tipo === 'traslado' ? (guardando ? 'Guardando…' : tipo === 'baja' ? 'Confirmar baja' : tipo === 'traslado' ? 'Confirmar traslado' : 'Confirmar y guardar') : 'Revisar operación' }}
+          </button></footer>
       </form>
     } @else {
       <div class="confirmation" role="alertdialog" aria-labelledby="confirm-title">
@@ -95,13 +117,14 @@
           <p><strong>Activo:</strong> {{ nombreCandidatoSeleccionado() }}</p>
           @if (candidatoElegido?.asignado) { <p><strong>Funcionario:</strong> {{ candidatoElegido?.funcionarioActual || 'Funcionario no disponible' }}<br>Se cerrará la asignación vigente y dejará de aparecer en el equipamiento actual del funcionario.</p> }
         } @else { <p>{{ nombreActivo }}</p> }
-        @if (tipo === 'ingreso' || tipo === 'traslado') { <p><strong>Bodega de destino:</strong> {{ nombreBodegaDestino() }}</p> }
-        @if (tipo === 'ingreso' || tipo === 'traslado') { <p><strong>Motivo:</strong> {{ motivo }}</p> }
-        @if (tipo === 'baja') { <p><strong>Resolución:</strong> {{ numeroResolucion }} · {{ fechaResolucion }}<br><strong>Destino:</strong> {{ destino }}</p> }
-        @if (tipo === 'salida-stock') { <p>El activo dejará de pertenecer físicamente a su bodega y será operativo, sin ingresar automáticamente a una asignación.</p> }
+        @if (tipo === 'ingreso') { <p><strong>Bodega de destino:</strong> {{ nombreBodegaDestino() }}</p> }
+        @if (tipo === 'traslado') { <p><strong>Bodega de destino:</strong> {{ nombreDestinoTraslado() }}</p> }
+        @if (tipo === 'baja') { <p><strong>Fecha de registro:</strong> {{ fechaResolucionFormateada }} @if (numeroResolucion.trim()) { <span> · <strong>Número de resolución:</strong> {{ numeroResolucion }}</span> }</p> }
+        @if (tipo === 'salida-stock' && !esReparacionMantenimiento) { <p>El activo dejará de pertenecer físicamente a su bodega y será operativo, sin ingresar automáticamente a una asignación.</p> }
         @if (tipo === 'cierre-reparacion') { <p>El activo quedará Operativo y conservará su ubicación actual. La salida a stock es una operación aparte.</p> }
+        @if (tipo === 'salida-stock' && esReparacionMantenimiento) { <p>El activo será marcado como reparado y pasará directamente a Stock operativo en esta operación. No permanecerá en estado intermedio en Bodega.</p> }
         @if (tipo === 'baja') { <p>El activo quedará Dado de Baja y saldrá físicamente de su bodega en esta misma operación.</p> }
-        <div class="review-observation"><strong>Observación</strong><blockquote>{{ observacion }}</blockquote></div>
+        @if (observacion.trim()) { <div class="review-observation"><strong>Observación</strong><blockquote>{{ observacion }}</blockquote></div> }
         @if (error) { <p class="form-error" role="alert">{{ error }}</p> }
         <footer><button type="button" class="secondary-button" (click)="confirmando = false" [disabled]="guardando">Volver</button>
           <button type="button" class="primary-button" (click)="confirmar()" [disabled]="guardando">{{ guardando ? 'Guardando…' : 'Confirmar y guardar' }}</button></footer>

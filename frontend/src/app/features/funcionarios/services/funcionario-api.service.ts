@@ -73,6 +73,7 @@ export class FuncionarioApiService {
     unidadId: number | null;
     page: number;
     size: number;
+    estadoGrupo?: 'ACTIVOS' | 'INACTIVOS';
   }): Observable<Pagina<FuncionarioResumen>> {
     let params = new HttpParams()
       .set('page', filtros.page)
@@ -80,6 +81,7 @@ export class FuncionarioApiService {
       .set('sort', 'primerApellido,asc');
     if (filtros.q) params = params.set('q', filtros.q);
     if (filtros.unidadId !== null) params = params.set('unidadId', filtros.unidadId);
+    if (filtros.estadoGrupo) params = params.set('estadoGrupo', filtros.estadoGrupo);
     return this.http.get<Pagina<FuncionarioResumen>>(this.funcionariosUrl, { params });
   }
 

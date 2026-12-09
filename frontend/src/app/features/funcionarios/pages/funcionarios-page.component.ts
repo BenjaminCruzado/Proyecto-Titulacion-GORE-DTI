@@ -46,6 +46,7 @@ export class FuncionariosPageComponent implements OnInit {
     (_, index) => index,
   ));
   readonly unidadSeleccionada = signal<UnidadOrganizacional | null>(null);
+  readonly estadoGrupo = signal<'ACTIVOS' | 'INACTIVOS'>('ACTIVOS');
   readonly resultados = signal<Pagina<FuncionarioResumen> | null>(null);
   readonly cargando = signal(false);
   readonly cargandoUnidades = signal(false);
@@ -76,6 +77,7 @@ export class FuncionariosPageComponent implements OnInit {
         return this.api.buscarFuncionarios({
           q: this.termino(),
           unidadId: this.unidadSeleccionada()?.idUnidad ?? null,
+          estadoGrupo: this.estadoGrupo(),
           page: this.pagina(),
           size: this.tamano,
         }).pipe(catchError(() => {
@@ -179,6 +181,13 @@ export class FuncionariosPageComponent implements OnInit {
     }
   }
 
+  seleccionarEstadoGrupo(estado: 'ACTIVOS' | 'INACTIVOS'): void {
+    if (this.estadoGrupo() === estado) return;
+    this.estadoGrupo.set(estado);
+    this.pagina.set(0);
+    this.recargarFuncionarios.next();
+  }
+
   cambiarPagina(page: number): void {
     const total = this.resultados()?.totalPaginas ?? 0;
     if (page < 0 || page >= total || page === this.pagina()) return;
@@ -205,13 +214,15 @@ export class FuncionariosPageComponent implements OnInit {
     return this.categorias.find((item) => item.id === categoria)?.nombre ?? '';
   }
 
-  ubicacionVisible(value: string | null | undefined): string {
-    const piso = value?.trim();
+  ubicacionVisible(value: string | number | null | undefined): string {
+    if (value === 0) return 'OP';
+    const piso = value == null ? '' : String(value).trim();
     if (!piso) return '—';
-    const coincidencia = piso.match(/^(?:piso\s*)?(\d+)$/i);
-    if (!coincidencia) return piso;
-    const normalizado = coincidencia[1].replace(/^0+(?=\d)/, '');
-    return normalizado === '0' ? 'Oficina de Partes' : `Piso ${normalizado}`;
+    const ubicacion = piso.replace(/^piso\s*/i, '').trim();
+    if (/oficina de partes/i.test(ubicacion)) return 'OP';
+    const numero = ubicacion.match(/^\d+$/)?.[0];
+    if (numero === '0') return 'OP';
+    return numero ?? piso;
   }
 
   abrirFicha(funcionario: FuncionarioResumen): void {

@@ -3,6 +3,8 @@ import { activoConsultaGuard, authenticatedGuard, personalDtiGuard } from './cor
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'funcionarios' },
+  { path: 'inventario/metricas', canActivate: [activoConsultaGuard],
+    loadComponent: () => import('./features/activos/pages/metricas-inventario-page.component').then(m => m.MetricasInventarioPageComponent) },
   {
     path: 'activos',
     canActivate: [activoConsultaGuard],
@@ -26,6 +28,8 @@ export const routes: Routes = [
     ] },
   { path: 'parque-computacional', canActivate: [activoConsultaGuard],
     loadComponent: () => import('./features/activos/pages/parque-computacional-page.component').then(m => m.ParqueComputacionalPageComponent) },
+  { path: 'parque-computacional/:id/historial', canActivate: [activoConsultaGuard],
+    loadComponent: () => import('./features/activos/pages/activo-historial-page.component').then(m => m.ActivoHistorialPageComponent) },
   { path: 'parque-computacional/:id', canActivate: [activoConsultaGuard],
     loadComponent: () => import('./features/activos/pages/computador-detail-page.component').then(m => m.ComputadorDetailPageComponent) },
   { path: 'correcciones-asignacion', canActivate: [activoConsultaGuard],
@@ -33,7 +37,19 @@ export const routes: Routes = [
   { path: 'login', loadComponent: () => import('./core/auth/login-page.component').then(m => m.LoginPageComponent) },
   { path: 'crear-password', loadComponent: () => import('./core/auth/initial-password-page.component').then(m => m.InitialPasswordPageComponent) },
   {
+    path: 'bodega/activos/:id/historial',
+    canActivate: [activoConsultaGuard],
+    loadComponent: () => import('./features/activos/pages/activo-historial-page.component')
+      .then((module) => module.ActivoHistorialPageComponent),
+  },
+  {
     path: 'bodega/activos/:id',
+    canActivate: [activoConsultaGuard],
+    loadComponent: () => import('./features/bodega/pages/activo-bodega-detail-page.component')
+      .then((module) => module.ActivoBodegaDetailPageComponent),
+  },
+  {
+    path: 'activos/:id',
     canActivate: [activoConsultaGuard],
     loadComponent: () => import('./features/bodega/pages/activo-bodega-detail-page.component')
       .then((module) => module.ActivoBodegaDetailPageComponent),

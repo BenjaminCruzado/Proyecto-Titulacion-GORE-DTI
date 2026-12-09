@@ -1,6 +1,10 @@
 package cl.gorearaucania.dti.modules.activo.repository;
 
 import cl.gorearaucania.dti.modules.activo.dto.BodegaDtos.ConteoDto;
+import cl.gorearaucania.dti.modules.activo.dto.BodegaDtos.ConteoCategoriaBodegaDto;
+import cl.gorearaucania.dti.modules.activo.dto.BodegaDtos.ConteoMarcaCategoriaBodegaDto;
+import cl.gorearaucania.dti.modules.activo.dto.BodegaDtos.ConteoTipoBodegaDto;
+import cl.gorearaucania.dti.modules.activo.dto.BodegaDtos.MarcaPorBodegaDto;
 import cl.gorearaucania.dti.modules.activo.dto.BodegaDtos.UbicacionDto;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
@@ -26,7 +30,7 @@ public class BodegaRepository {
             rs.getString("modelo_familia_procesador"), rs.getString("modelo_especifico_procesador"),
             (Integer) rs.getObject("memoria_ram_gb"), (Integer) rs.getObject("almacenamiento_disco"),
             rs.getString("sistema_operativo"), rs.getString("version_so"), rs.getString("antivirus"),
-            rs.getObject("id_detalle_computador") != null);
+            rs.getObject("id_detalle_computador") != null, rs.getString("ultima_observacion"));
 
     private static final String ACTIVO_SELECT = """
             SELECT ai.id_activo, ai.identificador_visual, te.nombre_tipo AS tipo_equipo,
@@ -37,22 +41,30 @@ public class BodegaRepository {
                    cp.marca AS marca_procesador, cp.modelo_familia AS modelo_familia_procesador,
                    cp.modelo_especifico AS modelo_especifico_procesador,
                    dc.memoria_ram_gb, dc.almacenamiento_disco, dc.sistema_operativo,
-                   dc.version_so, dc.antivirus, dc.id_activo AS id_detalle_computador
+                   dc.version_so, dc.antivirus, dc.id_activo AS id_detalle_computador,
+                   ultimo.ultima_observacion
             FROM public.activo_inventario ai
             JOIN public.tipo_equipo te ON te.id_tipo_equipo = ai.id_tipo_equipo
             LEFT JOIN public.ubicacion_bodega ub ON ub.id_bodega = ai.id_bodega
             LEFT JOIN public.detalle_computador dc ON dc.id_activo = ai.id_activo
             LEFT JOIN public.cat_procesador cp ON cp.id_procesador = dc.id_procesador
+            LEFT JOIN LATERAL (
+                SELECT NULLIF(BTRIM(h.observacion), '') AS ultima_observacion
+                FROM public.historial_activo h
+                WHERE h.id_activo = ai.id_activo AND NULLIF(BTRIM(h.observacion), '') IS NOT NULL
+                ORDER BY h.fecha_movimiento DESC, h.id_historial_activo DESC
+                LIMIT 1
+            ) ultimo ON TRUE
             """;
 
-    public List<ActivoRow> listar(int ubicacionId, String categoria, String estado, String q, int limit, long offset) {
-        Query query = filtros(ubicacionId, categoria, estado, q);
+    public List<ActivoRow> listar(int ubicacionId, String categoria, String tipoEquipo, String estado, String q, int limit, long offset) {
+        Query query = filtros(ubicacionId, categoria, tipoEquipo, estado, q);
         return jdbc.query(ACTIVO_SELECT + query.where + " ORDER BY ai.id_activo DESC LIMIT ? OFFSET ?",
                 ACTIVO_MAPPER, append(query.args, limit, offset));
     }
 
-    public long contar(int ubicacionId, String categoria, String estado, String q) {
-        Query query = filtros(ubicacionId, categoria, estado, q);
+    public long contar(int ubicacionId, String categoria, String tipoEquipo, String estado, String q) {
+        Query query = filtros(ubicacionId, categoria, tipoEquipo, estado, q);
         Long count = jdbc.queryForObject("SELECT COUNT(*) FROM public.activo_inventario ai " +
                 "JOIN public.tipo_equipo te ON te.id_tipo_equipo = ai.id_tipo_equipo " + query.where,
                 Long.class, query.args.toArray());
@@ -177,6 +189,11 @@ public class BodegaRepository {
                 rs.getString("descripcion_ubicacion")));
     }
 
+    public List<String> listarTiposEquipo() {
+        return jdbc.query("SELECT nombre_tipo FROM public.tipo_equipo ORDER BY LOWER(nombre_tipo), nombre_tipo",
+                (rs, n) -> rs.getString("nombre_tipo"));
+    }
+
     public List<cl.gorearaucania.dti.modules.activo.dto.BodegaDtos.InterfazRedDto> listarInterfaces(Integer idActivo) {
         return jdbc.query("""
                 SELECT tipo_interfaz::text AS tipo_interfaz, direccion_mac::text AS direccion_mac,
@@ -191,13 +208,14 @@ public class BodegaRepository {
                 (rs, n) -> rs.getString(1));
     }
 
-    public List<ConteoDto> conteoUbicacion() {
-        return jdbc.query("""
+    public List<ConteoDto> conteoUbicacion(String categoria) {
+        String filtroCategoria = categoria == null ? "" : " AND ai.categoria_equipo::text = ?";
+        String sql = """
                 SELECT ub.nombre_bodega AS nombre, COUNT(ai.id_activo) AS cantidad
                 FROM public.ubicacion_bodega ub
                 LEFT JOIN public.activo_inventario ai ON ai.id_bodega = ub.id_bodega
-                GROUP BY ub.id_bodega, ub.nombre_bodega ORDER BY ub.nombre_bodega
-                """, CONTEO_MAPPER);
+                """ + filtroCategoria + " GROUP BY ub.id_bodega, ub.nombre_bodega ORDER BY ub.nombre_bodega";
+        return categoria == null ? jdbc.query(sql, CONTEO_MAPPER) : jdbc.query(sql, CONTEO_MAPPER, categoria);
     }
 
     public List<ConteoDto> conteoCategoria() {
@@ -208,12 +226,85 @@ public class BodegaRepository {
                 """, CONTEO_MAPPER);
     }
 
-    public List<ConteoDto> conteoMarca() {
-        return jdbc.query("""
+    public List<ConteoDto> conteoMarca(String categoria) {
+        String filtroCategoria = categoria == null ? "" : " AND ai.categoria_equipo::text = ?";
+        String sql = """
                 SELECT ai.marca AS nombre, COUNT(*) AS cantidad
                 FROM public.activo_inventario ai WHERE ai.id_bodega IS NOT NULL
-                GROUP BY ai.marca ORDER BY cantidad DESC, nombre
-                """, CONTEO_MAPPER);
+                """ + filtroCategoria + " GROUP BY ai.marca ORDER BY cantidad DESC, nombre";
+        return categoria == null ? jdbc.query(sql, CONTEO_MAPPER) : jdbc.query(sql, CONTEO_MAPPER, categoria);
+    }
+
+    public List<ConteoDto> conteoTipoEquipo(String categoria) {
+        String filtroCategoria = categoria == null ? "" : " AND ai.categoria_equipo::text = ?";
+        String sql = """
+                SELECT te.nombre_tipo AS nombre, COUNT(*) AS cantidad
+                FROM public.activo_inventario ai
+                JOIN public.tipo_equipo te ON te.id_tipo_equipo = ai.id_tipo_equipo
+                WHERE ai.id_bodega IS NOT NULL
+                """ + filtroCategoria + " GROUP BY te.nombre_tipo ORDER BY LOWER(te.nombre_tipo), te.nombre_tipo";
+        return categoria == null ? jdbc.query(sql, CONTEO_MAPPER) : jdbc.query(sql, CONTEO_MAPPER, categoria);
+    }
+
+    public List<MarcaPorBodegaDto> conteoMarcasPorBodega(String categoria) {
+        String filtroCategoria = categoria == null ? "" : " AND ai.categoria_equipo::text = ?";
+        String sql = """
+                SELECT COALESCE(NULLIF(BTRIM(ai.marca), ''), 'Sin marca') AS nombre,
+                       COUNT(*) FILTER (WHERE LOWER(ub.nombre_bodega) LIKE '%dti%') AS dti,
+                       COUNT(*) FILTER (WHERE LOWER(ub.nombre_bodega) LIKE '%maquehue%') AS maquehue
+                FROM public.activo_inventario ai
+                JOIN public.ubicacion_bodega ub ON ub.id_bodega = ai.id_bodega
+                WHERE ai.id_bodega IS NOT NULL
+                """ + filtroCategoria + " GROUP BY COALESCE(NULLIF(BTRIM(ai.marca), ''), 'Sin marca') " +
+                "ORDER BY COALESCE(NULLIF(BTRIM(ai.marca), ''), 'Sin marca')";
+        RowMapper<MarcaPorBodegaDto> mapper = (rs, n) -> new MarcaPorBodegaDto(
+                rs.getString("nombre"), rs.getLong("dti"), rs.getLong("maquehue"));
+        return categoria == null ? jdbc.query(sql, mapper) : jdbc.query(sql, mapper, categoria);
+    }
+
+    public List<ConteoCategoriaBodegaDto> conteoUbicacionCategoria(String categoria) {
+        String filtro = categoria == null ? "" : " AND ai.categoria_equipo::text = ?";
+        String sql = """
+                SELECT ub.nombre_bodega AS ubicacion, ai.categoria_equipo::text AS categoria,
+                       COUNT(ai.id_activo) AS cantidad
+                FROM public.ubicacion_bodega ub
+                JOIN public.activo_inventario ai ON ai.id_bodega = ub.id_bodega
+                WHERE TRUE
+                """ + filtro + " GROUP BY ub.nombre_bodega, ai.categoria_equipo " +
+                "ORDER BY ub.nombre_bodega, ai.categoria_equipo::text";
+        RowMapper<ConteoCategoriaBodegaDto> mapper = (rs, n) -> new ConteoCategoriaBodegaDto(
+                rs.getString("ubicacion"), rs.getString("categoria"), rs.getLong("cantidad"));
+        return categoria == null ? jdbc.query(sql, mapper) : jdbc.query(sql, mapper, categoria);
+    }
+
+    public List<ConteoTipoBodegaDto> conteoTipoPorUbicacion(String categoria) {
+        String filtro = categoria == null ? "" : " AND ai.categoria_equipo::text = ?";
+        String sql = """
+                SELECT ub.nombre_bodega AS ubicacion, te.nombre_tipo AS nombre, COUNT(*) AS cantidad
+                FROM public.activo_inventario ai
+                JOIN public.ubicacion_bodega ub ON ub.id_bodega = ai.id_bodega
+                JOIN public.tipo_equipo te ON te.id_tipo_equipo = ai.id_tipo_equipo
+                WHERE ai.id_bodega IS NOT NULL
+                """ + filtro + " GROUP BY ub.nombre_bodega, te.nombre_tipo " +
+                "ORDER BY ub.nombre_bodega, LOWER(te.nombre_tipo), te.nombre_tipo";
+        RowMapper<ConteoTipoBodegaDto> mapper = (rs, n) -> new ConteoTipoBodegaDto(
+                rs.getString("ubicacion"), rs.getString("nombre"), rs.getLong("cantidad"));
+        return categoria == null ? jdbc.query(sql, mapper) : jdbc.query(sql, mapper, categoria);
+    }
+
+    public List<ConteoMarcaCategoriaBodegaDto> conteoMarcaPorUbicacionCategoria(String categoria) {
+        String filtro = categoria == null ? "" : " AND ai.categoria_equipo::text = ?";
+        String marca = "COALESCE(NULLIF(BTRIM(ai.marca), ''), 'Sin marca')";
+        String sql = "SELECT ub.nombre_bodega AS ubicacion, ai.categoria_equipo::text AS categoria, " +
+                marca + " AS nombre, COUNT(*) AS cantidad " +
+                "FROM public.activo_inventario ai " +
+                "JOIN public.ubicacion_bodega ub ON ub.id_bodega = ai.id_bodega " +
+                "WHERE ai.id_bodega IS NOT NULL" + filtro +
+                " GROUP BY ub.nombre_bodega, ai.categoria_equipo, " + marca +
+                " ORDER BY ub.nombre_bodega, ai.categoria_equipo::text, " + marca;
+        RowMapper<ConteoMarcaCategoriaBodegaDto> mapper = (rs, n) -> new ConteoMarcaCategoriaBodegaDto(
+                rs.getString("ubicacion"), rs.getString("categoria"), rs.getString("nombre"), rs.getLong("cantidad"));
+        return categoria == null ? jdbc.query(sql, mapper) : jdbc.query(sql, mapper, categoria);
     }
 
     public long contarEnReparacion() { return contarEstado("En Mantención"); }
@@ -238,7 +329,7 @@ public class BodegaRepository {
     private static final RowMapper<ConteoDto> CONTEO_MAPPER = (rs, n) ->
             new ConteoDto(rs.getString("nombre"), rs.getLong("cantidad"));
 
-    private static Query filtros(int ubicacionId, String categoria, String estado, String q) {
+    private static Query filtros(int ubicacionId, String categoria, String tipoEquipo, String estado, String q) {
         boolean consultaBajas = "Dado de Baja".equals(estado);
         StringBuilder where = new StringBuilder(consultaBajas
                 ? " WHERE ai.estado_operativo::text = 'Dado de Baja'"
@@ -248,6 +339,7 @@ public class BodegaRepository {
         // La ubicación no aplica a esa vista; categoría y búsqueda siguen disponibles.
         if (!consultaBajas && ubicacionId > 0) { where.append(" AND ai.id_bodega = ?"); args.add(ubicacionId); }
         if (categoria != null && !categoria.isBlank()) { where.append(" AND ai.categoria_equipo::text = ?"); args.add(categoria); }
+        if (tipoEquipo != null && !tipoEquipo.isBlank()) { where.append(" AND te.nombre_tipo = ?"); args.add(tipoEquipo); }
         if (estado != null && !estado.isBlank()) { where.append(" AND ai.estado_operativo::text = ?"); args.add(estado); }
         if (q != null && !q.isBlank()) {
             where.append(" AND CONCAT_WS(' ', ai.identificador_visual, ai.numero_serie, ai.marca, ai.modelo, te.nombre_tipo) ILIKE ?");
@@ -275,5 +367,5 @@ public class BodegaRepository {
             String ubicacionBodega, String numeroResolucionBaja, LocalDate fechaResolucionBaja,
             String marcaProcesador, String modeloFamiliaProcesador, String modeloEspecificoProcesador,
             Integer memoriaRamGb, Integer almacenamientoDisco, String sistemaOperativo, String versionSo,
-            String antivirus, boolean tieneDetalleComputador) {}
+            String antivirus, boolean tieneDetalleComputador, String ultimaObservacion) {}
 }

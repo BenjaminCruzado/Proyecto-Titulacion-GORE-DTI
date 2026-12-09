@@ -27,7 +27,7 @@ class ActivoServiceTest {
     @BeforeEach void setUp(){service=new ActivoService(repository,JsonMapper.builder().build());}
 
     @Test void altaIndividualRegistraUnSoloEventoInicialEnLaMismaOperacion(){
-        when(repository.tipo(3)).thenReturn(new TipoEquipoDto(3,"Mouse",false));
+        when(repository.tipo(3)).thenReturn(new TipoEquipoDto(3,"Mouse",false,"Accesorio"));
         when(repository.interfacesCatalogo()).thenReturn(List.of("Ethernet","Wi-Fi","Bluetooth"));
         when(repository.crear(any())).thenReturn(14);
         when(repository.obtener(14)).thenReturn(row(14,"Mouse","Disponible",null,"Logitech","M185",null));
@@ -40,25 +40,56 @@ class ActivoServiceTest {
         }
     }
 
+    @Test void altaRespetaLaCategoriaElegidaParaElActivoAunqueDifieraDelPredeterminadoDelTipo(){
+        when(repository.tipo(3)).thenReturn(new TipoEquipoDto(3,"Notebook",false,"Principal"));
+        when(repository.interfacesCatalogo()).thenReturn(List.of("Ethernet"));
+        when(repository.crear(any())).thenReturn(19);
+        when(repository.obtener(19)).thenReturn(row(19,"Notebook","Disponible",null,"Dell","Latitude","SN-19","Principal"));
+        when(repository.interfaces(19)).thenReturn(List.of());
+        try(MockedStatic<ActorActual> actor=mockStatic(ActorActual.class)){
+            actor.when(ActorActual::idFuncionario).thenReturn(7);
+            service.crear(request(3,"Accesorio","Dell","Latitude","SN-19","INV-19",List.of()));
+            var captor=org.mockito.ArgumentCaptor.forClass(ActivoRequest.class);
+            verify(repository).crear(captor.capture());
+            assertEquals("Accesorio",captor.getValue().categoriaEquipo());
+        }
+    }
+
     @Test void edicionTecnicaDetectaValoresYGeneraUnEventoConTodosLosCambios(){
         var before=row(14,"Mouse","Disponible",null,"Logitech","M185",null);
         var after=row(14,"Mouse","Disponible",null,"Logitech","M185 Gen2",null);
         when(repository.bloquear(14)).thenReturn(before);when(repository.asignacionesVigentes(14)).thenReturn(0);
-        when(repository.tipo(3)).thenReturn(new TipoEquipoDto(3,"Mouse",false));
+        when(repository.tipo(3)).thenReturn(new TipoEquipoDto(3,"Mouse",false,"Accesorio"));
         when(repository.interfacesCatalogo()).thenReturn(List.of("Ethernet"));
         when(repository.interfaces(14)).thenReturn(List.of());when(repository.obtener(14)).thenReturn(after);
         try(MockedStatic<ActorActual> actor=mockStatic(ActorActual.class)){
             actor.when(ActorActual::idFuncionario).thenReturn(7);
             service.editar(14,request(3,"Accesorio","Logitech","M185 Gen2",null,"ET-14",List.of()));
-            verify(repository).registrarHistorial(eq(14),eq(7),contains("M185"));
-            verify(repository,times(1)).registrarHistorial(eq(14),eq(7),anyString());
+            verify(repository).registrarHistorial(eq(14),eq(7),isNull(),isNull(),contains("M185"));
+            verify(repository,times(1)).registrarHistorial(eq(14),eq(7),any(),any(),anyString());
+        }
+    }
+
+    @Test void edicionRespetaLaCategoriaIndividualAunqueElTipoSugieraOtra(){
+        var before=row(14,"Notebook","Disponible",null,"Dell","Latitude","SN-14","Accesorio");
+        var after=row(14,"Notebook","Disponible",null,"Dell","Latitude","SN-14","Principal");
+        when(repository.bloquear(14)).thenReturn(before);when(repository.asignacionesVigentes(14)).thenReturn(0);
+        when(repository.tipo(3)).thenReturn(new TipoEquipoDto(3,"Notebook",false,"Accesorio"));
+        when(repository.interfacesCatalogo()).thenReturn(List.of("Ethernet"));
+        when(repository.interfaces(14)).thenReturn(List.of());when(repository.obtener(14)).thenReturn(after);
+        try(MockedStatic<ActorActual> actor=mockStatic(ActorActual.class)){
+            actor.when(ActorActual::idFuncionario).thenReturn(7);
+            service.editar(14,request(3,"Principal","Dell","Latitude","SN-14","ET-14",List.of()));
+            var captor=org.mockito.ArgumentCaptor.forClass(ActivoRequest.class);
+            verify(repository).actualizar(eq(14),captor.capture());
+            assertEquals("Principal",captor.getValue().categoriaEquipo());
         }
     }
 
     @Test void guardarSinCambiosNoCreaEventoTecnico(){
         var same=row(14,"Mouse","Disponible",null,"Logitech","M185",null);
         when(repository.bloquear(14)).thenReturn(same);when(repository.asignacionesVigentes(14)).thenReturn(0);
-        when(repository.tipo(3)).thenReturn(new TipoEquipoDto(3,"Mouse",false));
+        when(repository.tipo(3)).thenReturn(new TipoEquipoDto(3,"Mouse",false,"Accesorio"));
         when(repository.interfacesCatalogo()).thenReturn(List.of("Ethernet"));when(repository.interfaces(14)).thenReturn(List.of());when(repository.obtener(14)).thenReturn(same);
         service.editar(14,request(3,"Accesorio","Logitech","M185",null,"ET-14",List.of()));
         verify(repository,never()).registrarHistorial(anyInt(),anyInt(),anyString());
@@ -70,14 +101,14 @@ class ActivoServiceTest {
         var current=new InterfazDto(8,"Ethernet","aa:bb:cc:dd:ee:ff","10.0.0.8");
         var requestInterface=new InterfazRequest(8,"Wi-Fi","aa:bb:cc:dd:ee:ff","10.0.0.9");
         when(repository.bloquear(14)).thenReturn(same);when(repository.asignacionesVigentes(14)).thenReturn(0);
-        when(repository.tipo(3)).thenReturn(new TipoEquipoDto(3,"Mouse",false));when(repository.interfacesCatalogo()).thenReturn(List.of("Ethernet","Wi-Fi"));
+        when(repository.tipo(3)).thenReturn(new TipoEquipoDto(3,"Notebook",false,"Principal"));when(repository.interfacesCatalogo()).thenReturn(List.of("Ethernet","Wi-Fi"));
         when(repository.interfaces(14)).thenReturn(List.of(current),List.of(new InterfazDto(8,"Wi-Fi","aa:bb:cc:dd:ee:ff","10.0.0.9")));
         when(repository.obtener(14)).thenReturn(after);
         try(MockedStatic<ActorActual> actor=mockStatic(ActorActual.class)){
             actor.when(ActorActual::idFuncionario).thenReturn(7);
             service.editar(14,request(3,"Principal","Logitech","M185","SER-14","ET-14",List.of(requestInterface)));
-            verify(repository).registrarHistorial(eq(14),eq(7),contains("interfacesRed"));
-            verify(repository,times(1)).registrarHistorial(eq(14),eq(7),anyString());
+            verify(repository).registrarHistorial(eq(14),eq(7),isNull(),isNull(),contains("interfacesRed"));
+            verify(repository,times(1)).registrarHistorial(eq(14),eq(7),any(),any(),anyString());
         }
     }
 
@@ -88,14 +119,14 @@ class ActivoServiceTest {
     }
 
     @Test void serialDuplicadoSeRechazaAntesDeEscritura(){
-        when(repository.tipo(3)).thenReturn(new TipoEquipoDto(3,"Notebook",true));when(repository.existeNumeroSerie("Marca","SN-1",null)).thenReturn(true);
+        when(repository.tipo(3)).thenReturn(new TipoEquipoDto(3,"Notebook",true,"Principal"));when(repository.existeNumeroSerie("Marca","SN-1",null)).thenReturn(true);
         var req=new ActivoRequest(3,"Principal","Marca","Modelo","SN-1",null,LocalDate.now(),new DetalleRequest(2,8,256,null,null,null),List.of(),null,null);
         assertEquals(HttpStatus.CONFLICT,assertThrows(ResponseStatusException.class,()->service.crear(req)).getStatusCode());
         verify(repository,never()).crear(any());
     }
 
     @Test void serialDuplicadaSeRechazaEnLaMismaMarcaAunqueCambienModeloOTipo(){
-        when(repository.tipo(9)).thenReturn(new TipoEquipoDto(9,"Monitor",false));
+        when(repository.tipo(9)).thenReturn(new TipoEquipoDto(9,"Monitor",false,"Accesorio"));
         when(repository.existeNumeroSerie("Lenovo","ABC123",null)).thenReturn(true);
         var request=request(9,"Accesorio","Lenovo","ThinkVision", "ABC123", "INV-9",List.of());
         var error=assertThrows(ResponseStatusException.class,()->service.crear(request));
@@ -104,7 +135,7 @@ class ActivoServiceTest {
     }
 
     @Test void mismoSerialEnOtraMarcaEsValido(){
-        when(repository.tipo(3)).thenReturn(new TipoEquipoDto(3,"Mouse",false));
+        when(repository.tipo(3)).thenReturn(new TipoEquipoDto(3,"Mouse",false,"Accesorio"));
         when(repository.existeNumeroSerie("HP","ABC123",null)).thenReturn(false);
         when(repository.interfacesCatalogo()).thenReturn(List.of("Ethernet"));when(repository.crear(any())).thenReturn(27);
         when(repository.obtener(27)).thenReturn(row(27,"Mouse","Disponible",null,"HP","M185","ABC123"));when(repository.interfaces(27)).thenReturn(List.of());
@@ -118,7 +149,7 @@ class ActivoServiceTest {
     @Test void edicionExcluyeElActivoActualAlComprobarSuPropiaSerie(){
         var same=row(14,"Mouse","Disponible",null,"Lenovo","M185","ABC123");
         when(repository.bloquear(14)).thenReturn(same);when(repository.asignacionesVigentes(14)).thenReturn(0);
-        when(repository.tipo(3)).thenReturn(new TipoEquipoDto(3,"Mouse",false));when(repository.interfacesCatalogo()).thenReturn(List.of("Ethernet"));
+        when(repository.tipo(3)).thenReturn(new TipoEquipoDto(3,"Mouse",false,"Accesorio"));when(repository.interfacesCatalogo()).thenReturn(List.of("Ethernet"));
         when(repository.existeNumeroSerie("Lenovo","ABC123",14)).thenReturn(false);
         when(repository.interfaces(14)).thenReturn(List.of());when(repository.obtener(14)).thenReturn(same);
         service.editar(14,request(3,"Accesorio","Lenovo","M185","ABC123","ET-14",List.of()));
@@ -129,7 +160,7 @@ class ActivoServiceTest {
     @Test void cambiarMarcaCompruebaLaSerieContraLaMarcaNueva(){
         var before=row(14,"Mouse","Disponible",null,"Lenovo","M185","ABC123");
         when(repository.bloquear(14)).thenReturn(before);when(repository.asignacionesVigentes(14)).thenReturn(0);
-        when(repository.tipo(3)).thenReturn(new TipoEquipoDto(3,"Mouse",false));
+        when(repository.tipo(3)).thenReturn(new TipoEquipoDto(3,"Mouse",false,"Accesorio"));
         when(repository.existeNumeroSerie("HP","ABC123",14)).thenReturn(true);
         var error=assertThrows(ResponseStatusException.class,()->service.editar(14,request(3,"Accesorio","HP","M185","ABC123","ET-14",List.of())));
         assertEquals(HttpStatus.CONFLICT,error.getStatusCode());verify(repository,never()).actualizar(anyInt(),any());
@@ -142,7 +173,7 @@ class ActivoServiceTest {
     }
 
     @Test void colisionUnicaEnBaseDevuelveConflictoEspecificoDeMarcaYSerie(){
-        when(repository.tipo(3)).thenReturn(new TipoEquipoDto(3,"Mouse",false));
+        when(repository.tipo(3)).thenReturn(new TipoEquipoDto(3,"Mouse",false,"Accesorio"));
         when(repository.existeNumeroSerie("Lenovo","ABC123",null)).thenReturn(false);
         when(repository.interfacesCatalogo()).thenReturn(List.of("Ethernet"));
         when(repository.crear(any())).thenThrow(new org.springframework.dao.DataIntegrityViolationException("unique violation",
@@ -152,7 +183,7 @@ class ActivoServiceTest {
     }
 
     @Test void accesorioPuedeMantenerLaSerieOpcional(){
-        when(repository.tipo(3)).thenReturn(new TipoEquipoDto(3,"Mouse",false));when(repository.interfacesCatalogo()).thenReturn(List.of("Ethernet"));
+        when(repository.tipo(3)).thenReturn(new TipoEquipoDto(3,"Mouse",false,"Accesorio"));when(repository.interfacesCatalogo()).thenReturn(List.of("Ethernet"));
         when(repository.crear(any())).thenReturn(28);when(repository.obtener(28)).thenReturn(row(28,"Mouse","Disponible",null,"Logitech","M185",null));when(repository.interfaces(28)).thenReturn(List.of());
         try(MockedStatic<ActorActual> actor=mockStatic(ActorActual.class)){
             actor.when(ActorActual::idFuncionario).thenReturn(7);
@@ -162,7 +193,7 @@ class ActivoServiceTest {
     }
 
     @Test void accesorioConInterfacesSeRechazaAntesDeInsertar(){
-        when(repository.tipo(3)).thenReturn(new TipoEquipoDto(3,"Mouse",false));
+        when(repository.tipo(3)).thenReturn(new TipoEquipoDto(3,"Mouse",false,"Accesorio"));
         var req=request(3,"Accesorio","Logitech","M185",null,"ET-14",List.of(new InterfazRequest(null,"Ethernet","AA:BB:CC:DD:EE:FF",null)));
         var error=assertThrows(ResponseStatusException.class,()->service.crear(req));
         assertEquals(HttpStatus.BAD_REQUEST,error.getStatusCode());
@@ -170,9 +201,10 @@ class ActivoServiceTest {
     }
 
     @Test void altaTipoGuardaElIndicadorDeDetallePcYDevuelveElRegistroDeCatalogo(){
-        when(repository.existeTipoIgnoreCase("Tablet" )).thenReturn(false);when(repository.crearTipo("Tablet",false)).thenReturn(25);
-        assertEquals(new TipoEquipoDto(25,"Tablet",false),service.crearTipo(new TipoEquipoRequest(" Tablet ",false)));
-        verify(repository).crearTipo("Tablet",false);
+        var tablet=new TipoEquipoDto(25,"Tablet",false,"Accesorio");
+        when(repository.existeTipoIgnoreCase("Tablet" )).thenReturn(false);when(repository.crearTipo("Tablet",false,"Accesorio")).thenReturn(tablet);
+        assertEquals(tablet,service.crearTipo(new TipoEquipoRequest(" Tablet ",false,"Accesorio")));
+        verify(repository).crearTipo("Tablet",false,"Accesorio");
     }
 
     @Test void altaProcesadorReutilizaElCatalogoExistenteYDevuelveElIdSeleccionable(){
@@ -189,7 +221,7 @@ class ActivoServiceTest {
     }
 
     @Test void altaReutilizaElValorExistenteAlCompararMarcaYModeloSinDistinguirMayusculas(){
-        when(repository.tipo(3)).thenReturn(new TipoEquipoDto(3,"Mouse",false));
+        when(repository.tipo(3)).thenReturn(new TipoEquipoDto(3,"Mouse",false,"Accesorio"));
         when(repository.valorCanonico("marca","dell")).thenReturn("Dell");when(repository.valorCanonico("modelo","m185")).thenReturn("M185");
         when(repository.interfacesCatalogo()).thenReturn(List.of("Ethernet"));when(repository.crear(any())).thenReturn(15);
         when(repository.obtener(15)).thenReturn(row(15,"Mouse","Disponible",null,"Dell","M185",null));when(repository.interfaces(15)).thenReturn(List.of());
@@ -204,13 +236,13 @@ class ActivoServiceTest {
     @Test void correccionControladaDeClasificacionAsignadaConservaLaCustodiaYRegistraUnEvento(){
         var before=new ActivoRow(14,"ET-14",3,"Mouse",false,"Principal","Logitech","M185","SN-14","Asignado",LocalDate.of(2025,1,1),null,null,null,null,null,null,null,null,null,null,null);
         var after=new ActivoRow(14,"ET-14",4,"Mouse",false,"Accesorio","Logitech","M185","SN-14","Asignado",LocalDate.of(2025,1,1),null,null,null,null,null,null,null,null,null,null,null);
-        when(repository.bloquear(14)).thenReturn(before);when(repository.asignacionesVigentes(14)).thenReturn(1);
-        when(repository.tipo(4)).thenReturn(new TipoEquipoDto(4,"Mouse",false));when(repository.interfaces(14)).thenReturn(List.of());when(repository.obtener(14)).thenReturn(after);
+        when(repository.bloquear(14)).thenReturn(before);when(repository.asignacionesVigentes(14)).thenReturn(1);when(repository.funcionarioAsignadoVigente(14)).thenReturn(22);
+        when(repository.tipo(4)).thenReturn(new TipoEquipoDto(4,"Mouse",false,"Accesorio"));when(repository.interfaces(14)).thenReturn(List.of());when(repository.obtener(14)).thenReturn(after);
         try(MockedStatic<ActorActual> actor=mockStatic(ActorActual.class)){
             actor.when(ActorActual::idFuncionario).thenReturn(7);
             service.corregirClasificacion(14,new ClasificacionRequest(4,"Accesorio","Registro ingresado en categoría incorrecta",null,null));
             verify(repository).actualizarClasificacion(14,4,"Accesorio");
-            verify(repository).registrarHistorial(eq(14),eq(7),contains("categoriaEquipo"));
+            verify(repository).registrarHistorial(eq(14),eq(7),isNull(),eq(22),contains("categoriaEquipo"));
             verify(repository,never()).actualizar(anyInt(),any());
         }
     }

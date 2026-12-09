@@ -96,14 +96,14 @@ class LicenciaServiceTest {
     }
 
     @Test void edicionSinCambiosNoRegistraHistorial(){
-        when(repository.bloquear(4)).thenReturn(new LicenciaLock(4,2,"Software","Suscripción",5,TODAY,TODAY.plusDays(90),30,"Vigente"));
+        when(repository.bloquear(4)).thenReturn(new LicenciaLock(4,2,"Software","Suscripción",5,TODAY,TODAY.plusDays(90),30,"Vigente",true));
         when(repository.existeProveedor(2)).thenReturn(true);when(repository.obtener(4,TODAY)).thenReturn(licencia(4,"Vigente",30));
         var request=new EditarLicenciaRequest("Software","Suscripción",2,5,TODAY,TODAY.plusDays(90),30,null);
         assertEquals(4,service.editar(4,request).idLicencia());verify(repository,never()).historial(anyInt(),anyInt(),anyString(),anyString());
     }
 
     @Test void edicionDeUmbralConservaValoresAnterioresYNuevosEnElHistorial(){
-        when(repository.bloquear(4)).thenReturn(new LicenciaLock(4,2,"Software","Suscripción",5,TODAY,TODAY.plusDays(20),10,"Vigente"));
+        when(repository.bloquear(4)).thenReturn(new LicenciaLock(4,2,"Software","Suscripción",5,TODAY,TODAY.plusDays(20),10,"Vigente",true));
         when(repository.existeProveedor(2)).thenReturn(true);when(repository.obtener(4,TODAY)).thenReturn(licencia(4,"Por Vencer",20));
         try(MockedStatic<ActorActual> actor=mockStatic(ActorActual.class)){actor.when(ActorActual::idFuncionario).thenReturn(7);
             service.editar(4,new EditarLicenciaRequest("Software","Suscripción",2,5,TODAY,TODAY.plusDays(20),30,"Ampliación del umbral"));}
@@ -113,7 +113,7 @@ class LicenciaServiceTest {
     }
 
     @Test void renovacionGuardaNuevoVencimientoYEventoRenovacion(){
-        when(repository.bloquear(4)).thenReturn(new LicenciaLock(4,2,"Software","Suscripción",5,TODAY,TODAY.plusDays(20),10,"Vigente"));
+        when(repository.bloquear(4)).thenReturn(new LicenciaLock(4,2,"Software","Suscripción",5,TODAY,TODAY.plusDays(20),10,"Vigente",true));
         when(repository.obtener(4,TODAY)).thenReturn(licencia(4,"Vigente",10));
         try(MockedStatic<ActorActual> actor=mockStatic(ActorActual.class)){actor.when(ActorActual::idFuncionario).thenReturn(7);
             service.renovar(4,new RenovarLicenciaRequest(TODAY,TODAY.plusDays(365),null,null,"Renovación anual"));}
@@ -135,8 +135,8 @@ class LicenciaServiceTest {
         assertEquals(1,manager.rollbackCount);verify(repository).actualizarDiasEstado(1,30,"Por Vencer");
     }
     private static java.lang.reflect.Method method(String name,Class<?>...types){try{return LicenciaService.class.getMethod(name,types);}catch(NoSuchMethodException ex){throw new AssertionError(ex);}}
-    private static LicenciaLock lock(int id,int days,LocalDate due,String state){return new LicenciaLock(id,2,"Software","Suscripción",5,TODAY,due,days,state);}
-    private static LicenciaDto licencia(int id,String state,int days){return new LicenciaDto(id,"Software","Suscripción",1,TODAY,TODAY.plusDays(90),days,90,state,new ProveedorDto(2,"12345678-9","Proveedor",null));}
+    private static LicenciaLock lock(int id,int days,LocalDate due,String state){return new LicenciaLock(id,2,"Software","Suscripción",5,TODAY,due,days,state,true);}
+    private static LicenciaDto licencia(int id,String state,int days){return new LicenciaDto(id,"Software","Suscripción",1,TODAY,TODAY.plusDays(90),days,90,state,true,new ProveedorDto(2,"12345678-9","Proveedor",null));}
     private static final class RecordingTransactionManager extends AbstractPlatformTransactionManager {
         private int rollbackCount;
         @Override protected Object doGetTransaction(){return new Object();}

@@ -1,81 +1,51 @@
 <main class="bodega-page">
   <header class="page-header">
     <div><p class="eyebrow"><span class="material-symbols-outlined" aria-hidden="true">inventory_2</span>Módulo 2</p>
-      <h1>Bodega</h1><p class="intro">@if(puedeGestionar()){Consulta y gestiona los activos almacenados físicamente en las bodegas DTI.} @else {Consulta los activos almacenados físicamente en las bodegas DTI.}</p></div>
-    @if (puedeGestionar()) { <button type="button" class="primary-action" (click)="registrarIngresoManual()"><span class="material-symbols-outlined">add</span>Registrar ingreso</button> }
+      <h1>Bodega</h1></div>
+    @if (puedeGestionar()) { <button type="button" class="primary-action" (click)="registrarIngresoManual()"><span class="material-symbols-outlined" aria-hidden="true">add</span>Ingresar a bodega</button> }
   </header>
 
-  <section class="indicator-grid" aria-label="Resumen de bodega">
-    @if (metricas(); as data) {
-      @for (ubicacion of data.porUbicacion; track ubicacion.nombre) {
-        <article class="indicator-card"><span class="material-symbols-outlined">warehouse</span><div><p>{{ ubicacion.nombre }}</p><strong>{{ ubicacion.cantidad }}</strong><small>activos almacenados</small></div></article>
-      }
-      <article class="indicator-card repair"><span class="material-symbols-outlined">build</span><div><p>En reparación</p><strong>{{ data.enReparacion }}</strong><small>activos en mantenimiento</small></div></article>
-      <article class="indicator-card stock"><span class="material-symbols-outlined">inventory</span><div><p>Stock operativo</p><strong>{{ data.stockOperativo }}</strong><small>ubicados fuera de bodega · RF-ACT-02</small></div></article>
-    } @else if (cargandoMetricas()) { <p class="status" role="status">Cargando indicadores…</p> }
-    @if (errorMetricas()) { <p class="status error" role="alert">No se pudieron cargar las métricas. <button type="button" class="text-button" (click)="cargarMetricas()">Reintentar</button></p> }
-  </section>
-
-  @if (metricas(); as data) {
-    <section class="metric-grid" aria-label="Distribución de activos almacenados">
-      <article class="metric-card"><h2><span class="material-symbols-outlined">category</span>Por categoría</h2>
-        @if (data.porCategoria.length) { <ul>@for (item of data.porCategoria; track item.nombre) { <li><span>{{ item.nombre }}</span><strong>{{ item.cantidad }}</strong></li> }</ul> } @else { <p class="muted">Sin activos almacenados.</p> }
-      </article>
-      <article class="metric-card"><h2><span class="material-symbols-outlined">sell</span>Por marca</h2>
-        @if (data.porMarca.length) { <ul>@for (item of data.porMarca; track item.nombre) { <li><span>{{ item.nombre }}</span><strong>{{ item.cantidad }}</strong></li> }</ul> } @else { <p class="muted">Sin activos almacenados.</p> }
-      </article>
-      <article class="metric-card note-card"><h2><span class="material-symbols-outlined">info</span>Cómo leer estas cifras</h2>
-        <p>Las tarjetas de bodega cuentan ubicación física. “En reparación” cuenta estado y puede coincidir con una bodega.</p>
-        <p>El stock se muestra separado. Los activos almacenados no forman parte del stock.</p>
-      </article>
-    </section>
-  }
-
   <section class="filters" aria-label="Filtros de bodega">
-    <label class="search-field"><span>Buscar activo</span><span class="field-control"><span class="material-symbols-outlined">search</span>
+    <label class="search-field"><span class="search-label-heading"><span>Buscar activo</span></span><span class="field-control"><span class="material-symbols-outlined">search</span>
       <input type="search" placeholder="Código, serie, tipo, marca o modelo" [value]="q()" (input)="onBusqueda($event)" /></span></label>
-    <label><span>Ubicación</span><span class="field-control"><span class="material-symbols-outlined">location_on</span>
-      <select [value]="ubicacionId() ?? ''" (change)="actualizarUbicacion($any($event.target).value)"><option value="">Todas las bodegas</option>
-        @for (item of catalogos()?.ubicaciones ?? []; track item.id) { <option [value]="item.id">{{ item.nombre }}</option> }</select></span></label>
-    <label><span>Categoría</span><span class="field-control"><span class="material-symbols-outlined">category</span>
-      <select [value]="categoria()" (change)="actualizarCategoria($any($event.target).value)"><option value="">Todas</option>
-        @for (item of catalogos()?.categorias ?? []; track item) { <option [value]="item">{{ item }}</option> }</select></span></label>
-    <label><span>Estado</span><span class="field-control"><span class="material-symbols-outlined">filter_list</span>
-      <select [value]="estado()" (change)="actualizarEstado($any($event.target).value)"><option value="">Todos</option>
-        <option value="En Bodega">En Bodega</option><option value="En Mantención">En Reparación</option><option value="Disponible">Operativo almacenado</option><option value="Dado de Baja">Dado de Baja</option></select></span></label>
-    <button type="button" class="clear-button" (click)="limpiarFiltros()">Limpiar filtros</button>
+    <label><span>Tipo de equipo</span><span class="field-control"><span class="material-symbols-outlined">filter_list</span>
+      <select [value]="tipoEquipo()" (change)="actualizarTipoEquipo($any($event.target).value)"><option value="">Todos los tipos</option>
+        @for (tipo of catalogos()?.tiposEquipo ?? []; track tipo) { <option [value]="tipo">{{ tipo }}</option> }</select></span></label>
+    <div class="category-filter"><span class="filter-label">Ubicación</span><div class="category-segmented" role="group" aria-label="Ubicación de bodega">
+      <button type="button" class="whitespace-nowrap" [class.active]="ubicacion() === 'dti'" [attr.aria-pressed]="ubicacion() === 'dti'" (click)="seleccionarUbicacion('dti')">DTI</button>
+      <button type="button" class="whitespace-nowrap" [class.active]="ubicacion() === 'maquehue'" [attr.aria-pressed]="ubicacion() === 'maquehue'" (click)="seleccionarUbicacion('maquehue')">Maquehue</button>
+    </div></div>
+    <div class="category-filter"><span class="filter-label">Categoría</span><div class="category-segmented" role="group" aria-label="Categoría">
+      <button type="button" [class.active]="categoria() === 'Principal'" [attr.aria-pressed]="categoria() === 'Principal'" (click)="seleccionarCategoria('Principal')">Principal</button>
+      <button type="button" [class.active]="categoria() === 'Accesorio'" [attr.aria-pressed]="categoria() === 'Accesorio'" (click)="seleccionarCategoria('Accesorio')">Accesorio</button>
+    </div></div>
   </section>
 
   <section class="results" aria-live="polite">
-    <header class="results-heading"><div><h2><span class="material-symbols-outlined">devices</span>{{ estado() === 'Dado de Baja' ? 'Activos dados de baja' : 'Activos almacenados' }}</h2>
-      @if (resultados(); as page) { <p>{{ page.totalElementos }} activos · {{ estado() === 'Dado de Baja' ? 'bajas definitivas' : 'ubicación física en bodega' }}</p> }</div></header>
+    <header class="results-heading"><div><h2><span class="material-symbols-outlined" aria-hidden="true">inventory_2</span>{{ ubicacionActual() }}</h2></div></header>
     @if (cargando()) { <p class="status" role="status">Cargando activos…</p> }
     @else if (error()) { <div class="status error" role="alert"><p>{{ error() }}</p><button type="button" (click)="reintentar()">Intentar nuevamente</button></div> }
     @else if (resultados(); as page) {
       @if (page.contenido.length) {
-        <div class="table-wrap"><table><thead><tr><th>Activo</th><th>Categoría</th><th>N.º de serie</th><th>Ubicación</th><th>Estado</th><th>Ingreso</th><th>Acciones</th></tr></thead>
+        <div class="table-wrap"><table class="table-fixed w-full"><thead><tr><th style="width:15%">Activo</th><th style="width:14%">ETIQUETA</th><th style="width:14%">N.º de serie</th><th style="width:10%">Ingreso</th><th style="width:27%">Observación</th><th class="text-left" style="width:20%">Acciones</th></tr></thead>
           <tbody>@for (activo of page.contenido; track activo.idActivo) {
-            <tr><td><strong>{{ activo.tipoEquipo }}</strong><small>{{ activo.marca }} {{ activo.modelo }} · {{ activo.identificadorVisual || ('ID ' + activo.idActivo) }}</small></td>
-              <td>{{ activo.categoriaEquipo }}</td><td class="code"><span [class.empty-value]="!activo.numeroSerie">{{ activo.numeroSerie || '—' }}</span></td><td>@if (activo.ubicacionBodega) { {{ activo.ubicacionBodega }} } @else if (activo.estadoOperativo === 'Dado de Baja') { Sin ubicación física } @else { <span class="empty-value">—</span> }</td>
-              <td><span class="state-badge" [attr.data-state]="activo.estadoOperativo">{{ activo.etiquetaEstado }}</span></td>
+            <tr class="asset-row" tabindex="0" role="button" aria-haspopup="dialog" [attr.aria-label]="'Ver especificaciones de ' + activo.tipoEquipo + ' ' + activo.marca + ' ' + activo.modelo"
+              (click)="abrirDesdeFila(activo, $event)" (keydown.enter)="abrirFicha(activo, $event)" (keydown.space)="abrirFicha(activo, $event)"><td [title]="activo.tipoEquipo + ' · ' + activo.marca + ' ' + activo.modelo"><strong class="truncate text-slate-900 font-semibold">{{ activo.tipoEquipo }}</strong><small class="truncate">{{ activo.marca }} {{ activo.modelo }}</small></td>
+              <td class="code" [title]="activo.identificadorVisual?.trim() || '—'"><span [class.empty-value]="!activo.identificadorVisual?.trim()">{{ activo.identificadorVisual?.trim() || '—' }}</span></td>
+              <td class="code" [title]="activo.numeroSerie || '—'"><span [class.empty-value]="!activo.numeroSerie">{{ activo.numeroSerie || '—' }}</span></td>
               <td>{{ activo.fechaIngreso | date:'dd-MM-yyyy' }}</td>
-              <td class="actions"><a [routerLink]="['/bodega/activos', activo.idActivo]">Detalle</a>
-                @if (puedeGestionar()) {
-                @if (activo.estadoOperativo === 'En Bodega' || activo.estadoOperativo === 'Disponible') {
-                  <button type="button" (click)="abrir('traslado', activo)">Trasladar</button>
-                  <button type="button" (click)="abrir('reparacion', activo)">Reparación</button>
-                  <button type="button" (click)="abrir('salida-stock', activo)">A stock</button>
-                  <button type="button" class="danger-link" (click)="abrir('baja', activo)">Baja</button>
-                } @else if (activo.estadoOperativo === 'En Mantención') {
-                  <button type="button" (click)="abrir('cierre-reparacion', activo)">Finalizar reparación</button>
-                  <button type="button" (click)="abrir('traslado', activo)">Trasladar</button>
-                }
-                }
+              <td [title]="observacionVisible(activo.ultimaObservacion)"><span class="truncate">{{ observacionVisible(activo.ultimaObservacion) }}</span></td>
+              <td class="actions" (click)="$event.stopPropagation()">
+                <a [routerLink]="['/bodega/activos', activo.idActivo, 'historial']" [queryParams]="{desde:'bodega'}">Historial</a>
+                @if (puedeGestionar()) { @if (activo.estadoOperativo === 'En Bodega' || activo.estadoOperativo === 'Disponible' || activo.estadoOperativo === 'En Mantención') {
+                  <button type="button" (click)="abrir('salida-stock', activo)">A stock</button><button type="button" (click)="abrir('traslado', activo)">Trasladar</button>
+                  @if (activo.estadoOperativo !== 'En Mantención') { <button type="button" class="danger-link" (click)="abrir('baja', activo)">Baja</button> }
+                } }
               </td></tr>
           }</tbody></table></div>
         <nav class="pagination" aria-label="Paginación de activos"><button type="button" (click)="cambiarPagina(pagina() - 1)" [disabled]="pagina() === 0">Anterior</button>
           <span>Página {{ page.pagina + 1 }} de {{ page.totalPaginas }}</span><button type="button" (click)="cambiarPagina(pagina() + 1)" [disabled]="pagina() + 1 >= page.totalPaginas">Siguiente</button></nav>
-      } @else { <div class="empty-state"><h3>No hay activos para mostrar</h3><p>{{ estado() === 'Dado de Baja' ? 'No se encontraron activos dados de baja con estos filtros.' : 'No se encontraron activos almacenados con estos filtros.' }}</p></div> }
+      } @else { <div class="empty-state"><h3>No hay activos en esta bodega con los filtros seleccionados</h3></div> }
     }
   </section>
 
@@ -84,4 +54,6 @@
     [ubicacionActualId]="activoSeleccionado()?.idBodega ?? null" [ubicaciones]="catalogos()?.ubicaciones ?? []"
     [activoPreferidoId]="tipo === 'ingreso' ? activoPreferidoIngreso() : null"
     (cancelado)="cerrarOperacion()" (guardado)="operacionGuardada()" /> }
+  @if (activoEspecificaciones(); as activo) { <app-activo-especificaciones-dialog [activo]="activo" [puedeEditar]="puedeEditarEspecificaciones()"
+    [ubicacion]="ubicacionEspecificaciones()" [ultimaObservacion]="ultimaObservacionEspecificaciones()" (cerrar)="cerrarEspecificaciones()" /> }
 </main>

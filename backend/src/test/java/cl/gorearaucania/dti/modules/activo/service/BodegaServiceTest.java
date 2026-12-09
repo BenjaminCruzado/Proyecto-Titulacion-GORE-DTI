@@ -194,8 +194,7 @@ class BodegaServiceTest {
             service.iniciarReparacion(6, new ObservacionRequest("No inicia"));
 
             verify(repository).actualizarEstadoUbicacion(6, "En Mantención", 1);
-            verify(historialService).registrarMovimiento(6, 22, 1, "Mantencion",
-                    "Inicio de reparación\nObservación técnica: No inicia");
+            verifyNoInteractions(historialService);
         }
     }
 
@@ -211,8 +210,7 @@ class BodegaServiceTest {
             assertEquals("Disponible", result.estadoOperativo());
             assertEquals(1, result.idBodega());
             verify(repository).actualizarEstadoUbicacion(6, "Disponible", 1);
-            verify(historialService).registrarMovimiento(6, 22, 1, "Mantencion",
-                    "Fin de reparación\nObservación técnica: Equipo probado");
+            verifyNoInteractions(historialService);
         }
     }
 
@@ -270,7 +268,7 @@ class BodegaServiceTest {
     private static ActivoRow activo(int id, String estado, Integer bodega) {
         return new ActivoRow(id, "INV-" + id, "Notebook", true, "Principal", "Dell", "Modelo", "SER-" + id,
                 estado, LocalDate.of(2025, 1, 1), bodega, bodega == null ? null : "Bodega", null, null,
-                null, null, null, null, null, null, null, null, false);
+                null, null, null, null, null, null, null, null, false, null);
     }
 
     private static final class RecordingTransactionManager extends AbstractPlatformTransactionManager {

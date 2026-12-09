@@ -43,10 +43,12 @@ public final class LicenciaDtos {
             @Positive Integer cantidadTotal,
             @Min(0) Integer diasAlertaPrevia,
             @Size(max=2000) String observacion) {}
+    public record InactivarLicenciaRequest(
+            @NotBlank @Size(max=2000) String observacion) {}
     public record CambioMasivoDiasRequest(@NotNull @Min(0) Integer diasAlertaPrevia) {}
     public record LicenciaDto(Integer idLicencia, String nombreSoftware, String tipoLicencia,
                               Integer cantidadTotal, LocalDate fechaInicio, LocalDate fechaVencimiento,
-                              int diasAlertaPrevia, int diasRestantes, String estadoVigencia,
+                              int diasAlertaPrevia, int diasRestantes, String estadoVigencia, boolean activa,
                               ProveedorDto proveedor) {}
     public record EventoHistorialDto(Integer idHistorialLicencia, OffsetDateTime fechaEvento,
                                      String tipoEvento, String detalleObservacion,

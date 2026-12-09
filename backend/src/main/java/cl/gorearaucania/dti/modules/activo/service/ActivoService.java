@@ -29,7 +29,7 @@ public class ActivoService {
     public TipoEquipoDto crearTipo(TipoEquipoRequest request) {
         String nombre=request.nombre().trim();
         if(repo.existeTipoIgnoreCase(nombre))throw conflicto("Ya existe un tipo de equipo con ese nombre.");
-        try { Integer id=repo.crearTipo(nombre,request.requiereDetallePc()); return new TipoEquipoDto(id,nombre,request.requiereDetallePc()); }
+        try { return repo.crearTipo(nombre,request.requiereDetallePc(),request.categoriaPredeterminada()); }
         catch(DataIntegrityViolationException ex){throw conflicto("Ya existe un tipo de equipo con ese nombre.");}
     }
     @Transactional
@@ -46,7 +46,7 @@ public class ActivoService {
         return new PaginaActivosDto(rows,page,size,total,(int)((total+size-1)/size));
     }
     @Transactional(readOnly=true)
-    public DashboardDto dashboard(){return new DashboardDto(repo.stockTotal(),repo.contarStockPorTipo());}
+    public DashboardDto dashboard(){return new DashboardDto(repo.stockTotal(),repo.contarStockPorCategoria(),repo.contarStockPorTipo(),repo.contarStockPorMarca());}
     @Transactional(readOnly=true)
     public ActivoDto obtener(int id){ActivoRow row=repo.obtener(id);if(row==null)throw new ResponseStatusException(HttpStatus.NOT_FOUND,"Activo no encontrado");return dto(row);}
 
@@ -58,8 +58,9 @@ public class ActivoService {
     @Transactional
     public ActivoDto crear(ActivoRequest r){
         r=normalizarValores(r);
-        validarComun(r,null,false);
         TipoEquipoDto tipo=repo.tipo(r.idTipoEquipo());
+        if(tipo==null)bad("El tipo de equipo seleccionado no existe.");
+        validarComun(r,null,false);
         if(tipo.requiereDetallePc() && r.detalleComputador()==null)bad("El tipo seleccionado requiere completar los datos del computador.");
         if(!tipo.requiereDetallePc() && r.detalleComputador()!=null)bad("El tipo seleccionado no admite especificaciones de computador.");
         try {
@@ -77,18 +78,20 @@ public class ActivoService {
     @Transactional
     public ActivoDto editar(int id,ActivoRequest r){
         ActivoRow before=bloquear(id); if("Dado de Baja".equals(before.estado()))throw conflicto("Un activo dado de baja no se puede editar.");
+        TipoEquipoDto target=repo.tipo(r.idTipoEquipo());
+        if(target==null)bad("El tipo de equipo seleccionado no existe.");
+        r=normalizarValores(r);
         repo.bloquearAsignaciones(id); int asignaciones=repo.asignacionesVigentes(id);
+        Integer funcionarioActual = asignaciones == 1 ? repo.funcionarioAsignadoVigente(id) : null;
         if(asignaciones>1)throw conflicto("El activo tiene más de una asignación vigente; corrija la inconsistencia antes de editar.");
         if (("Asignado".equals(before.estado()) != (asignaciones == 1)) || (asignaciones == 1 && before.bodega()!=null))
             throw conflicto("El estado, la ubicación y la asignación vigente del activo son inconsistentes. No se modificó ningún dato.");
         validarComun(r,id,asignaciones==1);
-        if(asignaciones==1 && (!before.tipoId().equals(r.idTipoEquipo()) || !before.categoria().equals(r.categoriaEquipo())))
-            throw conflicto("El tipo y la categoría de un activo asignado solo pueden corregirse mediante la operación controlada de clasificación.");
+        if(asignaciones==1 && !before.tipoId().equals(r.idTipoEquipo()))
+            throw conflicto("El tipo de un activo asignado solo puede cambiarse mediante la operación controlada de clasificación.");
         if(asignaciones==1 && !Objects.equals(blank(before.serie()),blank(r.numeroSerie())))throw conflicto("No se puede cambiar el número de serie mientras exista una asignación vigente.");
         List<InterfazDto> interfacesBefore=repo.interfaces(id);
         boolean hadDetails=before.procesadorId()!=null;
-        TipoEquipoDto target=repo.tipo(r.idTipoEquipo());
-        if(target==null)bad("El tipo de equipo seleccionado no existe.");
         if(target.requiereDetallePc() && r.detalleComputador()==null)bad("El tipo seleccionado requiere completar los datos del computador.");
         if(!target.requiereDetallePc() && !hadDetails && r.detalleComputador()!=null)bad("El tipo seleccionado no admite especificaciones de computador.");
         if(!target.requiereDetallePc() && hadDetails && r.detalleComputador()==null && r.conservarDetalleComputador()==null)
@@ -101,7 +104,7 @@ public class ActivoService {
             ActivoDto after=obtener(id);
             List<Map<String,Object>> changes=cambios(before,after,interfacesBefore,r.interfacesRed(),
                     hadDetails && r.detalleComputador()==null && Boolean.FALSE.equals(r.conservarDetalleComputador()));
-            if(!changes.isEmpty())repo.registrarHistorial(id,ActorActual.idFuncionario(),historial(changes,r.comentarioModificacion()));
+            if(!changes.isEmpty())repo.registrarHistorial(id,ActorActual.idFuncionario(),before.bodega(),funcionarioActual,historial(changes,r.comentarioModificacion()));
             return after;
         }catch(IllegalArgumentException ex){throw new ResponseStatusException(HttpStatus.BAD_REQUEST,ex.getMessage());}
         catch(DataIntegrityViolationException ex){throw conflicto(esDuplicadoSerie(ex)
@@ -116,8 +119,9 @@ public class ActivoService {
         repo.bloquearAsignaciones(id); int count=repo.asignacionesVigentes(id);
         if(count!=1)throw conflicto(count==0?"No existe asignación vigente; no se puede corregir la clasificación asignada.":"Hay varias asignaciones vigentes. La inconsistencia debe resolverse antes.");
         TipoEquipoDto target=repo.tipo(r.idTipoEquipo()); if(target==null)bad("El tipo de equipo seleccionado no existe.");
-        if(!List.of("Principal","Accesorio").contains(r.categoriaEquipo()))bad("Categoría inválida.");
-        if("Principal".equals(r.categoriaEquipo()) && blank(before.serie())==null)bad("La categoría Principal requiere número de serie.");
+        String categoria=r.categoriaEquipo();
+        if(!List.of("Principal","Accesorio").contains(categoria))bad("Categoría inválida.");
+        if("Principal".equals(categoria) && blank(before.serie())==null)bad("La categoría Principal requiere número de serie.");
         boolean hadDetails=before.procesadorId()!=null;
         if(target.requiereDetallePc() && r.detalleComputador()==null)bad("El tipo seleccionado requiere sus especificaciones de computador.");
         if(!target.requiereDetallePc() && !hadDetails && r.detalleComputador()!=null)bad("El tipo seleccionado no admite especificaciones de computador.");
@@ -125,12 +129,12 @@ public class ActivoService {
             bad("Indique si desea conservar o eliminar los datos de computador asociados al nuevo tipo.");
         List<InterfazDto> interfacesBefore=repo.interfaces(id);
         try{
-            repo.actualizarClasificacion(id,r.idTipoEquipo(),r.categoriaEquipo());
+            repo.actualizarClasificacion(id,r.idTipoEquipo(),categoria);
             if(r.detalleComputador()!=null)repo.guardarDetalle(id,r.detalleComputador());
             else if(hadDetails && Boolean.FALSE.equals(r.conservarDetalleComputador()))repo.eliminarDetalle(id);
             ActivoDto after=obtener(id);
             List<Map<String,Object>> changes=cambiosClasificacion(before,after,hadDetails && r.detalleComputador()==null && Boolean.FALSE.equals(r.conservarDetalleComputador()));
-            if(!changes.isEmpty())repo.registrarHistorial(id,ActorActual.idFuncionario(),historial(changes,r.comentario()));
+            if(!changes.isEmpty())repo.registrarHistorial(id,ActorActual.idFuncionario(),before.bodega(),repo.funcionarioAsignadoVigente(id),historial(changes,r.comentario()));
             return after;
         }catch(IllegalArgumentException ex){throw new ResponseStatusException(HttpStatus.BAD_REQUEST,ex.getMessage());}
         catch(DataIntegrityViolationException ex){throw conflicto("La clasificación seleccionada no es compatible con los datos asociados. No se modificó el activo.");}

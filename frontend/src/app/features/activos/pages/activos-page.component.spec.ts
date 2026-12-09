@@ -11,10 +11,10 @@ describe('ActivosPageComponent formulario RF-ACT-02', () => {
   const asignacionesApi = { listarVigentes: vi.fn(), asignables: vi.fn(), asignar: vi.fn(), devolver: vi.fn() };
   beforeEach(() => {
     api.crearTipo.mockReset(); api.crearProcesador.mockReset(); api.crear.mockReset(); api.editar.mockReset(); api.validarSerie.mockReset().mockReturnValue(of({ disponible:true }));
-    api.catalogos.mockReturnValue(of({ tiposEquipo: [{ id: 1, nombre: 'Notebook', requiereDetallePc: true }], categorias: ['Principal','Accesorio'], procesadores: [], estadosInterfaz: ['Ethernet'], opciones: { marcas: ['Dell'], modelos: ['Latitude'], memoriasRam: ['8'], almacenamientos: ['256'], sistemasOperativos: ['Windows'], versionesSo: ['11'], antivirus: ['Defender'] } }));
+    api.catalogos.mockReturnValue(of({ tiposEquipo: [{ id: 1, nombre: 'Notebook', requiereDetallePc: true, categoriaPredeterminada:'Principal' }], categorias: ['Principal','Accesorio'], procesadores: [], estadosInterfaz: ['Ethernet'], opciones: { marcas: ['Dell'], modelos: ['Latitude'], memoriasRam: ['8'], almacenamientos: ['256'], sistemasOperativos: ['Windows'], versionesSo: ['11'], antivirus: ['Defender'] } }));
     api.dashboard.mockReturnValue(of({ totalStock: 0, porTipo: [] }));
     api.stock.mockReturnValue(of({ contenido: [], pagina: 0, tamano: 20, totalElementos: 0, totalPaginas: 0 }));
-    api.crearTipo.mockReturnValue(of({ id: 8, nombre: 'Tablet', requiereDetallePc: false }));
+    api.crearTipo.mockReturnValue(of({ id: 8, nombre: 'Tablet', requiereDetallePc: false, categoriaPredeterminada:'Accesorio' }));
     api.crearProcesador.mockReturnValue(of({ id: 31, marca: 'Intel', modeloFamilia: 'Core Ultra 7', modeloEspecifico: '155H' }));
     api.crear.mockReturnValue(of({ idActivo: 5 }));
     api.editar.mockReturnValue(of({ idActivo: 5 }));
@@ -31,18 +31,33 @@ describe('ActivosPageComponent formulario RF-ACT-02', () => {
 
   it('oculta interfaces al cambiar la categoría a Accesorio y muestra ayuda de valor personalizado', () => {
     const fixture = TestBed.createComponent(ActivosPageComponent); fixture.detectChanges();
-    const component = fixture.componentInstance; component.abrirAlta(); component.cambiarCategoria('Accesorio'); fixture.detectChanges();
+    const component = fixture.componentInstance; component.abrirAlta(); component.seleccionarTipoEquipo(1); component.cambiarCategoria('Accesorio'); fixture.detectChanges();
     const text = fixture.nativeElement.textContent as string;
     expect(text).not.toContain('Interfaces de red');
+    expect(component.form.categoriaEquipo).toBe('Accesorio');
     expect(text).toContain('+ Agregar otra opción');
     expect(text).toContain('+ Agregar otro tipo');
+    expect(text).toContain('La categoría se guarda en este activo');
+    fixture.destroy();
+  });
+
+  it('prefija la categoría del tipo seleccionado, pero guarda la elección individual del activo', () => {
+    const fixture = TestBed.createComponent(ActivosPageComponent); fixture.detectChanges();
+    const component = fixture.componentInstance;
+    component.catalogos.update(c=>c?{...c,tiposEquipo:[...c.tiposEquipo,{id:2,nombre:'Mouse',requiereDetallePc:false,categoriaPredeterminada:'Accesorio'}]}:c);
+    component.abrirAlta(); component.seleccionarTipoEquipo(2);
+    expect(component.form.categoriaEquipo).toBe('Accesorio');
+    component.cambiarCategoria('Principal');
+    Object.assign(component.form,{marca:'Dell',modelo:'Latitude',numeroSerie:'SERIE-2'});
+    component.guardar();
+    expect(api.crear).toHaveBeenCalledWith(expect.objectContaining({idTipoEquipo:2,categoriaEquipo:'Principal'}));
     fixture.destroy();
   });
 
   it('crea el tipo personalizado y lo deja seleccionado en el formulario', () => {
     const fixture = TestBed.createComponent(ActivosPageComponent); fixture.detectChanges();
-    const component = fixture.componentInstance; component.abrirAlta(); component.form.idTipoEquipo = 1; component.abrirPanelPersonalizado('tipo'); component.nombreNuevoTipo.set('Tablet'); component.crearTipoPersonalizado(); fixture.detectChanges();
-    expect(api.crearTipo).toHaveBeenCalledWith('Tablet', false);
+    const component = fixture.componentInstance; component.abrirAlta(); component.form.idTipoEquipo = 1; component.abrirPanelPersonalizado('tipo'); component.nombreNuevoTipo.set('Tablet'); component.categoriaNuevoTipo.set('Accesorio'); component.crearTipoPersonalizado(); fixture.detectChanges();
+    expect(api.crearTipo).toHaveBeenCalledWith('Tablet', false, 'Accesorio');
     expect(component.form.idTipoEquipo).toBe(8);
     expect(component.catalogos()?.tiposEquipo.some(t => t.id === 8)).toBe(true);
     expect(component.panelPersonalizado()).toBeNull();
@@ -109,7 +124,7 @@ describe('ActivosPageComponent formulario RF-ACT-02', () => {
   });
 
   it('guarda un valor personalizado y recarga las opciones para futuros registros', () => {
-    const inicial = { tiposEquipo: [{ id: 2, nombre: 'Mouse', requiereDetallePc: false }], categorias: ['Principal','Accesorio'], procesadores: [], estadosInterfaz: ['Ethernet'], opciones: { marcas: ['Dell'], modelos: ['M185'], memoriasRam: [], almacenamientos: [], sistemasOperativos: [], versionesSo: [], antivirus: [] } };
+    const inicial = { tiposEquipo: [{ id: 2, nombre: 'Mouse', requiereDetallePc: false, categoriaPredeterminada:'Accesorio' }], categorias: ['Principal','Accesorio'], procesadores: [], estadosInterfaz: ['Ethernet'], opciones: { marcas: ['Dell'], modelos: ['M185'], memoriasRam: [], almacenamientos: [], sistemasOperativos: [], versionesSo: [], antivirus: [] } };
     const actualizado = { ...inicial, opciones: { ...inicial.opciones, marcas: ['Dell','Marca nueva'] } };
     api.catalogos.mockReset().mockReturnValueOnce(of(inicial)).mockReturnValueOnce(of(actualizado));
     const fixture = TestBed.createComponent(ActivosPageComponent); fixture.detectChanges();
@@ -159,10 +174,10 @@ describe('ActivosPageComponent formulario RF-ACT-02', () => {
   it('edición: crea tipo permitido y lo selecciona; oculta el cambio de tipo en activo asignado', () => {
     const fixture = TestBed.createComponent(ActivosPageComponent); fixture.detectChanges(); const component = fixture.componentInstance;
     component.abrirEdicion(activoBase() as any); expect(component.puedeAgregarTipo()).toBe(true);
-    component.form.idTipoEquipo=1; component.abrirPanelPersonalizado('tipo'); component.nombreNuevoTipo.set('Tipo cancelado'); component.cancelarPanelPersonalizado();
+    component.form.idTipoEquipo=1; component.abrirPanelPersonalizado('tipo'); component.nombreNuevoTipo.set('Tipo cancelado'); component.categoriaNuevoTipo.set('Accesorio'); component.cancelarPanelPersonalizado();
     expect(api.crearTipo).not.toHaveBeenCalled(); expect(component.form.idTipoEquipo).toBe(1);
-    component.abrirPanelPersonalizado('tipo'); component.nombreNuevoTipo.set('Estación de trabajo'); component.requiereDetalleNuevoTipo.set(true); component.crearTipoPersonalizado();
-    expect(api.crearTipo).toHaveBeenCalledWith('Estación de trabajo', true); expect(component.form.idTipoEquipo).toBe(8);
+    component.abrirPanelPersonalizado('tipo'); component.nombreNuevoTipo.set('Estación de trabajo'); component.requiereDetalleNuevoTipo.set(true); component.categoriaNuevoTipo.set('Principal'); component.crearTipoPersonalizado();
+    expect(api.crearTipo).toHaveBeenCalledWith('Estación de trabajo', true, 'Principal'); expect(component.form.idTipoEquipo).toBe(8);
     component.abrirEdicion(activoBase('Asignado') as any); fixture.detectChanges(); expect(component.puedeAgregarTipo()).toBe(false);
     expect(fixture.nativeElement.textContent).not.toContain('+ Agregar otro tipo');
     component.abrirEdicion(activoBase('En Bodega') as any); expect(component.puedeAgregarTipo()).toBe(true);
@@ -190,7 +205,7 @@ describe('ActivosPageComponent formulario RF-ACT-02', () => {
   it('bloquea alta mientras verifica o si la serie ya existe, y habilita al quedar disponible tras cambiar marca', async () => {
     api.validarSerie.mockReturnValue(of({ disponible:false }));
     const fixture=TestBed.createComponent(ActivosPageComponent);fixture.detectChanges();const component=fixture.componentInstance;
-    component.abrirAlta();component.catalogos.update(c=>c?{...c,tiposEquipo:[...c.tiposEquipo,{id:2,nombre:'Mouse',requiereDetallePc:false}]}:c);
+    component.abrirAlta();component.catalogos.update(c=>c?{...c,tiposEquipo:[...c.tiposEquipo,{id:2,nombre:'Mouse',requiereDetallePc:false,categoriaPredeterminada:'Accesorio'}]}:c);
     component.form.idTipoEquipo=2;component.form.categoriaEquipo='Accesorio';component.form.marca='Lenovo';component.form.modelo='Mouse';component.form.numeroSerie='ABC123';
     component.validarNumeroSerie();fixture.detectChanges();
     let submit=fixture.nativeElement.querySelector('button[type="submit"]') as HTMLButtonElement;

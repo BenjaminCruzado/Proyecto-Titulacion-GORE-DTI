@@ -8,6 +8,7 @@ import cl.gorearaucania.dti.modules.activo.dto.BodegaDtos.CatalogosBodegaDto;
 import cl.gorearaucania.dti.modules.activo.dto.BodegaDtos.MetricasBodegaDto;
 import cl.gorearaucania.dti.modules.activo.dto.BodegaDtos.OperacionBodegaDto;
 import cl.gorearaucania.dti.modules.activo.dto.BodegaDtos.ObservacionRequest;
+import cl.gorearaucania.dti.modules.activo.dto.BodegaDtos.SalidaStockRequest;
 import cl.gorearaucania.dti.modules.activo.dto.BodegaDtos.PaginaDto;
 import cl.gorearaucania.dti.modules.activo.dto.BodegaDtos.TrasladoBodegaRequest;
 import cl.gorearaucania.dti.modules.activo.dto.BodegaDtos.IngresoBodegaRequest;
@@ -36,11 +37,12 @@ public class BodegaController {
     public PaginaDto<ActivoResumenDto> activos(
             @RequestParam(required = false) @Positive Integer ubicacionId,
             @RequestParam(required = false) String categoria,
+            @RequestParam(required = false) String tipoEquipo,
             @RequestParam(required = false) String estado,
             @RequestParam(defaultValue = "") String q,
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-        return service.listar(ubicacionId, categoria, estado, q, page, size);
+        return service.listar(ubicacionId, categoria, tipoEquipo, estado, q, page, size);
     }
 
     @GetMapping("/activos/candidatos-ingreso")
@@ -55,7 +57,7 @@ public class BodegaController {
     public CatalogosBodegaDto catalogos() { return service.catalogos(); }
 
     @GetMapping("/metricas")
-    public MetricasBodegaDto metricas() { return service.metricas(); }
+    public MetricasBodegaDto metricas(@RequestParam(required = false) String categoria) { return service.metricas(categoria); }
 
     @PostMapping("/ingresos")
     public OperacionBodegaDto ingresar(@Valid @RequestBody IngresoBodegaRequest request) { return service.ingresar(request); }
@@ -74,7 +76,7 @@ public class BodegaController {
 
     @PostMapping("/activos/{id}/salida-stock")
     public OperacionBodegaDto salidaStock(@PathVariable @Positive Integer id,
-                                          @Valid @RequestBody ObservacionRequest request) { return service.salidaStock(id, request); }
+                                          @Valid @RequestBody SalidaStockRequest request) { return service.salidaStock(id, request); }
 
     @PostMapping("/activos/{id}/baja")
     public OperacionBodegaDto darDeBaja(@PathVariable @Positive Integer id,

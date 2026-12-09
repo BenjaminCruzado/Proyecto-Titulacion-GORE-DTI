@@ -33,14 +33,23 @@ public class LicenciaService {
 
     @Transactional(readOnly=true)
     public PaginaDto<LicenciaDto> listar(String q,String software,Integer proveedorId,String tipo,String estado,int page,int size) {
+        return listar(q,software,proveedorId,tipo,estado,page,size,true);
+    }
+
+    @Transactional(readOnly=true)
+    public PaginaDto<LicenciaDto> inactivas(String q,String software,Integer proveedorId,String tipo,String estado,int page,int size) {
+        return listar(q,software,proveedorId,tipo,estado,page,size,false);
+    }
+
+    private PaginaDto<LicenciaDto> listar(String q,String software,Integer proveedorId,String tipo,String estado,int page,int size,boolean activa) {
         validarPagina(page,size);
         if(q!=null&&q.length()>150||software!=null&&software.length()>150||tipo!=null&&tipo.length()>50)
             throw bad("Los filtros exceden la longitud permitida.");
         if(proveedorId!=null&&proveedorId<1)throw bad("idProveedor inválido.");
-        if(estado!=null&&!estado.isBlank()&&!List.of("Vigente","Por Vencer","Vencida").contains(estado))throw bad("Estado de vigencia inválido.");
+        if(estado!=null&&!estado.isBlank()&&!List.of("Vigente","Por Vencer","Alerta <14","Vencida").contains(estado))throw bad("Estado de vigencia inválido.");
         LocalDate hoy=hoy();
-        long total=repository.contar(q,software,proveedorId,tipo,estado,hoy);
-        List<LicenciaDto> rows=repository.listar(q,software,proveedorId,tipo,estado,hoy,size,(long)page*size);
+        long total=repository.contar(q,software,proveedorId,tipo,estado,hoy,activa);
+        List<LicenciaDto> rows=repository.listar(q,software,proveedorId,tipo,estado,hoy,activa,size,(long)page*size);
         return pagina(rows,page,size,total);
     }
 
@@ -75,6 +84,7 @@ public class LicenciaService {
     public LicenciaDto editar(Integer id,EditarLicenciaRequest request) {
         validarId(id);validarFechas(request.fechaInicio(),request.fechaVencimiento());validarDias(request.diasAlertaPrevia());
         LicenciaLock before=repository.bloquear(id);if(before==null)throw notFound("Licencia no encontrada.");
+        if(!before.activa())throw bad("No se puede modificar una licencia inactiva.");
         if(!repository.existeProveedor(request.idProveedor()))throw notFound("Proveedor no encontrado.");
         boolean changed=!Objects.equals(before.nombre(),limpiar(request.nombreSoftware()))
                 ||!Objects.equals(before.tipo(),limpiar(request.tipoLicencia()))
@@ -101,6 +111,7 @@ public class LicenciaService {
     public LicenciaDto renovar(Integer id,RenovarLicenciaRequest request) {
         validarId(id);validarFechas(request.fechaInicio(),request.fechaVencimiento());
         LicenciaLock before=repository.bloquear(id);if(before==null)throw notFound("Licencia no encontrada.");
+        if(!before.activa())throw bad("No se puede renovar una licencia inactiva.");
         int cantidad=request.cantidadTotal()==null?before.cantidad():request.cantidadTotal();
         int dias=request.diasAlertaPrevia()==null?before.dias():validarDias(request.diasAlertaPrevia());
         String newState=estado(request.fechaVencimiento(),dias,hoy());
@@ -114,6 +125,36 @@ public class LicenciaService {
                 +"; nuevo: "+request.fechaVencimiento()+". Cantidad anterior: "+before.cantidad()+"; nueva: "+cantidad
                 +". Días de alerta anteriores: "+before.dias()+"; nuevos: "+dias+observacion(request.observacion()));
         registrarTransicion(id,actor,estado(before.vencimiento(),before.dias(),hoy()),newState,request.fechaVencimiento());
+        return exigir(id);
+    }
+
+    @Transactional
+    public LicenciaDto reactivar(Integer id,RenovarLicenciaRequest request) {
+        validarId(id);validarFechas(request.fechaInicio(),request.fechaVencimiento());
+        if(request.observacion()!=null&&request.observacion().length()>2000)throw bad("La observación no puede superar 2000 caracteres.");
+        LicenciaLock before=repository.bloquear(id);if(before==null)throw notFound("Licencia no encontrada.");
+        if(before.activa())throw bad("La licencia ya está activa.");
+        int cantidad=request.cantidadTotal()==null?before.cantidad():request.cantidadTotal();
+        int dias=request.diasAlertaPrevia()==null?before.dias():validarDias(request.diasAlertaPrevia());
+        String newState=estado(request.fechaVencimiento(),dias,hoy());
+        if(repository.reactivar(id,cantidad,request.fechaInicio(),request.fechaVencimiento(),dias,newState)!=1)
+            throw conflict("La licencia cambió de estado. Actualiza la página e inténtalo nuevamente.");
+        repository.historial(id,ActorActual.idFuncionario(),"Reactivacion","Licencia reactivada como una nueva adquisición. Inicio anterior: "+before.inicio()+"; nuevo: "+request.fechaInicio()
+                +". Vencimiento anterior: "+before.vencimiento()+"; nuevo: "+request.fechaVencimiento()+". Cantidad anterior: "+before.cantidad()+"; nueva: "+cantidad
+                +". Días de alerta anteriores: "+before.dias()+"; nuevos: "+dias+observacion(request.observacion()));
+        return exigir(id);
+    }
+
+    @Transactional
+    public LicenciaDto inactivar(Integer id,String observacion) {
+        validarId(id);
+        if(observacion==null||observacion.isBlank())throw bad("La observación es obligatoria para inactivar una licencia.");
+        if(observacion.length()>2000)throw bad("La observación no puede superar 2000 caracteres.");
+        LicenciaLock licencia=repository.bloquear(id);
+        if(licencia==null)throw notFound("Licencia no encontrada.");
+        if(!licencia.activa())throw bad("La licencia ya está inactiva.");
+        repository.inactivar(id);
+        repository.historial(id,ActorActual.idFuncionario(),"Inactivacion","Licencia marcada como inactiva.\nObservación: "+observacion.trim());
         return exigir(id);
     }
 

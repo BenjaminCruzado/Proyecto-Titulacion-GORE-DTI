@@ -14,6 +14,7 @@ export interface ActivoBodega {
   fechaIngreso: string;
   idBodega: number | null;
   ubicacionBodega: string | null;
+  ultimaObservacion: string | null;
 }
 
 export interface ActivoBodegaDetalle {
@@ -41,12 +42,21 @@ export interface Pagina<T> {
 }
 
 export interface UbicacionBodega { id: number; nombre: string; descripcion: string | null; }
-export interface CatalogosBodega { ubicaciones: UbicacionBodega[]; categorias: string[]; }
+export interface CatalogosBodega { ubicaciones: UbicacionBodega[]; categorias: string[]; tiposEquipo: string[]; }
 export interface Conteo { nombre: string; cantidad: number; }
+export interface MarcaPorBodega { nombre: string; dti: number; maquehue: number; }
+export interface ConteoCategoriaBodega { ubicacion: string; categoria: string; cantidad: number; }
+export interface ConteoTipoBodega { ubicacion: string; nombre: string; cantidad: number; }
+export interface ConteoMarcaCategoriaBodega { ubicacion: string; categoria: string; nombre: string; cantidad: number; }
 export interface MetricasBodega {
   porUbicacion: Conteo[];
   porCategoria: Conteo[];
   porMarca: Conteo[];
+  porTipoEquipo: Conteo[];
+  marcasPorBodega: MarcaPorBodega[];
+  porUbicacionCategoria: ConteoCategoriaBodega[];
+  porTipoUbicacion: ConteoTipoBodega[];
+  porMarcaUbicacionCategoria: ConteoMarcaCategoriaBodega[];
   enReparacion: number;
   stockOperativo: number;
 }

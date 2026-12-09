@@ -2,18 +2,21 @@ import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { Component, DestroyRef, Input, OnChanges, OnInit, SimpleChanges, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivoAsignado, DetalleComputador, EquipamientoFuncionario, EventoHistorialActivo, Pagina } from '../models/funcionario.model';
+import { forkJoin, catchError, of } from 'rxjs';
+import { ActivoAsignado, EquipamientoFuncionario, EventoHistorialActivo, Pagina } from '../models/funcionario.model';
 import { FuncionarioApiService } from '../services/funcionario-api.service';
 import { RutFormatPipe } from '../../../shared/pipes/rut-format.pipe';
 import { AuthService } from '../../../core/auth/auth.service';
 import { AsignacionDialogComponent } from '../../activos/components/asignacion-dialog.component';
 import { AsignacionVigente } from '../../activos/models/asignacion.model';
 import { SolicitudCorreccionDialogComponent } from '../../activos/components/solicitud-correccion-dialog.component';
+import { ActivoEspecificacionesDialogComponent } from '../../activos/components/activo-especificaciones-dialog.component';
+import { ActivoApiService } from '../../activos/services/activo-api.service';
 
 @Component({
   selector: 'app-equipamiento-asignado',
   standalone: true,
-  imports: [CommonModule, RutFormatPipe, RouterLink, AsignacionDialogComponent, SolicitudCorreccionDialogComponent],
+  imports: [CommonModule, RutFormatPipe, RouterLink, AsignacionDialogComponent, SolicitudCorreccionDialogComponent, ActivoEspecificacionesDialogComponent],
   template: `
     <section class="equipment-section" aria-labelledby="equipment-title">
       <div class="heading">
@@ -136,69 +139,9 @@ import { SolicitudCorreccionDialogComponent } from '../../activos/components/sol
       </article>
     </ng-template>
     @if (activoEspecificaciones(); as activo) {
-      <div class="spec-overlay" role="presentation" (click)="cerrarEspecificaciones()">
-        <section class="spec-dialog" role="dialog" aria-modal="true" aria-labelledby="asset-spec-title" (click)="$event.stopPropagation()">
-          <header class="spec-dialog-header">
-            <div>
-              <h2 id="asset-spec-title">{{ activo.tipoEquipo }}</h2>
-              <p>{{ activo.marca }} {{ activo.modelo }}</p>
-              <div class="asset-identifiers">
-                @if (activo.identificadorVisual) { <span>Etiqueta: {{ activo.identificadorVisual }}</span> }
-                @if (activo.numeroSerie) { <span>S/N: {{ activo.numeroSerie }}</span> }
-              </div>
-            </div>
-            <button type="button" class="spec-close-icon" aria-label="Cerrar especificaciones" (click)="cerrarEspecificaciones()">×</button>
-          </header>
-          <div class="spec-dialog-body">
-            <div class="spec-panel">
-              <h3>Información administrativa</h3>
-              <dl class="spec-grid admin-grid">
-                <div class="spec-item"><dt>Fecha de ingreso</dt><dd>{{ activo.fechaIngreso | date:'yyyy-MM-dd' }}</dd></div>
-                <div class="spec-item"><dt>Fecha de entrega</dt><dd>{{ activo.fechaEntrega | date:'yyyy-MM-dd HH:mm' }}</dd></div>
-                @if (activo.ubicacionBodega) { <div class="spec-item"><dt>Ubicación de bodega</dt><dd>{{ activo.ubicacionBodega }}</dd></div> }
-              </dl>
-            </div>
-            @if (activo.detalleComputador; as detalle) {
-              <div class="spec-panel">
-                <h3>Especificaciones técnicas</h3>
-                <div class="spec-grid technical-primary">
-                  @if (procesadorTexto(detalle); as procesador) { <div class="spec-item"><dt>Procesador</dt><dd>{{ procesador }}</dd></div> }
-                  @if (detalle.memoriaRamGb !== null) { <div class="spec-item"><dt>Memoria RAM</dt><dd>{{ detalle.memoriaRamGb }} GB</dd></div> }
-                  @if (detalle.almacenamientoDisco !== null) { <div class="spec-item"><dt>Almacenamiento</dt><dd>{{ detalle.almacenamientoDisco }}</dd></div> }
-                </div>
-                <div class="spec-grid technical-secondary">
-                  @if (sistemaOperativoTexto(detalle); as sistemaOperativo) { <div class="spec-item"><dt>Sistema operativo</dt><dd>{{ sistemaOperativo }}</dd></div> }
-                  @if (detalle.antivirus) { <div class="spec-item"><dt>Antivirus</dt><dd>{{ detalle.antivirus }}</dd></div> }
-                </div>
-              </div>
-            } @else if (activo.requiereDetalleComputador) {
-              <p class="missing-detail">No hay detalle de computador registrado para este activo.</p>
-            }
-            @if (activo.interfacesRed.length) {
-              <div class="spec-panel network-panel">
-                <h3>Interfaces de red</h3>
-                <div class="interface-list">
-                  @for (interfaz of activo.interfacesRed; track $index) {
-                    <div class="interface-row">
-                      <strong>{{ interfaz.tipoInterfaz }}</strong>
-                      <div class="interface-addresses">
-                        @if (interfaz.direccionMac) { <span><b>MAC:</b> <code>{{ interfaz.direccionMac }}</code></span> }
-                        @if (interfaz.direccionIp) { <span><b>IP:</b> <code>{{ interfaz.direccionIp }}</code></span> }
-                      </div>
-                    </div>
-                  }
-                </div>
-              </div>
-            }
-          </div>
-          <footer class="spec-dialog-footer">
-            <button type="button" class="spec-secondary" (click)="cerrarEspecificaciones()">Cerrar</button>
-            @if (puedeConsultarHistorial()) {
-              <a class="spec-primary" [routerLink]="['/activos']" [queryParams]="{editar: activo.idActivo}">Editar información técnica</a>
-            }
-          </footer>
-        </section>
-      </div>
+      <app-activo-especificaciones-dialog [activo]="activo" [puedeEditar]="puedeConsultarHistorial()"
+        [ubicacion]="ubicacionEspecificaciones()" [ultimaObservacion]="ultimaObservacionEspecificaciones()"
+        (cerrar)="cerrarEspecificaciones()" />
     }
   `,
   styles: [`
@@ -250,12 +193,15 @@ export class EquipamientoAsignadoComponent implements OnInit, OnChanges {
   @Input() funcionarioEstado = '';
 
   private readonly api = inject(FuncionarioApiService);
+  private readonly activosApi = inject(ActivoApiService, { optional: true });
   private readonly auth = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
   readonly equipamiento = signal<EquipamientoFuncionario | null>(null);
   readonly cargando = signal(true);
   readonly error = signal(false);
   readonly activoEspecificaciones = signal<ActivoAsignado | null>(null);
+  readonly ubicacionEspecificaciones = signal('');
+  readonly ultimaObservacionEspecificaciones = signal<string | null>(null);
   readonly viendoHistorial = signal(false);
   readonly filtroHistorial = signal<'todos' | 'principales'>('principales');
   readonly historial = signal<Pagina<EventoHistorialActivo> | null>(null);
@@ -269,17 +215,34 @@ export class EquipamientoAsignadoComponent implements OnInit, OnChanges {
   puedeConsultarHistorial(): boolean { return this.auth.usuario()?.rol === 'PersonalDTI'; }
   puedeGestionar(): boolean { return this.auth.usuario()?.rol === 'PersonalDTI'; }
   nombreFuncionario(): string { return this.auth.usuario()?.nombre ?? ''; }
-  procesadorTexto(detalle: DetalleComputador): string {
-    return [detalle.marcaProcesador, detalle.modeloFamiliaProcesador, detalle.modeloEspecificoProcesador]
-      .map((parte) => parte?.trim()).filter((parte): parte is string => Boolean(parte)).join(' ');
+  abrirEspecificaciones(activo: ActivoAsignado): void {
+    this.activoEspecificaciones.set(activo);
+    this.ubicacionEspecificaciones.set(activo.ubicacionBodega
+      ? `Bodega ${activo.ubicacionBodega.replace(/^Bodega\s*/i, '')}`
+      : 'Cargando unidad…');
+    this.ultimaObservacionEspecificaciones.set(null);
+    const funcionario$ = this.api.obtenerFuncionario(this.funcionarioId).pipe(catchError(() => of(null)));
+    const historial$ = this.activosApi
+      ? this.activosApi.historial(activo.idActivo, 0, 1, 'movimientos').pipe(catchError(() => of(null)))
+      : of(null);
+    forkJoin({ funcionario: funcionario$, historial: historial$ })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(({ funcionario, historial }) => {
+        this.ubicacionEspecificaciones.set(funcionario?.unidad?.nombre
+          ?? (activo.ubicacionBodega ? `Bodega ${activo.ubicacionBodega.replace(/^Bodega\s*/i, '')}` : 'Asignado'));
+        this.ultimaObservacionEspecificaciones.set(this.extraerUltimaObservacion(historial?.contenido?.[0]?.observacion ?? null));
+      });
   }
-  sistemaOperativoTexto(detalle: DetalleComputador): string {
-    return [detalle.sistemaOperativo, detalle.versionSo]
-      .map((parte) => parte?.trim()).filter((parte): parte is string => Boolean(parte)).join(' ');
+  cerrarEspecificaciones(): void {
+    this.activoEspecificaciones.set(null);
+    this.ubicacionEspecificaciones.set('');
+    this.ultimaObservacionEspecificaciones.set(null);
   }
 
-  abrirEspecificaciones(activo: ActivoAsignado): void { this.activoEspecificaciones.set(activo); }
-  cerrarEspecificaciones(): void { this.activoEspecificaciones.set(null); }
+  private extraerUltimaObservacion(valor: string | null): string | null {
+    if (!valor?.trim()) return null;
+    return valor.match(/(?:^|\n)Motivo:\s*([^\n]+)/i)?.[1]?.trim() || valor.trim();
+  }
 
   abrirAsignacion(): void {
     if (!this.puedeGestionar()) return;

@@ -12,7 +12,7 @@ describe('LicenciasPageComponent',()=>{
   const provider:Proveedor={idProveedor:7,rut:'11.111.111-1',razonSocial:'Proveedor Uno',correoContacto:null};
   let api:Record<string,ReturnType<typeof vi.fn>>;let currentUser:any;
   beforeEach(()=>{
-    api={listar:vi.fn().mockReturnValue(of(emptyPage)),alertas:vi.fn().mockReturnValue(of(emptyPage)),obtener:vi.fn(),historial:vi.fn().mockReturnValue(of(emptyPage)),proveedores:vi.fn().mockReturnValue(of([])),crear:vi.fn(),editar:vi.fn(),renovar:vi.fn(),cambiarDiasMasivo:vi.fn()};
+    api={listar:vi.fn().mockReturnValue(of(emptyPage)),inactivas:vi.fn().mockReturnValue(of(emptyPage)),alertas:vi.fn().mockReturnValue(of(emptyPage)),inactivar:vi.fn(),reactivar:vi.fn(),obtener:vi.fn(),historial:vi.fn().mockReturnValue(of(emptyPage)),proveedores:vi.fn().mockReturnValue(of([])),crear:vi.fn(),editar:vi.fn(),renovar:vi.fn(),cambiarDiasMasivo:vi.fn()};
     currentUser=signal({idFuncionario:1,rol:'PersonalDTI',nombre:'DTI'});
     TestBed.configureTestingModule({imports:[LicenciasPageComponent],providers:[provideRouter([]),{provide:ActivatedRoute,useValue:{paramMap:of(convertToParamMap({}))}},{provide:AuthService,useValue:{usuario:currentUser}},{provide:LicenciaApiService,useValue:api}]});
   });
@@ -94,7 +94,7 @@ describe('LicenciasPageComponent',()=>{
   });
   it('confirma un proveedor nuevo y lo envía asociado al registrar la licencia',()=>{
     const fixture=TestBed.createComponent(LicenciasPageComponent);fixture.detectChanges();const page=fixture.componentInstance;
-    const saved:Licencia={idLicencia:9,nombreSoftware:'Suite de prueba',tipoLicencia:'Suscripción',cantidadTotal:4,fechaInicio:'2026-01-01',fechaVencimiento:'2027-01-01',diasAlertaPrevia:30,diasRestantes:43,estadoVigencia:'Vigente',proveedor:{...provider,idProveedor:10,rut:'22.222.222-2',razonSocial:'Proveedor Nuevo'}};
+    const saved:Licencia={idLicencia:9,nombreSoftware:'Suite de prueba',tipoLicencia:'Suscripción',cantidadTotal:4,fechaInicio:'2026-01-01',fechaVencimiento:'2027-01-01',diasAlertaPrevia:30,diasRestantes:43,estadoVigencia:'Vigente',activa:true,proveedor:{...provider,idProveedor:10,rut:'22.222.222-2',razonSocial:'Proveedor Nuevo'}};
     api['crear'].mockReturnValue(of(saved));page.abrirCrear();page.form.nombreSoftware='Suite de prueba';page.form.tipoLicencia='Suscripción';page.form.cantidadTotal=4;page.form.fechaInicio='2026-01-01';page.form.fechaVencimiento='2027-01-01';page.form.diasAlertaPrevia=30;
     page.abrirAltaProveedor();page.form.rutProveedor=' 22.222.222-2 ';page.form.razonSocial=' Proveedor Nuevo ';page.form.correoContacto=' contacto@example.cl ';
     page.confirmarAltaProveedor();expect(page.form.crearProveedor).toBe(true);expect(page.proveedorSeleccionado()).toContain('Proveedor Nuevo');

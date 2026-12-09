@@ -31,7 +31,9 @@ public class FuncionarioController {
             @RequestParam(required = false) @Positive Integer unidadId,
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size,
-            @RequestParam(required = false) String sort) {
+            @RequestParam(required = false) String sort,
+            @RequestParam(required = false) String estadoGrupo) {
+        if (estadoGrupo != null) return service.buscar(q, unidadId, page, size, sort, estadoGrupo);
         return service.buscar(q, unidadId, page, size, sort);
     }
 

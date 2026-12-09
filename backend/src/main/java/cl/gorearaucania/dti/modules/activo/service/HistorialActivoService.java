@@ -53,7 +53,7 @@ public class HistorialActivoService {
         if (idActivo == null || idActivo < 1) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "idActivo debe ser positivo");
         if (page < 0 || size < 1 || size > MAX_PAGE_SIZE) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Paginación inválida");
         if (!repository.existeActivo(idActivo)) throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Activo no encontrado");
-        if (!List.of("todos", "movimientos", "tecnicas").contains(clase)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Clase de historial inválida");
+        if (!List.of("todos", "movimientos", "tecnicas", "funcionarios").contains(clase)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Clase de historial inválida");
         long total = repository.contar(idActivo, clase);
         List<EventoHistorialActivoDto> eventos = repository.listar(idActivo, clase, size, (long) page * size);
         int pages = (int) ((total + size - 1) / size);

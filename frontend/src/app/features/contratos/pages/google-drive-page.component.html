@@ -1,5 +1,5 @@
 <section class="drive-page">
-  <header class="page-header"><div><p class="eyebrow">Módulo 3</p><h1>Contratos y Licitaciones</h1><p>Explora el contenido institucional de Google Drive.</p></div>@if(testDataResetAvailable()){<button class="secondary reset-button" type="button" (click)="openTestDataReset()">Restablecer datos de prueba</button>}</header>
+  @if(testDataResetAvailable()){<div class="page-actions"><button class="secondary reset-button" type="button" (click)="openTestDataReset()">Restablecer datos de prueba</button></div>}
   @if (notice()) { <p class="notice" role="status">{{ notice() }}</p> }
   @if (error()) { <p class="error" role="alert">{{ error() }} <button class="retry-inline" type="button" (click)="reload()">Reintentar</button></p> }
   @if (loading()) { <p class="loading" role="status">Consultando conexión…</p> }
@@ -31,7 +31,7 @@
     }
 
     <section class="browser-card" aria-label="Explorador de Google Drive">
-      <header class="browser-header"><div><p class="eyebrow">Expedientes</p><h2><span class="material-symbols-outlined" aria-hidden="true">folder_open</span> {{ breadcrumbs().at(-1)?.nombre || 'LICITACION' }}</h2></div>
+      <header class="browser-header"><div><p class="eyebrow">Expedientes</p><h2><span class="material-symbols-outlined" aria-hidden="true">folder_shared</span> {{ breadcrumbs().at(-1)?.nombre || 'LICITACION' }}</h2></div>
         <div class="browser-actions"><button class="secondary" type="button" (click)="selectCurrentFolder()" [disabled]="busy()"><span class="material-symbols-outlined">check_circle</span> Seleccionar esta carpeta</button>
           <button class="secondary" type="button" (click)="reload()" [disabled]="loadingContent() || loadingMore()"><span class="material-symbols-outlined">refresh</span> Actualizar</button></div>
       </header>
@@ -213,3 +213,4 @@
   }
   @if(resetDialogStep()){<div class="reset-backdrop"><section class="reset-dialog" role="alertdialog" aria-modal="true" aria-labelledby="reset-test-data-title" aria-describedby="reset-test-data-description"><h2 id="reset-test-data-title">Restablecer datos de prueba</h2>@if(resetDialogStep()===1){<div id="reset-test-data-description"><p>Se eliminarán las carpetas registradas en Expedientes y sus extracciones, versiones, análisis, propuestas, interacciones, errores, asociaciones y estados temporales.</p><p><strong>Las licitaciones y contratos oficiales, sus historiales, proveedores y catálogos se conservarán.</strong> Las carpetas que sigan referenciadas por registros oficiales se conservarán como anclas y se limpiará su estado temporal.</p><p class="warning">Esta operación no se puede deshacer desde la interfaz. Los archivos originales de Google Drive no se modificarán.</p></div><footer><button class="secondary" type="button" (click)="cancelTestDataReset()">Cancelar</button><button class="primary" type="button" (click)="continueTestDataReset()">Continuar con la confirmación</button></footer>}@else{<div id="reset-test-data-description"><p>Segunda confirmación: escribe <strong>RESTABLECER</strong> para autorizar la eliminación de los datos temporales descritos.</p><label>Confirmación<input type="text" autocomplete="off" [value]="resetConfirmationText()" (input)="resetConfirmationText.set($any($event.target).value)"></label></div><footer><button class="secondary" type="button" (click)="cancelTestDataReset()" [disabled]="resettingTestData()">Cancelar</button><button class="reset-confirm" type="button" (click)="confirmTestDataReset()" [disabled]="resettingTestData()||resetConfirmationText().trim()!=='RESTABLECER'">{{resettingTestData()?'Restableciendo…':'Confirmar restablecimiento'}}</button></footer>}</section></div>}
 </section>
+

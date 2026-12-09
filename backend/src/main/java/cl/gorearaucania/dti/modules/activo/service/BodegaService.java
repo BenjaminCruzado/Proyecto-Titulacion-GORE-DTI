@@ -11,6 +11,7 @@ import cl.gorearaucania.dti.modules.activo.dto.BodegaDtos.InterfazRedDto;
 import cl.gorearaucania.dti.modules.activo.dto.BodegaDtos.MetricasBodegaDto;
 import cl.gorearaucania.dti.modules.activo.dto.BodegaDtos.OperacionBodegaDto;
 import cl.gorearaucania.dti.modules.activo.dto.BodegaDtos.ObservacionRequest;
+import cl.gorearaucania.dti.modules.activo.dto.BodegaDtos.SalidaStockRequest;
 import cl.gorearaucania.dti.modules.activo.dto.BodegaDtos.PaginaDto;
 import cl.gorearaucania.dti.modules.activo.dto.BodegaDtos.TrasladoBodegaRequest;
 import cl.gorearaucania.dti.modules.activo.repository.BodegaRepository;
@@ -37,13 +38,13 @@ public class BodegaService {
     }
 
     @Transactional(readOnly = true)
-    public PaginaDto<ActivoResumenDto> listar(Integer ubicacionId, String categoria, String estado,
+    public PaginaDto<ActivoResumenDto> listar(Integer ubicacionId, String categoria, String tipoEquipo, String estado,
                                                String q, int page, int size) {
         validarPaginacion(page, size);
         int location = ubicacionId == null ? 0 : ubicacionId;
         if (location < 0) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "idBodega inválido");
-        long total = repository.contar(location, categoria, estado, q);
-        List<ActivoResumenDto> items = repository.listar(location, categoria, estado, q, size, (long) page * size)
+        long total = repository.contar(location, categoria, tipoEquipo, estado, q);
+        List<ActivoResumenDto> items = repository.listar(location, categoria, tipoEquipo, estado, q, size, (long) page * size)
                 .stream().map(BodegaService::resumen).toList();
         return new PaginaDto<>(items, page, size, total, (int) ((total + size - 1) / size));
     }
@@ -64,13 +65,18 @@ public class BodegaService {
 
     @Transactional(readOnly = true)
     public CatalogosBodegaDto catalogos() {
-        return new CatalogosBodegaDto(repository.listarUbicaciones(), repository.listarCategorias());
+        return new CatalogosBodegaDto(repository.listarUbicaciones(), repository.listarCategorias(), repository.listarTiposEquipo());
     }
 
     @Transactional(readOnly = true)
-    public MetricasBodegaDto metricas() {
-        return new MetricasBodegaDto(repository.conteoUbicacion(), repository.conteoCategoria(),
-                repository.conteoMarca(), repository.contarEnReparacion(), repository.contarStockOperativo());
+    public MetricasBodegaDto metricas(String categoria) {
+        String filtroCategoria = categoria == null || categoria.isBlank() ? null : categoria.trim();
+        return new MetricasBodegaDto(repository.conteoUbicacion(filtroCategoria), repository.conteoCategoria(),
+                repository.conteoMarca(filtroCategoria), repository.conteoTipoEquipo(filtroCategoria),
+                repository.conteoMarcasPorBodega(filtroCategoria),
+                repository.conteoUbicacionCategoria(filtroCategoria), repository.conteoTipoPorUbicacion(filtroCategoria),
+                repository.conteoMarcaPorUbicacionCategoria(filtroCategoria),
+                repository.contarEnReparacion(), repository.contarStockOperativo());
     }
 
     @Transactional
@@ -89,10 +95,13 @@ public class BodegaService {
             throw conflicto("La asignación vigente cambió y no se pudo cerrar la custodia. Recarga el activo e intenta nuevamente.");
         }
         repository.actualizarEstadoUbicacion(request.idActivo(), "En Bodega", request.idBodega());
-        String nota = (desdeAsignacion
-                ? "Devolución a Bodega desde asignación vigente\nFuncionario: " + asignacion.funcionario() + "\n"
-                : "Ingreso a Bodega desde stock operativo\n")
-                + "Motivo: " + limpiar(request.motivo()) + "\nObservación: " + limpiar(request.observacion());
+        StringBuilder notaBuilder = new StringBuilder(desdeAsignacion
+                ? "Devolución a Bodega desde asignación vigente\nFuncionario: " + asignacion.funcionario()
+                : "Ingreso a Bodega desde stock operativo");
+        String motivo = limpiar(request.motivo());
+        if (!motivo.isBlank()) notaBuilder.append("\nMotivo: ").append(motivo);
+        notaBuilder.append("\nObservación: ").append(limpiar(request.observacion()));
+        String nota = notaBuilder.toString();
         historialService.registrarMovimiento(request.idActivo(), ActorActual.idFuncionario(),
                 desdeAsignacion ? asignacion.idFuncionario() : null, request.idBodega(),
                 desdeAsignacion ? asignacion.idAsignacion() : null, "Ingreso_Bodega", nota);
@@ -110,7 +119,8 @@ public class BodegaService {
         String origen = nombreBodega(activo.idBodega());
         String destino = nombreBodega(request.idBodegaDestino());
         repository.actualizarEstadoUbicacion(id, activo.estado(), request.idBodegaDestino());
-        String nota = "Origen: " + origen + "\nDestino: " + destino + "\nMotivo: " + limpiar(request.motivo()) +
+        String motivo = request.motivo() == null || request.motivo().isBlank() ? "" : "\nMotivo: " + limpiar(request.motivo());
+        String nota = "Origen: " + origen + "\nDestino: " + destino + motivo +
                 "\nObservación: " + limpiar(request.observacion());
         historialService.registrarMovimiento(id, ActorActual.idFuncionario(), request.idBodegaDestino(), "Traslado_Bodega", nota);
         return operacion(id);
@@ -124,8 +134,6 @@ public class BodegaService {
         }
         if (repository.tieneAsignacionVigente(id)) throw conflicto("El activo tiene una asignación vigente.");
         repository.actualizarEstadoUbicacion(id, "En Mantención", activo.idBodega());
-        historialService.registrarMovimiento(id, ActorActual.idFuncionario(), activo.idBodega(), "Mantencion",
-                "Inicio de reparación\nObservación técnica: " + limpiar(request.observacion()));
         return operacion(id);
     }
 
@@ -136,23 +144,36 @@ public class BodegaService {
             throw conflicto("El activo debe estar en reparación y físicamente ubicado en una bodega.");
         }
         repository.actualizarEstadoUbicacion(id, "Disponible", activo.idBodega());
-        historialService.registrarMovimiento(id, ActorActual.idFuncionario(), activo.idBodega(), "Mantencion",
-                "Fin de reparación\nObservación técnica: " + limpiar(request.observacion()));
         return operacion(id);
     }
 
     @Transactional
-    public OperacionBodegaDto salidaStock(Integer id, ObservacionRequest request) {
+    public OperacionBodegaDto salidaStock(Integer id, SalidaStockRequest request) {
         ActivoLock activo = bloquear(id);
-        if (activo.idBodega() == null || !("En Bodega".equals(activo.estado()) || "Disponible".equals(activo.estado()))) {
+        if (activo.idBodega() == null || !("En Bodega".equals(activo.estado()) || "Disponible".equals(activo.estado())
+                || "En Mantención".equals(activo.estado()))) {
             throw conflicto("El activo debe estar almacenado y operativo para ingresar al stock.");
         }
         if (repository.tieneAsignacionVigente(id)) throw conflicto("El activo tiene una asignación vigente.");
+        String observacion = limpiar(request.observacion());
+        if (request.esReparacionMantenimiento() && observacion.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La observación es obligatoria para registrar una reparación o mantenimiento técnico.");
+        }
+        if ("En Mantención".equals(activo.estado()) && !request.esReparacionMantenimiento()) {
+            throw conflicto("Confirma la reparación o el mantenimiento técnico antes de enviar el activo a Stock operativo.");
+        }
         Integer bodegaOrigen = activo.idBodega();
         repository.actualizarEstadoUbicacion(id, "Disponible", null);
         historialService.registrarMovimiento(id, ActorActual.idFuncionario(), bodegaOrigen, "Salida_Stock",
-                "Origen: " + nombreBodega(bodegaOrigen) + "\nDestino: Stock operativo\nObservación: " + limpiar(request.observacion()));
+                "Origen: " + nombreBodega(bodegaOrigen) + "\nDestino: Stock operativo"
+                        + (observacion.isBlank() ? "" : "\nObservación: " + observacion));
         return operacion(id);
+    }
+
+    /** Compatibilidad para llamadas internas anteriores que solo enviaban observación. */
+    @Transactional
+    public OperacionBodegaDto salidaStock(Integer id, ObservacionRequest request) {
+        return salidaStock(id, new SalidaStockRequest(request.observacion(), false));
     }
 
     @Transactional
@@ -163,12 +184,19 @@ public class BodegaService {
         }
         if (repository.tieneAsignacionVigente(id)) throw conflicto("El activo tiene una asignación vigente.");
         Integer bodegaOrigen = activo.idBodega();
-        repository.registrarResolucionBaja(id, limpiar(request.numeroResolucion()), request.fechaResolucion());
-        String nota = "Motivo formal: " + limpiar(request.motivoFormal()) +
-                "\nDestino: " + limpiar(request.destino()) +
-                "\nResolución: " + limpiar(request.numeroResolucion()) +
-                "\nFecha de resolución: " + request.fechaResolucion() +
-                "\nObservación: " + limpiar(request.observacion());
+        String numeroResolucion = request.numeroResolucion() == null || request.numeroResolucion().isBlank()
+                ? null : request.numeroResolucion().trim();
+        String destino = request.destino() == null || request.destino().isBlank()
+                ? null : request.destino().trim();
+        repository.registrarResolucionBaja(id, numeroResolucion, request.fechaResolucion());
+        StringBuilder notaBuilder = new StringBuilder("Motivo formal: ").append(limpiar(request.motivoFormal()));
+        if (destino != null) notaBuilder.append("\nDestino: ").append(destino);
+        if (numeroResolucion != null) notaBuilder.append("\nResolución: ").append(numeroResolucion);
+        notaBuilder.append("\nFecha de resolución: ").append(request.fechaResolucion());
+        if (request.observacion() != null && !request.observacion().isBlank()) {
+            notaBuilder.append("\nObservación: ").append(request.observacion().trim());
+        }
+        String nota = notaBuilder.toString();
         historialService.registrarMovimiento(id, ActorActual.idFuncionario(), bodegaOrigen, "Baja", nota);
         return operacion(id);
     }
@@ -201,7 +229,7 @@ public class BodegaService {
     private static ActivoResumenDto resumen(ActivoRow row) {
         return new ActivoResumenDto(row.idActivo(), row.identificadorVisual(), row.tipoEquipo(), row.categoriaEquipo(),
                 row.marca(), row.modelo(), row.numeroSerie(), row.estadoOperativo(), etiquetaEstado(row.estadoOperativo()),
-                row.fechaIngreso(), row.idBodega(), row.ubicacionBodega());
+                row.fechaIngreso(), row.idBodega(), row.ubicacionBodega(), row.ultimaObservacion());
     }
 
     private static ActivoDetalleDto detalleDto(ActivoRow row, List<InterfazRedDto> interfaces) {

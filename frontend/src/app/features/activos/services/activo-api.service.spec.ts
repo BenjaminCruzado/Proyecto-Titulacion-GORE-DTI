@@ -16,8 +16,8 @@ describe('ActivoApiService RF-ACT-02', () => {
     service.catalogos().subscribe(value=>expect(value.opciones.marcas).toEqual(['Dell']));
     const req=http.expectOne('/api/activos/catalogos');expect(req.request.method).toBe('GET');req.flush({tiposEquipo:[],categorias:[],procesadores:[],estadosInterfaz:[],opciones:{marcas:['Dell'],modelos:[],memoriasRam:[],almacenamientos:[],sistemasOperativos:[],versionesSo:[],antivirus:[]}});
   });
-  it('crea tipos en el catálogo existente con la configuración de detalle PC',()=>{
-    service.crearTipo('Tablet',false).subscribe();const req=http.expectOne('/api/activos/tipos-equipo');expect(req.request.method).toBe('POST');expect(req.request.body).toEqual({nombre:'Tablet',requiereDetallePc:false});req.flush({id:20,nombre:'Tablet',requiereDetallePc:false});
+  it('crea tipos con una categoría predeterminada obligatoria',()=>{
+    service.crearTipo('Tablet',false,'Accesorio').subscribe();const req=http.expectOne('/api/activos/tipos-equipo');expect(req.request.method).toBe('POST');expect(req.request.body).toEqual({nombre:'Tablet',requiereDetallePc:false,categoriaPredeterminada:'Accesorio'});req.flush({id:20,nombre:'Tablet',requiereDetallePc:false,categoriaPredeterminada:'Accesorio'});
   });
   it('crea procesadores reutilizando el catálogo existente',()=>{
     const payload={marca:'Intel',modeloFamilia:'Core Ultra 7',modeloEspecifico:'155H'};service.crearProcesador(payload).subscribe();const req=http.expectOne('/api/activos/procesadores');expect(req.request.method).toBe('POST');expect(req.request.body).toEqual(payload);req.flush({id:31,...payload});

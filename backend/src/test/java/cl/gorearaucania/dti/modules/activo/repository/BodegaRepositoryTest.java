@@ -31,8 +31,8 @@ class BodegaRepositoryTest {
         when(jdbc.queryForObject(anyString(), org.mockito.ArgumentMatchers.eq(Long.class), any(Object[].class)))
                 .thenReturn(0L);
 
-        repository.listar(0, null, "", "", 20, 0);
-        repository.contar(0, null, "", "");
+        repository.listar(0, null, null, "", "", 20, 0);
+        repository.contar(0, null, null, "", "");
 
         ArgumentCaptor<String> listadoSql = ArgumentCaptor.forClass(String.class);
         verify(jdbc).query(listadoSql.capture(), any(RowMapper.class), any(Object[].class));
@@ -51,8 +51,8 @@ class BodegaRepositoryTest {
         when(jdbc.queryForObject(anyString(), org.mockito.ArgumentMatchers.eq(Long.class), any(Object[].class)))
                 .thenReturn(0L);
 
-        repository.listar(1, "Principal", "Dado de Baja", "Dell", 20, 0);
-        repository.contar(1, "Principal", "Dado de Baja", "Dell");
+        repository.listar(1, "Principal", null, "Dado de Baja", "Dell", 20, 0);
+        repository.contar(1, "Principal", null, "Dado de Baja", "Dell");
 
         ArgumentCaptor<String> listadoSql = ArgumentCaptor.forClass(String.class);
         verify(jdbc).query(listadoSql.capture(), any(RowMapper.class), any(Object[].class));
@@ -77,8 +77,8 @@ class BodegaRepositoryTest {
         when(jdbc.queryForObject(anyString(), org.mockito.ArgumentMatchers.eq(Long.class), any(Object[].class)))
                 .thenReturn(0L);
 
-        repository.listar(0, null, "En Mantención", "", 20, 0);
-        repository.contar(0, null, "En Mantención", "");
+        repository.listar(0, null, null, "En Mantención", "", 20, 0);
+        repository.contar(0, null, null, "En Mantención", "");
 
         ArgumentCaptor<String> listadoSql = ArgumentCaptor.forClass(String.class);
         verify(jdbc).query(listadoSql.capture(), any(RowMapper.class), any(Object[].class));

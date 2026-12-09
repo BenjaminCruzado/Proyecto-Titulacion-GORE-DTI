@@ -1,24 +1,23 @@
 <main class="asset-history-page">
-  <button type="button" class="back-link" (click)="volver()">← Volver a la sección anterior</button>
-  <header class="page-header"><p class="eyebrow"><span class="material-symbols-outlined">history</span>Activo {{ idActivo() }}</p>
-    <h1>Historial del activo</h1><p>Movimientos de ubicación o custodia, y modificaciones técnicas, consultados desde el historial común.</p></header>
-  <nav class="history-tabs" aria-label="Tipo de historial"><button type="button" [class.active]="clase()==='movimientos'" (click)="cargar(0,'movimientos')">Historial de movimientos</button><button type="button" [class.active]="clase()==='tecnicas'" (click)="cargar(0,'tecnicas')">Historial de modificaciones técnicas</button></nav>
+  <button type="button" class="back-link" (click)="volver()">← Volver a {{ nombreOrigen() }}</button>
+  <header class="page-header"><div>
+    <h1>Historial</h1>
+    @if (activoBase(); as activo) { <div class="asset-identity"><strong>{{ activo.tipoEquipo }} · {{ activo.marca }} {{ activo.modelo }}</strong><span>{{ activo.identificadorVisual || ('Activo ' + activo.idActivo) }}@if (activo.numeroSerie) { · Serie {{ activo.numeroSerie }} }</span></div> }
+  </div></header>
+  <nav class="history-tabs" aria-label="Vista del historial"><div class="view-switch" role="group" aria-label="Filtrar historial"><button type="button" [class.active]="clase()==='funcionarios'" [attr.aria-pressed]="clase()==='funcionarios'" (click)="cargar(0,'funcionarios')">Funcionarios</button><button type="button" [class.active]="clase()==='todos'" [attr.aria-pressed]="clase()==='todos'" (click)="cargar(0,'todos')">General</button></div></nav>
   @if (cargando()) { <p class="status" role="status">Cargando historial…</p> }
   @else if (error()) { <section class="state-card" role="alert"><h2>No se pudo cargar el historial</h2><p>Comprueba que el activo exista y vuelve a intentarlo.</p><button type="button" (click)="cargar(paginaActual())">Intentar nuevamente</button></section> }
   @else if (pagina(); as data) {
-    @if (data.totalElementos === 0) { <div class="empty-state"><h2>{{clase()==='tecnicas'?'Sin modificaciones técnicas':'Sin movimientos registrados'}}</h2><p>{{clase()==='tecnicas'?'El activo no tiene cambios técnicos registrados.':'El activo todavía no tiene eventos de ubicación o custodia.'}}</p></div> }
-    @else { <p class="summary">{{ data.totalElementos }} evento(s) · más recientes primero</p>
+    @if (data.totalElementos === 0) { <div class="empty-state"><h2>{{clase()==='funcionarios'?'Sin recorrido de funcionarios':'Sin movimientos registrados'}}</h2><p>{{clase()==='funcionarios'?'No hay ingresos iniciales, asignaciones o devoluciones registrados para este activo.':'El activo todavía no tiene eventos de ubicación, custodia o modificaciones técnicas.'}}</p></div> }
+    @else {
       <ol class="events">
         @for (evento of data.contenido; track evento.idHistorialActivo) {
-          <li><article class="event-card">
-            <header><div><span class="event-type">{{ evento.tipoMovimiento }}</span><h2>{{ evento.tipoEquipo }} · {{ evento.marca }} {{ evento.modelo }}</h2></div>
+          <li><article class="event-card" [attr.data-event-type]="evento.tipoMovimiento">
+            <header><div><span class="event-type">{{ tituloEvento(evento) }}</span></div>
               <time [attr.datetime]="evento.fechaMovimiento">{{ evento.fechaMovimiento | date:'dd-MM-yyyy HH:mm:ss' }}</time></header>
-            <p class="asset-line">{{ evento.identificadorVisual || ('Activo ' + evento.idActivo) }} · {{ evento.categoriaEquipo }}@if (evento.numeroSerie) { · Serie {{ evento.numeroSerie }} }</p>
-            <dl><dt>Responsable DTI</dt><dd>{{ evento.responsable || 'No disponible' }}</dd>
-              @if (evento.funcionario) { <dt>Funcionario relacionado</dt><dd>{{ evento.funcionario }}</dd> }
-              @if (evento.ubicacionBodega) { <dt>Ubicación registrada</dt><dd>{{ evento.ubicacionBodega }}</dd> }</dl>
-            @if(clase()==='tecnicas'&&detalleTecnico(evento.observacion);as tecnico){<section class="technical-changes"><h3>Cambios detectados</h3><dl>@for(cambio of tecnico.cambios;track $index){<dt>{{cambio.etiqueta}}</dt><dd>{{mostrarValor(cambio.valorAnterior)}} <span aria-hidden="true">→</span> <strong>{{mostrarValor(cambio.valorNuevo)}}</strong></dd>}</dl>@if(tecnico.comentario){<p class="observation"><strong>Comentario</strong><span>{{tecnico.comentario}}</span></p>}</section>}
-            @else if (evento.observacion) { <p class="observation"><strong>Detalle</strong><span>{{ evento.observacion }}</span></p> }
+            @if (evento.tipoMovimiento === 'Modificación técnica' && detalleTecnico(evento.observacion); as tecnico) { <section class="technical-changes"><h3>Cambios detectados</h3><dl>@for(cambio of tecnico.cambios;track $index){<dt>{{cambio.etiqueta}}</dt><dd>{{mostrarValor(cambio.valorAnterior)}} <span class="change-arrow" aria-hidden="true">→</span> <strong>{{mostrarValor(cambio.valorNuevo)}}</strong></dd>}</dl>@if(tecnico.comentario){<p class="observation"><strong>Comentario</strong><span>{{tecnico.comentario}}</span></p>}</section> }
+            @else if (detallesEvento(evento).length) { <dl class="event-details">@for (detalle of detallesEvento(evento); track detalle.etiqueta) { <div><dt>{{ detalle.etiqueta }}</dt><dd>{{ detalle.valor }}</dd></div> }</dl> }
+            <footer class="event-footer"><span><strong>Responsable DTI:</strong> {{ evento.responsable || 'No disponible' }}</span></footer>
           </article></li>
         }
       </ol>

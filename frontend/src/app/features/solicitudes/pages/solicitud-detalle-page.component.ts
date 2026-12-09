@@ -713,15 +713,14 @@ export class SolicitudDetallePageComponent implements OnInit, OnDestroy {
   }
 
   ubicacionSnapshot(value: JsonValue | undefined): JsonValue {
-    if (typeof value === 'number' && Number.isInteger(value) && value >= 0) {
-      return value === 0 ? 'Oficina de Partes' : `Piso ${value}`;
-    }
-    if (typeof value !== 'string' || !value.trim()) return value ?? 'No informado';
+    if (typeof value === 'number' && Number.isInteger(value) && value >= 0) return value === 0 ? 'OP' : String(value);
+    if (typeof value !== 'string' || !value.trim()) return '—';
     const piso = value.trim();
-    const coincidencia = piso.match(/^(?:piso\s*)?(\d+)$/i);
-    if (!coincidencia) return piso;
-    const normalizado = coincidencia[1].replace(/^0+(?=\d)/, '');
-    return normalizado === '0' ? 'Oficina de Partes' : `Piso ${normalizado}`;
+    const ubicacion = piso.replace(/^piso\s*/i, '').trim();
+    if (/oficina de partes/i.test(ubicacion)) return 'OP';
+    const numero = ubicacion.match(/^\d+$/)?.[0];
+    if (numero === '0') return 'OP';
+    return numero ?? piso;
   }
   nombreCompletoSnapshot(funcionario = this.snapshotFuncionario()): string {
     if (!funcionario) return 'No informado';

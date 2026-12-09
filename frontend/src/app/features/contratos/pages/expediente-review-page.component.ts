@@ -12,7 +12,7 @@ type ContractForm = {numeroContrato:string;nombreContrato:string;idTipoContrato:
 const blankTender=():TenderForm=>({numeroLicitacionId:'',nombreLicitacion:'',idEstadoLicitacion:null,urlExpedienteDigital:'',fechaPublicacion:'',fechaCierre:'',fechaAdjudicacion:'',fechaResolucionAdjudicacion:'',numeroResolucionAdjudicacion:'',presupuestoEstimado:null,montoAdjudicado:null});
 const blankContract=():ContractForm=>({numeroContrato:'',nombreContrato:'',idTipoContrato:null,idProveedor:null,montoTotal:null,fechaInicio:'',fechaTermino:'',idLicitacion:null,idContratoOrigen:null,contratoOrigenLocal:null,tipoRelacionOrigen:null,permiteRenovacion:false,diasAlertaContrato:60,estadoContrato:'En Ejecucion',id:null,localKey:'',proposalId:null,sourceTrace:{}});
 
-@Component({selector:'app-expediente-review-page',standalone:true,imports:[FormsModule,DatePipe,AiFieldSuggestionsComponent],templateUrl:'./expediente-review-page.component.html',styleUrls:['./modulo3-pages.scss']})
+@Component({selector:'app-expediente-review-page',standalone:true,imports:[FormsModule,DatePipe,AiFieldSuggestionsComponent],templateUrl:'./expediente-review-page.component.html',styles:[':host{display:block;width:100%;max-width:1100px;margin:0 auto;padding:2rem}@media(max-width:650px){:host{padding:1rem}}'],styleUrls:['./modulo3-pages.scss']})
 export class ExpedienteReviewPageComponent implements OnInit,OnDestroy {
   readonly expedienteId=signal(0);readonly records=signal<FolderRecords|null>(null);readonly lock=signal<FolderEditLock|null>(null);readonly history=signal<AnalysisHistory[]>([]);readonly proposals=signal<AnalysisProposal[]>([]);readonly comparison=signal<any|null>(null);
   readonly tracked=signal<any|null>(null);

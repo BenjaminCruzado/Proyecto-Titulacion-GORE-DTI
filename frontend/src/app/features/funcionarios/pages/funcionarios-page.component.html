@@ -2,7 +2,7 @@
   <header class="page-header">
     <div>
       <p class="eyebrow"><span class="material-symbols-outlined" aria-hidden="true">groups</span>Módulo 1</p>
-      <h1>Directorio de Funcionarios</h1>
+      <h1>Directorio de funcionarios</h1>
     </div>
   </header>
 
@@ -53,7 +53,13 @@
 
   <section class="results">
     <div class="results-heading">
-      <h2><span class="material-symbols-outlined" aria-hidden="true">groups</span>Directorio</h2>
+      <div class="results-title-group">
+        <h2><span class="material-symbols-outlined" aria-hidden="true">groups</span>Directorio</h2>
+        <div class="employee-state-switch" role="group" aria-label="Estado de funcionarios">
+          <button type="button" [class.active]="estadoGrupo() === 'ACTIVOS'" [attr.aria-pressed]="estadoGrupo() === 'ACTIVOS'" (click)="seleccionarEstadoGrupo('ACTIVOS')">Activos</button>
+          <button type="button" [class.active]="estadoGrupo() === 'INACTIVOS'" [attr.aria-pressed]="estadoGrupo() === 'INACTIVOS'" (click)="seleccionarEstadoGrupo('INACTIVOS')">Inactivos</button>
+        </div>
+      </div>
       @if (resultados()) {
         @if (cargando()) { <p class="refresh-status" role="status">Actualizando resultados…</p> }
         @if (error()) { <p class="status error" role="alert">No se pudieron actualizar los funcionarios. Se mantienen los resultados anteriores.</p> }
@@ -70,16 +76,15 @@
     } @else if (resultados(); as page) {
       @if (page.contenido.length) {
         <div class="table-wrap">
-          <table>
-            <colgroup><col class="col-rut"><col class="col-name"><col class="col-role"><col class="col-unit"><col class="col-code"><col class="col-floor"></colgroup>
+          <table class="table-fixed w-full">
             <thead>
-              <tr><th>RUT</th><th>Nombre</th><th>Cargo</th><th>Unidad</th><th><span class="code-header">CÓDIGO METHASYS</span></th><th>Piso</th></tr>
+              <tr><th style="width:13%">RUT</th><th style="width:24%">Nombre</th><th style="width:21%">Cargo</th><th style="width:24%">Unidad</th><th style="width:12%"><span class="code-header">CÓDIGO METHASYS</span></th><th style="width:6%">Piso</th></tr>
             </thead>
             <tbody>
               @for (funcionario of page.contenido; track funcionario.id) {
                 <tr class="employee-row" tabindex="0" [attr.aria-label]="'Abrir ficha de ' + funcionario.nombreCompleto"
                   (click)="abrirDesdeFila(funcionario, $event)" (keydown.enter)="abrirFicha(funcionario)">
-                  <td>{{ funcionario.rut | rutFormat }}</td>
+                  <td><strong class="text-slate-900 font-semibold">{{ funcionario.rut | rutFormat }}</strong></td>
                   <td class="truncate" [title]="funcionario.nombreCompleto">{{ funcionario.nombreCompleto }}</td>
                   <td class="truncate" [title]="funcionario.cargo">{{ funcionario.cargo }}</td>
                   <td class="unit-cell" [title]="funcionario.unidad.nombre">{{ funcionario.unidad.nombre }}</td>
@@ -101,3 +106,4 @@
     }
   </section>
 </main>
+

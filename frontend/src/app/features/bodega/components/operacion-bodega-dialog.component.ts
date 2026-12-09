@@ -38,9 +38,9 @@ export class OperacionBodegaDialogComponent implements OnInit {
   motivo = '';
   motivoFormal = '';
   numeroResolucion = '';
-  fechaResolucion = new Date().toISOString().slice(0, 10);
-  destino = '';
+  fechaResolucion = this.fechaLocalISO();
   observacion = '';
+  esReparacionMantenimiento = false;
   cargandoCandidatos = false;
   guardando = false;
   confirmando = false;
@@ -48,7 +48,7 @@ export class OperacionBodegaDialogComponent implements OnInit {
 
   constructor() {
     this.busquedaActivos$.pipe(
-      debounceTime(250),
+      debounceTime(180),
       distinctUntilChanged(),
       switchMap((query) => {
         const term = query.trim();
@@ -59,10 +59,16 @@ export class OperacionBodegaDialogComponent implements OnInit {
         }
         this.cargandoCandidatos = true;
         this.error = '';
-        return this.api.candidatosIngreso(term).pipe(catchError(() => {
-          this.error = 'No se pudieron consultar los activos.';
-          return of([] as CandidatoIngreso[]);
-        }));
+        return this.api.candidatosIngreso(term).pipe(
+          catchError(() => {
+            this.error = 'No se pudieron consultar los activos.';
+            return of([] as CandidatoIngreso[]);
+          }),
+          finalize(() => {
+            this.cargandoCandidatos = false;
+            this.changeDetector.markForCheck();
+          }),
+        );
       }),
       takeUntilDestroyed(this.destroyRef),
     ).subscribe((items) => this.actualizarCandidatos(items));
@@ -70,8 +76,15 @@ export class OperacionBodegaDialogComponent implements OnInit {
 
   ngOnInit(): void {
     if (this.tipo === 'ingreso') {
+      this.seleccionarUbicacionDti();
       this.motivo = this.motivoInicial;
       this.observacion = this.observacionInicial;
+      if (this.ubicaciones.length === 0) {
+        this.api.catalogos().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+          next: catalogos => { this.ubicaciones = catalogos.ubicaciones; this.seleccionarUbicacionDti(); this.changeDetector.markForCheck(); },
+          error: () => { this.error = 'No se pudieron cargar las ubicaciones de bodega.'; this.changeDetector.markForCheck(); },
+        });
+      }
     }
     if (this.tipo === 'ingreso' && this.activoPreferidoId !== null) {
       this.busquedaActivos = String(this.activoPreferidoId);
@@ -81,6 +94,45 @@ export class OperacionBodegaDialogComponent implements OnInit {
         takeUntilDestroyed(this.destroyRef),
       ).subscribe(items => this.actualizarCandidatos(items));
     }
+  }
+
+  private seleccionarUbicacionDti(): void {
+    const bodegaDti = this.ubicacionesIngreso().find(item => this.normalizarNombreBodega(item.nombre).includes('dti'));
+    this.idBodega = bodegaDti ? String(bodegaDti.id) : '';
+  }
+
+  ubicacionesIngreso(): UbicacionBodega[] {
+    return this.ubicaciones
+      .filter(item => {
+        const nombre = this.normalizarNombreBodega(item.nombre);
+        return nombre.includes('dti') || nombre.includes('maquehue');
+      })
+      .sort((a, b) => Number(this.normalizarNombreBodega(a.nombre).includes('maquehue')) - Number(this.normalizarNombreBodega(b.nombre).includes('maquehue')));
+  }
+
+  etiquetaUbicacionIngreso(nombre: string): string {
+    return this.normalizarNombreBodega(nombre).includes('maquehue') ? 'Maquehue' : 'DTI';
+  }
+
+  bodegaSeleccionada(id: number): boolean { return this.idBodega === String(id); }
+
+  seleccionarBodega(id: number): void {
+    if (this.ubicacionesIngreso().some(item => item.id === id)) this.idBodega = String(id);
+  }
+
+  private normalizarNombreBodega(nombre: string): string {
+    return nombre.normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+  }
+
+  private fechaLocalISO(): string {
+    const hoy = new Date();
+    hoy.setMinutes(hoy.getMinutes() - hoy.getTimezoneOffset());
+    return hoy.toISOString().slice(0, 10);
+  }
+
+  get fechaResolucionFormateada(): string {
+    const [year, month, day] = this.fechaResolucion.split('-');
+    return year && month && day ? `${day}-${month}-${year}` : '';
   }
 
   private actualizarCandidatos(items: CandidatoIngreso[]): void {
@@ -93,17 +145,35 @@ export class OperacionBodegaDialogComponent implements OnInit {
     } else if (this.activoPreferidoId !== null && items.length === 0 && !this.error) {
       this.error = 'El activo seleccionado ya no cumple las condiciones para ingresar a Bodega. Actualiza Stock operativo e inténtalo nuevamente.';
     }
+    this.changeDetector.markForCheck();
   }
 
   get activoBloqueado(): boolean { return this.tipo === 'ingreso' && this.activoPreferidoId !== null; }
+  get canReviewOperation(): boolean {
+    return this.tipo !== 'ingreso' || (this.candidatoElegido !== null && this.candidatoId !== null && this.observacion.trim().length > 0 && this.ubicacionesIngreso().some(item => String(item.id) === this.idBodega));
+  }
 
   get titulo(): string {
     return ({ ingreso: 'Registrar ingreso a bodega', traslado: 'Trasladar entre bodegas',
       reparacion: 'Enviar a reparación', 'cierre-reparacion': 'Finalizar reparación',
-      'salida-stock': 'Enviar a stock operativo', baja: 'Procesar baja definitiva' } as Record<OperacionBodega, string>)[this.tipo];
+      'salida-stock': 'Enviar a stock operativo', baja: 'Baja definitiva' } as Record<OperacionBodega, string>)[this.tipo];
   }
 
   nombreBodegaDestino(): string { return this.ubicaciones.find((item) => item.id === Number(this.idBodega))?.nombre ?? ''; }
+  destinoTrasladoId(): number | null {
+    const actual = this.ubicaciones.find((item) => item.id === this.ubicacionActualId);
+    if (!actual) return null;
+    const actualEsMaquehue = this.normalizarNombreBodega(actual.nombre).includes('maquehue');
+    const destino = this.ubicaciones.find((item) => {
+      const nombre = this.normalizarNombreBodega(item.nombre);
+      return item.id !== actual.id && (actualEsMaquehue ? nombre.includes('dti') : nombre.includes('maquehue'));
+    });
+    return destino?.id ?? null;
+  }
+  nombreDestinoTraslado(): string {
+    const destinoId = this.destinoTrasladoId();
+    return this.ubicaciones.find((item) => item.id === destinoId)?.nombre ?? '';
+  }
   nombreCandidatoSeleccionado(): string {
     const item = this.candidatoElegido;
     return item ? `ID ${item.idActivo} · ${item.identificadorVisual || 'Sin identificador visual'} · ${item.tipoEquipo} · ${item.marca} ${item.modelo}` : '';
@@ -115,6 +185,7 @@ export class OperacionBodegaDialogComponent implements OnInit {
     this.busquedaActivos = q;
     this.candidatoId = null;
     this.candidatoElegido = null;
+    this.cargandoCandidatos = q.trim().length > 0;
     this.busquedaActivos$.next(q);
   }
 
@@ -139,7 +210,31 @@ export class OperacionBodegaDialogComponent implements OnInit {
   }
 
   continuar(formValido: boolean): void {
-    if (!formValido || this.guardando) return;
+    if (!formValido || !this.canReviewOperation || this.guardando) return;
+    if (this.tipo === 'baja') {
+      if (!this.motivoFormal.trim()) {
+        this.error = 'Ingresa el motivo formal para confirmar la baja.';
+        return;
+      }
+      this.confirmar();
+      return;
+    }
+    if (this.tipo === 'salida-stock' && !this.observacion.trim()) {
+      this.error = 'Ingresa la observación de salida para continuar.';
+      return;
+    }
+    if (this.tipo === 'traslado') {
+      if (!this.observacion.trim()) {
+        this.error = 'Ingresa la observación del traslado.';
+        return;
+      }
+      if (this.destinoTrasladoId() === null) {
+        this.error = 'No se pudo determinar la bodega de destino.';
+        return;
+      }
+      this.confirmar();
+      return;
+    }
     if (this.activoBloqueado && this.candidatoId !== this.activoPreferidoId) {
       this.error = 'El activo seleccionado desde Stock operativo todavía no está validado.';
       return;
@@ -150,19 +245,33 @@ export class OperacionBodegaDialogComponent implements OnInit {
         : 'Selecciona un activo de la lista.';
       return;
     }
+    if (this.tipo === 'ingreso' && !this.ubicacionesIngreso().some(item => String(item.id) === this.idBodega)) {
+      this.error = 'Selecciona DTI o Maquehue como ubicación de ingreso.';
+      return;
+    }
     this.error = '';
+    if (this.tipo === 'ingreso') {
+      this.confirmar();
+      return;
+    }
+    if (this.tipo === 'salida-stock') {
+      this.confirmar();
+      return;
+    }
     this.confirmando = true;
   }
 
   confirmar(): void {
     const payload: Record<string, unknown> = this.tipo === 'ingreso'
-      ? { idActivo: this.activoPreferidoId ?? this.candidatoId, idBodega: Number(this.idBodega), motivo: this.motivo, observacion: this.observacion }
+      ? { idActivo: this.activoPreferidoId ?? this.candidatoId, idBodega: Number(this.idBodega), motivo: '', observacion: this.observacion }
       : this.tipo === 'traslado'
-        ? { idBodegaDestino: Number(this.idBodega), motivo: this.motivo, observacion: this.observacion }
+        ? { idBodegaDestino: this.destinoTrasladoId(), motivo: 'Traslado entre bodegas', observacion: this.observacion.trim() }
         : this.tipo === 'baja'
-          ? { motivoFormal: this.motivoFormal, numeroResolucion: this.numeroResolucion,
-              fechaResolucion: this.fechaResolucion, destino: this.destino, observacion: this.observacion }
-          : { observacion: this.observacion };
+          ? { motivoFormal: this.motivoFormal.trim(), numeroResolucion: this.numeroResolucion.trim() || null,
+              fechaResolucion: this.fechaResolucion, observacion: this.observacion.trim() || null }
+          : this.tipo === 'salida-stock'
+            ? { observacion: this.observacion.trim() || null, esReparacionMantenimiento: this.esReparacionMantenimiento }
+            : { observacion: this.observacion };
     this.guardando = true;
     this.error = '';
     this.api.operar(this.tipo, this.activoId ?? this.activoPreferidoId ?? this.candidatoId, payload).pipe(

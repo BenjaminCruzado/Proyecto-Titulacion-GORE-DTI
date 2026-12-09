@@ -87,7 +87,7 @@ public class HistorialActivoRepository {
                 LEFT JOIN public.funcionario a ON a.id_funcionario = h.id_funcionario_ti_registro
                 WHERE h.id_activo = ?
                 """ + extra + """
-                ORDER BY h.fecha_movimiento DESC, h.id_historial_activo DESC
+                """ + ordenHistorial(clase) + """
                 LIMIT ? OFFSET ?
                 """, (rs, n) -> new EventoHistorialActivoDto(
                 rs.getInt("id_historial_activo"), rs.getObject("fecha_movimiento", OffsetDateTime.class),
@@ -102,11 +102,16 @@ public class HistorialActivoRepository {
 
     private static String filtroClase(String clase) {
         return switch (clase == null ? "todos" : clase) {
-            case "todos" -> " AND NOT (h.tipo_movimiento='Asignacion'::public.activo_tipo_movimiento AND EXISTS (SELECT 1 FROM public.solicitud_correccion sc WHERE sc.id_asignacion=h.id_asignacion AND sc.estado_solicitud='Aprobada'::public.correccion_estado))";
+            case "todos" -> " AND h.tipo_movimiento::text <> 'Mantencion' AND NOT (h.tipo_movimiento='Asignacion'::public.activo_tipo_movimiento AND EXISTS (SELECT 1 FROM public.solicitud_correccion sc WHERE sc.id_asignacion=h.id_asignacion AND sc.estado_solicitud='Aprobada'::public.correccion_estado))";
             case "movimientos" -> " AND h.tipo_movimiento::text <> 'Modificacion_Activo' AND NOT (h.tipo_movimiento='Asignacion'::public.activo_tipo_movimiento AND EXISTS (SELECT 1 FROM public.solicitud_correccion sc WHERE sc.id_asignacion=h.id_asignacion AND sc.estado_solicitud='Aprobada'::public.correccion_estado))";
             case "tecnicas" -> " AND h.tipo_movimiento::text = 'Modificacion_Activo'";
+            case "funcionarios" -> " AND (h.tipo_movimiento::text = 'Registro_Inicial' OR (h.tipo_movimiento::text IN ('Asignacion','Devolucion','Ingreso_Bodega') AND h.id_funcionario IS NOT NULL)) AND NOT (h.tipo_movimiento='Asignacion'::public.activo_tipo_movimiento AND EXISTS (SELECT 1 FROM public.solicitud_correccion sc WHERE sc.id_asignacion=h.id_asignacion AND sc.estado_solicitud='Aprobada'::public.correccion_estado))";
             default -> throw new IllegalArgumentException("Clase de historial inválida");
         };
+    }
+
+    private static String ordenHistorial(String clase) {
+        return " ORDER BY h.fecha_movimiento DESC, h.id_historial_activo DESC\n";
     }
 
     private static String etiquetaEvento(String value) {
@@ -115,7 +120,6 @@ public class HistorialActivoRepository {
             case "Traslado_Bodega" -> "Traslado de bodega";
             case "Asignacion" -> "Asignación";
             case "Devolucion" -> "Devolución";
-            case "Mantencion" -> "Reparación";
             case "Baja" -> "Baja definitiva";
             case "Correccion_Admin" -> "Corrección administrativa";
             case "Registro_Inicial" -> "Registro inicial";

@@ -77,15 +77,23 @@ public class ActivoRepository {
         Long n = jdbc.queryForObject("SELECT COUNT(*) FROM public.activo_inventario ai " + stockWhere(), Long.class);
         return n == null ? 0 : n;
     }
+    public List<ConteoCategoriaStockDto> contarStockPorCategoria() {
+        return jdbc.query("SELECT ai.categoria_equipo::text AS categoria, COUNT(*) AS cantidad FROM public.activo_inventario ai " + stockWhere() + " GROUP BY ai.categoria_equipo ORDER BY ai.categoria_equipo::text",
+                (rs,n) -> new ConteoCategoriaStockDto(rs.getString("categoria"), rs.getLong("cantidad")));
+    }
     public List<ConteoTipoDto> contarStockPorTipo() {
         return jdbc.query("SELECT te.nombre_tipo, COUNT(*) cantidad FROM public.activo_inventario ai JOIN public.tipo_equipo te ON te.id_tipo_equipo=ai.id_tipo_equipo " + stockWhere() + " GROUP BY te.id_tipo_equipo, te.nombre_tipo ORDER BY cantidad DESC, te.nombre_tipo",
                 (rs,n) -> new ConteoTipoDto(rs.getString(1), rs.getLong(2)));
+    }
+    public List<ConteoMarcaStockDto> contarStockPorMarca() {
+        return jdbc.query("SELECT MIN(BTRIM(ai.marca)) AS marca, COUNT(*) AS cantidad FROM public.activo_inventario ai " + stockWhere() + " AND NULLIF(BTRIM(ai.marca), '') IS NOT NULL GROUP BY LOWER(BTRIM(ai.marca)) ORDER BY cantidad DESC, marca",
+                (rs,n) -> new ConteoMarcaStockDto(rs.getString("marca"), rs.getLong("cantidad")));
     }
     private static String stockWhere() {
         return " WHERE ai.estado_operativo='Disponible'::public.activo_estado_operativo AND ai.id_bodega IS NULL " +
                 "AND NOT EXISTS (SELECT 1 FROM public.asignacion_activo aa WHERE aa.id_activo=ai.id_activo AND aa.estado_custodia='Vigente'::public.asignacion_estado_custodia)";
     }
-    public List<TipoEquipoDto> tipos() { return jdbc.query("SELECT id_tipo_equipo,nombre_tipo,requiere_detalle_pc FROM public.tipo_equipo ORDER BY nombre_tipo", (rs,n)->new TipoEquipoDto(rs.getInt(1),rs.getString(2),rs.getBoolean(3))); }
+    public List<TipoEquipoDto> tipos() { return jdbc.query("SELECT id_tipo_equipo,nombre_tipo,requiere_detalle_pc,categoria_predeterminada::text FROM public.tipo_equipo ORDER BY nombre_tipo", (rs,n)->new TipoEquipoDto(rs.getInt(1),rs.getString(2),rs.getBoolean(3),rs.getString(4))); }
     public List<String> categorias() { return jdbc.query("SELECT unnest(enum_range(NULL::public.activo_categoria_equipo))::text", (rs,n)->rs.getString(1)); }
     public List<ProcesadorDto> procesadores() { return jdbc.query("SELECT id_procesador,marca,modelo_familia,modelo_especifico FROM public.cat_procesador ORDER BY marca,modelo_familia", (rs,n)->new ProcesadorDto(rs.getInt(1),rs.getString(2),rs.getString(3),rs.getString("modelo_especifico"))); }
     public List<String> interfacesCatalogo() { return jdbc.query("SELECT unnest(enum_range(NULL::public.interfaz_tipo))::text",(rs,n)->rs.getString(1)); }
@@ -100,9 +108,9 @@ public class ActivoRepository {
                 valores("SELECT MIN(BTRIM(antivirus)) FROM public.detalle_computador WHERE NULLIF(BTRIM(antivirus),'') IS NOT NULL GROUP BY LOWER(BTRIM(antivirus)) ORDER BY LOWER(BTRIM(antivirus))"));
     }
     private List<String> valores(String sql) { return jdbc.query(sql, (rs,n) -> rs.getString(1)); }
-    public Integer crearTipo(String nombre, boolean requiereDetallePc) {
-        return jdbc.queryForObject("INSERT INTO public.tipo_equipo(nombre_tipo,requiere_detalle_pc) VALUES (?,?) RETURNING id_tipo_equipo",
-                Integer.class, nombre.trim(), requiereDetallePc);
+    public TipoEquipoDto crearTipo(String nombre, boolean requiereDetallePc, String categoriaPredeterminada) {
+        return jdbc.queryForObject("INSERT INTO public.tipo_equipo(nombre_tipo,requiere_detalle_pc,categoria_predeterminada) VALUES (?,?,CAST(? AS public.activo_categoria_equipo)) RETURNING id_tipo_equipo,nombre_tipo,requiere_detalle_pc,categoria_predeterminada::text",
+                (rs,n)->new TipoEquipoDto(rs.getInt(1),rs.getString(2),rs.getBoolean(3),rs.getString(4)), nombre.trim(), requiereDetallePc, categoriaPredeterminada);
     }
     public boolean existeFamiliaProcesadorIgnoreCase(String modeloFamilia) {
         Boolean existe=jdbc.queryForObject("SELECT EXISTS(SELECT 1 FROM public.cat_procesador WHERE LOWER(BTRIM(modelo_familia))=LOWER(BTRIM(?)))",Boolean.class,modeloFamilia);
@@ -138,7 +146,7 @@ public class ActivoRepository {
         return rows.isEmpty()?null:rows.getFirst();
     }
     public TipoEquipoDto tipo(int id) {
-        List<TipoEquipoDto> rows=jdbc.query("SELECT id_tipo_equipo,nombre_tipo,requiere_detalle_pc FROM public.tipo_equipo WHERE id_tipo_equipo=?",(rs,n)->new TipoEquipoDto(rs.getInt(1),rs.getString(2),rs.getBoolean(3)),id);
+        List<TipoEquipoDto> rows=jdbc.query("SELECT id_tipo_equipo,nombre_tipo,requiere_detalle_pc,categoria_predeterminada::text FROM public.tipo_equipo WHERE id_tipo_equipo=?",(rs,n)->new TipoEquipoDto(rs.getInt(1),rs.getString(2),rs.getBoolean(3),rs.getString(4)),id);
         return rows.isEmpty()?null:rows.getFirst();
     }
     public boolean existeNumeroSerie(String marca, String serie, Integer exceptId) {
@@ -149,6 +157,7 @@ public class ActivoRepository {
     }
     public int asignacionesVigentes(int id) { Integer n=jdbc.queryForObject("SELECT COUNT(*) FROM public.asignacion_activo WHERE id_activo=? AND estado_custodia='Vigente'::public.asignacion_estado_custodia",Integer.class,id); return n==null?0:n; }
     public void bloquearAsignaciones(int id) { jdbc.query("SELECT id_asignacion FROM public.asignacion_activo WHERE id_activo=? AND estado_custodia='Vigente'::public.asignacion_estado_custodia ORDER BY id_asignacion FOR UPDATE",(rs,n)->rs.getInt(1),id); }
+    public Integer funcionarioAsignadoVigente(int id) { List<Integer> rows=jdbc.query("SELECT id_funcionario FROM public.asignacion_activo WHERE id_activo=? AND estado_custodia='Vigente'::public.asignacion_estado_custodia ORDER BY id_asignacion",(rs,n)->rs.getInt(1),id); return rows.isEmpty()?null:rows.getFirst(); }
     public Integer crear(ActivoRequest r) {
         return jdbc.queryForObject("INSERT INTO public.activo_inventario(id_tipo_equipo,id_bodega,numero_serie,categoria_equipo,marca,modelo,estado_operativo,fecha_ingreso,identificador_visual) VALUES (?,NULL,?,CAST(? AS public.activo_categoria_equipo),?,?,'Disponible'::public.activo_estado_operativo,?,?) RETURNING id_activo",
                 Integer.class,r.idTipoEquipo(),blankNull(r.numeroSerie()),r.categoriaEquipo(),r.marca().trim(),r.modelo().trim(),r.fechaIngreso(),blankNull(r.identificadorVisual()));
@@ -178,6 +187,9 @@ public class ActivoRepository {
     }
     public void registrarHistorial(int id,int actor,String observacion) {
         jdbc.update("INSERT INTO public.historial_activo(id_activo,id_funcionario_ti_registro,tipo_movimiento,observacion) VALUES (?,?,'Modificacion_Activo'::public.activo_tipo_movimiento,?)",id,actor,observacion);
+    }
+    public void registrarHistorial(int id,int actor,Integer idBodega,Integer idFuncionario,String observacion) {
+        jdbc.update("INSERT INTO public.historial_activo(id_activo,id_funcionario,id_funcionario_ti_registro,id_bodega,tipo_movimiento,observacion) VALUES (?,?,?,?,'Modificacion_Activo'::public.activo_tipo_movimiento,?)",id,idFuncionario,actor,idBodega,observacion);
     }
     public void registrarInicial(int id,int actor) { jdbc.update("INSERT INTO public.historial_activo(id_activo,id_funcionario_ti_registro,tipo_movimiento,observacion) VALUES (?,?,'Registro_Inicial'::public.activo_tipo_movimiento,'Alta de activo desde RF-ACT-02')",id,actor); }
     public boolean requiereTipoDetalle(int tipo) { TipoEquipoDto t=tipo(tipo); return t!=null&&t.requiereDetallePc(); }

@@ -380,7 +380,7 @@ type PestanaFicha = 'generales' | 'accesos' | 'equipamiento';
     </main>
   `,
   styles: [`
-    .detail-page { max-width: 1100px; margin: 0 auto; padding: 2rem; color: #1d2939; }
+    .detail-page { width: 100%; max-width: 1100px; margin: 0 auto; padding: 2rem; color: #1d2939; }
     a { color: #175cd3; text-decoration: none; }
     header { margin: 1.5rem 0; } header p { color: #667085; } h1 { margin: .25rem 0; }
     .tabs { display: flex; gap: .35rem; border-bottom: 1px solid #d0d5dd; margin: 1.5rem 0; }
@@ -919,13 +919,15 @@ export class FuncionarioDetailPageComponent implements OnInit {
     return codigo || '—';
   }
 
-  ubicacionVisible(value: string | null | undefined): string {
-    const piso = value?.trim();
+  ubicacionVisible(value: string | number | null | undefined): string {
+    if (value === 0) return 'OP';
+    const piso = value == null ? '' : String(value).trim();
     if (!piso) return '—';
-    const coincidencia = piso.match(/^(?:piso\s*)?(\d+)$/i);
-    if (!coincidencia) return piso;
-    const normalizado = coincidencia[1].replace(/^0+(?=\d)/, '');
-    return normalizado === '0' ? 'Oficina de Partes' : `Piso ${normalizado}`;
+    const ubicacion = piso.replace(/^piso\s*/i, '').trim();
+    if (/oficina de partes/i.test(ubicacion)) return 'OP';
+    const numero = ubicacion.match(/^\d+$/)?.[0];
+    if (numero === '0') return 'OP';
+    return numero ?? piso;
   }
 
   private estados(accesos: AccesosFuncionario): Map<number, EstadoAcceso> {
