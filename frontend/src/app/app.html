@@ -19,7 +19,7 @@
           <span class="navigation-icon material-symbols-outlined" aria-hidden="true">groups</span>
           <span>Directorio de funcionarios</span>
         </a>
-        @if (usuario.rol === 'PersonalDTI') {
+        @if (usuario.rol === 'PersonalDTI' || usuario.rol === 'JefeDTI') {
           <a routerLink="/solicitudes" routerLinkActive="active">
             <span class="navigation-icon material-symbols-outlined" aria-hidden="true">inbox</span>
             <span>Solicitudes recibidas</span>
@@ -57,13 +57,33 @@
           </a>
         </nav>
       }
-      @if (usuario.rol === 'PersonalDTI') {
+      @if (usuario.rol === 'PersonalDTI' || usuario.rol === 'JefeDTI') {
         <p class="navigation-label module-two-label">Módulo 3</p>
         <nav class="primary-navigation">
           <a routerLink="/contratos-licitaciones" routerLinkActive="active">
             <span class="navigation-icon material-symbols-outlined" aria-hidden="true">folder_shared</span>
             <span>Contratos y licitaciones</span>
           </a>
+        </nav>
+      }
+      @if (usuario.rol === 'PersonalDTI' || usuario.rol === 'JefeDTI' || usuario.rol === 'Practicante') {
+        <p class="navigation-label module-two-label">Módulo 4</p>
+        <nav class="primary-navigation">
+          <a routerLink="/mesa-soporte" routerLinkActive="active" [routerLinkActiveOptions]="{exact:true}">
+            <span class="navigation-icon material-symbols-outlined" aria-hidden="true">dashboard</span>
+            <span>Dashboard</span>
+          </a>
+          <a routerLink="/mesa-soporte/tickets" routerLinkActive="active">
+            <span class="navigation-icon material-symbols-outlined" aria-hidden="true">support_agent</span>
+            <span>Tickets de soporte</span>
+            @if (alertasSoporte() > 0) { <span class="correction-count">{{ alertasSoporte() }}</span> }
+          </a>
+          @if (usuario.rol === 'PersonalDTI' || usuario.rol === 'JefeDTI') {
+            <a routerLink="/mesa-soporte/configuracion-sla" routerLinkActive="active">
+              <span class="navigation-icon material-symbols-outlined" aria-hidden="true">timer</span>
+              <span>Configuración SLA</span>
+            </a>
+          }
         </nav>
       }
     </aside>

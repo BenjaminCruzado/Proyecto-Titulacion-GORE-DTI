@@ -1,13 +1,13 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { firstValueFrom, Observable, of } from 'rxjs';
-import { activoConsultaGuard, personalDtiGuard } from './auth.guards';
+import { activoConsultaGuard, personalDtiGuard, supportDtiGuard, supportReadGuard } from './auth.guards';
 import { AuthService } from './auth.service';
 
 describe('asset access guards', () => {
-  let rol: 'PersonalDTI' | 'Practicante';
+  let rol: 'PersonalDTI' | 'JefeDTI' | 'Practicante';
   const router = { createUrlTree: vi.fn(() => ({ redirect: true })) };
-  const auth = { cargarUsuario: vi.fn(() => of({ rol: 'PersonalDTI' as 'PersonalDTI' | 'Practicante' })) };
+  const auth = { cargarUsuario: vi.fn(() => of({ rol: 'PersonalDTI' as 'PersonalDTI' | 'JefeDTI' | 'Practicante' })) };
 
   beforeEach(() => {
     rol = 'PersonalDTI';
@@ -32,5 +32,22 @@ describe('asset access guards', () => {
     const result = TestBed.runInInjectionContext(() => personalDtiGuard({} as never, { url: '/solicitudes' } as never));
     expect(await firstValueFrom(result as Observable<unknown>)).toEqual({ redirect: true });
     expect(router.createUrlTree).toHaveBeenCalledWith(['/funcionarios']);
+  });
+
+  it('permite que PersonalDTI y JefeDTI accedan a Mesa de Soporte', async () => {
+    for (const profile of ['PersonalDTI', 'JefeDTI'] as const) {
+      rol = profile;
+      auth.cargarUsuario.mockReturnValue(of({ rol: profile }));
+      const result = TestBed.runInInjectionContext(() => supportDtiGuard({} as never, { url: '/mesa-soporte' } as never));
+      expect(await firstValueFrom(result as Observable<unknown>)).toBe(true);
+    }
+  });
+
+  it('permite Practicante al guard de solo lectura y mantiene fuera la configuración SLA', async()=>{
+    rol='Practicante';auth.cargarUsuario.mockReturnValue(of({rol}));
+    const read=TestBed.runInInjectionContext(()=>supportReadGuard({} as never,{url:'/mesa-soporte/tickets'} as never));
+    expect(await firstValueFrom(read as Observable<unknown>)).toBe(true);
+    const admin=TestBed.runInInjectionContext(()=>supportDtiGuard({} as never,{url:'/mesa-soporte/configuracion-sla'} as never));
+    expect(await firstValueFrom(admin as Observable<unknown>)).toEqual({redirect:true});
   });
 });

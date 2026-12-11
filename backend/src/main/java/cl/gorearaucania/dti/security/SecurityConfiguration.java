@@ -58,6 +58,11 @@ public class SecurityConfiguration {
                                 "/api/auth/password/initial", "/api/auth/password/initial/verified",
                                 "/api/auth/google/callback", "/api/auth/csrf").permitAll()
                         .requestMatchers("/api/auth/logout").authenticated()
+                        .requestMatchers("/api/support/gmail/callback").permitAll()
+                        .requestMatchers("/api/support/gmail/**").hasRole("PersonalDTI")
+                        .requestMatchers("/api/support/tickets/**").hasAnyRole("PersonalDTI", "JefeDTI", "Practicante")
+                        .requestMatchers("/api/support/alerts/**").hasAnyRole("PersonalDTI", "JefeDTI", "Practicante")
+                        .requestMatchers("/api/support/sla-config/**").hasAnyRole("PersonalDTI", "JefeDTI")
                         .requestMatchers(HttpMethod.GET, "/actuator/health/**").permitAll()
                         .requestMatchers("/api/modulo3/**", "/api/licitaciones/**", "/api/contratos/**", "/api/alertas/**")
                                 .hasRole("PersonalDTI")

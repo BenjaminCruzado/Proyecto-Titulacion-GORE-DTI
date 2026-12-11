@@ -1,0 +1,110 @@
+<main class="support-detail-page">
+  <a class="back-link" routerLink="/mesa-soporte/tickets"><span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>Volver a tickets de soporte</a>
+  @if(loading()){<p class="status" role="status">Cargando ticket…</p>}
+  @else if(error()){<section class="error-panel" role="alert"><p>{{error()}}</p><button type="button" (click)="retry()">Intentar nuevamente</button></section>}
+  @else if(ticket(); as item){
+    <header class="page-header"><div><p class="eyebrow">Detalle del ticket</p><h1>{{item.codigoTicket}}</h1><p class="ticket-subject">{{item.asunto || '(Sin asunto)'}}</p></div><span class="status-badge" [attr.data-state]="item.estadoTicket">{{item.estadoTicket}}</span></header>
+    @if(notice()){<p class="notice" role="status">{{notice()}}</p>}
+    @if(actionError()){<p class="action-error" role="alert">{{actionError()}}</p>}
+    @if(catalogWarning()){<p class="catalog-warning" role="status">{{catalogWarning()}}</p>}
+    <section class="ticket-meta" aria-label="Datos del ticket"><div><span>Solicitante</span><strong>{{item.emailRemitente}}</strong></div><div><span>Fecha de envío</span><strong>{{item.fechaEnvioCorreo ? (item.fechaEnvioCorreo | date:'dd-MM-yyyy HH:mm') : 'No disponible'}}</strong></div><div><span>Fecha de creación</span><strong>{{item.fechaCreacionTicket | date:'dd-MM-yyyy HH:mm'}}</strong></div><div><span>Categoría</span><strong>{{item.categoria || 'Sin categoría'}}</strong></div><div><span>Prioridad</span><strong>{{item.prioridad || 'Sin prioridad'}}</strong></div><div><span>Técnico responsable</span><strong>{{item.tecnicoResponsable || 'Sin asignar'}}</strong></div><div><span>Modo de comunicación</span><strong>{{item.modoComunicacion==='INTERNO'?'Interno':'Normal'}}</strong></div><div><span>Conversaciones</span><strong>{{item.conversaciones.length}}</strong></div></section>
+
+    <section class="timeline-panel" aria-labelledby="timeline-title"><header class="section-heading"><div><p class="eyebrow">Actividad completa</p><h2 id="timeline-title">Cronología del ticket</h2></div>@if(timeline();as page){<span>{{page.totalElementos}} acontecimientos</span>}</header>
+      @if(timeline()?.contenido?.length){<ol class="timeline-list">@for(entry of timeline()!.contenido;track entry.id){<li class="timeline-entry" [attr.data-kind]="entry.kind" [attr.data-channel]="entry.channel"><article><header><div><strong>{{entry.kind==='MENSAJE'?'Mensaje':entry.kind==='AUDITORIA'?'Cambio o nota':'Notificación'}}</strong><span class="timeline-channel">{{entry.channel==='SIN_CANAL_HISTORICO'?'Sin canal histórico':entry.channel}}</span>@if(entry.direction){<span class="direction-badge" [attr.data-direction]="entry.direction">{{entry.direction==='ENTRANTE'?'Recibido':'Enviado'}}</span>}</div><time>{{entry.occurredAt?(entry.occurredAt|date:'dd-MM-yyyy HH:mm'):'Fecha no disponible'}}</time></header><p class="timeline-actor">{{entry.actor||'Responsable no disponible'}}</p><pre>{{entry.description||'Sin descripción disponible.'}}</pre>@if(entry.notificationStatus){<span class="notification-status" [attr.data-status]="entry.notificationStatus">{{entry.notificationStatus}}</span>}</article></li>}</ol>}
+      @else{<p class="empty-inline">No hay acontecimientos registrados para este ticket.</p>}
+      @if(timeline();as page){@if(page.totalPaginas>1){<nav class="timeline-pagination" aria-label="Paginación de cronología"><button class="secondary-action" type="button" (click)="changeTimelinePage(-1)" [disabled]="page.pagina===0">Anterior</button><span>Página {{page.pagina+1}} de {{page.totalPaginas}}</span><button class="secondary-action" type="button" (click)="changeTimelinePage(1)" [disabled]="page.pagina+1>=page.totalPaginas">Siguiente</button></nav>}}</section>
+
+    @if(canManage()){
+    <section class="management-panel communication-panel" aria-labelledby="communication-title">
+      <header class="section-heading"><div><p class="eyebrow">Visibilidad de comunicaciones</p><h2 id="communication-title">Modo {{item.modoComunicacion==='INTERNO'?'Interno':'Normal'}}</h2></div><span class="mode-badge" [attr.data-mode]="item.modoComunicacion">{{item.modoComunicacion}}</span></header>
+      <p class="empty-inline">El modo determina los destinatarios de las notificaciones futuras. Cambiarlo no modifica el estado ni reenvía acontecimientos anteriores.</p>
+      @if(!pendingCommunicationMode()){<button class="secondary-action" type="button" (click)="beginCommunicationModeChange()" [disabled]="busy()">Cambiar a {{item.modoComunicacion==='INTERNO'?'Normal':'Interno'}}</button>}
+      @if(pendingCommunicationMode(); as nextMode){<div class="confirmation-box" role="alertdialog" aria-label="Confirmar cambio de modo"><p>¿Cambiar este ticket a modo <strong>{{nextMode}}</strong>? Solo cambiarán los destinatarios de los acontecimientos futuros.</p><div class="form-actions"><button class="secondary-action" type="button" (click)="cancelCommunicationModeChange()" [disabled]="busy()">Cancelar</button><button class="primary-action" type="button" (click)="confirmCommunicationModeChange()" [disabled]="busy()">Confirmar cambio de modo</button></div></div>}
+    </section>
+
+    <section class="management-panel historical-panel" aria-labelledby="historical-title">
+      <header class="section-heading"><div><p class="eyebrow">Comunicación con el solicitante</p><h2 id="historical-title">Acontecimientos ocurridos en modo interno</h2></div></header>
+      @if(historicalConfirmation(); as earlier){<section class="confirmation-box" role="alertdialog" aria-label="Decidir orden de acontecimientos"><h3>Hay acontecimientos anteriores pendientes</h3><p>El correo seleccionado no se enviará hasta que decidas cómo tratar los acontecimientos anteriores. La decisión quedará guardada.</p><ol>@for(event of earlier;track event.id){<li><time>{{event.occurredAt|date:'dd-MM-yyyy HH:mm'}}</time> · {{historyEventLabel(event)}} — {{historyEventSummary(event)}}</li>}</ol><div class="form-actions"><button class="secondary-action" type="button" (click)="cancelManualHistoryDecision()" [disabled]="busy()">Volver</button><button class="secondary-action" type="button" (click)="resolveManualHistoryDecision(false)" [disabled]="busy()">Continuar sin incluirlos</button><button class="primary-action" type="button" (click)="resolveManualHistoryDecision(true)" [disabled]="busy()||!canIncludeManualHistory(earlier)">Incluir acontecimientos anteriores</button></div></section>}
+      @if(!showHistoryPanel()){
+        @if(hasInformableHistory()){<button class="secondary-action" type="button" (click)="openHistoryPanel()" [disabled]="busy()">Informar al solicitante</button>}
+        @else if(hasExistingHistoricalNotification()){<button class="secondary-action" type="button" (click)="openHistoryPanel()" [disabled]="busy()">Ver estado de información histórica</button>}
+      }
+        @if(showHistoryPanel()){
+          @if(!historicalEvents().length){<p class="empty-inline" role="status">No hay información histórica pendiente de comunicar.</p><button class="secondary-action" type="button" (click)="closeHistoryPanel()">Cerrar</button>}
+          @else{
+            @if(hasInformableHistory()){<p class="empty-inline">Selecciona solo los acontecimientos que deseas comunicar. Los envíos pendientes o fallidos conservan su estado y no se duplican.</p>}
+            @else{<p class="empty-inline">No hay acontecimientos nuevos para informar. Puedes consultar el estado de los envíos existentes.</p>}
+            <ol class="historical-event-list">@for(event of historicalEvents();track event.id){
+              <li><div class="historical-event-main">
+                @if(canSelectHistoryEvent(event)){<label><input type="checkbox" [checked]="selectedHistoryIds().includes(event.id)" [disabled]="busy()||showHistoryReview()" (change)="toggleHistoryEvent(event,$any($event.target).checked)"><span>{{historyEventLabel(event)}}</span></label>}
+                @else{<strong>{{historyEventLabel(event)}}</strong>}
+                <time>{{event.occurredAt|date:'dd-MM-yyyy HH:mm'}}</time><span>Registrado por: {{event.actor}}</span><p>{{historyEventSummary(event)}}</p>
+              </div><div class="historical-event-state"><span class="notification-status" [attr.data-status]="event.notificationStatus||'DISPONIBLE'">{{historyStatus(event)}}</span>
+                @if(canRetryHistoryEvent(event)){<button class="secondary-action" type="button" (click)="retryHistoricalInformation(event)" [disabled]="busy()">Reintentar envío</button>}
+                @if(event.lastError){<small role="alert">{{event.lastError}}</small>}
+              </div></li>
+            }</ol>
+            @if(showHistoryReview()){
+              <section class="history-review" aria-label="Revisión del correo antes de enviarlo"><h3>Resumen que recibirá el solicitante</h3><p><strong>Para:</strong> {{item.emailRemitente}}</p><p><strong>Asunto:</strong> [{{item.codigoTicket}}] Actualización de su solicitud</p><ol>@for(event of historicalEvents();track event.id){@if(selectedHistoryIds().includes(event.id)){<li><time>{{event.occurredAt|date:'dd-MM-yyyy HH:mm'}}</time> · {{event.actor}} — {{historyEventSummary(event)}}</li>}}</ol><div class="form-actions"><button class="secondary-action" type="button" (click)="cancelHistoryReview()" [disabled]="busy()">Volver a selección</button><button class="primary-action" type="button" (click)="sendHistoricalInformation()" [disabled]="busy()">{{busy()?'Encolando…':'Confirmar envío'}}</button></div></section>
+            }@else{<div class="form-actions history-actions"><button class="secondary-action" type="button" (click)="closeHistoryPanel()" [disabled]="busy()">Cerrar</button><button class="primary-action" type="button" (click)="prepareHistoryReview()" [disabled]="busy()||!selectedHistoryIds().length">Revisar correo ({{selectedHistoryIds().length}})</button></div>}
+          }
+        }
+    </section>
+
+    <section class="management-panel" aria-labelledby="management-title"><header class="section-heading"><div><p class="eyebrow">Gestión del ticket</p><h2 id="management-title">Clasificación y responsable</h2></div></header>
+      <div class="management-grid">
+        <label class="field"><span>Categoría</span><select [value]="selectedCategory()" (change)="selectedCategory.set($any($event.target).value)"><option value="">Sin categoría</option>@for(category of categories();track category.id){<option [value]="category.id">{{category.name}}</option>}</select></label><button class="secondary-action" type="button" (click)="saveCategory()" [disabled]="busy()">Guardar categoría</button>
+        <label class="field"><span>Prioridad</span><select [value]="selectedPriority()" (change)="selectedPriority.set($any($event.target).value)"><option value="">Seleccionar prioridad</option>@for(priority of priorities();track priority.name){<option [value]="priority.name">{{priority.name}}</option>}</select></label><button class="secondary-action" type="button" (click)="savePriority()" [disabled]="busy()||!selectedPriority()">Guardar prioridad</button>
+      </div>
+      @if(item.estadoTicket==='Nuevo'||item.estadoTicket==='En Progreso'){
+        <div class="assignment-grid"><label class="field"><span>{{item.idFuncionarioTecnico?'Reasignar técnico':'Asignar técnico'}}</span><select [value]="selectedTechnician()" (change)="selectedTechnician.set($any($event.target).value)"><option value="">Seleccionar técnico</option>@for(technician of technicians();track technician.id){<option [value]="technician.id">{{technician.name}} · {{technician.role}}</option>}</select></label>
+          @if(!item.idFuncionarioTecnico){<label class="field"><span>Comunicación</span><select [value]="communicationMode()" (change)="communicationMode.set($any($event.target).value)"><option value="NORMAL">Notificar al solicitante</option><option value="INTERNO">Solo técnico y Soporte</option></select></label>}
+          <label class="field assignment-comment"><span>Comentario de asignación (obligatorio)</span><textarea rows="2" [value]="assignmentComment()" (input)="assignmentComment.set($any($event.target).value)" maxlength="2000"></textarea></label>
+          <button class="primary-action" type="button" (click)="assign()" [disabled]="busy()||!selectedTechnician()||!assignmentComment().trim()||(!item.idFuncionarioTecnico&&!selectedPriority())">{{busy()?'Guardando…':item.idFuncionarioTecnico?'Reasignar técnico':'Asignar e iniciar atención'}}</button>
+        </div>
+      }
+    </section>
+
+    <section class="state-panel" aria-labelledby="state-title"><header class="section-heading"><div><p class="eyebrow">Flujo operativo</p><h2 id="state-title">Acciones disponibles</h2></div></header>
+      @if(!transitionTarget()){
+        <div class="state-actions">
+          @if(canTransition('Resuelto')){<button class="primary-action" type="button" (click)="beginTransition('Resuelto')">Resolver ticket</button>}
+          @if(canTransition('En Progreso')&&item.estadoTicket==='Resuelto'){<button class="primary-action" type="button" (click)="beginTransition('En Progreso')">Reabrir ticket</button>}
+          @if(canTransition('Descartado')){<button class="danger-action" type="button" (click)="beginTransition('Descartado')">Descartar ticket</button>}
+          @if(canTransition('Nuevo')){<button class="secondary-action" type="button" (click)="beginTransition('Nuevo')">Recuperar ticket</button>}
+          @if(item.estadoTicket==='Nuevo'&&(!item.prioridad||!item.idFuncionarioTecnico)){<span class="state-hint">Para iniciar, guarda una prioridad y asigna un técnico.</span>}
+        </div>
+      }@else{
+        <div class="transition-form"><h3>{{transitionTarget()==='Resuelto'?'Registrar solución':transitionTarget()==='En Progreso'?'Reabrir atención':transitionTarget()==='Descartado'?'Descartar ticket':'Recuperar ticket'}}</h3>
+          @if(transitionTarget()==='Resuelto'){<label class="field"><span>Solución (obligatoria)</span><textarea rows="4" [value]="solution()" (input)="solution.set($any($event.target).value)" maxlength="10000"></textarea></label>}
+          @if(transitionTarget()!=='Resuelto'){<label class="field"><span>Comentario obligatorio</span><textarea rows="3" [value]="transitionComment()" (input)="transitionComment.set($any($event.target).value)" maxlength="2000"></textarea></label>}
+          @else{<label class="field"><span>Comentario adicional (opcional)</span><textarea rows="2" [value]="transitionComment()" (input)="transitionComment.set($any($event.target).value)" maxlength="2000"></textarea></label>}
+          <div class="form-actions"><button class="secondary-action" type="button" (click)="cancelTransition()" [disabled]="busy()">Cancelar</button><button class="primary-action" type="button" (click)="transition()" [disabled]="busy()||(transitionTarget()==='Resuelto'?!solution().trim():!transitionComment().trim())">Confirmar cambio</button></div>
+        </div>
+      }
+    </section>
+
+    <section class="management-panel"><header class="section-heading"><div><p class="eyebrow">Uso interno</p><h2>Agregar comentario interno</h2></div></header><label class="field"><span>Comentario</span><textarea rows="3" [value]="internalComment()" (input)="internalComment.set($any($event.target).value)" maxlength="4000"></textarea></label><button class="secondary-action" type="button" (click)="addComment()" [disabled]="busy()||!internalComment().trim()">Guardar comentario</button></section>
+    }
+
+    <section class="management-panel"><header class="section-heading"><div><p class="eyebrow">Auditoría</p><h2>Historial de cambios</h2></div><span>{{audit().length}} eventos</span></header>
+      @if(audit().length){<ol class="audit-list">@for(event of audit();track event.id){<li><div class="audit-heading"><strong>{{event.event.replace('_',' ')}}</strong><time>{{event.createdAt|date:'dd-MM-yyyy HH:mm'}}</time></div><p>Por {{event.actor}}</p>@if(event.oldValue||event.newValue){<p>{{event.oldValue||'—'}} → {{event.newValue||'—'}}</p>}@if(event.comment){<pre>{{event.comment}}</pre>}</li>}</ol>}@else{<p class="empty-inline">Aún no hay eventos de gestión.</p>}
+    </section>
+    <section class="management-panel"><header class="section-heading"><div><p class="eyebrow">Gmail</p><h2>Notificaciones</h2></div><span>{{notifications().length}} envíos</span></header>
+      @if(notifications().length){<div class="notification-list">@for(notification of notifications();track notification.id){<article><div><strong>{{notification.event}} · {{notification.channel||'Sin canal histórico'}}</strong><span>Para: {{notification.recipient}}</span>@if(notification.cc){<span>CC: {{notification.cc}}</span>}<small>{{notification.createdAt|date:'dd-MM-yyyy HH:mm'}} · {{notification.attempts}} intento(s)</small></div><div class="notification-actions"><span class="notification-status" [attr.data-status]="notification.status">{{notification.status}}</span>@if(canReconcileNotification(notification)){<button class="secondary-action" type="button" (click)="reconcileNotification(notification)" [disabled]="busy()">Conciliar con Gmail</button>}</div>@if(notification.status==='ESPERA_DECISION'){<section class="confirmation-box" role="group" [attr.aria-label]="'Decisión pendiente para '+notification.event"><h3>Notificación retenida por acontecimientos anteriores</h3><p>La acción del ticket ya se guardó. El envío externo espera tu decisión; esta solicitud seguirá aquí después de recargar.</p><ol>@for(event of reservedEvents(notification.id);track event.id){<li><time>{{event.occurredAt|date:'dd-MM-yyyy HH:mm'}}</time> · {{historyEventLabel(event)}} — {{historyEventSummary(event)}}</li>}</ol><div class="form-actions"><button class="secondary-action" type="button" (click)="decideAutomaticHistory(notification,false)" [disabled]="busy()">Continuar sin incluirlos</button><button class="primary-action" type="button" (click)="decideAutomaticHistory(notification,true)" [disabled]="busy()||!canIncludeReservedEvents(notification.id)">Incluir acontecimientos anteriores</button></div></section>}@if(notification.lastError){<p role="alert">{{notification.lastError}}</p>}</article>}</div>}@else{<p class="empty-inline">No hay notificaciones generadas.</p>}
+    </section>
+
+    <section class="messages-panel" aria-labelledby="normal-channel-title"><header class="results-heading"><div><p class="eyebrow">Solicitante y DTI</p><h2 id="normal-channel-title">Conversación externa — NORMAL</h2></div><span class="channel-state" [attr.data-status]="channelFor('NORMAL')?.status||'SIN_CANAL'">{{channelFor('NORMAL')?.status||'Sin canal'}}</span></header>
+      @if(channelFor('NORMAL')?.lastError){<p class="channel-error" role="status">{{channelFor('NORMAL')?.lastError}}</p>}
+      @if(normalMessages()?.contenido?.length){<ol class="message-list">@for(message of normalMessages()!.contenido;track message.idMensaje){<li class="message-card"><header><div><span class="direction-badge" [attr.data-direction]="message.direction">{{message.direction==='ENTRANTE'?'Recibido':'Enviado'}}</span><strong>{{message.sender||'Remitente desconocido'}}</strong></div><time>{{message.sentAt ? (message.sentAt | date:'dd-MM-yyyy HH:mm') : 'Fecha no disponible'}}</time></header><h3>{{message.subject || '(Sin asunto)'}}</h3><pre>{{message.body}}</pre></li>}</ol>}
+      @else{<div class="empty-state"><span class="material-symbols-outlined" aria-hidden="true">mail</span><h3>No hay mensajes visibles en el canal externo</h3></div>}
+      @if(normalMessages();as page){@if(page.totalPaginas>1){<nav class="timeline-pagination" aria-label="Paginación de mensajes NORMAL"><button class="secondary-action" type="button" (click)="changeChannelPage('NORMAL',-1)" [disabled]="page.pagina===0">Anterior</button><span>Página {{page.pagina+1}} de {{page.totalPaginas}}</span><button class="secondary-action" type="button" (click)="changeChannelPage('NORMAL',1)" [disabled]="page.pagina+1>=page.totalPaginas">Siguiente</button></nav>}}
+    </section>
+    <section class="messages-panel internal-channel" aria-labelledby="internal-channel-title"><header class="results-heading"><div><p class="eyebrow">Solo coordinación DTI</p><h2 id="internal-channel-title">Conversación interna — DTI</h2></div><span class="channel-state" [attr.data-status]="channelFor('INTERNO')?.status||'SIN_CANAL'">{{channelFor('INTERNO')?.status||'Sin canal'}}</span></header>
+      @if(channelFor('INTERNO')?.lastError){<p class="channel-error" role="status">{{channelFor('INTERNO')?.lastError}}</p>}
+      @if(internalMessages()?.contenido?.length){<ol class="message-list">@for(message of internalMessages()!.contenido;track message.idMensaje){<li class="message-card"><header><div><span class="direction-badge" [attr.data-direction]="message.direction">{{message.direction==='ENTRANTE'?'Recibido':'Enviado'}}</span><strong>{{message.sender||'Remitente desconocido'}}</strong></div><time>{{message.sentAt ? (message.sentAt | date:'dd-MM-yyyy HH:mm') : 'Fecha no disponible'}}</time></header><h3>{{message.subject || '(Sin asunto)'}}</h3><pre>{{message.body}}</pre></li>}</ol>}
+      @else{<div class="empty-state"><span class="material-symbols-outlined" aria-hidden="true">lock</span><h3>No hay mensajes en el canal privado DTI</h3></div>}
+      @if(internalMessages();as page){@if(page.totalPaginas>1){<nav class="timeline-pagination" aria-label="Paginación de mensajes INTERNO"><button class="secondary-action" type="button" (click)="changeChannelPage('INTERNO',-1)" [disabled]="page.pagina===0">Anterior</button><span>Página {{page.pagina+1}} de {{page.totalPaginas}}</span><button class="secondary-action" type="button" (click)="changeChannelPage('INTERNO',1)" [disabled]="page.pagina+1>=page.totalPaginas">Siguiente</button></nav>}}
+    </section>
+  }
+</main>

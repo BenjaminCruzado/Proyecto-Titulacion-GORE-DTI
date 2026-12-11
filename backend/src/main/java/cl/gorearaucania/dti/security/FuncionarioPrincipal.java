@@ -9,7 +9,9 @@ import org.springframework.security.core.userdetails.UserDetails;
 public record FuncionarioPrincipal(Integer idFuncionario, String correo, String nombre,
                                    String rol, String passwordHash) implements UserDetails {
     @Override public Collection<? extends GrantedAuthority> getAuthorities() {
-        return rol == null ? List.of() : List.of(new SimpleGrantedAuthority("ROLE_" + rol));
+        if (rol == null) return List.of();
+        if ("JefeDTI".equals(rol)) return List.of(new SimpleGrantedAuthority("ROLE_JefeDTI"), new SimpleGrantedAuthority("ROLE_PersonalDTI"));
+        return List.of(new SimpleGrantedAuthority("ROLE_" + rol));
     }
     @Override public String getPassword() { return passwordHash; }
     @Override public String getUsername() { return correo; }

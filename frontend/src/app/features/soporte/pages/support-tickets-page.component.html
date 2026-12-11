@@ -1,0 +1,78 @@
+<main class="support-list-page">
+  <header class="page-header"><div><p class="eyebrow"><span class="material-symbols-outlined" aria-hidden="true">support_agent</span>Mesa de Soporte</p><h1>Tickets de soporte</h1></div><div class="header-actions"><a class="secondary-action dashboard-link" routerLink="/mesa-soporte"><span class="material-symbols-outlined" aria-hidden="true">dashboard</span>Dashboard</a><button class="secondary-action" type="button" (click)="load()" [disabled]="loading()"><span class="material-symbols-outlined" aria-hidden="true">refresh</span>Actualizar</button>@if(canManage()&&resetAvailable()){<button class="reset-action" type="button" (click)="openReset()" [disabled]="resetting()"><span class="material-symbols-outlined" aria-hidden="true">delete_sweep</span>Reiniciar datos de Mesa de Soporte</button>}</div></header>
+  <app-support-alerts-panel (refreshed)="refreshAlertFilteredResults()" (filterSelected)="reloadIfSelectedAlertIsAlreadyActive($event)" />
+  @if(alertFilter()){<p class="reset-notice alert-filter-chip" role="status"><span>Filtro de alerta: <strong>{{alertFilterLabel()}}</strong></span><button type="button" class="secondary-action" (click)="clearAlertFilter()" aria-label="Quitar filtro de alerta">Quitar filtro de alerta</button></p>}
+  @if(canManage()&&resetNotice()){<p class="reset-notice" role="status">{{resetNotice()}}</p>}
+  <section class="filters" aria-label="Búsqueda y filtros de tickets">
+    <label class="search-field"><span>Buscar ticket o funcionario</span><span class="field-control"><span class="material-symbols-outlined" aria-hidden="true">search</span><input type="search" maxlength="120" [value]="q()" (input)="search($any($event.target).value)" placeholder="Código, asunto, nombre, RUT o correo"></span></label>
+    <label><span>Estado</span><span class="field-control"><select [value]="state()" (change)="filterState($any($event.target).value)"><option value="">Todos los estados</option><option value="Nuevo">Nuevo</option><option value="En Progreso">En Progreso</option><option value="Resuelto">Resuelto</option><option value="Descartado">Descartado</option></select></span></label>
+    <label><span>Categoría</span><span class="field-control"><select [value]="categoryId()" (change)="filterCategory($any($event.target).value)"><option value="">Todas las categorías</option>@for(category of categories();track category.id){<option [value]="category.id">{{category.name}}</option>}</select></span></label>
+    <label><span>Técnico responsable</span><span class="field-control"><select [value]="technicianId()" (change)="filterTechnician($any($event.target).value)"><option value="">Todos los técnicos</option>@for(technician of technicians();track technician.id){<option [value]="technician.id">{{technician.name}}</option>}</select></span></label>
+    <label><span>Prioridad</span><span class="field-control"><select [value]="priority()" (change)="filterPriority($any($event.target).value)"><option value="">Todas las prioridades</option>@for(item of priorities();track item.name){<option [value]="item.name">{{item.name}}</option>}</select></span></label>
+    <label><span>Creado desde</span><span class="field-control"><input type="date" [value]="createdFrom()" [max]="createdTo()||null" (change)="filterCreatedFrom($any($event.target).value)"></span></label>
+    <label><span>Creado hasta</span><span class="field-control"><input type="date" [value]="createdTo()" [min]="createdFrom()||null" (change)="filterCreatedTo($any($event.target).value)"></span></label>
+    <button class="secondary-action clear-filters" type="button" (click)="clearFilters()" [disabled]="!hasFilters()||loading()">Limpiar filtros</button>
+  </section>
+  @if(catalogWarning()){<p class="status" role="status">{{catalogWarning()}}</p>}
+  @if(canManage()){<section class="review-section" aria-labelledby="review-title">
+    <div class="results-heading"><h2 id="review-title"><span class="material-symbols-outlined" aria-hidden="true">mark_email_unread</span>Correos por revisar</h2><div class="review-heading-actions"><span class="result-count">{{reviewResults()?.totalElementos ?? 0}} correos</span><button class="secondary-action" type="button" (click)="loadIngestionReview();loadLabelSyncStatus()" [disabled]="reviewLoading()">Actualizar revisión</button></div></div>
+    @if(labelSync(); as sync){<div class="sync-progress" role="status"><strong>Sincronización de etiquetas:</strong> {{sync.enabled?'habilitada':'deshabilitada'}} · Reconciliación {{sync.status.reconciliation.phase}} · {{sync.status.reconciliation.ticketsReviewed}}/{{sync.status.reconciliation.totalTickets}} tickets revisados · {{sync.status.reconciliation.errors}} errores
+      @if(sync.status.reconciliation.lastError){<span class="sync-error">{{sync.status.reconciliation.lastError}}</span>}
+      <span class="queue-counts">Trabajos: @for(item of (sync.status.queueCounts | keyvalue);track item.key){<span>{{item.key}} {{item.value}}</span>}</span>
+      @if(sync.status.recentErrors.length){<ul class="sync-error-list" aria-label="Errores recientes de sincronización Gmail">@for(item of sync.status.recentErrors;track item.messageId){<li>Mensaje interno {{item.messageId}} · {{item.status}} · intento {{item.attempts}} · {{item.error}}</li>}</ul>}
+    </div>}
+    @if(reviewNotice()){<p class="reset-notice" role="status">{{reviewNotice()}}</p>}
+    @if(reviewError()){<p class="review-error" role="alert">{{reviewError()}}</p>}
+    @if(reviewLoading()){<p class="status" role="status">Cargando correos pendientes de revisión…</p>}
+    @else if(reviewResults()?.contenido?.length){<div class="review-list">
+      @for(review of reviewResults()!.contenido;track review.id){<article class="review-card">
+        <header class="review-card-header"><div><span class="review-status" [attr.data-status]="review.status">{{review.status==='IGNORADO'?'DESCARTADO':review.status}}</span><h3>{{review.subject||'(Sin asunto)'}}</h3></div><time>{{(review.receivedAt||review.capturedAt)|date:'dd-MM-yyyy HH:mm'}}</time></header>
+        <dl class="review-meta"><div><dt>Remitente</dt><dd>{{review.sender||'No disponible'}}</dd></div><div><dt>Motivo</dt><dd>{{review.reason||'Requiere revisión manual'}}</dd></div><div><dt>Intentos</dt><dd>{{review.attempts}}</dd></div><div><dt>Ticket asociado</dt><dd>{{review.ticketCode||'Sin asociar'}}</dd></div></dl>
+        <button class="secondary-action" type="button" (click)="toggleReviewBody(review.id)" [attr.aria-expanded]="expandedReviewId()===review.id">{{expandedReviewId()===review.id?'Ocultar contenido':'Revisar contenido del correo'}}</button>
+        @if(expandedReviewId()===review.id){<pre class="review-body">{{review.body}}</pre>
+          <div class="review-actions">
+            @if(review.requiresAssociation){<label>Seleccionar ticket existente<input type="text" maxlength="32" list="support-ticket-review-candidates" [value]="reviewTicketCode()" (input)="searchReviewTickets($any($event.target).value)" placeholder="Busca por código o asunto"><datalist id="support-ticket-review-candidates">@for(ticket of ticketCandidates();track ticket.idTicket){<option [value]="ticket.codigoTicket">{{ticket.asunto}}</option>}</datalist></label><button type="button" (click)="decideReview(review,'ASOCIAR_TICKET')" [disabled]="reviewActionId()===review.id">Asociar al ticket</button>}
+            @if(review.ticketId===null&&review.conversationStatus!=='LEGACY_SUPPRESSED'){<button type="button" class="secondary-action" (click)="openCreateTicket(review)" [disabled]="reviewActionId()===review.id">Crear nuevo ticket</button>}
+            @if(creatingReviewTicketId()===review.id){<section class="review-create-form" aria-label="Crear ticket desde correo"><h4>Crear ticket desde este correo</h4>
+              <label>Correo del solicitante<input type="email" maxlength="320" [value]="reviewRequesterEmail()" (input)="reviewRequesterEmail.set($any($event.target).value)"></label>
+              <label>Asunto<input type="text" maxlength="1000" [value]="reviewSubject()" (input)="reviewSubject.set($any($event.target).value)"></label>
+              <p>El cuerpo original, Gmail Message ID y conversación se conservarán como mensaje inicial.</p>
+              @if(review.receivedAt){<p>Fecha de recepción: <time>{{review.receivedAt|date:'dd-MM-yyyy HH:mm'}}</time></p>}
+              <div class="review-form-actions"><button type="button" class="secondary-action" (click)="cancelCreateTicket()" [disabled]="reviewActionId()===review.id">Cancelar</button><button type="button" (click)="createTicketFromReview(review)" [disabled]="reviewActionId()===review.id">{{reviewActionId()===review.id?'Creando…':'Confirmar creación'}}</button></div>
+            </section>}
+            @if(review.status==='FALLIDO'||(review.status==='REVISION_MANUAL'&&!review.requiresAssociation&&review.conversationStatus!=='LEGACY_SUPPRESSED')){<button type="button" class="secondary-action" (click)="decideReview(review,'REINTENTAR')" [disabled]="reviewActionId()===review.id">Reintentar procesamiento</button>}
+            @if(review.conversationStatus==='LEGACY_SUPPRESSED'){<label class="review-reason-field">Motivo de confirmación histórica<textarea rows="2" maxlength="2000" [value]="reviewReason()" (input)="reviewReason.set($any($event.target).value)"></textarea></label><button type="button" (click)="decideReview(review,'OMITIR_LEGACY')" [disabled]="reviewActionId()===review.id">Confirmar gestión histórica de Apps Script</button>}
+            @if(review.status!=='IGNORADO'&&review.status!=='DESCARTADO'&&review.conversationStatus!=='LEGACY_SUPPRESSED'){<label class="review-reason-field">Motivo obligatorio del descarte<textarea rows="2" maxlength="2000" [value]="reviewReason()" (input)="reviewReason.set($any($event.target).value)"></textarea></label><button type="button" class="danger-action" (click)="decideReview(review,'DESCARTAR')" [disabled]="reviewActionId()===review.id">Marcar como descartado</button>}
+            @if(reviewActionId()===review.id){<span role="status">Guardando decisión…</span>}
+          </div>
+        }
+      </article>}
+    </div><nav class="pagination" aria-label="Paginación de correos por revisar"><button type="button" (click)="moveReviewPage(-1)" [disabled]="reviewPage()===0">Anterior</button><span>Página {{reviewPage()+1}} de {{reviewResults()?.totalPaginas||1}}</span><button type="button" (click)="moveReviewPage(1)" [disabled]="reviewPage()+1>=(reviewResults()?.totalPaginas||0)">Siguiente</button></nav>}
+    @else if(!reviewError()){<p class="status">No hay correos que requieran revisión.</p>}
+  </section>}
+  <section class="results" aria-live="polite">
+    <div class="results-heading"><h2><span class="material-symbols-outlined" aria-hidden="true">inbox</span>Tickets recibidos</h2><span class="result-count">{{results()?.totalElementos ?? 0}} tickets</span></div>
+    @if(loading()){<p class="status" role="status">Cargando tickets…</p>}
+    @else if(error()){<div class="status error" role="alert"><p>{{error()}}</p><button type="button" (click)="retry()">Intentar nuevamente</button></div>}
+    @else if(results()?.contenido?.length){<div class="table-wrap"><table><thead><tr><th>Código</th><th>Asunto</th><th>Funcionario</th><th>Fecha de envío</th><th>Estado</th><th>Categoría</th><th>Técnico</th><th>Prioridad</th></tr></thead><tbody>
+      @for(ticket of results()!.contenido;track ticket.idTicket){<tr class="ticket-row"><td class="code"><a class="detail-link" [routerLink]="['/mesa-soporte/tickets',ticket.idTicket]" [attr.aria-label]="'Ver ticket '+ticket.codigoTicket">{{ticket.codigoTicket}}</a></td><td class="subject" [title]="ticket.asunto">{{ticket.asunto || '(Sin asunto)'}}</td><td class="sender" [title]="ticket.funcionarioSolicitante?ticket.funcionarioSolicitante.correoInstitucional:ticket.emailRemitente">@if(ticket.funcionarioSolicitante){<strong>{{ticket.funcionarioSolicitante.nombreCompleto}}</strong><small>{{ticket.funcionarioSolicitante.rut}} · {{ticket.funcionarioSolicitante.correoInstitucional}}</small>}@else{<span>{{ticket.emailRemitente}}</span>}</td><td>@if(ticket.fechaEnvioCorreo){<time>{{ticket.fechaEnvioCorreo | date:'dd-MM-yyyy HH:mm'}}</time>}@else{<span>No disponible</span>}</td><td><span class="status-badge" [attr.data-state]="ticket.estadoTicket">{{ticket.estadoTicket}}</span></td><td>{{ticket.categoria || 'Sin categoría'}}</td><td>{{ticket.tecnicoResponsable || 'Sin asignar'}}</td><td>{{ticket.prioridad || 'Sin prioridad'}}</td></tr>}
+    </tbody></table></div><nav class="pagination" aria-label="Paginación de tickets"><button type="button" (click)="movePage(-1)" [disabled]="page()===0">Anterior</button><span>Página {{page()+1}} de {{results()?.totalPaginas || 1}}</span><button type="button" (click)="movePage(1)" [disabled]="page()+1>=(results()?.totalPaginas || 0)">Siguiente</button></nav>}
+    @else {<div class="empty-state"><span class="material-symbols-outlined" aria-hidden="true">mark_email_read</span><h3>No hay tickets que mostrar</h3><p>Los correos elegibles aparecerán aquí cuando se procesen.</p></div>}
+  </section>
+</main>
+@if(canManage()&&resetDialogOpen()){
+  <div class="reset-backdrop" role="presentation" (click)="cancelReset()">
+    <section class="reset-dialog" role="alertdialog" aria-modal="true" aria-labelledby="reset-title" aria-describedby="reset-description" (click)="$event.stopPropagation()">
+      <header><div><p class="eyebrow">Acción irreversible</p><h2 id="reset-title">Reiniciar datos de Mesa de Soporte</h2></div><span class="material-symbols-outlined warning-icon" aria-hidden="true">warning</span></header>
+      <div id="reset-description" class="reset-details">
+        <p><strong>Se eliminarán permanentemente:</strong> tickets, mensajes, conversaciones, bitácoras, alertas, registros de correos descartados, datos de idempotencia, checkpoints, leases y contadores de tickets.</p>
+        <p><strong>Se conservarán:</strong> credenciales OAuth cifradas, configuración Gmail, usuarios, funcionarios, roles, permisos, categorías y reglas configuradas, solicitudes de otros módulos y todos los correos y etiquetas originales en Gmail.</p>
+        <p>Si hay una operación de ingesta o procesamiento activa, el reinicio se rechazará sin borrar datos. Los ciclos nuevos se reanudarán automáticamente después del reinicio.</p>
+      </div>
+      <label class="reset-confirm-label" for="reset-confirmation">Escribe <code>REINICIAR</code> para confirmar</label>
+      <input id="reset-confirmation" class="reset-confirm-input" type="text" autocomplete="off" [value]="resetConfirmation()" (input)="resetConfirmation.set($any($event.target).value)" [disabled]="resetting()">
+      @if(resetError()){<p class="reset-error" role="alert">{{resetError()}}</p>}
+      <footer><button class="secondary-action" type="button" (click)="cancelReset()" [disabled]="resetting()">Cancelar</button><button class="confirm-reset-action" type="button" (click)="confirmReset()" [disabled]="resetConfirmation()!=='REINICIAR'||resetting()">{{resetting()?'Reiniciando…':'Confirmar reinicio'}}</button></footer>
+    </section>
+  </div>
+}

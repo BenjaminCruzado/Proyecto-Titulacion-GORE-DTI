@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { activoConsultaGuard, authenticatedGuard, personalDtiGuard } from './core/auth/auth.guards';
+import { activoConsultaGuard, authenticatedGuard, personalDtiGuard, supportDtiGuard, supportReadGuard } from './core/auth/auth.guards';
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'funcionarios' },
@@ -84,6 +84,14 @@ export const routes: Routes = [
     loadComponent: () => import('./features/solicitudes/pages/solicitud-detalle-page.component')
       .then((module) => module.SolicitudDetallePageComponent),
   },
+  { path: 'mesa-soporte/tickets/:id', canActivate: [supportReadGuard],
+    loadComponent: () => import('./features/soporte/pages/support-ticket-detail-page.component').then(m=>m.SupportTicketDetailPageComponent) },
+  { path: 'mesa-soporte/tickets', canActivate: [supportReadGuard],
+    loadComponent: () => import('./features/soporte/pages/support-tickets-page.component').then(m=>m.SupportTicketsPageComponent) },
+  { path: 'mesa-soporte/configuracion-sla', canActivate: [supportDtiGuard],
+    loadComponent: () => import('./features/soporte/pages/support-sla-configuration-page.component').then(m=>m.SupportSlaConfigurationPageComponent) },
+  { path: 'mesa-soporte', pathMatch:'full', canActivate: [supportReadGuard],
+    loadComponent: () => import('./features/soporte/pages/support-dashboard-page.component').then(m=>m.SupportDashboardPageComponent) },
   {
     path: 'funcionarios/:id/accesos/historial',
     canActivate: [personalDtiGuard],

@@ -111,6 +111,61 @@ describe('FuncionarioDetailPageComponent: presentación de ubicación', () => {
   });
 });
 
+describe('FuncionarioDetailPageComponent: historial de tickets', () => {
+  it('carga metadatos paginados y permite navegar al detalle sin reemplazar las otras pestañas', async () => {
+    const funcionario: FuncionarioDetalle = {
+      id: 42, rut: '12345678-5', primerNombre: 'Ana', segundoNombre: null, primerApellido: 'Pérez', segundoApellido: null,
+      codigoMethasys: null, telefonoPersonal: null, correoPersonal: null, correoInstitucional: 'ana@gorearaucania.cl',
+      cargo: 'Analista', rolSistema: null, vinculoInstitucional: 'Planta', estadoOperativo: 'Activo', pisoUbicacion: null,
+      fechaIngreso: '2020-01-01', unidad: { idUnidad: 1, nombre: 'Unidad', tipoNivel: 'Departamento', sigla: null, idUnidadPadre: null }, dependenciaJerarquica: null, siglaDependenciaJerarquica: null, jefeDirecto: null,
+    };
+    const historial = { contenido: [{ idTicket: 19, codigoTicket: 'TK261219', asunto: 'Acceso a red', estadoTicket: 'Resuelto',
+      categoria: 'Redes', prioridad: 'Media', fechaCreacion: '2026-12-01T12:00:00Z', idFuncionarioTecnico: 5, tecnicoResponsable: 'Luis Técnico' }],
+      pagina: 0, tamano: 20, totalElementos: 1, totalPaginas: 1 };
+    const api = { obtenerFuncionario: () => of(funcionario), obtenerAccesos: () => of({ funcionarioId: 42, grupos: [] }),
+      historialTicketsSolicitante: vi.fn(() => of(historial)) };
+    await TestBed.configureTestingModule({ imports: [FuncionarioDetailPageComponent], providers: [
+      provideRouter([]), { provide: AuthService, useValue: { usuario: signal({ rol: 'JefeDTI' }) } },
+      { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ id: '42' })), snapshot: { queryParamMap: convertToParamMap({}) } } },
+      { provide: FuncionarioApiService, useValue: api },
+    ] }).compileComponents();
+    const fixture = TestBed.createComponent(FuncionarioDetailPageComponent); fixture.detectChanges();
+    const tab = [...fixture.nativeElement.querySelectorAll('button')].find((button: HTMLButtonElement) => button.textContent.includes('Historial de tickets')) as HTMLButtonElement;
+    expect(tab).toBeTruthy(); tab.click(); fixture.detectChanges();
+    expect(api.historialTicketsSolicitante).toHaveBeenCalledWith(42, 0);
+    expect(fixture.nativeElement.textContent).toContain('TK261219'); expect(fixture.nativeElement.textContent).toContain('Acceso a red');
+    expect(fixture.nativeElement.textContent).toContain('Luis Técnico');
+    expect(fixture.nativeElement.querySelector('a[href="/mesa-soporte/tickets/19"]')).not.toBeNull();
+    expect(fixture.nativeElement.textContent).not.toContain('contenido del correo');
+    expect([...fixture.nativeElement.querySelectorAll('button')].some((button: HTMLButtonElement) => button.textContent.includes('Equipamiento asignado'))).toBe(true);
+    fixture.destroy();
+  });
+
+  it('muestra estado vacío y oculta la pestaña para roles sin acceso a tickets', async () => {
+    const funcionario = { id: 42, rut: 'R42', primerNombre: 'Ana', segundoNombre: null, primerApellido: 'Pérez', segundoApellido: null,
+      codigoMethasys: null, telefonoPersonal: null, correoPersonal: null, correoInstitucional: 'ana@gorearaucania.cl', cargo: 'Analista',
+      rolSistema: null, vinculoInstitucional: 'Planta', estadoOperativo: 'Activo', pisoUbicacion: null, fechaIngreso: '2020-01-01',
+      unidad: null, dependenciaJerarquica: null, siglaDependenciaJerarquica: null, jefeDirecto: null };
+    const api = { obtenerFuncionario: () => of(funcionario), historialTicketsSolicitante: vi.fn(() => of({ contenido: [], pagina: 0, tamano: 20, totalElementos: 0, totalPaginas: 0 })) };
+    await TestBed.configureTestingModule({ imports: [FuncionarioDetailPageComponent], providers: [provideRouter([]),
+      { provide: AuthService, useValue: { usuario: signal({ rol: 'PersonalDTI' }) } },
+      { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ id: '42' })), snapshot: { queryParamMap: convertToParamMap({}) } } },
+      { provide: FuncionarioApiService, useValue: api },
+    ] }).compileComponents();
+    const fixture = TestBed.createComponent(FuncionarioDetailPageComponent); fixture.detectChanges();
+    const tab = [...fixture.nativeElement.querySelectorAll('button')].find((button: HTMLButtonElement) => button.textContent.includes('Historial de tickets')) as HTMLButtonElement;
+    tab.click(); fixture.detectChanges(); expect(fixture.nativeElement.textContent).toContain('Este funcionario aún no tiene tickets asociados como solicitante.'); fixture.destroy();
+    TestBed.resetTestingModule();
+    await TestBed.configureTestingModule({ imports: [FuncionarioDetailPageComponent], providers: [provideRouter([]),
+      { provide: AuthService, useValue: { usuario: signal({ rol: 'Practicante' }) } },
+      { provide: ActivatedRoute, useValue: { paramMap: of(convertToParamMap({ id: '42' })), snapshot: { queryParamMap: convertToParamMap({}) } } },
+      { provide: FuncionarioApiService, useValue: api },
+    ] }).compileComponents();
+    const restricted = TestBed.createComponent(FuncionarioDetailPageComponent); restricted.detectChanges();
+    expect(restricted.nativeElement.textContent).not.toContain('Historial de tickets'); expect(api.historialTicketsSolicitante).toHaveBeenCalledTimes(1); restricted.destroy();
+  });
+});
+
 describe('FuncionarioDetailPageComponent: edición de permisos de carpeta', () => {
   function componenteConCatalogo(sistemas: SistemaAcceso[]): FuncionarioDetailPageComponent {
     const componente = Object.create(FuncionarioDetailPageComponent.prototype) as any;
@@ -155,16 +210,14 @@ describe('FuncionarioDetailPageComponent: edición de permisos de carpeta', () =
     { idAcceso: 802, idSistema: 5, codigoCatalogo: 'RESOURCE-5', nombre: 'Carpeta Dos',
       descripcion: null, estadoSistema: 'Activo', estadoAcceso: 'Habilitado', perfilesHabilitados: [], permisoCarpeta: 'LECTURA Y ESCRITURA' }];
     const componente = componenteConCatalogo(sistemas);
-    const evento = (value: string) => ({ target: { value } }) as unknown as Event;
-
-    componente.cambiarPermisoCarpeta(sistemas[0], evento('LECTURA Y ESCRITURA'));
+    componente.cambiarPermisoCarpeta(sistemas[0], 'LECTURA Y ESCRITURA');
     expect(componente.permisoCarpetaBorrador(sistemas[0])).toBe('LECTURA Y ESCRITURA');
     expect(componente.cambiosPermisosCarpetaPendientes()).toEqual([{
       idAcceso: 801, idSistema: 4, nombreSistema: 'Carpeta Uno',
       permisoAnterior: 'LECTURA', permisoNuevo: 'LECTURA Y ESCRITURA',
     }]);
     expect(componente.cambiosPermisosCarpetaPendientes()).toHaveLength(1);
-    componente.cambiarPermisoCarpeta(sistemas[0], evento('LECTURA'));
+    componente.cambiarPermisoCarpeta(sistemas[0], 'LECTURA');
     expect(componente.cambiosPermisosCarpetaPendientes()).toEqual([]);
   });
 
@@ -180,7 +233,7 @@ describe('FuncionarioDetailPageComponent: edición de permisos de carpeta', () =
 
     expect(componente.mostrarSelectorPermiso(carpeta)).toBe(true);
     expect(componente.permisoCarpetaBorrador(carpeta)).toBe('LECTURA');
-    componente.cambiarPermisoCarpeta(carpeta, { target: { value: 'LECTURA Y ESCRITURA' } } as unknown as Event);
+    componente.cambiarPermisoCarpeta(carpeta, 'LECTURA Y ESCRITURA');
     expect(componente.permisoCarpetaBorrador(carpeta)).toBe('LECTURA Y ESCRITURA');
   });
 
@@ -196,7 +249,7 @@ describe('FuncionarioDetailPageComponent: edición de permisos de carpeta', () =
 
     expect(componente.mostrarSelectorPermiso(carpeta)).toBe(true);
     expect(componente.permisoCarpetaBorrador(carpeta)).toBe('LECTURA');
-    componente.cambiarPermisoCarpeta(carpeta, { target: { value: 'LECTURA Y ESCRITURA' } } as unknown as Event);
+    componente.cambiarPermisoCarpeta(carpeta, 'LECTURA Y ESCRITURA');
     expect(componente.permisoCarpetaBorrador(carpeta)).toBe('LECTURA Y ESCRITURA');
     expect(componente.cambiosPendientes()).toEqual([{
       idSistema: 45, nombreSistema: 'Comunicaciones', estadoAnterior: 'Deshabilitado', estadoNuevo: 'Habilitado',
@@ -210,7 +263,7 @@ describe('FuncionarioDetailPageComponent: edición de permisos de carpeta', () =
     const componente = componenteConCatalogo([carpeta]);
     const toggle = (checked: boolean) => componente.cambiarEstado(carpeta, { target: { checked } } as unknown as Event);
     toggle(true);
-    componente.cambiarPermisoCarpeta(carpeta, { target: { value: 'LECTURA Y ESCRITURA' } } as unknown as Event);
+    componente.cambiarPermisoCarpeta(carpeta, 'LECTURA Y ESCRITURA');
     toggle(false);
     expect(componente.mostrarSelectorPermiso(carpeta)).toBe(false);
     expect(componente.cambiosPendientes()).toEqual([]);

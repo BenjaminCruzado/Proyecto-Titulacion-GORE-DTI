@@ -20,5 +20,6 @@ class AuthRepositoryTest {
         assertTrue(sql.getValue().contains("estado_operativo='Activo'"));
         assertTrue(sql.getValue().contains("password_hash IS NULL"));
         assertTrue(sql.getValue().contains("vinculo_institucional='PRACTICANTE'"));
+        assertTrue(sql.getValue().contains("rol_sistema='JefeDTI'"));
     }
 }

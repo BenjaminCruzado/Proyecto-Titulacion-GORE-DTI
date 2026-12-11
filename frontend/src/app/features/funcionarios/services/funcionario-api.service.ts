@@ -17,6 +17,7 @@ import {
   GrupoCorreoCatalogo,
   UnidadCategoria,
   UnidadOrganizacional,
+  TicketSolicitanteHistorial,
 } from '../models/funcionario.model';
 
 @Injectable({ providedIn: 'root' })
@@ -96,6 +97,11 @@ export class FuncionarioApiService {
 
   obtenerEquipamiento(id: number): Observable<EquipamientoFuncionario> {
     return this.http.get<EquipamientoFuncionario>(`${this.funcionariosUrl}/${id}/equipamiento`);
+  }
+
+  historialTicketsSolicitante(id:number,page=0,size=20):Observable<Pagina<TicketSolicitanteHistorial>> {
+    const params=new HttpParams().set('page',page).set('size',size);
+    return this.http.get<Pagina<TicketSolicitanteHistorial>>(`/api/support/tickets/requester/${id}`,{params});
   }
 
   obtenerAccesos(id: number, modo: 'consulta' | 'edicion' = 'consulta'): Observable<AccesosFuncionario> {

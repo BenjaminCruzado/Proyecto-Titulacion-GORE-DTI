@@ -13,6 +13,8 @@ import {
   GrupoCorreoFuncionario,
   SubgrupoSistema,
   SistemaAcceso,
+  TicketSolicitanteHistorial,
+  Pagina,
 } from '../models/funcionario.model';
 import { FuncionarioApiService } from '../services/funcionario-api.service';
 import { EquipamientoAsignadoComponent } from './equipamiento-asignado.component';
@@ -34,7 +36,7 @@ interface ResumenCambioAcceso {
   perfilesAgregados: string[];
   perfilesQuitados: string[];
 }
-type PestanaFicha = 'generales' | 'accesos' | 'equipamiento';
+type PestanaFicha = 'generales' | 'accesos' | 'equipamiento' | 'tickets';
 
 @Component({
   selector: 'app-funcionario-detail-page',
@@ -72,6 +74,13 @@ type PestanaFicha = 'generales' | 'accesos' | 'equipamiento';
             <span class="material-symbols-outlined" aria-hidden="true">devices</span>
             Equipamiento asignado
           </button>
+          @if (puedeConsultarTickets()) {
+            <button type="button" [class.selected]="pestana() === 'tickets'"
+                    [attr.aria-selected]="pestana() === 'tickets'" (click)="seleccionarPestana('tickets')">
+              <span class="material-symbols-outlined" aria-hidden="true">confirmation_number</span>
+              Historial de tickets
+            </button>
+          }
         </nav>
 
         @if (pestana() === 'generales') {
@@ -259,8 +268,20 @@ type PestanaFicha = 'generales' | 'accesos' | 'equipamiento';
               </div>
             }
           </section>
-        } @else {
+        } @else if (pestana() === 'equipamiento') {
           <app-equipamiento-asignado [funcionarioId]="item.id" [funcionarioEstado]="item.estadoOperativo" />
+        } @else if (pestana() === 'tickets') {
+          <section class="ticket-history-section" aria-labelledby="ticket-history-title">
+            <header class="section-heading"><div><h2 id="ticket-history-title"><span class="material-symbols-outlined" aria-hidden="true">confirmation_number</span>Historial de tickets</h2><p>Solicitudes de soporte asociadas a {{ nombreCompleto(item) }} como solicitante.</p></div><span>{{ ticketHistory()?.totalElementos ?? 0 }} tickets</span></header>
+            @if (cargandoTickets()) { <p class="ticket-history-status" role="status">Cargando historial…</p> }
+            @else if (errorTickets()) { <div class="ticket-history-status" role="alert"><p>No fue posible cargar el historial de tickets.</p><button class="button secondary" type="button" (click)="cargarHistorialTickets(item.id)">Intentar nuevamente</button></div> }
+            @else if (ticketHistory()?.contenido?.length) {
+              <div class="ticket-history-table-wrap"><table class="ticket-history-table"><thead><tr><th>Código</th><th>Asunto</th><th>Estado</th><th>Categoría</th><th>Prioridad</th><th>Creación</th><th>Técnico</th></tr></thead><tbody>
+                @for (ticket of ticketHistory()!.contenido; track ticket.idTicket) { <tr><td><a [routerLink]="['/mesa-soporte/tickets',ticket.idTicket]">{{ ticket.codigoTicket }}</a></td><td>{{ ticket.asunto || '(Sin asunto)' }}</td><td><span class="ticket-state" [attr.data-state]="ticket.estadoTicket">{{ ticket.estadoTicket }}</span></td><td>{{ ticket.categoria || 'Sin categoría' }}</td><td>{{ ticket.prioridad || 'Sin prioridad' }}</td><td>{{ ticket.fechaCreacion | date:'dd-MM-yyyy HH:mm' }}</td><td>{{ ticket.tecnicoResponsable || 'Sin asignar' }}</td></tr> }
+              </tbody></table></div>
+              <nav class="ticket-history-pagination" aria-label="Paginación del historial de tickets"><button class="button secondary" type="button" (click)="cambiarPaginaTickets(-1)" [disabled]="paginaTickets()===0">Anterior</button><span>Página {{ paginaTickets()+1 }} de {{ ticketHistory()?.totalPaginas || 1 }}</span><button class="button secondary" type="button" (click)="cambiarPaginaTickets(1)" [disabled]="paginaTickets()+1>=(ticketHistory()?.totalPaginas || 0)">Siguiente</button></nav>
+            } @else { <div class="empty"><span class="material-symbols-outlined" aria-hidden="true">inbox</span><p>Este funcionario aún no tiene tickets asociados como solicitante.</p></div> }
+          </section>
         }
       }
 
@@ -448,6 +469,19 @@ type PestanaFicha = 'generales' | 'accesos' | 'equipamiento';
     .error { color: #b42318; } .overlay { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; padding: 1rem; background: #10182899; }
     .confirm-dialog { max-width: 620px; width: 100%; max-height: 85vh; overflow: auto; background: white; border-radius: .8rem; padding: 1.4rem; box-shadow: 0 20px 40px #10182833; }
     .confirm-dialog h2 { margin-bottom: .8rem; } .confirm-dialog li { margin: .45rem 0; } .end { justify-content: flex-end; margin-top: 1.2rem; }
+    .ticket-history-section { padding: 1.25rem; border: 1px solid #e4e7ec; border-radius: .75rem; background: #fff; }
+    .ticket-history-section .section-heading { display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:1rem; }
+    .ticket-history-section h2 { display:flex;align-items:center;gap:.5rem;margin:0;color:#101828;font-size:1.15rem; }
+    .ticket-history-section h2 .material-symbols-outlined { color:#175cd3; }
+    .ticket-history-section .section-heading p { margin:.35rem 0 0;color:#667085;font-size:.88rem; }
+    .ticket-history-table-wrap { overflow-x:auto;border:1px solid #eaecf0;border-radius:.55rem; }
+    .ticket-history-table { width:100%;min-width:760px;border-collapse:collapse;text-align:left; }
+    .ticket-history-table th,.ticket-history-table td { padding:.7rem;border-bottom:1px solid #eaecf0;font-size:.83rem; }
+    .ticket-history-table th { background:#f9fafb;color:#667085;font-size:.72rem;text-transform:uppercase; }
+    .ticket-history-table a { color:#175cd3;font-weight:650; }
+    .ticket-history-pagination { display:flex;justify-content:center;align-items:center;gap:1rem;margin-top:1rem;color:#667085;font-size:.84rem; }
+    .ticket-history-status { padding:.8rem 0;color:#667085; }
+    .ticket-state { display:inline-block;padding:.2rem .55rem;border-radius:999px;background:#f2f4f7;color:#344054;font-size:.75rem;font-weight:650;white-space:nowrap; }
     @media (max-width: 650px) { .detail-page { padding: 1rem; } .section-heading { align-items: flex-start; flex-direction: column; } .system-row { margin-left: .35rem; } }
   `],
 })
@@ -461,8 +495,11 @@ export class FuncionarioDetailPageComponent implements OnInit {
   readonly cargando = signal(true);
   readonly error = signal(false);
   readonly pestana = signal<PestanaFicha>('generales');
+  readonly ticketHistory=signal<Pagina<TicketSolicitanteHistorial>|null>(null);
+  readonly paginaTickets=signal(0);readonly cargandoTickets=signal(false);readonly errorTickets=signal(false);private ticketHistoryLoadedFor:number|null=null;
 
   puedeGestionar(): boolean { return this.auth.usuario()?.rol === 'PersonalDTI'; }
+  puedeConsultarTickets():boolean {const role=this.auth.usuario()?.rol;return role==='PersonalDTI'||role==='JefeDTI';}
   readonly accesos = signal<AccesosFuncionario | null>(null);
   readonly catalogo = signal<AccesosFuncionario | null>(null);
   readonly cargandoAccesos = signal(false);
@@ -511,6 +548,19 @@ export class FuncionarioDetailPageComponent implements OnInit {
     this.pestana.set(tab);
     this.mensaje.set('');
     if (tab === 'accesos' && !this.accesos() && !this.cargandoAccesos()) this.cargarConsulta();
+    if (tab === 'tickets' && this.funcionario() && this.ticketHistoryLoadedFor!==this.funcionario()!.id) this.cargarHistorialTickets(this.funcionario()!.id);
+  }
+
+  cargarHistorialTickets(id:number):void {
+    this.cargandoTickets.set(true);this.errorTickets.set(false);
+    this.api.historialTicketsSolicitante(id,this.paginaTickets()).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next:value=>{this.ticketHistory.set(value);this.ticketHistoryLoadedFor=id;this.cargandoTickets.set(false);},
+      error:()=>{this.cargandoTickets.set(false);this.errorTickets.set(true);},
+    });
+  }
+  cambiarPaginaTickets(delta:number):void {
+    const next=this.paginaTickets()+delta;if(next<0||next>=(this.ticketHistory()?.totalPaginas??0))return;
+    this.paginaTickets.set(next);const id=this.funcionario()?.id;if(id)this.cargarHistorialTickets(id);
   }
 
   iniciarEdicion(id: number): void {

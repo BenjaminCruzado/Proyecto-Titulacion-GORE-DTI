@@ -6,7 +6,7 @@ export interface UsuarioAutenticado {
   idFuncionario: number;
   correoInstitucional: string;
   nombre: string;
-  rol: 'PersonalDTI' | 'Practicante';
+  rol: 'PersonalDTI' | 'JefeDTI' | 'Practicante';
 }
 
 @Injectable({ providedIn: 'root' })

@@ -251,3 +251,8 @@ export interface InterfazRed {
   direccionMac: string | null;
   direccionIp: string | null;
 }
+
+export interface TicketSolicitanteHistorial {
+  idTicket:number;codigoTicket:string;asunto:string;estadoTicket:'Nuevo'|'En Progreso'|'Resuelto'|'Descartado';
+  categoria:string|null;prioridad:string|null;fechaCreacion:string;idFuncionarioTecnico:number|null;tecnicoResponsable:string|null;
+}

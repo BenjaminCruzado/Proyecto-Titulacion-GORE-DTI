@@ -26,7 +26,8 @@ public class CurrentRoleFilter extends OncePerRequestFilter {
                     SELECT id_funcionario, correo_institucional,
                       concat_ws(' ',primer_nombre,segundo_nombre,primer_apellido,segundo_apellido) nombre,
                       CASE WHEN id_unidad_org=10 THEN CASE WHEN vinculo_institucional='PRACTICANTE'::public.funcionario_vinculo
-                           THEN 'Practicante' ELSE 'PersonalDTI' END ELSE NULL END rol,
+                           THEN 'Practicante' WHEN rol_sistema='JefeDTI'::public.funcionario_rol_sistema
+                           THEN 'JefeDTI' ELSE 'PersonalDTI' END ELSE NULL END rol,
                       estado_operativo::text estado
                     FROM public.funcionario WHERE id_funcionario=?
                     """, (rs,n)->new CurrentUser(rs.getInt("id_funcionario"),rs.getString("correo_institucional"),
@@ -43,12 +44,18 @@ public class CurrentRoleFilter extends OncePerRequestFilter {
                         || !current.name().equals(old.nombre())) {
                     var auth = UsernamePasswordAuthenticationToken.authenticated(
                             new FuncionarioPrincipal(current.id(),current.email(),current.name(),current.role(),old.passwordHash()),
-                            null, List.of(new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_"+current.role())));
+                            null, authorities(current.role()));
                     auth.setDetails(new WebAuthenticationDetailsSource().buildDetails(request)); context.setAuthentication(auth);
                 }
             }
         }
         chain.doFilter(request,response);
+    }
+    static List<org.springframework.security.core.GrantedAuthority> authorities(String role) {
+        if ("JefeDTI".equals(role)) return List.of(
+                new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_JefeDTI"),
+                new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_PersonalDTI"));
+        return List.of(new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_"+role));
     }
     private record CurrentUser(Integer id,String email,String name,String role,String status){}
 }

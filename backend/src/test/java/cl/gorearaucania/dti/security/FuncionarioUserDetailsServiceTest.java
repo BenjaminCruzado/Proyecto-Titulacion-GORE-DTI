@@ -19,6 +19,11 @@ class FuncionarioUserDetailsServiceTest {
         assertEquals("Practicante", FuncionarioUserDetailsService.rolDerivado(funcionario(10,"PRACTICANTE")));
         assertNull(FuncionarioUserDetailsService.rolDerivado(funcionario(11,"PRACTICANTE")));
     }
+    @Test void conservaLaDistincionJefeDtiEnUnidadDiez() {
+        FuncionarioEntity jefe=funcionario(10,"CONTRATA");when(jefe.getRolSistema()).thenReturn("JefeDTI");
+        assertEquals("JefeDTI",FuncionarioUserDetailsService.rolDerivado(jefe));
+        assertEquals("PersonalDTI",FuncionarioUserDetailsService.rolDerivado(funcionario(10,"CONTRATA")));
+    }
 
     @Test void cargaCuentaActivaYActualizaRolAntesDeAutenticar() {
         FuncionarioRepository repository=mock(FuncionarioRepository.class); JdbcTemplate jdbc=mock(JdbcTemplate.class);
@@ -33,6 +38,16 @@ class FuncionarioUserDetailsServiceTest {
         verify(jdbc).update(contains("UPDATE public.funcionario SET rol_sistema"),eq("p@gore.cl"));
     }
 
+    @Test void cargaJefeDtiSinRebajarloAPersonalDti() {
+        FuncionarioRepository repository=mock(FuncionarioRepository.class);JdbcTemplate jdbc=mock(JdbcTemplate.class);
+        FuncionarioEntity f=funcionario(10,"CONTRATA");when(f.getIdFuncionario()).thenReturn(19);when(f.getCorreoInstitucional()).thenReturn("jefe@gore.cl");
+        when(f.getPrimerNombre()).thenReturn("Jefe");when(f.getPrimerApellido()).thenReturn("DTI");when(f.getRolSistema()).thenReturn("JefeDTI");
+        when(f.getEstadoOperativo()).thenReturn("Activo");when(f.getPasswordHash()).thenReturn("bcrypt");when(repository.findByCorreoInstitucionalIgnoreCase("jefe@gore.cl")).thenReturn(Optional.of(f));
+        var principal=(FuncionarioPrincipal)new FuncionarioUserDetailsService(repository,jdbc).loadUserByUsername("jefe@gore.cl");
+        assertEquals("JefeDTI",principal.rol());assertTrue(principal.getAuthorities().stream().anyMatch(a->a.getAuthority().equals("ROLE_JefeDTI")));
+        assertTrue(principal.getAuthorities().stream().anyMatch(a->a.getAuthority().equals("ROLE_PersonalDTI")));
+    }
+
     @Test void rechazaEstadoNoActivo() {
         FuncionarioRepository repository=mock(FuncionarioRepository.class); JdbcTemplate jdbc=mock(JdbcTemplate.class);
         FuncionarioEntity f=funcionario(10,"CONTRATA");
@@ -40,6 +55,12 @@ class FuncionarioUserDetailsServiceTest {
         when(f.getEstadoOperativo()).thenReturn("Desactivado"); when(f.getPasswordHash()).thenReturn("bcrypt");
         when(repository.findByCorreoInstitucionalIgnoreCase("x@gore.cl")).thenReturn(Optional.of(f));
         assertThrows(UsernameNotFoundException.class,()->new FuncionarioUserDetailsService(repository,jdbc).loadUserByUsername("x@gore.cl"));
+    }
+
+    @Test void autoridadDeJefeConservaElRolYHeredaPermisosDtiExistentes() {
+        FuncionarioPrincipal jefe=new FuncionarioPrincipal(4,"jefe@gore.cl","Jefe DTI","JefeDTI","hash");
+        assertTrue(jefe.getAuthorities().stream().anyMatch(a->a.getAuthority().equals("ROLE_JefeDTI")));
+        assertTrue(jefe.getAuthorities().stream().anyMatch(a->a.getAuthority().equals("ROLE_PersonalDTI")));
     }
 
     private static FuncionarioEntity funcionario(int unit,String vinculo) {

@@ -51,7 +51,9 @@ public class AuthRepository {
         return jdbc.update("""
                 UPDATE public.funcionario SET password_hash=?,
                   rol_sistema=CASE WHEN vinculo_institucional='PRACTICANTE'::public.funcionario_vinculo
-                    THEN 'Practicante'::public.funcionario_rol_sistema ELSE 'PersonalDTI'::public.funcionario_rol_sistema END,
+                    THEN 'Practicante'::public.funcionario_rol_sistema
+                    WHEN rol_sistema='JefeDTI'::public.funcionario_rol_sistema THEN 'JefeDTI'::public.funcionario_rol_sistema
+                    ELSE 'PersonalDTI'::public.funcionario_rol_sistema END,
                   fecha_actualizacion=NOW()
                 WHERE id_funcionario=? AND id_unidad_org=10
                   AND estado_operativo='Activo'::public.funcionario_estado_operativo AND password_hash IS NULL

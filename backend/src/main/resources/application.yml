@@ -90,6 +90,23 @@ rfcon01:
     enabled: ${RFCON_TEST_DATA_RESET_ENABLED:false}
 
 google:
+  support-gmail:
+    enabled: ${SUPPORT_GMAIL_ENABLED:false}
+    client-id: ${SUPPORT_GMAIL_CLIENT_ID:}
+    client-secret: ${SUPPORT_GMAIL_CLIENT_SECRET:}
+    redirect-uri: ${SUPPORT_GMAIL_REDIRECT_URI:http://localhost:8080/api/support/gmail/callback}
+    mailbox: ${SUPPORT_GMAIL_MAILBOX:}
+    encryption-key: ${SUPPORT_GMAIL_TOKEN_ENCRYPTION_KEY:}
+    own-addresses: ${SUPPORT_GMAIL_OWN_ADDRESSES:}
+    group-address: ${SUPPORT_GMAIL_GROUP_ADDRESS:soporte@gorearaucania.cl}
+    ingestion:
+      enabled: ${SUPPORT_GMAIL_INGESTION_ENABLED:false}
+      fixed-delay-millis: ${SUPPORT_GMAIL_INGESTION_DELAY_MS:30000}
+      page-size: ${SUPPORT_GMAIL_RECONCILE_PAGE_SIZE:10}
+      history-page-size: ${SUPPORT_GMAIL_HISTORY_PAGE_SIZE:250}
+      batch-size: ${SUPPORT_GMAIL_INGESTION_BATCH_SIZE:20}
+      lease-seconds: ${SUPPORT_GMAIL_INGESTION_LEASE_SECONDS:600}
+      retry-delay-seconds: ${SUPPORT_GMAIL_INGESTION_RETRY_DELAY_SECONDS:60}
   drive:
     client-id: ${GOOGLE_DRIVE_CLIENT_ID:}
     client-secret: ${GOOGLE_DRIVE_CLIENT_SECRET:}
@@ -117,3 +134,15 @@ google:
         max-pages: ${GOOGLE_DRIVE_OCR_MAX_PAGES:200}
         min-page-text-chars: ${GOOGLE_DRIVE_OCR_MIN_PAGE_TEXT_CHARS:20}
         max-image-pixels: ${GOOGLE_DRIVE_OCR_MAX_IMAGE_PIXELS:25000000}
+
+support:
+  ticket-data-reset:
+    enabled: ${SUPPORT_TICKET_RESET_ENABLED:false}
+  ticket-notifications:
+    enabled: ${SUPPORT_GMAIL_NOTIFICATIONS_ENABLED:false}
+    fixed-delay: ${SUPPORT_GMAIL_NOTIFICATIONS_DELAY_MS:15000}
+  gmail-label-sync:
+    enabled: ${SUPPORT_GMAIL_LABEL_SYNC_ENABLED:false}
+    fixed-delay-ms: ${SUPPORT_GMAIL_LABEL_SYNC_DELAY_MS:5000}
+    batch-size: ${SUPPORT_GMAIL_LABEL_SYNC_BATCH_SIZE:20}
+    lease-seconds: ${SUPPORT_GMAIL_LABEL_SYNC_LEASE_SECONDS:600}

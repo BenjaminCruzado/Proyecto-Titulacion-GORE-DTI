@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Prueba de correo - Mesa de Soporte</title>
+  <style>
+    :root { color-scheme: light; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; color: #172b4d; background: #f3f6fa; }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 32px 16px; }
+    main { max-width: 680px; margin: 0 auto; padding: 28px; background: white; border: 1px solid #dce3ec; border-radius: 12px; box-shadow: 0 8px 28px #14243a12; }
+    h1 { margin: 0 0 22px; font-size: clamp(1.4rem, 4vw, 1.9rem); }
+    .sender { margin-bottom: 22px; padding: 14px 16px; background: #f1f5f9; border-radius: 8px; line-height: 1.6; }
+    .sender strong { display: block; }
+    label { display: block; margin: 16px 0 6px; font-weight: 650; }
+    input, textarea { width: 100%; padding: 11px 12px; border: 1px solid #b8c4d3; border-radius: 7px; font: inherit; }
+    textarea { min-height: 150px; resize: vertical; }
+    input:focus, textarea:focus { outline: 3px solid #1d70c933; border-color: #1d70c9; }
+    button { margin-top: 20px; padding: 12px 18px; border: 0; border-radius: 7px; color: white; background: #0756a3; font: inherit; font-weight: 700; cursor: pointer; }
+    button:hover:not(:disabled) { background: #064782; }
+    button:disabled { opacity: .6; cursor: wait; }
+    #result { margin-top: 18px; padding: 12px 14px; border-radius: 7px; white-space: pre-wrap; }
+    #result:empty { display: none; }
+    #result.success { color: #14532d; background: #dcfce7; }
+    #result.error { color: #7f1d1d; background: #fee2e2; }
+    #result.info { color: #1e3a8a; background: #dbeafe; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Prueba de correo - Mesa de Soporte</h1>
+    <section class="sender" aria-label="Remitente configurado">
+      <strong>Nombre: Mesa de Soporte</strong>
+      <span>Dirección: <span id="mailbox">__SUPPORT_GMAIL_MAILBOX__</span></span>
+    </section>
+    <form id="email-form">
+      <label for="recipient">Correo destinatario</label>
+      <input id="recipient" name="recipient" type="email" maxlength="320" autocomplete="email" required>
+
+      <label for="subject">Asunto</label>
+      <input id="subject" name="subject" type="text" maxlength="998" value="Prueba de envío - Mesa de Soporte" required>
+
+      <label for="body">Mensaje</label>
+      <textarea id="body" name="body" maxlength="10000" required>Este es un correo de prueba de la Mesa de Soporte.</textarea>
+
+      <button id="send" type="submit">Enviar correo de prueba</button>
+    </form>
+    <div id="result" role="status" aria-live="polite"></div>
+  </main>
+  <script>
+    const form = document.getElementById('email-form');
+    const button = document.getElementById('send');
+    const result = document.getElementById('result');
+
+    function cookieValue(name) {
+      const prefix = `${name}=`;
+      const item = document.cookie.split('; ').find(value => value.startsWith(prefix));
+      return item ? decodeURIComponent(item.substring(prefix.length)) : '';
+    }
+
+    function showResult(message, kind) {
+      result.textContent = message;
+      result.className = kind;
+    }
+
+    async function errorMessage(response) {
+      if (response.status === 401) return 'La sesión no está autenticada o venció. Inicia sesión en la plataforma y vuelve a abrir esta página.';
+      if (response.status === 403) return 'Acceso denegado. Verifica que tu sesión tenga rol PersonalDTI y que la solicitud incluya CSRF.';
+      try {
+        const data = await response.json();
+        return data.detail || data.message || data.error || `No se pudo enviar el correo (HTTP ${response.status}).`;
+      } catch (_) {
+        return `No se pudo enviar el correo (HTTP ${response.status}).`;
+      }
+    }
+
+    form.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (button.disabled || !form.reportValidity()) return;
+      const recipient = document.getElementById('recipient').value.trim();
+      if (!window.confirm(`¿Enviar el correo de prueba a ${recipient}?`)) return;
+
+      button.disabled = true;
+      showResult('Enviando correo…', 'info');
+      try {
+        const csrfResponse = await fetch('/api/auth/csrf', { credentials: 'same-origin' });
+        if (!csrfResponse.ok) throw new Error(await errorMessage(csrfResponse));
+        const csrf = await csrfResponse.json();
+        const token = cookieValue('XSRF-TOKEN');
+        if (!token) throw new Error('No se encontró el token CSRF de la sesión. Recarga la página e inténtalo de nuevo.');
+
+        const response = await fetch('/api/support/gmail/send', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json', [csrf.headerName]: token },
+          body: JSON.stringify({
+            recipient,
+            subject: document.getElementById('subject').value.trim(),
+            body: document.getElementById('body').value
+          })
+        });
+        if (!response.ok) throw new Error(await errorMessage(response));
+        const sent = await response.json();
+        showResult(`Correo enviado correctamente. Identificador: ${sent.messageId || '(no informado)'}`, 'success');
+      } catch (error) {
+        showResult(error.message || 'Ocurrió un error al enviar el correo.', 'error');
+      } finally {
+        button.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>

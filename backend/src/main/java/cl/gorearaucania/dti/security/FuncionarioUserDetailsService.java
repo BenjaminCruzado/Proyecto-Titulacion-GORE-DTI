@@ -19,6 +19,7 @@ public class FuncionarioUserDetailsService implements UserDetailsService {
         jdbc.update("""
                 UPDATE public.funcionario SET rol_sistema=CASE
                   WHEN id_unidad_org=10 AND vinculo_institucional='PRACTICANTE'::public.funcionario_vinculo THEN 'Practicante'::public.funcionario_rol_sistema
+                  WHEN id_unidad_org=10 AND rol_sistema='JefeDTI'::public.funcionario_rol_sistema THEN 'JefeDTI'::public.funcionario_rol_sistema
                   WHEN id_unidad_org=10 THEN 'PersonalDTI'::public.funcionario_rol_sistema
                   ELSE NULL END
                 WHERE lower(btrim(correo_institucional))=lower(btrim(?))
@@ -38,7 +39,8 @@ public class FuncionarioUserDetailsService implements UserDetailsService {
 
     static String rolDerivado(FuncionarioEntity f) {
         if (f.getUnidadOrganizacional() == null || !Integer.valueOf(10).equals(f.getUnidadOrganizacional().getIdUnidadOrg())) return null;
-        return "PRACTICANTE".equals(f.getVinculoInstitucional()) ? "Practicante" : "PersonalDTI";
+        if ("PRACTICANTE".equals(f.getVinculoInstitucional())) return "Practicante";
+        return "JefeDTI".equals(f.getRolSistema()) ? "JefeDTI" : "PersonalDTI";
     }
     private static String nombre(FuncionarioEntity f) {
         return java.util.stream.Stream.of(f.getPrimerNombre(), f.getSegundoNombre(), f.getPrimerApellido(), f.getSegundoApellido())

@@ -1,0 +1,79 @@
+<main class="dashboard-page">
+  <header class="dashboard-header">
+    <div class="title-block">
+      <p class="eyebrow">Módulo 4 · Mesa de Soporte</p>
+      <h1>Dashboard técnico</h1>
+      <p class="subtitle">Volumen de solicitudes, tiempos de resolución y carga del equipo.</p>
+    </div>
+    <div class="period-summary" aria-live="polite">
+      <span class="material-symbols-outlined" aria-hidden="true">calendar_month</span>
+      <div><small>Período consultado</small><strong>{{periodLabel()||'Selecciona un período'}}</strong></div>
+    </div>
+  </header>
+  <app-support-alerts-panel />
+
+  <section class="period-panel" aria-label="Filtros del período">
+    <div class="period-tabs" role="group" aria-label="Período rápido">
+      <button type="button" [class.selected]="mode()==='MES_ACTUAL'" (click)="selectMode('MES_ACTUAL')">Mes actual</button>
+      <button type="button" [class.selected]="mode()==='POR_MES'" (click)="selectMode('POR_MES')">Por mes</button>
+      <button type="button" [class.selected]="mode()==='TRIMESTRE'" (click)="selectMode('TRIMESTRE')">Último trimestre</button>
+      <button type="button" [class.selected]="mode()==='ANIO'" (click)="selectMode('ANIO')">Año en curso</button>
+      <button type="button" [class.selected]="mode()==='PERSONALIZADO'" (click)="selectMode('PERSONALIZADO')">Personalizado</button>
+    </div>
+    @if(mode()==='POR_MES'){
+      <label class="date-field month-field"><span>Mes y año</span><input type="month" [value]="selectedMonth()" [max]="today.slice(0,7)" (change)="monthChanged($any($event.target).value)"></label>
+    }
+    @if(mode()==='PERSONALIZADO'){
+      <div class="custom-dates">
+        <label class="date-field"><span>Desde</span><input type="date" [value]="customFrom()" [max]="today" (change)="customDateChanged('from',$any($event.target).value)"></label>
+        <label class="date-field"><span>Hasta</span><input type="date" [value]="customTo()" [max]="today" (change)="customDateChanged('to',$any($event.target).value)"></label>
+      </div>
+    }
+    @if(rangeError()){<p class="range-error" role="alert">{{rangeError()}}</p>}
+  </section>
+
+  @if(loading()){<div class="loading-state" role="status"><span class="spinner" aria-hidden="true"></span>Cargando métricas del período…</div>}
+  @if(error()){
+    <section class="error-state" role="alert"><span class="material-symbols-outlined" aria-hidden="true">cloud_off</span><div><strong>No fue posible cargar el Dashboard</strong><p>{{error()}}</p></div><button type="button" (click)="retry()">Reintentar</button></section>
+  }
+
+  @if(data();as d){
+    <section class="kpi-grid" aria-label="Indicadores del período">
+      <article class="kpi-card total"><div class="kpi-icon"><span class="material-symbols-outlined" aria-hidden="true">confirmation_number</span></div><div class="kpi-label">Total de tickets creados</div><strong class="kpi-value">{{d.kpis.totalTicketsCreados}}</strong><p class="kpi-note">Solicitudes convertidas a ticket durante el período</p>@if(d.kpis.totalTicketsCreados||d.comparacion.kpis.totalTicketsCreados){<small class="comparison">{{variation(d.kpis.totalTicketsCreados,d.comparacion.kpis.totalTicketsCreados)}}</small>}</article>
+      <article class="kpi-card discard"><div class="kpi-icon"><span class="material-symbols-outlined" aria-hidden="true">mark_email_read</span></div><div class="kpi-label">Correos descartados</div><strong class="kpi-value">{{d.kpis.correosDescartados}}</strong><p class="kpi-note">Decisión explícita de un funcionario · fecha de decisión</p>@if(d.kpis.correosDescartados||d.comparacion.kpis.correosDescartados){<small class="comparison">{{variation(d.kpis.correosDescartados,d.comparacion.kpis.correosDescartados)}}</small>}</article>
+      <article class="kpi-card blue"><div class="kpi-icon"><span class="material-symbols-outlined" aria-hidden="true">mark_email_unread</span></div><div class="kpi-label">Tickets nuevos</div><strong class="kpi-value">{{d.kpis.nuevosCreadosAbiertos}}</strong><p class="kpi-note">Creados en el período · actualmente Nuevo</p>@if(d.kpis.nuevosCreadosAbiertos||d.comparacion.kpis.nuevosCreadosAbiertos){<small class="comparison">{{variation(d.kpis.nuevosCreadosAbiertos,d.comparacion.kpis.nuevosCreadosAbiertos)}}</small>}</article>
+      <article class="kpi-card amber"><div class="kpi-icon"><span class="material-symbols-outlined" aria-hidden="true">support_agent</span></div><div class="kpi-label">Tickets en progreso</div><strong class="kpi-value">{{d.kpis.creadosEnProceso}}</strong><p class="kpi-note">Creados en el período · actualmente En Progreso</p>@if(d.kpis.creadosEnProceso||d.comparacion.kpis.creadosEnProceso){<small class="comparison">{{variation(d.kpis.creadosEnProceso,d.comparacion.kpis.creadosEnProceso)}}</small>}</article>
+      <article class="kpi-card green"><div class="kpi-icon"><span class="material-symbols-outlined" aria-hidden="true">task_alt</span></div><div class="kpi-label">Resueltos en el período</div><strong class="kpi-value">{{d.kpis.resueltosEnElPeriodo}}</strong><p class="kpi-note">Resueltos actualmente · por fecha de resolución</p>@if(d.kpis.resueltosEnElPeriodo||d.comparacion.kpis.resueltosEnElPeriodo){<small class="comparison">{{variation(d.kpis.resueltosEnElPeriodo,d.comparacion.kpis.resueltosEnElPeriodo)}}</small>}</article>
+      <article class="kpi-card violet"><div class="kpi-icon"><span class="material-symbols-outlined" aria-hidden="true">schedule</span></div><div class="kpi-label">Tiempo promedio de resolución</div><strong class="kpi-value">{{hours(d.kpis.tiempoPromedioResolucionHoras)}}</strong><p class="kpi-note">{{d.kpis.ticketsIncluidosEnPromedio}} tickets actualmente resueltos</p>@if(d.kpis.tiempoPromedioResolucionHoras!==null){<small class="comparison">{{d.comparacion.kpis.ticketsIncluidosEnPromedio?variation(d.kpis.tiempoPromedioResolucionHoras,d.comparacion.kpis.tiempoPromedioResolucionHoras??0)+' en horas':'Sin base de comparación en el período anterior'}}</small>}</article>
+    </section>
+
+    <section class="chart-grid" aria-label="Métricas y gráficos">
+      <article class="chart-card"><header><div><p class="chart-kicker">Volumen histórico</p><h2>Tickets por categoría</h2><p>Solicitudes creadas en el período seleccionado.</p></div><span class="material-symbols-outlined chart-icon" aria-hidden="true">category</span></header>
+        @if(d.porCategoria.length){<div class="chart-wrap doughnut"><canvas baseChart type="doughnut" [data]="categoryData()" [options]="doughnutOptions" aria-label="Distribución de tickets por categoría"></canvas></div>}@else{<div class="chart-empty">Sin tickets para este período.</div>}
+      </article>
+      <article class="chart-card"><header><div><p class="chart-kicker">Volumen histórico</p><h2>Tickets por prioridad</h2><p>Distribución según prioridad registrada.</p></div><span class="material-symbols-outlined chart-icon" aria-hidden="true">flag</span></header>
+        @if(d.porPrioridad.length){<div class="chart-wrap doughnut"><canvas baseChart type="doughnut" [data]="priorityData()" [options]="doughnutOptions" aria-label="Distribución de tickets por prioridad"></canvas></div>}@else{<div class="chart-empty">Sin tickets para este período.</div>}
+      </article>
+      <article class="chart-card chart-wide"><header><div><p class="chart-kicker">Tendencia temporal</p><h2>Tickets creados, resueltos y correos descartados</h2><p>Se agrupan por fecha de creación, resolución efectiva o decisión explícita de descarte del correo.</p></div><span class="material-symbols-outlined chart-icon" aria-hidden="true">monitoring</span></header>
+        @if(d.evolucion.length){<div class="chart-wrap trend"><canvas baseChart type="line" [data]="trendData()" [options]="lineOptions" aria-label="Evolución de tickets creados, resueltos y correos descartados"></canvas></div>}@else{<div class="chart-empty">Sin actividad para este período.</div>}
+      </article>
+      <article class="chart-card chart-wide workload-card"><header><div><p class="chart-kicker">Fotografía del estado actual</p><h2>Carga actual por técnico</h2><p>Solo tickets En Progreso asignados a su responsable actual. Los tickets Nuevo se agrupan en Sin asignación. No depende del período.</p></div><span class="material-symbols-outlined chart-icon" aria-hidden="true">groups</span></header>
+        @if(d.cargaActualPorTecnico.length){<div class="workload-legend" aria-label="Leyenda de carga"><span><i class="legend-swatch technician"></i>Técnicos responsables</span><span><i class="legend-swatch unassigned"></i>Sin asignación · Nuevo</span><span><i class="legend-swatch missing-tech"></i>Sin técnico asignado · En Progreso</span></div><div class="chart-wrap workload" [style.--workload-count]="d.cargaActualPorTecnico.length"><canvas baseChart type="bar" [data]="workloadData()" [options]="horizontalBarOptions" aria-label="Carga actual por técnico"></canvas></div>}@else{<div class="chart-empty">No hay tickets Nuevo ni En Progreso.</div>}
+      </article>
+      <article class="chart-card chart-wide"><header><div><p class="chart-kicker">Tickets actualmente resueltos</p><h2>Promedio por categoría</h2><p>Horas entre creación y resolución efectiva. {{d.kpis.ticketsIncluidosEnPromedio}} tickets en el período.</p></div><span class="material-symbols-outlined chart-icon" aria-hidden="true">timelapse</span></header>
+        @if(d.tiempoPorCategoria.length){<div class="chart-wrap comparison-chart" [style.--comparison-count]="d.tiempoPorCategoria.length"><canvas baseChart type="bar" [data]="resolutionCategoryData()" [options]="hoursOptions" aria-label="Tiempo promedio de resolución por categoría"></canvas></div>}@else{<div class="chart-empty">No hay tickets resueltos válidos para calcular este promedio.</div>}
+      </article>
+      <article class="chart-card"><header><div><p class="chart-kicker">Tickets actualmente resueltos</p><h2>Promedio por prioridad</h2><p>Horas hasta la resolución efectiva.</p></div><span class="material-symbols-outlined chart-icon" aria-hidden="true">priority_high</span></header>
+        @if(d.tiempoPorPrioridad.length){<div class="chart-wrap comparison-chart" [style.--comparison-count]="d.tiempoPorPrioridad.length"><canvas baseChart type="bar" [data]="resolutionPriorityData()" [options]="hoursOptions" aria-label="Tiempo promedio de resolución por prioridad"></canvas></div>}@else{<div class="chart-empty">Sin datos de resolución.</div>}
+      </article>
+      <article class="chart-card chart-wide"><header><div><p class="chart-kicker">Responsable asignado al resolver</p><h2>Tiempo de resolución por técnico responsable</h2><p>Desde la última asignación o reasignación hasta la resolución. El técnico que ejecutó la acción queda solo como dato de auditoría.</p></div><span class="material-symbols-outlined chart-icon" aria-hidden="true">person_check</span></header>
+        @if(resolutionOwnerData().labels?.length){<div class="chart-wrap comparison-chart" [style.--comparison-count]="resolutionOwnerData().labels?.length"><canvas baseChart type="bar" [data]="resolutionOwnerData()" [options]="hoursOptions" aria-label="Tiempo promedio de resolución por técnico responsable"></canvas></div>}@else{<div class="chart-empty">No hay fechas confiables de asignación para calcular el promedio por responsable.</div>}
+        <div class="owner-table-wrap"><table class="owner-table"><thead><tr><th scope="col">Técnico responsable</th><th scope="col">Tickets resueltos</th><th scope="col">Sin fecha fiable</th><th scope="col">Promedio desde última asignación</th></tr></thead><tbody>
+          @for(row of d.tiempoPorResponsable;track row.nombre){<tr><th scope="row">{{row.nombre}}</th><td>{{row.tickets}}</td><td>{{row.ticketsSinFechaAsignacion}}</td><td>{{hours(row.horasPromedio)}}</td></tr>}
+        </tbody></table></div>
+        @if(missingOwnerAssignmentDates()){<p class="owner-missing-note">{{missingOwnerAssignmentDates()}} ticket(s) resueltos se excluyeron del promedio porque no existe una fecha confiable de última asignación. Se muestran en la tabla como “Sin fecha fiable”.</p>}
+      </article>
+    </section>
+    <p class="history-note">El promedio considera tickets actualmente Resueltos. Al reabrir un ticket, el sistema limpia su fecha de resolución; por eso este indicador no reconstruye ciclos de resolución anteriores.</p>
+  }
+</main>
