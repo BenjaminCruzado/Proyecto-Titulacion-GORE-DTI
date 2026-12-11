@@ -86,6 +86,15 @@
           }
         </nav>
       }
+      @if (usuario.rol === 'PersonalDTI' || usuario.rol === 'JefeDTI' || usuario.rol === 'Practicante') {
+        <p class="navigation-label module-two-label">Módulo 5</p>
+        <nav class="primary-navigation">
+          <a routerLink="/induccion" routerLinkActive="active">
+            <span class="navigation-icon material-symbols-outlined" aria-hidden="true">menu_book</span>
+            <span>Inducción y Onboarding</span>
+          </a>
+        </nav>
+      }
     </aside>
 
     <main class="main-content"><router-outlet /></main>

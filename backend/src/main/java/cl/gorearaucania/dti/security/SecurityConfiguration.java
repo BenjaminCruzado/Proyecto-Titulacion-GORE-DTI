@@ -63,6 +63,8 @@ public class SecurityConfiguration {
                         .requestMatchers("/api/support/tickets/**").hasAnyRole("PersonalDTI", "JefeDTI", "Practicante")
                         .requestMatchers("/api/support/alerts/**").hasAnyRole("PersonalDTI", "JefeDTI", "Practicante")
                         .requestMatchers("/api/support/sla-config/**").hasAnyRole("PersonalDTI", "JefeDTI")
+                        .requestMatchers(HttpMethod.GET, "/api/induccion/**").hasAnyRole("PersonalDTI", "JefeDTI", "Practicante")
+                        .requestMatchers("/api/induccion/**").hasAnyRole("PersonalDTI", "JefeDTI")
                         .requestMatchers(HttpMethod.GET, "/actuator/health/**").permitAll()
                         .requestMatchers("/api/modulo3/**", "/api/licitaciones/**", "/api/contratos/**", "/api/alertas/**")
                                 .hasRole("PersonalDTI")

@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { activoConsultaGuard, authenticatedGuard, personalDtiGuard, supportDtiGuard, supportReadGuard } from './core/auth/auth.guards';
+import { activoConsultaGuard, authenticatedGuard, induccionGuard, personalDtiGuard, supportDtiGuard, supportReadGuard } from './core/auth/auth.guards';
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'funcionarios' },
@@ -92,6 +92,8 @@ export const routes: Routes = [
     loadComponent: () => import('./features/soporte/pages/support-sla-configuration-page.component').then(m=>m.SupportSlaConfigurationPageComponent) },
   { path: 'mesa-soporte', pathMatch:'full', canActivate: [supportReadGuard],
     loadComponent: () => import('./features/soporte/pages/support-dashboard-page.component').then(m=>m.SupportDashboardPageComponent) },
+  { path: 'induccion', canActivate: [induccionGuard],
+    loadComponent: () => import('./features/induccion/pages/induccion-page.component').then(m=>m.InduccionPageComponent) },
   {
     path: 'funcionarios/:id/accesos/historial',
     canActivate: [personalDtiGuard],

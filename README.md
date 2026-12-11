@@ -32,7 +32,15 @@ Desde la raíz del repositorio, construye e inicia la base de datos, el backend 
 docker compose --env-file database/.env -f database/compose.yaml up --build -d
 ```
 
-Abre `http://localhost:8081/`. El frontend usa `/api` como URL del backend; Nginx reenvía esas solicitudes al servicio `backend` en el puerto interno 8080. La API aún no tiene endpoints funcionales.
+Abre `http://localhost:8081/`. El frontend usa `/api` como URL del backend; Nginx reenvía esas solicitudes al servicio `backend` en el puerto interno 8080.
+
+### Módulo 5: Inducción y Onboarding
+
+El módulo permite consultar fichas de inducción publicadas, buscar y filtrar por una categoría o por fichas sin categoría. PersonalDTI y JefeDTI pueden crear, editar, publicar o dejar en borrador fichas, y administrar categorías. PracticanteDTI (rol de aplicación `Practicante`) puede consultar fichas publicadas; el backend aplica estos permisos además de ocultar los controles administrativos en la interfaz. Las fichas admiten cero o varias categorías.
+
+La pantalla está disponible en `/induccion`. La API del módulo usa `/api/induccion/fichas` y `/api/induccion/categorias`, con operaciones adicionales para administrar fichas, categorías y revisar las fichas afectadas antes de eliminar una categoría.
+
+La migración Flyway V59 crea `ficha_induccion_categoria`, copia las asociaciones existentes y verifica su integridad antes de retirar la columna de categoría única de `ficha_induccion`. Flyway la aplica automáticamente al iniciar el backend.
 
 La base persiste en el volumen `gore_dti_postgres_data`. PostgreSQL se declara saludable cuando responde en `5432`; el backend espera a PostgreSQL, expone un healthcheck de Actuator y el frontend espera a que el backend esté saludable.
 
@@ -104,4 +112,4 @@ El proxy de Angular reenvía `/api` a `http://127.0.0.1:8080`. El frontend local
 - `database/`: Docker Compose, plantilla de entorno e inicialización de PostgreSQL.
 - `docs/`: arquitectura inicial.
 
-La aplicación Angular es un esqueleto mínimo, sin pantallas ni servicios simulados. Aún están pendientes los requisitos detallados, autenticación institucional, contratos API, modelo de datos y funcionalidades. No se han incorporado entidades de negocio ni migraciones.
+La aplicación Angular y la API están organizadas por módulos. Cada módulo documenta sus pantallas, rutas y contratos en su código y en `docs/`; las migraciones de base de datos están en `backend/src/main/resources/db/migration/`.

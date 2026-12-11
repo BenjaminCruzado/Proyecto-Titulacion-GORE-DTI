@@ -1,0 +1,173 @@
+<section class="induction-page">
+  <header class="page-heading">
+    <div>
+      <p class="eyebrow">Departamento de Tecnologías de la Información</p>
+      <h1>Inducción y Onboarding</h1>
+      <p class="intro">Guías, procedimientos y recursos para orientarte en el trabajo del DTI.</p>
+    </div>
+    @if (administrador()) {
+      <div class="heading-actions">
+        @if (administracionActiva()) {
+          <button type="button" class="button button-secondary" (click)="volverVistaPracticante()">Volver a vista de practicante</button>
+          <button type="button" class="button button-secondary" (click)="abrirCategorias()">Administrar categorías</button>
+          <button type="button" class="button button-primary" (click)="abrirCrear()">Agregar ficha</button>
+        } @else {
+          <button type="button" class="button button-primary" (click)="entrarModoAdministracion()">Administrar contenido</button>
+        }
+      </div>
+    }
+  </header>
+
+  @if (mensaje()) { <p class="notice success" role="status">{{ mensaje() }} <button type="button" (click)="mensaje.set('')" aria-label="Cerrar mensaje">×</button></p> }
+  @if (error()) { <p class="notice error" role="alert">{{ error() }} <button type="button" (click)="error.set('')" aria-label="Cerrar mensaje">×</button></p> }
+
+  <section class="filters" aria-label="Buscar y filtrar fichas">
+    <label class="search-field"><span class="material-symbols-outlined" aria-hidden="true">search</span>
+      <input [formControl]="query" type="search" placeholder="Buscar por título o descripción" aria-label="Buscar fichas" />
+    </label>
+    <label class="filter-field"><span>Categoría</span>
+      <select [formControl]="categoriaFiltro" aria-label="Filtrar por categoría">
+        <option value="todas">Todas las categorías</option>
+        <option value="sin-categoria">Sin categoría</option>
+        @for (categoria of categorias(); track categoria.idCategoriaInduccion) {
+          <option [value]="categoria.idCategoriaInduccion">{{ categoria.nombreCategoria }}</option>
+        }
+      </select>
+    </label>
+    @if (administracionActiva()) {
+      <label class="filter-field"><span>Estado</span>
+        <select [formControl]="estadoFiltro" aria-label="Filtrar por estado">
+          <option value="">Publicadas y borradores</option><option value="Publicado">Publicadas</option><option value="Borrador">Borradores</option>
+        </select>
+      </label>
+    }
+  </section>
+
+  <div class="catalogue-summary"><span>{{ totalFichas() }} {{ totalFichas() === 1 ? 'ficha' : 'fichas' }}</span></div>
+  @if (cargando()) { <div class="loading" role="status">Cargando fichas…</div> }
+  @else if (fichas().length === 0) {
+    <section class="empty-state"><span class="material-symbols-outlined" aria-hidden="true">menu_book</span>
+      <h2>No hay fichas para mostrar</h2><p>Prueba con otra búsqueda o cambia el filtro de categoría.</p>
+    </section>
+  } @else {
+    <div class="cards-grid">
+      @for (ficha of fichas(); track ficha.idFicha) {
+        <article class="info-card">
+          <div class="card-topline">
+            <div class="category-chips">
+              @for (categoria of ficha.categorias; track categoria.idCategoriaInduccion) { <span class="chip">{{ categoria.nombreCategoria }}</span> }
+              @if (ficha.categorias.length === 0) { <span class="chip muted">Sin categoría</span> }
+            </div>
+            @if (administracionActiva()) { <span class="state" [class.draft]="ficha.estadoFicha === 'Borrador'">{{ ficha.estadoFicha }}</span> }
+          </div>
+          <h2>{{ ficha.titulo }}</h2>
+          <p class="summary">{{ ficha.bajadaResumen }}</p>
+          <div class="card-footer">
+            @if (ficha.urlManualExterno) {
+              <a class="manual-link" [href]="ficha.urlManualExterno" target="_blank" rel="noopener noreferrer">Ver recurso externo <span class="material-symbols-outlined" aria-hidden="true">open_in_new</span></a>
+            } @else { <span class="no-link">Sin enlace externo</span> }
+            @if (administracionActiva()) {
+              <div class="card-actions">
+                <button type="button" class="icon-button" (click)="abrirEditar(ficha)" [attr.aria-label]="'Editar ' + ficha.titulo" title="Editar"><span class="material-symbols-outlined">edit</span></button>
+                <button type="button" class="icon-button" (click)="cambiarEstado(ficha)" [attr.aria-label]="ficha.estadoFicha === 'Publicado' ? 'Cambiar a borrador' : 'Publicar ficha'" [title]="ficha.estadoFicha === 'Publicado' ? 'Cambiar a borrador' : 'Publicar'"><span class="material-symbols-outlined">{{ ficha.estadoFicha === 'Publicado' ? 'unpublished' : 'publish' }}</span></button>
+                <button type="button" class="icon-button danger-icon" (click)="eliminarFicha(ficha)" [attr.aria-label]="'Eliminar ' + ficha.titulo" title="Eliminar"><span class="material-symbols-outlined">delete</span></button>
+              </div>
+            }
+          </div>
+        </article>
+      }
+    </div>
+    @if (totalPaginas() > 1) {
+      <nav class="pagination" aria-label="Paginación de fichas">
+        <button type="button" class="button button-secondary" (click)="cambiarPagina(-1)" [disabled]="pagina() === 0">Anterior</button>
+        <span>Página {{ pagina() + 1 }} de {{ totalPaginas() }}</span>
+        <button type="button" class="button button-secondary" (click)="cambiarPagina(1)" [disabled]="pagina() + 1 >= totalPaginas()">Siguiente</button>
+      </nav>
+    }
+  }
+</section>
+
+@if (administracionActiva() && formularioAbierto()) {
+  <div class="modal-backdrop" (click)="cerrarFormulario()">
+    <section class="modal form-modal" role="dialog" aria-modal="true" aria-labelledby="ficha-dialog-title" (click)="$event.stopPropagation()">
+      <header class="modal-header"><div><p class="eyebrow">Catálogo DTI</p><h2 id="ficha-dialog-title">{{ fichaEditando() ? 'Editar ficha' : 'Agregar ficha' }}</h2></div><button type="button" class="close-button" (click)="cerrarFormulario()" aria-label="Cerrar">×</button></header>
+      <form [formGroup]="form" (ngSubmit)="guardarFicha()">
+        <label class="form-field"><span>Título <b>*</b></span><input formControlName="titulo" maxlength="200" autocomplete="off" />
+          @if (form.controls.titulo.touched && form.controls.titulo.invalid) { <small>Ingresa un título de hasta 200 caracteres.</small> }
+        </label>
+        <label class="form-field"><span>Descripción breve <b>*</b></span><textarea formControlName="bajadaResumen" rows="5"></textarea>
+          @if (form.controls.bajadaResumen.touched && form.controls.bajadaResumen.invalid) { <small>La descripción es obligatoria.</small> }
+        </label>
+        <fieldset class="category-picker"><legend>Categorías <span>(opcional)</span></legend>
+          @if (idsSeleccionados().length > 0) {
+            <div class="selected-chips" aria-label="Categorías seleccionadas">
+              @for (id of idsSeleccionados(); track id) { <span class="selected-chip">{{ nombreCategoria(id) }}<button type="button" (click)="quitarCategoria(id)" [attr.aria-label]="'Quitar categoría ' + nombreCategoria(id)">×</button></span> }
+            </div>
+          } @else { <p class="helper-text">La ficha puede guardarse sin categorías.</p> }
+          <div class="inline-control"><select [formControl]="categoriaExistente" aria-label="Seleccionar categoría existente"><option value="">Seleccionar categoría…</option>@for (categoria of categorias(); track categoria.idCategoriaInduccion) { @if (!idsSeleccionados().includes(categoria.idCategoriaInduccion)) { <option [value]="categoria.idCategoriaInduccion">{{ categoria.nombreCategoria }}</option> } }</select><button type="button" class="button button-secondary" (click)="agregarCategoriaExistente()" [disabled]="!categoriaExistente.value">Agregar</button></div>
+          <div class="inline-control create-category"><input [formControl]="nombreCategoriaNueva" maxlength="100" placeholder="O escribe una categoría nueva" (keydown.enter)="$event.preventDefault(); crearCategoriaParaFicha()" /><button type="button" class="button button-secondary" (click)="crearCategoriaParaFicha()" [disabled]="!nombreCategoriaNueva.value.trim()">Crear y agregar</button></div>
+        </fieldset>
+        <label class="form-field"><span>Enlace externo <small>(opcional)</small></span><input formControlName="urlManualExterno" type="url" placeholder="https://…" />
+          @if (form.controls.urlManualExterno.touched && form.controls.urlManualExterno.invalid) { <small>Ingresa una URL HTTP o HTTPS válida.</small> }
+        </label>
+        <label class="form-field"><span>Estado</span><select formControlName="estadoFicha"><option value="Borrador">Borrador</option><option value="Publicado">Publicado</option></select></label>
+        @if (error()) { <p class="notice error" role="alert">{{ error() }}</p> }
+        <footer class="modal-actions"><button type="button" class="button button-secondary" (click)="cerrarFormulario()">Cancelar</button><button type="submit" class="button button-primary">Guardar ficha</button></footer>
+      </form>
+    </section>
+  </div>
+}
+
+@if (administracionActiva() && categoriasAbiertas()) {
+  <div class="modal-backdrop" (click)="categoriasAbiertas.set(false)">
+    <section class="modal categories-modal" role="dialog" aria-modal="true" aria-labelledby="categories-title" (click)="$event.stopPropagation()">
+      <header class="modal-header"><div><p class="eyebrow">Administración</p><h2 id="categories-title">Categorías</h2></div><button type="button" class="close-button" (click)="categoriasAbiertas.set(false)" aria-label="Cerrar">×</button></header>
+      <p class="helper-text">Las categorías se crean al usarlas en una ficha. Al eliminar una, solo se quitan sus asociaciones; las demás se conservan.</p>
+      @if (categorias().length === 0) { <p class="empty-inline">Aún no hay categorías.</p> }
+      <ul class="category-admin-list">
+        @for (categoria of categorias(); track categoria.idCategoriaInduccion) {
+          <li>
+            @if (categoriaEditando() === categoria.idCategoriaInduccion) {
+              <input [formControl]="nombreCategoriaEdicion" maxlength="100" [attr.aria-label]="'Nuevo nombre para ' + categoria.nombreCategoria" />
+              <button type="button" class="icon-button" (click)="guardarRenombre(categoria)" aria-label="Guardar nombre" title="Guardar"><span class="material-symbols-outlined">check</span></button>
+              <button type="button" class="icon-button" (click)="cancelarRenombre()" aria-label="Cancelar" title="Cancelar"><span class="material-symbols-outlined">close</span></button>
+            } @else {
+              <span class="category-admin-name">{{ categoria.nombreCategoria }}</span>
+              <button type="button" class="icon-button" (click)="iniciarRenombre(categoria)" [attr.aria-label]="'Cambiar nombre de ' + categoria.nombreCategoria" title="Cambiar nombre"><span class="material-symbols-outlined">edit</span></button>
+              <button type="button" class="icon-button danger-icon" (click)="prepararEliminacionCategoria(categoria)" [attr.aria-label]="'Eliminar ' + categoria.nombreCategoria" title="Eliminar"><span class="material-symbols-outlined">delete</span></button>
+            }
+          </li>
+        }
+      </ul>
+      <footer class="modal-actions"><button type="button" class="button button-secondary" (click)="categoriasAbiertas.set(false)">Cerrar</button></footer>
+    </section>
+  </div>
+}
+
+@if (administracionActiva() && eliminacionCategoria(); as preview) {
+  <div class="modal-backdrop priority-backdrop" (click)="eliminacionCategoria.set(null)">
+    <section class="modal delete-category-modal" role="alertdialog" aria-modal="true" aria-labelledby="delete-category-title" (click)="$event.stopPropagation()">
+      <header class="modal-header"><div><p class="eyebrow">Confirmación</p><h2 id="delete-category-title">Eliminar «{{ preview.categoria.nombreCategoria }}»</h2></div><button type="button" class="close-button" (click)="eliminacionCategoria.set(null)" aria-label="Cerrar">×</button></header>
+      @if (preview.fichas.length === 0) { <p>No hay fichas asociadas. Se eliminará solo la categoría.</p> }
+      @else {
+        <p>Se quitará esta categoría de {{ preview.fichas.length }} {{ preview.fichas.length === 1 ? 'ficha' : 'fichas' }}. Las demás categorías y el contenido de cada ficha se conservarán.</p>
+        @if (preview.fichas.length > 8) {
+          <label class="associated-search">Revisar fichas
+            <input [formControl]="filtroFichasCategoria" type="search" placeholder="Buscar por título o categorías que se conservarán" />
+          </label>
+          <p class="associated-count">Mostrando {{ fichasFiltradas(preview).length }} de {{ preview.fichas.length }} fichas</p>
+        }
+        <div class="associated-list" aria-label="Fichas afectadas">
+          @for (ficha of fichasFiltradas(preview); track ficha.idFicha) {
+            <article class="associated-item"><strong>{{ ficha.titulo }}</strong>
+              @if (ficha.categorias.length > 0) { <span>Conservará: {{ nombresCategorias(ficha.categorias) }}</span> }
+              @else { <span>Quedará sin categoría</span> }
+            </article>
+          }
+          @if (fichasFiltradas(preview).length === 0) { <p class="empty-inline">No hay fichas que coincidan con la búsqueda.</p> }
+        </div>
+      }
+      <footer class="modal-actions"><button type="button" class="button button-secondary" (click)="eliminacionCategoria.set(null)" [disabled]="eliminandoCategoria()">Cancelar</button><button type="button" class="button button-danger" (click)="confirmarEliminacionCategoria()" [disabled]="eliminandoCategoria()">{{ eliminandoCategoria() ? 'Eliminando…' : 'Eliminar categoría' }}</button></footer>
+    </section>
+  </div>
+}

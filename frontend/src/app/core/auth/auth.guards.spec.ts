@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { firstValueFrom, Observable, of } from 'rxjs';
-import { activoConsultaGuard, personalDtiGuard, supportDtiGuard, supportReadGuard } from './auth.guards';
+import { activoConsultaGuard, induccionGuard, personalDtiGuard, supportDtiGuard, supportReadGuard } from './auth.guards';
 import { AuthService } from './auth.service';
 
 describe('asset access guards', () => {
@@ -49,5 +49,13 @@ describe('asset access guards', () => {
     expect(await firstValueFrom(read as Observable<unknown>)).toBe(true);
     const admin=TestBed.runInInjectionContext(()=>supportDtiGuard({} as never,{url:'/mesa-soporte/configuracion-sla'} as never));
     expect(await firstValueFrom(admin as Observable<unknown>)).toEqual({redirect:true});
+  });
+
+  it('permite a los tres roles DTI acceder al módulo de inducción', async () => {
+    for (const profile of ['PersonalDTI', 'JefeDTI', 'Practicante'] as const) {
+      rol = profile; auth.cargarUsuario.mockReturnValue(of({ rol: profile }));
+      const result = TestBed.runInInjectionContext(() => induccionGuard({} as never, { url: '/induccion' } as never));
+      expect(await firstValueFrom(result as Observable<unknown>)).toBe(true);
+    }
   });
 });

@@ -101,7 +101,7 @@ Los módulos son:
 | Detalle de ficha | Título, contenido/resumen y categoría en solo lectura; botón a URL oficial opcional en nueva pestaña | RF-IND-02/03, CU-19 |
 | Administración de fichas | Listado de borradores/publicadas; crear/editar/cambiar estado/eliminar; campos título, bajada/resumen obligatorios, categoría, estado Borrador/Publicado, URL opcional validada http/https; confirmación de eliminación | RF-IND-01/03, CU-18 |
 
-**Datos:** `categoria_induccion` (nombre, descripción y activo); `ficha_induccion` (título, bajada/resumen, categoría, URL opcional, estado, creador DTI y fecha). Una categoría puede agrupar fichas; cada ficha tiene creador relacionado con M1.
+**Datos:** `categoria_induccion` (nombre, descripción y activo); `ficha_induccion` (título, bajada/resumen, URL opcional, estado, creador DTI y fecha); `ficha_induccion_categoria` relaciona cada ficha con cero o más categorías. Las categorías son dinámicas y una categoría puede agrupar varias fichas.
 
 ## 4. Navegación y flujos entre pantallas
 
