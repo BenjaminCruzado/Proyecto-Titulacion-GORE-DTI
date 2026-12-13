@@ -4,6 +4,9 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import jakarta.validation.constraints.Email;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 
 public final class Modulo3Dtos {
     private Modulo3Dtos() {}
@@ -12,6 +15,9 @@ public final class Modulo3Dtos {
     public record CatalogoEstado(int id, String nombre, int orden) {}
     public record CatalogoTipoContrato(int id, String nombre, String descripcion, boolean activo) {}
     public record Proveedor(int id, String rut, String razonSocial, String correoContacto) {}
+    public record ProveedorM3Dto(int idProveedor, String rut, String razonSocial, String correoContacto) {}
+    public record ProveedorRequest(@NotBlank @Size(max=30) String rut,
+            @NotBlank @Size(max=150) String razonSocial, @Email @Size(max=100) String correoContacto) {}
 
     public record LicitacionRequest(String numeroLicitacionId, String nombreLicitacion, Integer idEstadoLicitacion,
             String urlExpedienteDigital, LocalDate fechaPublicacion, LocalDate fechaCierre, LocalDate fechaAdjudicacion,

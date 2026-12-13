@@ -52,7 +52,7 @@ td{color:#33445d;font-size:.84rem;overflow:hidden;text-overflow:ellipsis;white-s
 td.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 td.unit-cell{white-space:nowrap}
 td.code-cell,td.floor-cell{white-space:nowrap}
-td a{color:var(--civic-cobalt);text-decoration:none}
+td a{color:#111827;font-weight:400;text-decoration:none}
 .pagination{display:flex;align-items:center;justify-content:center;gap:1rem;margin-top:1rem;color:#596b83;font-size:.82rem}
 .pagination button{padding:.5rem .75rem}
 .pagination button:disabled{background:#f7f9fc;color:#98a2b3;cursor:default}

@@ -259,16 +259,23 @@ public class SupportTicketRepository {
                      ORDER BY COALESCE(m.fecha_recepcion,m.fecha_captura),m.gmail_message_id LIMIT 1),
                     cat.nombre_categoria,COALESCE(t.prioridad_operativa::text,s.prioridad::text),t.id_funcionario_ti_asignado,
                     concat_ws(' ',f.primer_nombre,f.segundo_nombre,f.primer_apellido,f.segundo_apellido),
-                    sol.id_funcionario,concat_ws(' ',sol.primer_nombre,sol.segundo_nombre,sol.primer_apellido,sol.segundo_apellido),sol.rut,sol.correo_institucional
+                    sol.id_funcionario,concat_ws(' ',sol.primer_nombre,sol.segundo_nombre,sol.primer_apellido,sol.segundo_apellido),sol.rut,sol.correo_institucional,unidad_sol.nombre_unidad_org,unidad_sol.sigla,
+                    t.modo_comunicacion,t.id_categoria,t.solucion_aplicada,t.fecha_resolucion,
+                    (SELECT NULLIF(btrim(b.nota_comentario),'') FROM public.bitacora_ticket b
+                     WHERE b.id_ticket=t.id_ticket AND b.nota_comentario IS NOT NULL
+                       AND b.tipo_evento<>'Resolucion'::public.ticket_evento
+                     ORDER BY b.fecha_registro DESC,b.id_bitacora DESC LIMIT 1) AS ultimo_comentario
                 FROM public.ticket_soporte t
                 """+query.joins()+"""
                 LEFT JOIN public.categoria_soporte cat ON cat.id_categoria=t.id_categoria
                 LEFT JOIN public.funcionario f ON f.id_funcionario=t.id_funcionario_ti_asignado
                 LEFT JOIN public.funcionario sol ON sol.id_funcionario=t.id_funcionario_solicitante
-                """+query.where()+" ORDER BY t.fecha_ultima_actualizacion DESC,t.id_ticket DESC LIMIT ? OFFSET ?",
+                LEFT JOIN public.unidad_organizacional unidad_sol ON unidad_sol.id_unidad_org=sol.id_unidad_org
+                """+query.where()+" ORDER BY t.fecha_ingreso DESC,t.id_ticket DESC LIMIT ? OFFSET ?",
                 (rs,n)->{int assigned=rs.getInt(9);Integer assignedId=rs.wasNull()?null:assigned;int requester=rs.getInt(11);Integer requesterId=rs.wasNull()?null:requester;
-                    RequesterFuncionario requesterDto=requesterId==null?null:new RequesterFuncionario(requesterId,rs.getString(12),rs.getString(13),rs.getString(14));
-                    return new Summary(rs.getLong(1),rs.getString(2),rs.getString(3),rs.getString(4),rs.getString(5),instant(rs,6),rs.getString(7),rs.getString(8),assignedId,rs.getString(10),requesterDto);},
+                    RequesterFuncionario requesterDto=requesterId==null?null:new RequesterFuncionario(requesterId,rs.getString(12),rs.getString(13),rs.getString(14),rs.getString(15),rs.getString(16));
+                    int category=rs.getInt(18);Integer categoryId=rs.wasNull()?null:category;
+                    return new Summary(rs.getLong(1),rs.getString(2),rs.getString(3),rs.getString(4),rs.getString(5),instant(rs,6),rs.getString(7),rs.getString(8),assignedId,rs.getString(10),requesterDto,rs.getString(17),categoryId,rs.getString(19),instant(rs,20),rs.getString(21));},
                 append(query.args(),size,page*size).toArray());
     }
     public int requesterTicketCount(int requesterId) {return jdbc.queryForObject("SELECT count(*) FROM public.ticket_soporte WHERE id_funcionario_solicitante=?",Integer.class,requesterId);}
@@ -294,7 +301,9 @@ public class SupportTicketRepository {
             where.append(" AND (t.codigo_ticket ILIKE ? ESCAPE '!' OR t.asunto ILIKE ? ESCAPE '!' OR t.email_remitente ILIKE ? ESCAPE '!' OR concat_ws(' ',requester.primer_nombre,requester.segundo_nombre,requester.primer_apellido,requester.segundo_apellido) ILIKE ? ESCAPE '!' OR requester.rut ILIKE ? ESCAPE '!')");
             for(int i=0;i<5;i++)args.add(pattern);
         }
-        if(filters.estado()!=null&&!filters.estado().isBlank()){where.append(" AND t.estado_ticket::text=?");args.add(filters.estado());}
+        if("Pendientes".equals(filters.estado()))where.append(" AND t.estado_ticket::text IN ('Nuevo','En Progreso')");
+        else if("Resueltos".equals(filters.estado()))where.append(" AND t.estado_ticket::text IN ('Resuelto','Descartado')");
+        else if(filters.estado()!=null&&!filters.estado().isBlank()){where.append(" AND t.estado_ticket::text=?");args.add(filters.estado());}
         if(filters.categoriaId()!=null){where.append(" AND t.id_categoria=?");args.add(filters.categoriaId());}
         if(filters.tecnicoId()!=null){where.append(" AND t.id_funcionario_ti_asignado=?");args.add(filters.tecnicoId());}
         if(filters.prioridad()!=null&&!filters.prioridad().isBlank()){where.append(" AND COALESCE(t.prioridad_operativa::text,s.prioridad::text)=?");args.add(filters.prioridad());joins.append(" LEFT JOIN public.configuracion_sla s ON s.id_sla=t.id_sla ");}

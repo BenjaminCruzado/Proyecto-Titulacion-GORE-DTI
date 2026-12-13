@@ -26,7 +26,7 @@ class SupportTicketDashboardServiceTest {
         LocalDate from=LocalDate.parse("2026-03-01"),to=LocalDate.parse("2026-03-31");
         OffsetDateTime start=from.atStartOfDay(ZoneId.of("America/Santiago")).toOffsetDateTime();
         OffsetDateTime until=to.plusDays(1).atStartOfDay(ZoneId.of("America/Santiago")).toOffsetDateTime();
-        when(repository.kpis(any(),any())).thenReturn(new SupportTicketDashboardDtos.Kpis(3,1,2,1,0,null,0));
+        when(repository.kpis(any(),any())).thenReturn(new SupportTicketDashboardDtos.Kpis(3,1,0,2,1,0,null,0));
         when(repository.overallResolutionAverage(any(),any())).thenReturn(new SupportTicketDashboardRepository.Average(1,4.5));
         when(repository.resolvedCount(any(),any())).thenReturn(1L);
         when(repository.categories(any(),any())).thenReturn(List.of());when(repository.priorities(any(),any())).thenReturn(List.of());
@@ -44,7 +44,7 @@ class SupportTicketDashboardServiceTest {
 
     @Test void comparisonCoversSameLengthImmediatelyPrecedingWindow(){
         LocalDate from=LocalDate.parse("2026-10-01"),to=LocalDate.parse("2026-10-31");
-        when(repository.kpis(any(),any())).thenReturn(new SupportTicketDashboardDtos.Kpis(0,0,0,0,0,null,0));
+        when(repository.kpis(any(),any())).thenReturn(new SupportTicketDashboardDtos.Kpis(0,0,0,0,0,0,null,0));
         when(repository.overallResolutionAverage(any(),any())).thenReturn(new SupportTicketDashboardRepository.Average(0,null));
         when(repository.resolvedCount(any(),any())).thenReturn(0L);when(repository.categories(any(),any())).thenReturn(List.of());
         when(repository.priorities(any(),any())).thenReturn(List.of());when(repository.trend(any(),any(),any())).thenReturn(List.of());

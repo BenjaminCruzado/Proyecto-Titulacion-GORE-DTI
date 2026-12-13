@@ -5,13 +5,12 @@ import { ChartData, ChartOptions } from 'chart.js';
 import { Subscription } from 'rxjs';
 import { SupportDashboard, SupportDashboardAverage, SupportDashboardDistribution } from '../models/support-dashboard.model';
 import { SupportDashboardApiService } from '../services/support-dashboard-api.service';
-import { SupportAlertsPanelComponent } from '../components/support-alerts-panel.component';
 
 type PeriodMode='MES_ACTUAL'|'POR_MES'|'TRIMESTRE'|'ANIO'|'PERSONALIZADO';
 type DoughnutKey='category'|'priority';
 
 @Component({
-  selector:'app-support-dashboard-page',standalone:true,imports:[CommonModule,BaseChartDirective,SupportAlertsPanelComponent],
+  selector:'app-support-dashboard-page',standalone:true,imports:[CommonModule,BaseChartDirective],
   providers:[provideCharts(withDefaultRegisterables())],templateUrl:'./support-dashboard-page.component.html',
   styleUrl:'./support-dashboard-page.component.scss'
 })
@@ -38,7 +37,7 @@ export class SupportDashboardPageComponent implements OnInit,OnDestroy {
     return ` ${ctx.label}: ${value} (${pct.toFixed(1)}%)`;
   }}}}};
   readonly lineOptions:ChartOptions<'line'>={responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{position:'bottom',labels:{usePointStyle:true,padding:18}},tooltip:{callbacks:{label:(ctx)=>` ${ctx.dataset.label}: ${ctx.parsed.y}`}}},scales:{y:{beginAtZero:true,ticks:{precision:0}}}};
-  readonly horizontalBarOptions:ChartOptions<'bar'>={responsive:true,maintainAspectRatio:false,indexAxis:'y',plugins:{legend:{display:false},tooltip:{callbacks:{label:(ctx)=>` ${ctx.parsed.x} tickets`}}},scales:{x:{beginAtZero:true,ticks:{precision:0}}}};
+  readonly horizontalBarOptions:ChartOptions<'bar'>={responsive:true,maintainAspectRatio:false,indexAxis:'y',plugins:{legend:{display:false},tooltip:{callbacks:{label:(ctx)=>` ${ctx.parsed.x} tickets`}}},scales:{x:{beginAtZero:true,title:{display:true,text:'Tickets'},ticks:{precision:0}}}};
   readonly hoursOptions:ChartOptions<'bar'>={responsive:true,maintainAspectRatio:false,indexAxis:'y',plugins:{legend:{display:false},tooltip:{callbacks:{label:(ctx)=>` ${Number(ctx.parsed.x).toFixed(1)} horas promedio`}}},scales:{x:{beginAtZero:true,title:{display:true,text:'Horas'}}}};
 
   ngOnInit():void { this.applyMode('MES_ACTUAL'); }
@@ -94,17 +93,20 @@ export class SupportDashboardPageComponent implements OnInit,OnDestroy {
   private updateCharts(value:SupportDashboard):void {
     const colors=['#0b5685','#2563a6','#4f7fb3','#6e9bc5','#86b7c8','#25a36f','#e0a33a','#8d78b8','#dc7657','#607d8b'];
     this.categoryData.set({labels:value.porCategoria.map(r=>r.nombre),datasets:[{data:value.porCategoria.map(r=>r.cantidad),backgroundColor:colorList(value.porCategoria.length,colors),borderColor:'#fff',borderWidth:3,hoverOffset:8}]});
-    this.priorityData.set({labels:value.porPrioridad.map(r=>displayPriority(r.nombre)),datasets:[{data:value.porPrioridad.map(r=>r.cantidad),backgroundColor:['#8aa0b5','#2f83b7','#e0a33a','#c34444'],borderColor:'#fff',borderWidth:3,hoverOffset:8}]});
+    const priorityRows=swapPriorityPositions(value.porPrioridad);
+    this.priorityData.set({labels:priorityRows.map(r=>displayPriority(r.nombre)),datasets:[{data:priorityRows.map(r=>r.cantidad),backgroundColor:priorityRows.map(r=>priorityColor(r.nombre)),borderColor:'#fff',borderWidth:3,hoverOffset:8}]});
     this.trendData.set({labels:value.evolucion.map(r=>formatDate(r.periodo)),datasets:[
       {label:'Tickets creados',data:value.evolucion.map(r=>r.solicitudesCreadas),borderColor:'#0b5685',backgroundColor:'rgba(11,86,133,.12)',fill:true,tension:.3,pointRadius:2},
       {label:'Tickets resueltos',data:value.evolucion.map(r=>r.solicitudesResueltas),borderColor:'#25a36f',backgroundColor:'rgba(37,163,111,.08)',fill:false,tension:.3,pointRadius:2},
-      {label:'Correos descartados',data:value.evolucion.map(r=>r.correosDescartados),borderColor:'#c67a13',backgroundColor:'rgba(224,163,58,.1)',fill:false,tension:.3,pointRadius:2,borderDash:[5,3]}
+      {label:'Correos descartados',data:value.evolucion.map(r=>r.correosDescartados),borderColor:'#64748b',backgroundColor:'rgba(100,116,139,.1)',fill:false,tension:.3,pointRadius:2,borderDash:[5,3]}
     ]});
-    this.workloadData.set({labels:value.cargaActualPorTecnico.map(r=>r.nombre),datasets:[{label:'Tickets en carga actual',data:value.cargaActualPorTecnico.map(r=>r.ticketsActivos),
-      backgroundColor:value.cargaActualPorTecnico.map(r=>r.tipo==='SIN_ASIGNACION'?'#e0a33a':r.tipo==='SIN_TECNICO'?'#c34444':'#3279a8'),borderRadius:5,barThickness:18}]});
+    const workload=value.cargaActualPorTecnico.filter(row=>row.nombre!=='Sin asignación');
+    this.workloadData.set({labels:workload.map(r=>r.nombre),datasets:[{label:'Tickets en carga actual',data:workload.map(r=>r.ticketsActivos),
+      backgroundColor:workload.map(r=>r.tipo==='SIN_TECNICO'?'#c34444':'#3279a8'),borderRadius:5,barThickness:18}]});
     this.resolutionCategoryData.set(averageChart(value.tiempoPorCategoria,colors));
-    this.resolutionPriorityData.set(averageChart(value.tiempoPorPrioridad.map(r=>({...r,nombre:displayPriority(r.nombre)})),['#8aa0b5','#2f83b7','#e0a33a','#c34444']));
-    this.resolutionOwnerData.set(averageChart(value.tiempoPorResponsable.filter(row=>row.horasPromedio!==null),colors));
+    const priorityAverages=value.tiempoPorPrioridad;
+    this.resolutionPriorityData.set({labels:priorityAverages.map(r=>displayPriority(r.nombre)),datasets:[{label:'Horas promedio',data:priorityAverages.map(r=>r.horasPromedio??0),backgroundColor:priorityAverages.map(r=>priorityColor(r.nombre)),borderRadius:5,barThickness:18}]});
+    this.resolutionOwnerData.set(averageChart(value.tiempoPorResponsable,colors));
   }
 }
 
@@ -112,6 +114,23 @@ function averageChart(rows:SupportDashboardAverage[],colors:string[]):ChartData<
   return {labels:rows.map(r=>r.nombre),datasets:[{label:'Horas promedio',data:rows.map(r=>r.horasPromedio??0),backgroundColor:colorList(rows.length,colors),borderRadius:5,barThickness:18}]};
 }
 function colorList(count:number,colors:string[]):string[]{return Array.from({length:count},(_,i)=>colors[i%colors.length]);}
+function priorityColor(value:string):string {
+  switch(value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('es')) {
+    case 'baja':return '#20a36a';
+    case 'media':return '#f2c94c';
+    case 'alta':return '#f39a24';
+    case 'critica':return '#d14343';
+    default:return '#8aa0b5';
+  }
+}
+function swapPriorityPositions<T extends {nombre:string}>(rows:T[]):T[] {
+  const ordered=[...rows];
+  const alta=ordered.findIndex(row=>priorityKey(row.nombre)==='alta');
+  const critica=ordered.findIndex(row=>priorityKey(row.nombre)==='critica');
+  if(alta>=0&&critica>=0)[ordered[alta],ordered[critica]]=[ordered[critica],ordered[alta]];
+  return ordered;
+}
+function priorityKey(value:string):string{return value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLocaleLowerCase('es');}
 function santiagoToday():string {
   const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Santiago',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
   const value=(type:Intl.DateTimeFormatPartTypes)=>parts.find(part=>part.type===type)?.value??'';

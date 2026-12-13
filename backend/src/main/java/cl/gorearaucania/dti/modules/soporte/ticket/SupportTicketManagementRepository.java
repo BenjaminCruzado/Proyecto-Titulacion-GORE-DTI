@@ -421,8 +421,20 @@ public class SupportTicketManagementRepository {
                 """,includeEarlier,body,actor,includeEarlier,ticketId,notificationId)==1;
     }
     public void resolveReservedHistoricalEvents(long ticketId,long notificationId,int actor,boolean includeEarlier) {
-        jdbc.update("UPDATE public.ticket_notificacion_historica_evento SET estado_evento=?,id_funcionario_informa=? WHERE id_ticket=? AND id_notificacion=? AND estado_evento='RESERVADO'",
-                includeEarlier?"VINCULADO":"SUPERADO",actor,ticketId,notificationId);
+        List<Long> includedIds=includeEarlier?reservedHistoricalEvents(ticketId,notificationId).stream().map(HistoricalFact::id).toList():List.of();
+        resolveReservedHistoricalEvents(ticketId,notificationId,actor,includedIds);
+    }
+    public void resolveReservedHistoricalEvents(long ticketId,long notificationId,int actor,List<Long> includedEventIds) {
+        String stateExpression="'SUPERADO'";
+        List<Object> params=new ArrayList<>();
+        if(!includedEventIds.isEmpty()) {
+            String placeholders=String.join(",",java.util.Collections.nCopies(includedEventIds.size(),"?"));
+            stateExpression="CASE WHEN id_bitacora IN ("+placeholders+") THEN 'VINCULADO' ELSE 'SUPERADO' END";
+            params.addAll(includedEventIds);
+        }
+        params.add(actor);params.add(ticketId);params.add(notificationId);
+        jdbc.update("UPDATE public.ticket_notificacion_historica_evento SET estado_evento="+stateExpression+
+                ",id_funcionario_informa=? WHERE id_ticket=? AND id_notificacion=? AND estado_evento='RESERVADO'",params.toArray());
     }
     public OutboxStatus historicalNotification(long ticketId,long notificationId) {
         return jdbc.query("""

@@ -12,7 +12,7 @@ public final class SupportTicketDashboardDtos {
             List<ResolutionAverage> tiempoPorCategoria, List<ResolutionAverage> tiempoPorPrioridad,
             List<ResolutionAverage> tiempoPorResponsable) {}
 
-    public record Kpis(long totalTicketsCreados, long correosDescartados,
+    public record Kpis(long totalTicketsCreados, long correosDescartados, long ticketsDescartados,
             long nuevosCreadosAbiertos, long creadosEnProceso,
             long resueltosEnElPeriodo, Double tiempoPromedioResolucionHoras,
             long ticketsIncluidosEnPromedio) {}

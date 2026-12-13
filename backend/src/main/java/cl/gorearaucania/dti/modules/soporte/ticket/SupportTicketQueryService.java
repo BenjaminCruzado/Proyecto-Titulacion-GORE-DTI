@@ -21,7 +21,7 @@ public class SupportTicketQueryService {
     }
     public Page<Summary> list(String q,String state,Integer categoryId,Integer technicianId,String priority,LocalDate from,LocalDate to,int page,int size,List<Long> alertTicketIds) {
         if(page<0||size<1||size>100)throw bad("Paginación inválida.");
-        if(state!=null&&!state.isBlank()&&!Set.of("Nuevo","En Progreso","Resuelto","Descartado").contains(state))throw bad("El estado no pertenece al catálogo de tickets.");
+        if(state!=null&&!state.isBlank()&&!Set.of("Nuevo","En Progreso","Resuelto","Descartado","Pendientes","Resueltos").contains(state))throw bad("El estado no pertenece al catálogo de tickets.");
         if(categoryId!=null&&(categoryId<1||!repository.categoryExists(categoryId)))throw bad("La categoría no existe.");
         if(technicianId!=null&&(technicianId<1||!repository.funcionarioExists(technicianId)))throw bad("El técnico indicado no existe.");
         if(priority!=null&&!priority.isBlank()&&!repository.priorityExists(priority))throw bad("La prioridad no pertenece al catálogo.");

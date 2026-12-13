@@ -41,8 +41,8 @@ class SupportTicketSecurityTest {
     }
     @Test void dashboardAllowsPractitionerReadOnly() throws Exception {
         var empty=new SupportTicketDashboardDtos.Dashboard(LocalDate.parse("2026-10-01"),LocalDate.parse("2026-10-31"),
-                new SupportTicketDashboardDtos.Kpis(0,0,0,0,0,null,0),
-                new SupportTicketDashboardDtos.Comparison(LocalDate.parse("2026-08-31"),LocalDate.parse("2026-09-30"),false,new SupportTicketDashboardDtos.Kpis(0,0,0,0,0,null,0)),
+                new SupportTicketDashboardDtos.Kpis(0,0,0,0,0,0,null,0),
+                new SupportTicketDashboardDtos.Comparison(LocalDate.parse("2026-08-31"),LocalDate.parse("2026-09-30"),false,new SupportTicketDashboardDtos.Kpis(0,0,0,0,0,0,null,0)),
                 List.of(),List.of(),List.of(),List.of(),List.of(),List.of(),List.of());
         when(dashboard.dashboard(LocalDate.parse("2026-10-01"),LocalDate.parse("2026-10-31"))).thenReturn(empty);
         mvc.perform(get("/api/support/dashboard").param("fechaDesde","2026-10-01").param("fechaHasta","2026-10-31")).andExpect(status().isUnauthorized());

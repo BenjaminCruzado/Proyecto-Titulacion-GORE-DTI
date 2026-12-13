@@ -27,6 +27,13 @@ public class Modulo3Repository {
     public boolean existeEstado(Integer id) { return id!=null && Boolean.TRUE.equals(jdbc.queryForObject("SELECT EXISTS(SELECT 1 FROM cat_estado_licitacion WHERE id_estado_licitacion=?)",Boolean.class,id)); }
     public boolean existeTipo(Integer id) { return id!=null && Boolean.TRUE.equals(jdbc.queryForObject("SELECT EXISTS(SELECT 1 FROM cat_tipo_contrato WHERE id_tipo_contrato=? AND activo)",Boolean.class,id)); }
     public boolean existeProveedor(Integer id) { return id!=null && Boolean.TRUE.equals(jdbc.queryForObject("SELECT EXISTS(SELECT 1 FROM proveedor WHERE id_proveedor=?)",Boolean.class,id)); }
+    public boolean existeRutProveedorNormalizado(String rut) {
+        return Boolean.TRUE.equals(jdbc.queryForObject("SELECT EXISTS(SELECT 1 FROM proveedor WHERE regexp_replace(upper(btrim(rut_proveedor)), '[.[:space:]-]', '', 'g')=?)",Boolean.class,rut));
+    }
+    public ProveedorM3Dto crearProveedor(String rut,String razonSocial,String correo) {
+        return jdbc.queryForObject("INSERT INTO proveedor(rut_proveedor,razon_social,contacto_email) VALUES (?,?,?) RETURNING id_proveedor,rut_proveedor,razon_social,contacto_email",
+                (r,n)->new ProveedorM3Dto(r.getInt(1),r.getString(2),r.getString(3),r.getString(4)),rut,razonSocial,correo);
+    }
     public boolean existeLicitacion(Integer id) { return id!=null && Boolean.TRUE.equals(jdbc.queryForObject("SELECT EXISTS(SELECT 1 FROM licitacion WHERE id_licitacion=?)",Boolean.class,id)); }
     public boolean existeContrato(Integer id) { return id!=null && Boolean.TRUE.equals(jdbc.queryForObject("SELECT EXISTS(SELECT 1 FROM contrato WHERE id_contrato=?)",Boolean.class,id)); }
     public boolean esDescendiente(int ancestor,int candidate) {

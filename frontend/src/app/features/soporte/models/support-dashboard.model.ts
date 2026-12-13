@@ -6,7 +6,7 @@ export interface SupportDashboard {
   porCategoria: SupportDashboardDistribution[];
   porPrioridad: SupportDashboardDistribution[];
   evolucion: { periodo: string; solicitudesCreadas: number; solicitudesResueltas: number; correosDescartados: number }[];
-  cargaActualPorTecnico: { idFuncionario: number | null; nombre: string; ticketsActivos: number; tipo: 'TECNICO' | 'SIN_ASIGNACION' | 'SIN_TECNICO' }[];
+  cargaActualPorTecnico: { idFuncionario: number | null; nombre: string; ticketsActivos: number; tipo: 'TECNICO' | 'SIN_TECNICO' }[];
   tiempoPorCategoria: SupportDashboardAverage[];
   tiempoPorPrioridad: SupportDashboardAverage[];
   tiempoPorResponsable: SupportDashboardAverage[];
@@ -15,6 +15,7 @@ export interface SupportDashboard {
 export interface SupportDashboardKpis {
   totalTicketsCreados: number;
   correosDescartados: number;
+  ticketsDescartados: number;
   nuevosCreadosAbiertos: number;
   creadosEnProceso: number;
   resueltosEnElPeriodo: number;

@@ -8,7 +8,7 @@ import { AuthService } from '../../../core/auth/auth.service';
 import { SupportTicketsPageComponent } from './support-tickets-page.component';
 
 describe('SupportTicketsPageComponent',()=>{
-  const api={list:vi.fn(),resetAvailability:vi.fn(),resetData:vi.fn(),categories:vi.fn(),priorities:vi.fn(),technicians:vi.fn(),ingestionReview:vi.fn(),labelSyncStatus:vi.fn(),decideIngestionReview:vi.fn(),createTicketFromReview:vi.fn()};
+  const api={list:vi.fn(),resetAvailability:vi.fn(),resetData:vi.fn(),categories:vi.fn(),priorities:vi.fn(),technicians:vi.fn(),ingestionReview:vi.fn(),labelSyncStatus:vi.fn(),decideIngestionReview:vi.fn(),createTicketFromReview:vi.fn(),updateCategory:vi.fn(),updatePriority:vi.fn(),updateCommunicationMode:vi.fn(),assign:vi.fn(),updateState:vi.fn()};
   beforeEach(()=>{api.list.mockReset().mockReturnValue(of({contenido:[],pagina:0,tamano:20,totalElementos:0,totalPaginas:0}));api.resetAvailability.mockReset().mockReturnValue(of({available:false}));api.resetData.mockReset().mockReturnValue(of({ticketsDeleted:0,messagesDeleted:0,conversationsDeleted:0,auditEntriesDeleted:0,alertsDeleted:0,spamEntriesDeleted:0,countersDeleted:0}));api.categories.mockReset().mockReturnValue(of([{id:1,name:'Hardware'}]));api.priorities.mockReset().mockReturnValue(of([{name:'Alta'}]));api.technicians.mockReset().mockReturnValue(of([{id:7,name:'Técnica Uno',email:'tech@gore.cl',role:'PersonalDTI'}]));api.ingestionReview.mockReset().mockReturnValue(of({contenido:[],pagina:0,tamano:20,totalElementos:0,totalPaginas:0}));api.labelSyncStatus.mockReset().mockReturnValue(of({enabled:false,status:{reconciliation:{phase:'NO_INICIADA',cursorTicketId:0,ticketsReviewed:0,eligibleMessages:0,omittedMessages:0,errors:0,lastError:null,startedAt:null,finishedAt:null,totalTickets:0},queueCounts:{},recentErrors:[]}}));api.decideIngestionReview.mockReset().mockReturnValue(of({messageId:1,processingStatus:'PENDIENTE',message:'Decisión registrada'}));api.createTicketFromReview.mockReset().mockReturnValue(of({messageId:1,ticketId:15,ticketCode:'TK261210',processingStatus:'PROCESADO',message:'Creado'}));TestBed.configureTestingModule({imports:[SupportTicketsPageComponent],providers:[provideRouter([]),{provide:SupportTicketApiService,useValue:api},{provide:SupportSlaApiService,useValue:{alerts:vi.fn(()=>of({ticketsConAlertas:0,alertas:[]}))}}]});});
   it('muestra el estado vacío y permite refrescar el listado',()=>{
     const fixture=TestBed.createComponent(SupportTicketsPageComponent);fixture.detectChanges();expect(fixture.nativeElement.textContent).toContain('No hay tickets que mostrar');
@@ -55,6 +55,33 @@ describe('SupportTicketsPageComponent',()=>{
   it('indica que la fecha de envío no está disponible en datos históricos sin fecha original',()=>{
     api.list.mockReturnValue(of({contenido:[{idTicket:10,codigoTicket:'TK261202',emailRemitente:'persona@example.org',asunto:'Histórico',estadoTicket:'Nuevo',fechaEnvioCorreo:null}],pagina:0,tamano:20,totalElementos:1,totalPaginas:1}));
     const fixture=TestBed.createComponent(SupportTicketsPageComponent);fixture.detectChanges();expect(fixture.nativeElement.textContent).toContain('No disponible');fixture.destroy();
+  });
+  it('guarda categoría y prioridad al cambiar el selector de la tabla sin pedir confirmación',()=>{
+    api.list.mockReturnValue(of({contenido:[{idTicket:19,codigoTicket:'TK261209',emailRemitente:'persona@example.org',asunto:'Red',estadoTicket:'Nuevo',fechaEnvioCorreo:null,categoria:'Hardware',prioridad:'Alta',idFuncionarioTecnico:null,tecnicoResponsable:null,modoComunicacion:'NORMAL',funcionarioSolicitante:null}],pagina:0,tamano:20,totalElementos:1,totalPaginas:1}));
+    api.updateCategory.mockReturnValue(of({ticketId:19,state:'Nuevo',message:'ok'}));api.updatePriority.mockReturnValue(of({ticketId:19,state:'Nuevo',message:'ok'}));
+    const fixture=TestBed.createComponent(SupportTicketsPageComponent);fixture.detectChanges();
+    const selects=[...fixture.nativeElement.querySelectorAll('.row-select')] as HTMLSelectElement[];
+    selects[1].value='';selects[1].dispatchEvent(new Event('change'));expect(api.updateCategory).toHaveBeenCalledWith(19,null,'');
+    selects[2].value='Alta';selects[2].dispatchEvent(new Event('change'));expect(api.updatePriority).toHaveBeenCalledWith(19,'Alta','');fixture.destroy();
+  });
+  it('exige categoría y prioridad antes de seleccionar técnico y confirma la asignación antes de enviar',()=>{
+    const row={idTicket:20,codigoTicket:'TK261210',emailRemitente:'persona@example.org',asunto:'Impresora',estadoTicket:'Nuevo' as const,fechaEnvioCorreo:null,categoria:'Hardware',idCategoria:1,prioridad:'Media',idFuncionarioTecnico:null,tecnicoResponsable:null,modoComunicacion:'NORMAL' as const,funcionarioSolicitante:null};
+    api.list.mockReturnValue(of({contenido:[row],pagina:0,tamano:20,totalElementos:1,totalPaginas:1}));api.assign.mockReturnValue(of({ticketId:20,state:'En Progreso',message:'ok'}));
+    const fixture=TestBed.createComponent(SupportTicketsPageComponent);fixture.detectChanges();
+    const technician=fixture.nativeElement.querySelectorAll('.row-select')[3] as HTMLSelectElement;technician.value='7';technician.dispatchEvent(new Event('change'));fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[role="alertdialog"]')?.textContent).toContain('¿Asignar técnico?');expect(api.assign).not.toHaveBeenCalled();
+    const comment=fixture.nativeElement.querySelector('#assignment-comment') as HTMLTextAreaElement;comment.value='Revisar equipo';comment.dispatchEvent(new Event('input'));fixture.detectChanges();
+    (fixture.nativeElement.querySelector('.confirm-assignment-action') as HTMLButtonElement).click();expect(api.assign).toHaveBeenCalledWith(20,7,'Revisar equipo','NORMAL');fixture.destroy();
+  });
+  it('abre el formulario de solución y resuelve el ticket al confirmar',()=>{
+    const row={idTicket:21,codigoTicket:'TK261211',emailRemitente:'persona@example.org',asunto:'Sin conexión',estadoTicket:'En Progreso' as const,fechaEnvioCorreo:null,categoria:'Redes',idCategoria:2,prioridad:'Alta',idFuncionarioTecnico:7,tecnicoResponsable:'Técnica Uno',modoComunicacion:'NORMAL' as const,funcionarioSolicitante:null};
+    api.list.mockReturnValue(of({contenido:[row],pagina:0,tamano:20,totalElementos:1,totalPaginas:1}));api.updateState.mockReturnValue(of({ticketId:21,state:'Resuelto',message:'ok'}));
+    const fixture=TestBed.createComponent(SupportTicketsPageComponent);fixture.detectChanges();
+    (fixture.nativeElement.querySelector('.solution-action') as HTMLButtonElement).click();fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('[role="dialog"]')?.textContent).toContain('Registrar solución');expect(api.updateState).not.toHaveBeenCalled();
+    const solution=fixture.nativeElement.querySelector('#resolution-text') as HTMLTextAreaElement;solution.value='Se reemplazó el cable de red.';solution.dispatchEvent(new Event('input'));fixture.detectChanges();
+    (fixture.nativeElement.querySelector('.resolution-dialog .confirm-assignment-action') as HTMLButtonElement).click();
+    expect(api.updateState).toHaveBeenCalledWith(21,'Resuelto','','Se reemplazó el cable de red.');fixture.destroy();
   });
   it('muestra un error recuperable',()=>{api.list.mockReturnValue(throwError(()=>new Error('offline')));const fixture=TestBed.createComponent(SupportTicketsPageComponent);fixture.detectChanges();expect(fixture.nativeElement.querySelector('[role="alert"]')).not.toBeNull();fixture.destroy();});
   it('oculta el reinicio cuando el backend indica que el entorno no está habilitado',()=>{const fixture=TestBed.createComponent(SupportTicketsPageComponent);fixture.detectChanges();expect(fixture.nativeElement.textContent).not.toContain('Reiniciar datos de Mesa de Soporte');fixture.destroy();});

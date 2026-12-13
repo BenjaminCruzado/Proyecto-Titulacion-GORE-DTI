@@ -8,13 +8,24 @@ public final class SupportTicketDtos {
     public record Page<T>(List<T> contenido, int pagina, int tamano, long totalElementos, int totalPaginas) {}
     public record Summary(long idTicket, String codigoTicket, String emailRemitente, String asunto,
             String estadoTicket, Instant fechaEnvioCorreo, String categoria, String prioridad,
-            Integer idFuncionarioTecnico, String tecnicoResponsable, RequesterFuncionario funcionarioSolicitante) {
+            Integer idFuncionarioTecnico, String tecnicoResponsable, RequesterFuncionario funcionarioSolicitante,
+            String modoComunicacion, Integer idCategoria, String solucion, Instant fechaResolucion,
+            String ultimoComentario) {
+        public Summary(long idTicket,String codigoTicket,String emailRemitente,String asunto,String estadoTicket,Instant fechaEnvioCorreo,
+                String categoria,String prioridad,Integer idFuncionarioTecnico,String tecnicoResponsable,RequesterFuncionario funcionarioSolicitante) {
+            this(idTicket,codigoTicket,emailRemitente,asunto,estadoTicket,fechaEnvioCorreo,categoria,prioridad,idFuncionarioTecnico,tecnicoResponsable,funcionarioSolicitante,"NORMAL",null,null,null,null);
+        }
+        public Summary(long idTicket,String codigoTicket,String emailRemitente,String asunto,String estadoTicket,Instant fechaEnvioCorreo,
+                String categoria,String prioridad,Integer idFuncionarioTecnico,String tecnicoResponsable,RequesterFuncionario funcionarioSolicitante,
+                String modoComunicacion,Integer idCategoria) {
+            this(idTicket,codigoTicket,emailRemitente,asunto,estadoTicket,fechaEnvioCorreo,categoria,prioridad,idFuncionarioTecnico,tecnicoResponsable,funcionarioSolicitante,modoComunicacion,idCategoria,null,null,null);
+        }
         public Summary(long idTicket,String codigoTicket,String emailRemitente,String asunto,String estadoTicket,Instant fechaEnvioCorreo,
                 String categoria,String prioridad,Integer idFuncionarioTecnico,String tecnicoResponsable) {
-            this(idTicket,codigoTicket,emailRemitente,asunto,estadoTicket,fechaEnvioCorreo,categoria,prioridad,idFuncionarioTecnico,tecnicoResponsable,null);
+            this(idTicket,codigoTicket,emailRemitente,asunto,estadoTicket,fechaEnvioCorreo,categoria,prioridad,idFuncionarioTecnico,tecnicoResponsable,null,"NORMAL",null,null,null,null);
         }
     }
-    public record RequesterFuncionario(Integer idFuncionario,String nombreCompleto,String rut,String correoInstitucional) {}
+    public record RequesterFuncionario(Integer idFuncionario,String nombreCompleto,String rut,String correoInstitucional,String unidadOrganizacional,String siglaUnidadOrganizacional) {}
     public record RequesterTicketSummary(long idTicket,String codigoTicket,String asunto,String estadoTicket,String categoria,
             String prioridad,Instant fechaCreacion,Integer idFuncionarioTecnico,String tecnicoResponsable) {}
     public record RequesterAssociationCounts(long ticketsInstitucionales,long coincidenciaUnica,long sinCoincidencia,
@@ -64,7 +75,11 @@ public final class SupportTicketDtos {
             this(notificationId,status,eventCount,message,false,List.of());
         }
     }
-    public record HistoricalNotificationDecisionRequest(boolean includeEarlierEvents) {}
+    public record HistoricalNotificationDecisionRequest(Boolean includeEarlierEvents,
+            @jakarta.validation.constraints.Size(max=20) List<@jakarta.validation.constraints.NotNull Long> includedEventIds) {
+        public HistoricalNotificationDecisionRequest(boolean includeEarlierEvents) { this(includeEarlierEvents,null); }
+        public HistoricalNotificationDecisionRequest(List<Long> includedEventIds) { this(null,includedEventIds); }
+    }
     public record ChannelRecoveryResult(String status, String message) {}
     public record ChannelRecoveryRequest(boolean confirmNotFound) {}
     public record CommunicationModeChange(@jakarta.validation.constraints.NotBlank
@@ -74,10 +89,20 @@ public final class SupportTicketDtos {
             @jakarta.validation.constraints.Size(max=2000) String comment) {}
     public record Assignment(@jakarta.validation.constraints.NotNull Integer technicianId,
             @jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max=2000) String comment,
-            @jakarta.validation.constraints.Pattern(regexp="NORMAL|INTERNO") String communicationMode) {}
+            @jakarta.validation.constraints.Pattern(regexp="NORMAL|INTERNO") String communicationMode,
+            @jakarta.validation.constraints.Size(max=100) List<@jakarta.validation.constraints.NotNull Long> historicalEventIds,
+            @jakarta.validation.constraints.Size(max=100) List<@jakarta.validation.constraints.NotNull Long> includedHistoricalEventIds,
+            @jakarta.validation.constraints.NotNull Integer categoryId) {
+        public Assignment(Integer technicianId,String comment,String communicationMode){this(technicianId,comment,communicationMode,null,null,null);}
+        public Assignment(Integer technicianId,String comment,String communicationMode,List<Long> historicalEventIds,List<Long> includedHistoricalEventIds){this(technicianId,comment,communicationMode,historicalEventIds,includedHistoricalEventIds,null);}
+    }
     public record StateChange(@jakarta.validation.constraints.NotBlank String state,
             @jakarta.validation.constraints.Size(max=10000) String solution,
-            @jakarta.validation.constraints.Size(max=2000) String comment) {}
+            @jakarta.validation.constraints.Size(max=2000) String comment,
+            @jakarta.validation.constraints.Size(max=100) List<@jakarta.validation.constraints.NotNull Long> historicalEventIds,
+            @jakarta.validation.constraints.Size(max=100) List<@jakarta.validation.constraints.NotNull Long> includedHistoricalEventIds) {
+        public StateChange(String state,String solution,String comment){this(state,solution,comment,null,null);}
+    }
     public record InternalComment(@jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Size(max=4000) String comment) {}
     public record ManagementResult(long ticketId, String state, String message) {}
     public record IngestionReviewDecision(@jakarta.validation.constraints.NotBlank @jakarta.validation.constraints.Pattern(regexp="REINTENTAR|ASOCIAR_TICKET|CREAR_TICKET|DESCARTAR|IGNORAR|OMITIR_LEGACY") String action,

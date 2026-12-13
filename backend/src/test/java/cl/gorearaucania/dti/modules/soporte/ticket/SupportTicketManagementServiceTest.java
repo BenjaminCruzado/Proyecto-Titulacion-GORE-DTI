@@ -30,12 +30,13 @@ class SupportTicketManagementServiceTest {
         when(coordinator.tryWithWriterTransactionLock(any())).thenReturn(true);
         service=new SupportTicketManagementService(repo,labelSync,coordinator,mock(org.springframework.jdbc.core.JdbcTemplate.class));
         ReflectionTestUtils.setField(service,"supportAddress","soporte@gorearaucania.cl");
-        ticket=new Ticket(10,"TK261201","Nuevo",null,null,null,null,2,"Media","NORMAL","solicitante@gore.cl","Solicitud original",null,"thread-1");
+        ticket=new Ticket(10,"TK261201","Nuevo",4,"Redes",null,null,2,"Media","NORMAL","solicitante@gore.cl","Solicitud original",null,"thread-1");
         when(repo.lockTicket(10)).thenReturn(Optional.of(ticket));when(repo.technician(22)).thenReturn(Optional.of(technician));
         when(repo.assignedTechnician(22)).thenReturn(Optional.of(technician));
         when(repo.ensureNormalChannel(10,"thread-1")).thenReturn(new SupportTicketManagementRepository.ChannelEnsure(500,10,"NORMAL","thread-1",501L,"ACTIVO",null,false));
         when(repo.ensureInternalChannel(10)).thenReturn(new SupportTicketManagementRepository.ChannelEnsure(600,10,"INTERNO","internal-thread",502L,"ACTIVO",null,false));
         when(repo.priorities()).thenReturn(List.of(new Priority("Media")));
+        when(repo.categoryActive(4)).thenReturn(true);
     }
 
     @Test void cronologiaYMensajesUsanPaginasFijasDeVeinteYValidanSuTamano(){
@@ -47,7 +48,7 @@ class SupportTicketManagementServiceTest {
     }
 
     @Test void asignacionInicialNormalNotificaSolicitanteTecnicoYSoporte(){
-        var result=service.assign(10,7,new Assignment(22,"Revisión inicial","NORMAL"));
+        var result=service.assign(10,7,new Assignment(22,"Revisión inicial","NORMAL",null,null,4));
         assertEquals("En Progreso",result.state());verify(repo).updateAssignment(10,22,"NORMAL",true);
         verify(repo).auditAssignment(10,7,"Asignacion_Tecnico",null,"Técnico DTI","Revisión inicial","NORMAL",22);
         assertOutbox("ASIGNACION","solicitante@gore.cl","tecnico@gore.cl,soporte@gorearaucania.cl","[TK261201] Solicitud en atención",
@@ -56,7 +57,7 @@ class SupportTicketManagementServiceTest {
 
     @Test void asignacionInicialInternaNoIncluyeSolicitante(){
         when(repo.ensureInternalChannel(10)).thenReturn(new SupportTicketManagementRepository.ChannelEnsure(600,10,"INTERNO",null,null,"CREANDO",null,true));
-        service.assign(10,7,new Assignment(22,"Asignación interna","INTERNO"));
+        service.assign(10,7,new Assignment(22,"Asignación interna","INTERNO",null,null,4));
         verify(repo).updateAssignment(10,22,"INTERNO",true);
         assertOutbox("INICIALIZACION_INTERNA","tecnico@gore.cl","soporte@gorearaucania.cl","[TK261201] Coordinación interna de Mesa de Soporte",
                 "TK261201","Solicitud original","Técnico responsable: Técnico DTI","Asignación inicial","<NO_THREAD>");
@@ -73,7 +74,7 @@ class SupportTicketManagementServiceTest {
 
     @Test void reasignacionNormalNotificaSolicitanteNuevoTecnicoYSoporteSinExponerComentario(){
         Ticket inProgress=ticket("NORMAL",21,"En Progreso");when(repo.lockTicket(10)).thenReturn(Optional.of(inProgress));
-        var result=service.assign(10,7,new Assignment(22,"Comentario solo interno","INTERNO"));
+        var result=service.assign(10,7,new Assignment(22,"Comentario solo interno","INTERNO",null,null,4));
         assertEquals("En Progreso",result.state());verify(repo).updateAssignment(10,22,"NORMAL",false);
         verify(repo).auditAssignment(10,7,"Reasignacion_Tecnico","Técnico Anterior","Técnico DTI","Comentario solo interno","NORMAL",22);
         assertOutbox("REASIGNACION","solicitante@gore.cl","tecnico@gore.cl,soporte@gorearaucania.cl","[TK261201] Ticket reasignado",
@@ -83,7 +84,7 @@ class SupportTicketManagementServiceTest {
 
     @Test void reasignacionInternaMantieneModoYNotificaSoloNuevoTecnicoYSoporte(){
         Ticket inProgress=ticket("INTERNO",21,"En Progreso");when(repo.lockTicket(10)).thenReturn(Optional.of(inProgress));
-        service.assign(10,7,new Assignment(22,"Redistribución","NORMAL"));
+        service.assign(10,7,new Assignment(22,"Redistribución","NORMAL",null,null,4));
         verify(repo).updateAssignment(10,22,"INTERNO",false);
         assertOutbox("REASIGNACION","tecnico@gore.cl","soporte@gorearaucania.cl","[TK261201] Actualización interna",
                 "TK261201","Solicitud original","técnico responsable vigente","internal-thread");
@@ -94,8 +95,18 @@ class SupportTicketManagementServiceTest {
     @Test void asignacionInicialExigePrioridadYComentario(){
         Ticket noPriority=new Ticket(10,"TK261201","Nuevo",null,null,null,null,null,null,"NORMAL","solicitante@gore.cl","Solicitud",null,"thread-1");
         when(repo.lockTicket(10)).thenReturn(Optional.of(noPriority));
-        assertThrows(ResponseStatusException.class,()->service.assign(10,7,new Assignment(22,"Asignar","NORMAL")));
+        assertThrows(ResponseStatusException.class,()->service.assign(10,7,new Assignment(22,"Asignar","NORMAL",null,null,4)));
         verify(repo,never()).updateAssignment(anyLong(),anyInt(),anyString(),anyBoolean());verify(repo,never()).enqueue(anyLong(),anyString(),anyString(),anyString(),any(),anyString(),anyString(),any(),any());
+    }
+
+    @Test void asignacionCompletaLaCategoriaAntesDeAsignarTecnico(){
+        Ticket noCategory=new Ticket(10,"TK261201","Nuevo",null,null,null,null,2,"Media","NORMAL","solicitante@gore.cl","Solicitud",null,"thread-1");
+        when(repo.lockTicket(10)).thenReturn(Optional.of(noCategory));
+        when(repo.categories()).thenReturn(List.of(new Category(4,"Redes")));
+        var result=service.assign(10,7,new Assignment(22,"Asignar","NORMAL",null,null,4));
+        assertEquals("En Progreso",result.state());verify(repo).updateCategory(10,4);verify(repo).updateAssignment(10,22,"NORMAL",true);
+        verify(repo).audit(10,7,"Cambio_Categoria",null,"Redes","Asignar","NORMAL",null);
+        verify(repo).auditAssignment(10,7,"Asignacion_Tecnico",null,"Técnico DTI","Asignar","NORMAL",22);
     }
 
     @Test void cambiaModoSinCambiarEstadoYRegistraActorAnteriorYNuevo(){
@@ -112,7 +123,7 @@ class SupportTicketManagementServiceTest {
 
     @Test void asignacionInicialSinModoExplicitoConservaElModoYaGuardado(){
         Ticket internal=ticket("INTERNO",null,"Nuevo");when(repo.lockTicket(10)).thenReturn(Optional.of(internal));
-        service.assign(10,7,new Assignment(22,"Asignación",null));
+        service.assign(10,7,new Assignment(22,"Asignación",null,null,null,4));
         verify(repo).updateAssignment(10,22,"INTERNO",true);
     }
 
@@ -161,14 +172,26 @@ class SupportTicketManagementServiceTest {
         assertEquals(1,result.eventCount());verify(repo).linkHistoricalEvents(10,List.of(42L),93L,7);verify(repo).supersedeHistoricalEvents(10,List.of(41L),93L,7);
     }
 
-    @Test void automaticoNormalRetieneNotificacionYReservaEventosSinDeshacerLaTransicion(){
+    @Test void resolucionNormalEncolaAccionYSeleccionHistoricaEnUnaNotificacion(){
         Ticket working=ticket("NORMAL",22,"En Progreso");when(repo.lockTicket(10)).thenReturn(Optional.of(working));
         var earlier=new SupportTicketManagementRepository.HistoricalFact(41,"Reasignacion_Tecnico","Jefa DTI","A","B",Instant.parse("2026-12-02T12:00:00Z"),null,"INTERNO");
         when(repo.pendingHistoricalEvents(10)).thenReturn(List.of(earlier));when(repo.notificationIdByKey(anyString())).thenReturn(88L);
-        var result=service.transition(10,7,new StateChange("Resuelto","Solución actual",""));
-        assertEquals("Resuelto",result.state());assertTrue(result.message().contains("espera una decisión"));
-        verify(repo).updateState(10,"Resuelto","Solución actual");verify(repo).enqueue(eq(10L),eq("RESOLUCION"),anyString(),eq("solicitante@gore.cl"),any(),anyString(),anyString(),eq("thread-1"),eq(500L),eq("ESPERA_DECISION"));
-        verify(repo).reserveHistoricalEvents(10,List.of(41L),88L,7);
+        var result=service.transition(10,7,new StateChange("Resuelto","Solución actual","",List.of(41L),List.of(41L)));
+        assertEquals("Resuelto",result.state());assertFalse(result.message().contains("espera una decisión"));
+        verify(repo).updateState(10,"Resuelto","Solución actual");
+        assertOutbox("RESOLUCION","solicitante@gore.cl","tecnico@gore.cl,soporte@gorearaucania.cl","[TK261201] Solicitud resuelta",
+                "Historial informado:","El responsable cambió de A a B","Solución:\nSolución actual","thread-1");
+        verify(repo).linkHistoricalEvents(10,List.of(41L),88L,7);verify(repo,never()).reserveHistoricalEvents(anyLong(),anyList(),anyLong(),anyInt());
+    }
+
+    @Test void seleccionHistoricaDesactualizadaImpideGuardarLaAccion(){
+        Ticket working=ticket("NORMAL",22,"En Progreso");when(repo.lockTicket(10)).thenReturn(Optional.of(working));
+        var earlier=new SupportTicketManagementRepository.HistoricalFact(41,"Reasignacion_Tecnico","Jefa DTI","A","B",Instant.parse("2026-12-02T12:00:00Z"),null,"INTERNO");
+        when(repo.pendingHistoricalEvents(10)).thenReturn(List.of(earlier));
+        var error=assertThrows(ResponseStatusException.class,()->service.transition(10,7,new StateChange("Resuelto","Solución actual","",List.of(),List.of())));
+        assertEquals(409,error.getStatusCode().value());
+        verify(repo,never()).updateState(anyLong(),anyString(),anyString());
+        verify(repo,never()).enqueue(anyLong(),anyString(),anyString(),anyString(),any(),anyString(),anyString(),any(),any());
     }
 
     @Test void decisionAutomaticaIncluyeEventosEnLaMismaNotificacionPendiente(){
@@ -298,11 +321,9 @@ class SupportTicketManagementServiceTest {
 
     @Test void direccionesExactamenteIgualesSeDeduplicanEntreToYCc(){
         ReflectionTestUtils.setField(service,"supportAddress","tecnico@gore.cl");
-        Ticket sameAddress=ticket("NORMAL",null,"Nuevo");
-        sameAddress=new Ticket(sameAddress.id(),sameAddress.code(),sameAddress.state(),sameAddress.categoryId(),sameAddress.category(),null,null,
-                sameAddress.slaId(),sameAddress.priority(),sameAddress.mode(),"tecnico@gore.cl",sameAddress.subject(),sameAddress.solution(),sameAddress.threadId());
+        Ticket sameAddress=new Ticket(10,"TK261201","Nuevo",4,"Redes",null,null,2,"Media","NORMAL","tecnico@gore.cl","Solicitud original",null,"thread-1");
         when(repo.lockTicket(10)).thenReturn(Optional.of(sameAddress));
-        service.assign(10,7,new Assignment(22,"Revisión","NORMAL"));
+        service.assign(10,7,new Assignment(22,"Revisión","NORMAL",null,null,4));
         assertOutbox("ASIGNACION","tecnico@gore.cl",null,"[TK261201] Solicitud en atención","TK261201","Solicitud original",null,null,"thread-1");
     }
 
@@ -337,6 +358,6 @@ class SupportTicketManagementServiceTest {
         assertEquals(("INICIALIZACION_INTERNA".equals(event)||"internal-thread".equals(threadExpected))?600L:500L,channel.getValue());
         for(String part:bodyParts)if(part!=null)assertTrue(body.getValue().contains(part),"El cuerpo debe incluir: "+part);
     }
-    private Ticket ticket(String mode,Integer assignedId,String state){String name=assignedId==null?null:assignedId==technician.id()?technician.name():oldTechnician.name();return new Ticket(10,"TK261201",state,null,null,assignedId,name,2,"Media",mode,"solicitante@gore.cl","Solicitud original",null,"thread-1");}
+    private Ticket ticket(String mode,Integer assignedId,String state){String name=assignedId==null?null:assignedId==technician.id()?technician.name():oldTechnician.name();return new Ticket(10,"TK261201",state,4,"Redes",assignedId,name,2,"Media",mode,"solicitante@gore.cl","Solicitud original",null,"thread-1");}
 }
 

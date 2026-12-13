@@ -15,9 +15,14 @@ export interface SupportTicketSummary {
   fechaEnvioCorreo: string | null;
   categoria: string | null;
   prioridad: string | null;
+  modoComunicacion?: 'NORMAL' | 'INTERNO';
+  idCategoria?: number | null;
+  solucion?: string | null;
+  fechaResolucion?: string | null;
+  ultimoComentario?: string | null;
   idFuncionarioTecnico: number | null;
   tecnicoResponsable: string | null;
-  funcionarioSolicitante: {idFuncionario:number;nombreCompleto:string;rut:string;correoInstitucional:string}|null;
+  funcionarioSolicitante: {idFuncionario:number;nombreCompleto:string;rut:string;correoInstitucional:string;unidadOrganizacional?:string|null;siglaUnidadOrganizacional?:string|null}|null;
 }
 
 export interface SupportRequesterTicketSummary {idTicket:number;codigoTicket:string;asunto:string;estadoTicket:'Nuevo'|'En Progreso'|'Resuelto'|'Descartado';categoria:string|null;prioridad:string|null;fechaCreacion:string;idFuncionarioTecnico:number|null;tecnicoResponsable:string|null;}

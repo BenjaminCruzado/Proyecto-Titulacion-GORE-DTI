@@ -7,6 +7,7 @@ export interface EstadoLicitacion{id:number;nombre:string;orden:number}
 export interface TipoContrato{id:number;nombre:string;descripcion:string|null;activo:boolean}
 export interface CatalogosM3{estadosLicitacion:EstadoLicitacion[];tiposContrato:TipoContrato[];estadosContrato:string[];tiposGarantia:string[];estadosGarantia:string[]}
 export interface ProveedorM3{idProveedor:number;rut:string;razonSocial:string;correoContacto:string|null}
+export type ProveedorPayload=Pick<ProveedorM3,'rut'|'razonSocial'|'correoContacto'>;
 export interface Licitacion{ id:number;numeroLicitacionId:string;nombreLicitacion:string;estado:string;idEstadoLicitacion:number;urlExpedienteDigital:string|null;fechaPublicacion:string|null;fechaCierre:string|null;fechaAdjudicacion:string|null;fechaResolucionAdjudicacion:string|null;numeroResolucionAdjudicacion:string|null;presupuestoEstimado:number|null;montoAdjudicado:number|null;idFuncionarioRegistro:number;fechaRegistro:string;idContrato:number|null;numeroContrato:string|null;idExpedienteOrigen?:number|null;contratos?:ContratoRelacionado[] }
 export type LicitacionPayload=Omit<Licitacion,'id'|'estado'|'idFuncionarioRegistro'|'fechaRegistro'|'idContrato'|'numeroContrato'|'idExpedienteOrigen'|'contratos'>;
 export interface Contrato{id:number;numeroContrato:string;nombreContrato:string;idTipoContrato:number;tipoContrato:string;idProveedor:number;rutProveedor:string;razonSocialProveedor:string;correoProveedor:string|null;montoTotal:number|null;fechaInicio:string;fechaTermino:string;idLicitacion:number|null;numeroLicitacionId:string|null;nombreLicitacion:string|null;idContratoOrigen:number|null;numeroContratoOrigen:string|null;tipoRelacionOrigen?:'RENOVACION'|'REVALIDACION'|'OTRA'|null;permiteRenovacion:boolean;diasAlertaContrato:number;estadoContrato:string;idFuncionarioRegistro:number;fechaRegistro:string;contratosPosteriores:ContratoRelacionado[];idExpedienteOrigen?:number|null}
@@ -23,6 +24,7 @@ export class Modulo3ApiService{
   private params(filters:Record<string,string|number|boolean|null|undefined>):HttpParams{let p=new HttpParams();for(const [k,v] of Object.entries(filters))if(v!==null&&v!==undefined&&v!=='')p=p.set(k,String(v));return p;}
   catalogos():Observable<CatalogosM3>{return this.http.get<CatalogosM3>('/api/modulo3/catalogos');}
   proveedores(q=''):Observable<ProveedorM3[]>{return this.http.get<ProveedorM3[]>('/api/proveedores',{params:this.params({q})});}
+  crearProveedor(x:ProveedorPayload):Observable<ProveedorM3>{return this.http.post<ProveedorM3>('/api/modulo3/proveedores',x);}
   licitaciones(f:{q?:string;estado?:number;conContrato?:boolean;page?:number;size?:number}={}):Observable<Pagina<Licitacion>>{return this.http.get<Pagina<Licitacion>>('/api/licitaciones',{params:this.params(f)});}
   licitacion(id:number):Observable<Licitacion>{return this.http.get<Licitacion>(`/api/licitaciones/${id}`);}
   crearLicitacion(x:LicitacionPayload):Observable<Licitacion>{console.info('[M3 API] POST /api/licitaciones');return this.http.post<Licitacion>('/api/licitaciones',x);}

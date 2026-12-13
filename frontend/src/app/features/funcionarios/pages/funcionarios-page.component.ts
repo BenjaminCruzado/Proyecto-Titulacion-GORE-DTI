@@ -1,7 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { Subject, catchError, debounceTime, distinctUntilChanged, of, switchMap } from 'rxjs';
 import {
   FuncionarioResumen,
@@ -11,11 +11,12 @@ import {
 } from '../models/funcionario.model';
 import { FuncionarioApiService } from '../services/funcionario-api.service';
 import { RutFormatPipe } from '../../../shared/pipes/rut-format.pipe';
+import { PreventLinkSelectionNavigationDirective } from '../../../shared/directives/prevent-link-selection-navigation.directive';
 
 @Component({
   selector: 'app-funcionarios-page',
   standalone: true,
-  imports: [CommonModule, RutFormatPipe],
+  imports: [CommonModule, RutFormatPipe, RouterLink, PreventLinkSelectionNavigationDirective],
   templateUrl: './funcionarios-page.component.html',
   styleUrl: './funcionarios-page.component.scss',
 })

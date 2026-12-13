@@ -93,7 +93,8 @@ class SupportTicketPostgresIntegrationTest {
     @Test void dashboardCountsOnlyExplicitEmailDiscardDecisionsAndKeepsTheirDecisionDateSeparateFromTicketDiscard(){
         int staff=seedFuncionario("PersonalDTI","CONTRATA","Activo");
         var today=java.time.LocalDate.now(java.time.ZoneId.of("America/Santiago"));
-        var now=java.time.OffsetDateTime.now(java.time.ZoneId.of("America/Santiago"));
+        var now=java.time.OffsetDateTime.now(java.time.ZoneId.of("America/Santiago"))
+                .withHour(12).withMinute(0).withSecond(0).withNano(0);
         createDashboardTicket("TK261357","Nuevo",now.toString(),staff,null,null,null,new SupportTicketManagementRepository(jdbc));
         createDashboardTicket("TK261358","En Progreso",now.toString(),staff,null,null,null,new SupportTicketManagementRepository(jdbc));
         createDashboardTicket("TK261359","Resuelto",now.minusDays(1).toString(),staff,null,null,now.toString(),new SupportTicketManagementRepository(jdbc));

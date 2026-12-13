@@ -31,16 +31,16 @@ public class SupportTicketDashboardService {
         var previousBase=repository.kpis(previousStart,previousUntil);
         var previousAverage=repository.overallResolutionAverage(previousStart,previousUntil);
         long previousResolved=repository.resolvedCount(previousStart,previousUntil);
-        var previousKpis=new Kpis(previousBase.totalTicketsCreados(),previousBase.correosDescartados(),
+        var previousKpis=new Kpis(previousBase.totalTicketsCreados(),previousBase.correosDescartados(),previousBase.ticketsDescartados(),
                 previousBase.nuevosCreadosAbiertos(),previousBase.creadosEnProceso(),
                 previousResolved,previousAverage.hours(),previousAverage.count());
-        boolean comparisonExists=previousKpis.totalTicketsCreados()+previousKpis.correosDescartados()+
+        boolean comparisonExists=previousKpis.totalTicketsCreados()+previousKpis.correosDescartados()+previousKpis.ticketsDescartados()+
                 previousKpis.nuevosCreadosAbiertos()+previousKpis.creadosEnProceso()+previousKpis.resueltosEnElPeriodo()>0;
         var comparison=new Comparison(previousFrom,previousTo,comparisonExists,previousKpis);
         long days=ChronoUnit.DAYS.between(from,to)+1;
         var bucket=days<=62?SupportTicketDashboardRepository.Bucket.DAY:
                 days<=183?SupportTicketDashboardRepository.Bucket.WEEK:SupportTicketDashboardRepository.Bucket.MONTH;
-        var kpis=new Kpis(base.totalTicketsCreados(),base.correosDescartados(),base.nuevosCreadosAbiertos(),
+        var kpis=new Kpis(base.totalTicketsCreados(),base.correosDescartados(),base.ticketsDescartados(),base.nuevosCreadosAbiertos(),
                 base.creadosEnProceso(),resolved,average.hours(),average.count());
         return new Dashboard(from,to,kpis,comparison,repository.categories(start,until),repository.priorities(start,until),
                 repository.trend(from,to,bucket),repository.currentWorkload(),

@@ -84,12 +84,12 @@
               @for (funcionario of page.contenido; track funcionario.id) {
                 <tr class="employee-row" tabindex="0" [attr.aria-label]="'Abrir ficha de ' + funcionario.nombreCompleto"
                   (click)="abrirDesdeFila(funcionario, $event)" (keydown.enter)="abrirFicha(funcionario)">
-                  <td><strong class="text-slate-900 font-semibold">{{ funcionario.rut | rutFormat }}</strong></td>
-                  <td class="truncate" [title]="funcionario.nombreCompleto">{{ funcionario.nombreCompleto }}</td>
-                  <td class="truncate" [title]="funcionario.cargo">{{ funcionario.cargo }}</td>
-                  <td class="unit-cell" [title]="funcionario.unidad.nombre">{{ funcionario.unidad.nombre }}</td>
-                  <td class="code-cell">@if (funcionario.codigoMethasys?.toString().trim()) { {{ funcionario.codigoMethasys }} } @else { <span class="empty-value">—</span> }</td>
-                  <td class="floor-cell">@if (funcionario.pisoUbicacion?.trim()) { {{ ubicacionVisible(funcionario.pisoUbicacion) }} } @else { <span class="empty-value">—</span> }</td>
+                  <td><a class="native-row-link" appPreventLinkSelectionNavigation (click)="$event.stopPropagation()" [routerLink]="['/funcionarios', funcionario.id]"><strong class="text-slate-900 font-semibold">{{ funcionario.rut | rutFormat }}</strong></a></td>
+                  <td class="truncate" [title]="funcionario.nombreCompleto"><a class="native-row-link" appPreventLinkSelectionNavigation (click)="$event.stopPropagation()" [routerLink]="['/funcionarios', funcionario.id]">{{ funcionario.nombreCompleto }}</a></td>
+                  <td class="truncate" [title]="funcionario.cargo"><a class="native-row-link" appPreventLinkSelectionNavigation (click)="$event.stopPropagation()" [routerLink]="['/funcionarios', funcionario.id]">{{ funcionario.cargo }}</a></td>
+                  <td class="unit-cell" [title]="funcionario.unidad.nombre"><a class="native-row-link" appPreventLinkSelectionNavigation (click)="$event.stopPropagation()" [routerLink]="['/funcionarios', funcionario.id]">{{ funcionario.unidad.nombre }}</a></td>
+                  <td class="code-cell"><a class="native-row-link" appPreventLinkSelectionNavigation (click)="$event.stopPropagation()" [routerLink]="['/funcionarios', funcionario.id]">@if (funcionario.codigoMethasys?.toString().trim()) { {{ funcionario.codigoMethasys }} } @else { <span class="empty-value">—</span> }</a></td>
+                  <td class="floor-cell"><a class="native-row-link" appPreventLinkSelectionNavigation (click)="$event.stopPropagation()" [routerLink]="['/funcionarios', funcionario.id]">@if (funcionario.pisoUbicacion?.trim()) { {{ ubicacionVisible(funcionario.pisoUbicacion) }} } @else { <span class="empty-value">—</span> }</a></td>
                 </tr>
               }
             </tbody>

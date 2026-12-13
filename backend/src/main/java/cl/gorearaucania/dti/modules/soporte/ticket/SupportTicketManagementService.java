@@ -4,6 +4,7 @@ import cl.gorearaucania.dti.modules.soporte.ticket.SupportTicketDtos.*;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import java.security.MessageDigest;
 import java.time.ZoneId;
@@ -110,14 +111,28 @@ public class SupportTicketManagementService {
         if(decision==null)throw conflict("La decisión ya fue resuelta o el envío no está esperando confirmación.");
         var earlier=repo.reservedHistoricalEvents(id,notificationId);
         if(earlier.isEmpty())throw conflict("No hay acontecimientos históricos reservados para esta decisión.");
-        if(request.includeEarlierEvents()&&earlier.stream().anyMatch(f->repo.hasReportedHistoricalEventAfter(id,f)))
-            throw conflict("No es posible incluir acontecimientos anteriores a otro ya comunicado. Continúa sin incluirlos para conservar el orden cronológico.");
-        if(request.includeEarlierEvents()&&earlier.stream().anyMatch(f->"Resolucion".equals(f.event())&&blank(f.publicDetail())))
+        if(request.includeEarlierEvents()==null&&request.includedEventIds()==null)throw bad("Debes seleccionar los acontecimientos que deseas informar.");
+        List<Long> submitted=request.includedEventIds();
+        List<Long> selectedIds;
+        if(submitted!=null){
+            selectedIds=submitted.stream().distinct().sorted().toList();
+            if(selectedIds.size()!=submitted.size())throw bad("La selección contiene acontecimientos repetidos.");
+            Set<Long> reservedIds=earlier.stream().map(SupportTicketManagementRepository.HistoricalFact::id).collect(java.util.stream.Collectors.toSet());
+            if(!reservedIds.containsAll(selectedIds))throw bad("Uno o más acontecimientos seleccionados no pertenecen a esta decisión.");
+        } else {
+            selectedIds=Boolean.TRUE.equals(request.includeEarlierEvents())?earlier.stream().map(SupportTicketManagementRepository.HistoricalFact::id).toList():List.of();
+        }
+        List<SupportTicketManagementRepository.HistoricalFact> selected=earlier.stream().filter(f->selectedIds.contains(f.id())).toList();
+        if(selected.stream().anyMatch(f->repo.hasReportedHistoricalEventAfter(id,f)))
+            throw conflict("No es posible incluir acontecimientos anteriores a otro ya comunicado. Desmarca esos acontecimientos para conservar el orden cronológico.");
+        if(selected.stream().anyMatch(f->"Resolucion".equals(f.event())&&blank(f.publicDetail())))
             throw conflict("Una resolución histórica no tiene una solución pública conservada de forma segura y no puede incluirse.");
-        String body=request.includeEarlierEvents()?historicalMessage(t,earlier)+"\n\nActualización reciente:\n\n"+decision.body():decision.body();
-        if(!repo.resolveHistoricalDecision(id,notificationId,actor,request.includeEarlierEvents(),body))throw conflict("La decisión fue procesada por otra solicitud.");
-        repo.resolveReservedHistoricalEvents(id,notificationId,actor,request.includeEarlierEvents());
-        return new HistoricalNotificationResult(notificationId,"PENDIENTE",repo.linkedHistoricalEventCount(notificationId),request.includeEarlierEvents()?"Acontecimientos incluidos; el correo quedó en cola.":"Acontecimientos anteriores superados; el correo reciente quedó en cola.");
+        boolean includeEarlier=!selected.isEmpty();
+        String body=includeEarlier?historicalMessage(t,selected)+"\n\nActualización reciente:\n\n"+decision.body():decision.body();
+        if(!repo.resolveHistoricalDecision(id,notificationId,actor,includeEarlier,body))throw conflict("La decisión fue procesada por otra solicitud.");
+        if(request.includedEventIds()==null)repo.resolveReservedHistoricalEvents(id,notificationId,actor,Boolean.TRUE.equals(request.includeEarlierEvents()));
+        else repo.resolveReservedHistoricalEvents(id,notificationId,actor,selectedIds);
+        return new HistoricalNotificationResult(notificationId,"PENDIENTE",repo.linkedHistoricalEventCount(notificationId),includeEarlier?"Acontecimientos seleccionados incluidos; el correo quedó en cola.":"El correo quedó en cola sin acontecimientos anteriores.");
     }
 
     private HistoricalEvent pendingDto(SupportTicketManagementRepository.HistoricalFact f) {
@@ -163,16 +178,23 @@ public class SupportTicketManagementService {
         var t=locked(id);Technician tech=repo.technician(request.technicianId()).orElseThrow(()->bad("El técnico debe estar activo y tener rol PersonalDTI o JefeDTI."));
         if(blank(request.comment()))throw bad("El comentario de asignación es obligatorio.");
         if(!List.of("Nuevo","En Progreso").contains(t.state()))throw conflict("No se puede asignar o reasignar un ticket resuelto o descartado.");
+        if(t.priority()==null)throw conflict("Configure una prioridad válida antes de asignar un técnico.");
+        Integer categoryId=request.categoryId();
+        if(categoryId==null||!repo.categoryActive(categoryId))throw bad("Seleccione una categoría activa antes de asignar un técnico.");
         if(t.technicianId()!=null&&t.technicianId()==tech.id())throw conflict("El técnico seleccionado ya está asignado.");
         boolean initial=t.technicianId()==null;
-        if(initial&&t.priority()==null)throw conflict("Configure una prioridad válida antes de asignar e iniciar la atención.");
         String mode=initial?(request.communicationMode()==null?(blank(t.mode())?"NORMAL":t.mode()):request.communicationMode()):t.mode();
+        HistorySelection history="NORMAL".equals(mode)?prepareHistorySelection(id,actor,request.historicalEventIds(),request.includedHistoricalEventIds()):HistorySelection.empty();
+        if(!java.util.Objects.equals(t.categoryId(),categoryId)){
+            String categoryName=repo.categories().stream().filter(c->c.id()==categoryId).map(Category::name).findFirst().orElseThrow();
+            repo.updateCategory(id,categoryId);repo.audit(id,actor,"Cambio_Categoria",t.category(),categoryName,request.comment().trim(),t.mode(),null);
+        }
         repo.updateAssignment(id,tech.id(),mode,initial&&"Nuevo".equals(t.state()));
         if(initial&&"Nuevo".equals(t.state()))labelSync.enqueueTicket(id,"PROCESADO");
         repo.auditAssignment(id,actor,initial?"Asignacion_Tecnico":"Reasignacion_Tecnico",t.technician(),tech.name(),request.comment().trim(),mode,tech.id());
         if(initial&&"Nuevo".equals(t.state()))repo.audit(id,actor,"Cambio_Estado","Nuevo","En Progreso",request.comment().trim(),mode,null);
-        boolean waiting=initial?enqueueInitialAssignment(t,tech,mode,request.comment().trim(),actor):enqueueReassignment(t,tech,request.comment().trim(),actor);
-        return new ManagementResult(id,initial&&"Nuevo".equals(t.state())?"En Progreso":t.state(),waiting?"El cambio quedó guardado; la notificación al solicitante espera una decisión sobre acontecimientos históricos.":initial?"Técnico asignado y atención iniciada; notificación en cola.":"Técnico reasignado; notificación en cola.");
+        if(initial)enqueueInitialAssignment(t,tech,mode,request.comment().trim(),actor,history);else enqueueReassignment(t,tech,request.comment().trim(),actor,history);
+        return new ManagementResult(id,initial&&"Nuevo".equals(t.state())?"En Progreso":t.state(),initial?"Técnico asignado y atención iniciada; notificación en cola.":"Técnico reasignado; notificación en cola.");
     }
     @Transactional
     public ManagementResult transition(long id,int actor,StateChange request) {
@@ -184,72 +206,94 @@ public class SupportTicketManagementService {
         if("En Progreso".equals(target)&&t.technicianId()==null)throw conflict("Asigne un técnico antes de iniciar la atención.");
         if("Resuelto".equals(target)&&solution.isBlank())throw bad("Registre la solución antes de resolver el ticket.");
         if(List.of("En Progreso","Descartado","Nuevo").contains(target)&&comment.isBlank())throw bad("El comentario de esta transición es obligatorio.");
+        boolean initialAssignment="En Progreso".equals(target)&&"Nuevo".equals(t.state())&&t.technicianId()!=null;
+        boolean notifiesRequester="NORMAL".equals(t.mode())&&("Resuelto".equals(target)||"En Progreso".equals(target)&&("Resuelto".equals(t.state())||initialAssignment));
+        HistorySelection history=notifiesRequester?prepareHistorySelection(id,actor,request.historicalEventIds(),request.includedHistoricalEventIds()):HistorySelection.empty();
         String auditComment="Resuelto".equals(target)?("Solución: "+solution+(comment.isBlank()?"":"\nComentario: "+comment)):comment;
         repo.updateState(id,target,"Resuelto".equals(target)?solution:null);
         labelSync.enqueueTicket(id,SupportTicketLabelSyncService.labelForState(target));
         String event="Resuelto".equals(target)?"Resolucion":"Resuelto".equals(t.state())?"Reapertura":"Nuevo".equals(target)&&"Descartado".equals(t.state())?"Cambio_Estado":"Descartado".equals(target)?"Descarte":"Cambio_Estado";
         if("Resuelto".equals(target)) {
             repo.auditResolution(id,actor,t.state(),target,auditComment,t.mode(),solution,t.technicianId(),t.technician());
+            repo.audit(id,actor,"Nota_Interna",null,null,solution,t.mode(),null);
         } else {
             repo.audit(id,actor,event,t.state(),target,auditComment,t.mode(),null,null);
         }
-        boolean waiting=false;
-        if("Resuelto".equals(target))waiting=enqueueResolution(t,solution,actor);
-        if("En Progreso".equals(target)&&"Nuevo".equals(t.state())&&t.technicianId()!=null) {
+        if("Resuelto".equals(target))enqueueResolution(t,solution,actor,history);
+        if(initialAssignment) {
             Technician tech=repo.technician(t.technicianId()).orElseThrow(()->conflict("El técnico asignado ya no está activo o no tiene un rol elegible."));
-            waiting=enqueueInitialAssignment(t,tech,t.mode(),comment,actor);
+            enqueueInitialAssignment(t,tech,t.mode(),comment,actor,history);
         }
-        if("En Progreso".equals(target)&&"Resuelto".equals(t.state()))waiting=enqueueReopen(t,auditComment,actor);
-        return new ManagementResult(id,target,waiting?"Estado actualizado; la notificación al solicitante espera una decisión sobre acontecimientos históricos.":"Estado actualizado.");
+        if("En Progreso".equals(target)&&"Resuelto".equals(t.state()))enqueueReopen(t,auditComment,actor,history);
+        return new ManagementResult(id,target,notifiesRequester?"Estado actualizado y notificación al solicitante en cola.":"Estado actualizado.");
     }
     @Transactional
     public ManagementResult comment(long id,int actor,InternalComment request) {
         var t=locked(id);String comment=request.comment().trim();repo.audit(id,actor,"Nota_Interna",null,null,comment,t.mode(),null);
         return result(t,"Comentario interno registrado.");
     }
-    private boolean enqueueInitialAssignment(SupportTicketManagementRepository.Ticket t,Technician tech,String mode,String comment,int actor) {
-        if("INTERNO".equals(mode)) {ensureInternalChannel(t,tech,"En Progreso","ASIGNACION","Asignación inicial a "+tech.name()+".");return false;}
+    private void enqueueInitialAssignment(SupportTicketManagementRepository.Ticket t,Technician tech,String mode,String comment,int actor,HistorySelection history) {
+        if("INTERNO".equals(mode)) {ensureInternalChannel(t,tech,"En Progreso","ASIGNACION","Asignación inicial a "+tech.name()+".");return;}
         var channel=repo.ensureNormalChannel(t.id(),t.threadId());
         String subject="["+t.code()+"] Solicitud en atención";
         String body="Su solicitud fue registrada y será gestionada por el equipo de soporte.\n\nTicket: "+t.code()+"\nAsunto: "+t.subject()+"\nEstado: En Progreso\nTécnico responsable: "+tech.name()+"\nPrioridad: "+t.priority()+"\n\nResponda este mismo correo para agregar antecedentes.\nMesa de Soporte";
-        return enqueueNormalToParties(t,channel.id(),"ASIGNACION","ticket:"+t.id()+":assign:"+UUID.randomUUID(),actor,
-                t.sender(),addresses(tech.email(),supportAddress),subject,body,channel.gmailThreadId());
+        enqueueNormalToParties(t,channel.id(),"ASIGNACION","ticket:"+t.id()+":assign:"+UUID.randomUUID(),actor,
+                t.sender(),addresses(tech.email(),supportAddress),subject,body,channel.gmailThreadId(),history);
     }
-    private boolean enqueueReassignment(SupportTicketManagementRepository.Ticket t,Technician tech,String comment,int actor) {
+    private void enqueueReassignment(SupportTicketManagementRepository.Ticket t,Technician tech,String comment,int actor,HistorySelection history) {
         boolean normal="NORMAL".equals(t.mode());
-        if(!normal) {ensureInternalChannel(t,tech,"En Progreso","REASIGNACION","El ticket fue reasignado al técnico responsable vigente.");return false;}
+        if(!normal) {ensureInternalChannel(t,tech,"En Progreso","REASIGNACION","El ticket fue reasignado al técnico responsable vigente.");return;}
         var channel=repo.ensureNormalChannel(t.id(),t.threadId());
         String body="El responsable de atención de su solicitud cambió.\n\nTicket: "+t.code()+"\nAsunto: "+t.subject()+"\nNuevo técnico responsable: "+tech.name()+"\n\nMesa de Soporte";
-        return enqueueNormalToParties(t,channel.id(),"REASIGNACION","ticket:"+t.id()+":reassign:"+UUID.randomUUID(),actor,
-                t.sender(),addresses(tech.email(),supportAddress),"["+t.code()+"] Ticket reasignado",body,channel.gmailThreadId());
+        enqueueNormalToParties(t,channel.id(),"REASIGNACION","ticket:"+t.id()+":reassign:"+UUID.randomUUID(),actor,
+                t.sender(),addresses(tech.email(),supportAddress),"["+t.code()+"] Ticket reasignado",body,channel.gmailThreadId(),history);
     }
-    private boolean enqueueReopen(SupportTicketManagementRepository.Ticket t,String comment,int actor) {
+    private void enqueueReopen(SupportTicketManagementRepository.Ticket t,String comment,int actor,HistorySelection history) {
         Technician technician=assignedTechnician(t);
         boolean normal="NORMAL".equals(t.mode());
-        if(!normal) {ensureInternalChannel(t,technician,"En Progreso","REAPERTURA","El ticket fue reabierto para continuar su atención.");return false;}
+        if(!normal) {ensureInternalChannel(t,technician,"En Progreso","REAPERTURA","El ticket fue reabierto para continuar su atención.");return;}
         var channel=repo.ensureNormalChannel(t.id(),t.threadId());
         String body="El ticket "+t.code()+" fue reabierto y volvió a En Progreso.\nAsunto: "+t.subject()+"\nTécnico responsable: "+(technician==null?"No disponible":technician.name())+"\n\nMesa de Soporte";
-        return enqueueNormalToParties(t,channel.id(),"REAPERTURA","ticket:"+t.id()+":reopen:"+UUID.randomUUID(),actor,
-                t.sender(),addresses(technician==null?null:technician.email(),supportAddress),"["+t.code()+"] Solicitud reabierta",body,channel.gmailThreadId());
+        enqueueNormalToParties(t,channel.id(),"REAPERTURA","ticket:"+t.id()+":reopen:"+UUID.randomUUID(),actor,
+                t.sender(),addresses(technician==null?null:technician.email(),supportAddress),"["+t.code()+"] Solicitud reabierta",body,channel.gmailThreadId(),history);
     }
-    private boolean enqueueResolution(SupportTicketManagementRepository.Ticket t,String solution,int actor) {
+    private void enqueueResolution(SupportTicketManagementRepository.Ticket t,String solution,int actor,HistorySelection history) {
         Technician technician=assignedTechnician(t);boolean normal="NORMAL".equals(t.mode());
-        if(!normal) {ensureInternalChannel(t,technician,"Resuelto","RESOLUCION","El ticket fue resuelto. Solución: "+solution);return false;}
+        if(!normal) {ensureInternalChannel(t,technician,"Resuelto","RESOLUCION","El ticket fue resuelto. Solución: "+solution);return;}
         var channel=repo.ensureNormalChannel(t.id(),t.threadId());
         String body="Su solicitud fue marcada como resuelta.\n\nTicket: "+t.code()+"\nAsunto: "+t.subject()+"\nTécnico responsable: "+(technician==null?"No disponible":technician.name())+"\nSolución:\n"+solution+"\n\nSi el inconveniente persiste, responda este mismo correo.\nMesa de Soporte";
-        return enqueueNormalToParties(t,channel.id(),"RESOLUCION","ticket:"+t.id()+":RESOLUCION:"+UUID.randomUUID(),actor,t.sender(),
-                addresses(technician==null?null:technician.email(),supportAddress),"["+t.code()+"] Solicitud resuelta",body,channel.gmailThreadId());
+        enqueueNormalToParties(t,channel.id(),"RESOLUCION","ticket:"+t.id()+":RESOLUCION:"+UUID.randomUUID(),actor,t.sender(),
+                addresses(technician==null?null:technician.email(),supportAddress),"["+t.code()+"] Solicitud resuelta",body,channel.gmailThreadId(),history);
     }
-    private boolean enqueueNormalToParties(SupportTicketManagementRepository.Ticket t,long channelId,String event,String key,int actor,String preferredTo,
-            List<String> copies,String subject,String body,String threadId) {
-        repo.supersedeChronologicallyIneligibleEvents(t.id(),actor);
-        List<SupportTicketManagementRepository.HistoricalFact> pending=repo.pendingHistoricalEvents(t.id());
-        enqueueToParties(t,channelId,event,key,preferredTo,copies,subject,body,threadId,pending.isEmpty()?"PENDIENTE":"ESPERA_DECISION");
-        if(!pending.isEmpty()) {
-            long id=repo.notificationIdByKey(key);
-            repo.reserveHistoricalEvents(t.id(),pending.stream().map(SupportTicketManagementRepository.HistoricalFact::id).toList(),id,actor);
+    private void enqueueNormalToParties(SupportTicketManagementRepository.Ticket t,long channelId,String event,String key,int actor,String preferredTo,
+            List<String> copies,String subject,String body,String threadId,HistorySelection history) {
+        List<SupportTicketManagementRepository.HistoricalFact> selected=history.selected();
+        String finalBody=selected.isEmpty()?body:historicalMessage(t,selected)+"\n\nActualización reciente:\n\n"+body;
+        enqueueToParties(t,channelId,event,key,preferredTo,copies,subject,finalBody,threadId,"PENDIENTE");
+        if(!history.candidates().isEmpty()) {
+            long notificationId=repo.notificationIdByKey(key);
+            List<Long> includedIds=selected.stream().map(SupportTicketManagementRepository.HistoricalFact::id).toList();
+            List<Long> omittedIds=history.candidates().stream().map(SupportTicketManagementRepository.HistoricalFact::id).filter(id->!includedIds.contains(id)).toList();
+            if(!includedIds.isEmpty())repo.linkHistoricalEvents(t.id(),includedIds,notificationId,actor);
+            if(!omittedIds.isEmpty())repo.supersedeHistoricalEvents(t.id(),omittedIds,notificationId,actor);
         }
-        return !pending.isEmpty();
+    }
+    private HistorySelection prepareHistorySelection(long ticketId,int actor,List<Long> consideredIds,List<Long> includedIds) {
+        repo.supersedeChronologicallyIneligibleEvents(ticketId,actor);
+        List<SupportTicketManagementRepository.HistoricalFact> candidates=repo.pendingHistoricalEvents(ticketId);
+        List<Long> actualIds=candidates.stream().map(SupportTicketManagementRepository.HistoricalFact::id).sorted().toList();
+        List<Long> snapshot=consideredIds==null?List.of():consideredIds.stream().distinct().sorted().toList();
+        List<Long> selected=includedIds==null?List.of():includedIds.stream().distinct().sorted().toList();
+        if(consideredIds!=null&&snapshot.size()!=consideredIds.size())throw bad("La lista de acontecimientos revisados contiene elementos repetidos.");
+        if(includedIds!=null&&selected.size()!=includedIds.size())throw bad("La selección contiene acontecimientos repetidos.");
+        if(!actualIds.equals(snapshot))throw conflict("Los acontecimientos pendientes cambiaron desde que abriste la confirmación. Actualiza la lista y vuelve a revisar la selección.");
+        if(!snapshot.containsAll(selected))throw bad("Uno o más acontecimientos seleccionados ya no están pendientes para este ticket.");
+        List<SupportTicketManagementRepository.HistoricalFact> selectedFacts=candidates.stream().filter(fact->selected.contains(fact.id())).toList();
+        if(selectedFacts.stream().anyMatch(fact->repo.hasReportedHistoricalEventAfter(ticketId,fact)))
+            throw conflict("No se puede incluir un acontecimiento anterior a otro ya informado. Actualiza la lista y vuelve a revisar la selección.");
+        if(selectedFacts.stream().anyMatch(fact->"Resolucion".equals(fact.event())&&blank(fact.publicDetail())))
+            throw conflict("Una resolución anterior no conserva una solución pública segura y no puede incluirse.");
+        return new HistorySelection(candidates,selectedFacts);
     }
     private SupportTicketManagementRepository.ChannelEnsure ensureInternalChannel(SupportTicketManagementRepository.Ticket t,Technician tech,String state,String event,String eventSummary) {
         var channel=repo.ensureInternalChannel(t.id());
@@ -320,6 +364,9 @@ public class SupportTicketManagementService {
     private SupportTicketManagementRepository.Ticket ticketForUpdate(long id){return repo.lockTicket(id).orElseThrow(()->new ResponseStatusException(HttpStatus.NOT_FOUND,"No existe el ticket solicitado."));}
     private void ticket(long id){if(repo.lockTicket(id).isEmpty())throw new ResponseStatusException(HttpStatus.NOT_FOUND,"No existe el ticket solicitado.");}
     private static ManagementResult result(SupportTicketManagementRepository.Ticket t,String message){return new ManagementResult(t.id(),t.state(),message);}
+    private record HistorySelection(List<SupportTicketManagementRepository.HistoricalFact> candidates,List<SupportTicketManagementRepository.HistoricalFact> selected) {
+        private static HistorySelection empty(){return new HistorySelection(List.of(),List.of());}
+    }
     private void requireWriterTransactionLock(){if(!coordinator.tryWithWriterTransactionLock(jdbc))throw conflict("Mesa de Soporte está en reinicio. La operación no se guardó; vuelve a intentarlo al finalizar.");}
     private static List<String> addresses(String... values){return java.util.Arrays.asList(values);}
     private static boolean blank(String value){return value==null||value.isBlank();}

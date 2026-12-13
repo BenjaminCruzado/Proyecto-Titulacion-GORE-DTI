@@ -1,16 +1,17 @@
 import { CommonModule, DatePipe } from '@angular/common';
 import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subject, debounceTime, distinctUntilChanged } from 'rxjs';
 import { FiltroTipoSolicitud, SolicitudPagina, SolicitudResumen, TipoSolicitud } from '../models/solicitud.model';
 import { SolicitudesApiService } from '../services/solicitudes-api.service';
 import { RutFormatPipe } from '../../../shared/pipes/rut-format.pipe';
+import { PreventLinkSelectionNavigationDirective } from '../../../shared/directives/prevent-link-selection-navigation.directive';
 
 @Component({
   selector: 'app-solicitudes-page',
   standalone: true,
-  imports: [CommonModule, DatePipe, RutFormatPipe],
+  imports: [CommonModule, DatePipe, RutFormatPipe, RouterLink, PreventLinkSelectionNavigationDirective],
   templateUrl: './solicitudes-page.component.html',
   styleUrl: './solicitudes-page.component.scss',
 })

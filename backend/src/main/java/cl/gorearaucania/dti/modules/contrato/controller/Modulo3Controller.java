@@ -26,6 +26,8 @@ public class Modulo3Controller {
     @GetMapping("/api/modulo3/catalogos")
     public Catalogos catalogos(){return new Catalogos(service.estadosLicitacion(),service.tiposContrato(),service.estadosContrato(),
             service.tiposGarantia(),List.of("Vigente","Vencida","Devuelta","Liberada"));}
+    @PostMapping("/api/modulo3/proveedores") @ResponseStatus(HttpStatus.CREATED)
+    public ProveedorM3Dto crearProveedor(@Valid @RequestBody ProveedorRequest body){return service.crearProveedor(body);}
     public record Catalogos(List<CatalogoEstado> estadosLicitacion,List<CatalogoTipoContrato> tiposContrato,
             List<String> estadosContrato,List<String> tiposGarantia,List<String> estadosGarantia){}
 

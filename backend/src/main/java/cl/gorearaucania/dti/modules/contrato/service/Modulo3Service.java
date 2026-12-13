@@ -33,6 +33,18 @@ public class Modulo3Service {
     @Transactional(readOnly=true) public List<String> estadosContrato(){return repository.estadosContrato();}
     @Transactional(readOnly=true) public List<String> tiposGarantia(){return repository.tiposGarantia();}
 
+    @Transactional
+    public ProveedorM3Dto crearProveedor(ProveedorRequest request) {
+        if(request==null)throw solicitudInvalida("Faltan los datos del proveedor.");
+        String rut=request.rut().toUpperCase(java.util.Locale.ROOT).replaceAll("[.\\s-]", "").trim();
+        if(!rutValido(rut))throw solicitudInvalida("Ingresa un RUT válido.");
+        validarTextoObligatorio(request.razonSocial(),150,"La razón social");
+        validarTexto(request.correoContacto(),100,"correo del proveedor");
+        String correo=nuloSiVacio(request.correoContacto());
+        if(repository.existeRutProveedorNormalizado(rut))throw new ResponseStatusException(HttpStatus.CONFLICT,"Ya existe un proveedor con ese RUT.");
+        return guardarProveedor(()->repository.crearProveedor(rut,request.razonSocial().trim(),correo));
+    }
+
     @Transactional(readOnly=true)
     public Pagina<Licitacion> listarLicitaciones(String q,Integer estado,Boolean conContrato,int pagina,int tamano){
         validarPagina(pagina,tamano);validarTexto(q,150,"q");if(estado!=null&&!repository.existeEstado(estado))throw noEncontrado("Estado de licitación no encontrado.");
@@ -138,6 +150,7 @@ public class Modulo3Service {
     private static ContratoRequest limpiar(ContratoRequest x){return new ContratoRequest(x.numeroContrato().trim(),x.nombreContrato().trim(),x.idTipoContrato(),x.idProveedor(),x.montoTotal(),x.fechaInicio(),x.fechaTermino(),x.idLicitacion(),x.idContratoOrigen(),Boolean.TRUE.equals(x.permiteRenovacion()),x.diasAlertaContrato()==null?60:x.diasAlertaContrato(),x.estadoContrato()==null?"En Ejecucion":x.estadoContrato(),x.idContratoOrigen()==null?null:x.tipoRelacionOrigen());}
     private static void validarUrl(String url){if(url==null||url.isBlank())return;if(url.length()>500)throw solicitudInvalida("La URL del expediente no puede superar 500 caracteres.");try{var u=java.net.URI.create(url.trim());if(!List.of("http","https").contains(u.getScheme())||u.getHost()==null)throw new IllegalArgumentException();}catch(Exception e){throw solicitudInvalida("Ingresa una URL de expediente válida (http o https).");}}
     private static void validarMonto(BigDecimal value,String name){if(value!=null&&(value.signum()<0||value.precision()>15||value.scale()>2))throw solicitudInvalida("El "+name+" debe ser no negativo y tener hasta 13 dígitos enteros y 2 decimales.");}
+    private static boolean rutValido(String rut){if(rut==null||!rut.matches("[0-9]{7,8}[0-9K]"))return false;int sum=0,mul=2;for(int i=rut.length()-2;i>=0;i--){sum+=(rut.charAt(i)-'0')*mul;mul=mul==7?2:mul+1;}int mod=11-sum%11;char dv=mod==11?'0':mod==10?'K':(char)('0'+mod);return rut.charAt(rut.length()-1)==dv;}
     private static void validarTextoObligatorio(String value,int max,String name){if(value==null||value.isBlank()||value.trim().length()>max)throw solicitudInvalida(name+" es obligatorio y admite hasta "+max+" caracteres.");}
     private static void validarTexto(String value,int max,String name){if(value!=null&&value.length()>max)throw solicitudInvalida(name+" no puede superar "+max+" caracteres.");}
     private static void validarId(Integer id){if(id==null||id<1)throw solicitudInvalida("Identificador inválido.");}
@@ -150,5 +163,6 @@ public class Modulo3Service {
     private static ResponseStatusException solicitudInvalida(String m){return new ResponseStatusException(HttpStatus.BAD_REQUEST,m);}
     private static ResponseStatusException noEncontrado(String m){return new ResponseStatusException(HttpStatus.NOT_FOUND,m);}
     private static <T> int guardar(java.util.function.IntSupplier operation){try{return operation.getAsInt();}catch(DataIntegrityViolationException e){throw new ResponseStatusException(HttpStatus.CONFLICT,"El registro contradice una relación o restricción existente.");}}
+    private static ProveedorM3Dto guardarProveedor(java.util.function.Supplier<ProveedorM3Dto> operation){try{return operation.get();}catch(DataIntegrityViolationException e){throw new ResponseStatusException(HttpStatus.CONFLICT,"Ya existe un proveedor con ese RUT.");}}
     private static <T> Pagina<T> page(List<T> rows,int number,int size,long total){return new Pagina<>(rows,number,size,total,(int)Math.ceil((double)total/size));}
 }

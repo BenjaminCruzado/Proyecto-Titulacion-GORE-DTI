@@ -1,12 +1,12 @@
 import { CommonModule, DatePipe } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
 import { Observable } from 'rxjs';
 import { SupportTicketApiService } from '../services/support-ticket-api.service';
-import { Page, SupportCategory, SupportPriority, SupportTechnician, SupportTicketAudit, SupportTicketCommunicationChannel, SupportTicketDetail, SupportTicketGmailChannelMessage, SupportTicketHistoricalEvent, SupportTicketNotification, SupportTicketTimelineItem } from '../models/support-ticket.model';
+import { SupportCategory, SupportPriority, SupportTechnician, SupportTicketAudit, SupportTicketDetail, SupportTicketHistoricalEvent, SupportTicketNotification } from '../models/support-ticket.model';
 
 @Component({selector:'app-support-ticket-detail-page',standalone:true,imports:[CommonModule,DatePipe,FormsModule,RouterLink],templateUrl:'./support-ticket-detail-page.component.html',styleUrl:'./support-ticket-detail-page.component.scss'})
 export class SupportTicketDetailPageComponent implements OnInit {
@@ -15,15 +15,33 @@ export class SupportTicketDetailPageComponent implements OnInit {
   private readonly auth=inject(AuthService,{optional:true});
   canManage():boolean{const role=this.auth?.usuario()?.rol;return !role||role==='PersonalDTI'||role==='JefeDTI';}
   readonly ticket=signal<SupportTicketDetail|null>(null);
-  readonly channels=signal<SupportTicketCommunicationChannel[]>([]);
-  readonly normalMessages=signal<Page<SupportTicketGmailChannelMessage>|null>(null);
-  readonly internalMessages=signal<Page<SupportTicketGmailChannelMessage>|null>(null);
-  readonly timeline=signal<Page<SupportTicketTimelineItem>|null>(null);
   readonly categories=signal<SupportCategory[]>([]);
   readonly priorities=signal<SupportPriority[]>([]);
   readonly technicians=signal<SupportTechnician[]>([]);
   readonly audit=signal<SupportTicketAudit[]>([]);
+  readonly changeHistory=computed(()=>this.audit().filter(event=>event.event!=='Nota_Interna').slice().sort((a,b)=>Date.parse(b.createdAt)-Date.parse(a.createdAt)||b.id-a.id));
+  readonly pendingActionHistory=computed(()=>this.historicalEvents().filter(event=>event.eventStatus==='PENDIENTE'&&event.notificationId===null));
+  readonly internalComments=computed(()=>{
+    const audit=this.audit();const notes=audit.filter(event=>event.event==='Nota_Interna');
+    const solutions=audit.flatMap(event=>{
+      if(event.event!=='Resolucion'||!event.comment)return[];
+      const comment=event.comment.replace(/^Solución:\s*/,'').split(/\nComentario:/,1)[0].trim();if(!comment)return[];
+      if(notes.some(note=>note.actor===event.actor&&note.comment===comment&&note.createdAt===event.createdAt))return[];
+      return[{...event,event:'Nota_Interna',comment}];
+    });
+    return [...notes,...solutions].sort((a,b)=>Date.parse(b.createdAt)-Date.parse(a.createdAt)||b.id-a.id);
+  });
+  readonly latestInternalComment=computed(()=>this.internalComments()[0]??null);
+  readonly showAddCommentModal=signal(false);
+  readonly showCommentsModal=signal(false);
+  readonly automaticHistorySelections=signal<Record<number,number[]>>({});
+  readonly selectedActionHistoryEventIds=signal<number[]>([]);
+  readonly actionHistoryLoading=signal(false);
+  readonly actionHistoryError=signal('');
+  readonly showResolutionNotificationModal=signal(false);
+  readonly showReopenModal=signal(false);
   readonly notifications=signal<SupportTicketNotification[]>([]);
+  readonly orderedNotifications=computed(()=>this.notifications().slice().sort((a,b)=>Date.parse(b.createdAt)-Date.parse(a.createdAt)||b.id-a.id));
   readonly historicalEvents=signal<SupportTicketHistoricalEvent[]>([]);
   readonly selectedHistoryIds=signal<number[]>([]);
   readonly historicalConfirmation=signal<SupportTicketHistoricalEvent[]|null>(null);
@@ -35,7 +53,6 @@ export class SupportTicketDetailPageComponent implements OnInit {
   readonly selectedTechnician=signal('');
   readonly assignmentComment=signal('');
   readonly communicationMode=signal<'NORMAL'|'INTERNO'>('NORMAL');
-  readonly pendingCommunicationMode=signal<'NORMAL'|'INTERNO'|null>(null);
   readonly transitionTarget=signal('');
   readonly transitionComment=signal('');
   readonly solution=signal('');
@@ -58,7 +75,7 @@ export class SupportTicketDetailPageComponent implements OnInit {
       this.ticket.set(ticket);this.selectedCategory.set(ticket.idCategoria==null?'':String(ticket.idCategoria));
       this.selectedPriority.set(String(ticket.prioridad??''));this.selectedTechnician.set(ticket.idFuncionarioTecnico==null?'':String(ticket.idFuncionarioTecnico));
       this.communicationMode.set(ticket.modoComunicacion??'NORMAL');
-      this.solution.set(ticket.solucion??'');this.loading.set(false);this.loadManagement();
+      this.solution.set(ticket.estadoTicket==='En Progreso'?'':ticket.solucion??'');this.loading.set(false);this.loadManagement();
     },error:(error:unknown)=>{this.loading.set(false);this.error.set(error instanceof HttpErrorResponse&&error.status===404?'El ticket solicitado no existe o ya no está disponible.':'No fue posible cargar el detalle del ticket. Comprueba tu sesión y que la API esté disponible.');}});
   }
   private loadManagement():void {
@@ -68,31 +85,22 @@ export class SupportTicketDetailPageComponent implements OnInit {
     this.api.audit(this.ticketId()).subscribe({next:v=>this.audit.set(v),error:()=>this.actionError.set('No se pudo cargar la bitácora.')});
     this.api.notifications(this.ticketId()).subscribe({next:v=>this.notifications.set(v),error:()=>this.actionError.set('No se pudo consultar el estado de las notificaciones.')});
     this.api.historicalEvents(this.ticketId()).subscribe({next:v=>this.historicalEvents.set(v),error:()=>this.actionError.set('No se pudo consultar el historial pendiente de informar.')});
-    this.loadTimeline(0);
-    this.api.communicationChannels(this.ticketId()).subscribe({next:channels=>{
-      this.channels.set(channels);
-      for(const channel of channels)this.loadChannelMessages(channel.channel,0);
-    },error:()=>this.actionError.set('No se pudo consultar el estado de los canales de comunicación.')});
-  }
-  private loadTimeline(page:number):void {this.api.timeline(this.ticketId(),page,20).subscribe({next:value=>this.timeline.set(value),error:()=>this.actionError.set('No se pudo cargar la cronología del ticket.')});}
-  private loadChannelMessages(channel:'NORMAL'|'INTERNO',page:number):void {
-    this.api.channelMessages(this.ticketId(),channel,page,20).subscribe({next:value=>channel==='NORMAL'?this.normalMessages.set(value):this.internalMessages.set(value),error:()=>this.actionError.set(`No se pudieron cargar los mensajes del canal ${channel}.`)});
-  }
-  changeTimelinePage(delta:number):void {const value=this.timeline();if(!value)return;const next=value.pagina+delta;if(next>=0&&next<value.totalPaginas)this.loadTimeline(next);}
-  changeChannelPage(channel:'NORMAL'|'INTERNO',delta:number):void {
-    const value=channel==='NORMAL'?this.normalMessages():this.internalMessages();if(!value)return;
-    const next=value.pagina+delta;if(next>=0&&next<value.totalPaginas)this.loadChannelMessages(channel,next);
   }
   retry():void{this.load();}
-  saveCategory():void{const id=this.ticketId(),value=this.selectedCategory();this.run(this.api.updateCategory(id,value?Number(value):null,''),'Categoría actualizada.');}
-  savePriority():void{const value=this.selectedPriority();if(!value)return;this.run(this.api.updatePriority(this.ticketId(),value,''),'Prioridad actualizada.');}
-  assign():void{if(!this.selectedTechnician())return;this.run(this.api.assign(this.ticketId(),Number(this.selectedTechnician()),this.assignmentComment(),this.communicationMode()),'Asignación guardada.');}
-  beginCommunicationModeChange():void {const current=this.ticket()?.modoComunicacion;if(current)this.pendingCommunicationMode.set(current==='NORMAL'?'INTERNO':'NORMAL');}
-  cancelCommunicationModeChange():void {this.pendingCommunicationMode.set(null);}
-  confirmCommunicationModeChange():void {
-    const mode=this.pendingCommunicationMode();if(!mode)return;
-    this.run(this.api.updateCommunicationMode(this.ticketId(),mode),`Modo cambiado a ${mode==='NORMAL'?'Normal':'Interno'}.`,()=>this.pendingCommunicationMode.set(null));
+  isCategorySelected(id:number):boolean{return id===Number(this.selectedCategory());}
+  saveCategory(value:string):void{
+    const ticket=this.ticket();if(!ticket||this.busy())return;const next=value?Number(value):null;
+    if(next===ticket.idCategoria){this.selectedCategory.set(value);return;}
+    this.selectedCategory.set(value);this.busy.set(true);this.actionError.set('');this.notice.set('');
+    this.api.updateCategory(this.ticketId(),next,'').subscribe({next:()=>{
+      const category=this.categories().find(item=>item.id===next);
+      this.ticket.update(current=>current?{...current,idCategoria:next,categoria:category?.name??null}:current);
+      this.busy.set(false);this.notice.set('Categoría actualizada.');
+      this.api.audit(this.ticketId()).subscribe({next:events=>this.audit.set(events)});
+    },error:(error:unknown)=>{this.busy.set(false);this.selectedCategory.set(ticket.idCategoria==null?'':String(ticket.idCategoria));this.actionError.set(this.errorMessage(error));}});
   }
+  savePriority():void{const value=this.selectedPriority();if(!value)return;this.run(this.api.updatePriority(this.ticketId(),value,''),'Prioridad actualizada.');}
+  assign():void{if(!this.selectedTechnician()||!this.selectedCategory())return;this.run(this.api.assign(this.ticketId(),Number(this.selectedTechnician()),this.assignmentComment(),this.communicationMode(),Number(this.selectedCategory())),'Asignación guardada.');}
   openHistoryPanel():void {this.showHistoryPanel.set(true);this.showHistoryReview.set(false);this.selectedHistoryIds.set([]);}
   closeHistoryPanel():void {this.showHistoryPanel.set(false);this.showHistoryReview.set(false);this.selectedHistoryIds.set([]);}
   toggleHistoryEvent(event:SupportTicketHistoricalEvent,checked:boolean):void {
@@ -125,10 +133,32 @@ export class SupportTicketDetailPageComponent implements OnInit {
   canIncludeManualHistory(events:SupportTicketHistoricalEvent[]):boolean{return !events.some(event=>event.event==='Resolucion'&&!event.publicDetail?.trim());}
   decideAutomaticHistory(notification:SupportTicketNotification,includeEarlier:boolean):void {
     if(notification.status!=='ESPERA_DECISION'||this.busy())return;
-    this.run(this.api.decideAutomaticHistoricalNotification(this.ticketId(),notification.id,includeEarlier),includeEarlier?'Acontecimientos anteriores incluidos; notificación en cola.':'Acontecimientos anteriores superados; notificación en cola.');
+    const ids=includeEarlier?this.reservedEvents(notification.id).map(event=>event.id):[];
+    this.submitAutomaticHistoryDecision(notification,ids);
+  }
+  decideAutomaticHistorySelection(notification:SupportTicketNotification):void {
+    const reservedIds=new Set(this.reservedEvents(notification.id).map(event=>event.id));
+    const ids=this.selectedAutomaticHistoryIds(notification.id).filter(id=>reservedIds.has(id));
+    if(!ids.length)return;
+    this.submitAutomaticHistoryDecision(notification,ids);
+  }
+  selectedAutomaticHistoryIds(notificationId:number):number[]{return this.automaticHistorySelections()[notificationId]??[];}
+  toggleAutomaticHistoryEvent(notificationId:number,eventId:number,checked:boolean):void{
+    this.automaticHistorySelections.update(selections=>{
+      const current=selections[notificationId]??[];
+      return {...selections,[notificationId]:checked?[...new Set([...current,eventId])]:current.filter(id=>id!==eventId)};
+    });
+  }
+  canIncludeSelectedHistoryEvents(notificationId:number):boolean{
+    const ids=this.selectedAutomaticHistoryIds(notificationId);if(!ids.length)return false;
+    const events=this.reservedEvents(notificationId).filter(event=>ids.includes(event.id));
+    return events.length===ids.length&&events.every(event=>event.event!=='Resolucion'||!!event.publicDetail?.trim());
+  }
+  private submitAutomaticHistoryDecision(notification:SupportTicketNotification,ids:number[]):void{
+    if(notification.status!=='ESPERA_DECISION'||this.busy())return;
+    this.run(this.api.decideAutomaticHistoricalNotification(this.ticketId(),notification.id,ids),ids.length?'Acontecimientos seleccionados incluidos; notificación en cola.':'El correo se enviará sin acontecimientos anteriores.',()=>this.automaticHistorySelections.update(selections=>{const {[notification.id]:_removed,...remaining}=selections;return remaining;}));
   }
   reservedEvents(notificationId:number):SupportTicketHistoricalEvent[]{return this.historicalEvents().filter(event=>event.notificationId===notificationId&&event.eventStatus==='RESERVADO');}
-  canIncludeReservedEvents(notificationId:number):boolean{return this.reservedEvents(notificationId).every(event=>event.event!=='Resolucion'||!!event.publicDetail?.trim());}
   canRetryHistoryEvent(event:SupportTicketHistoricalEvent):boolean {
     return event.notificationStatus==='FALLIDA'&&event.notificationId!==null&&
       !this.historicalEvents().some(other=>other.id<event.id&&other.notificationId===event.notificationId&&other.eventStatus!=='SUPERADO');
@@ -137,7 +167,6 @@ export class SupportTicketDetailPageComponent implements OnInit {
     if(!this.canRetryHistoryEvent(event)||event.notificationId===null)return;
     this.run(this.api.retryHistoricalNotification(this.ticketId(),event.notificationId),'Reintento seguro encolado.');
   }
-  channelFor(channel:'NORMAL'|'INTERNO'):SupportTicketCommunicationChannel|undefined{return this.channels().find(item=>item.channel===channel);}
   canReconcileNotification(notification:SupportTicketNotification):boolean{return notification.status==='FALLIDA'||notification.status==='RESULTADO_INCIERTO';}
   reconcileNotification(notification:SupportTicketNotification):void {
     if(!this.canReconcileNotification(notification)||!window.confirm('Se consultará Gmail mediante el Message-ID estable. Si Gmail confirma que el mensaje no existe, se podrá reintentar el mismo envío. ¿Continuar con la conciliación?'))return;
@@ -160,14 +189,47 @@ export class SupportTicketDetailPageComponent implements OnInit {
     if(event.notificationStatus==='FALLIDA')return 'Fallida · reintento programado';
     return event.notificationStatus==='PENDIENTE'?'Pendiente de envío':event.notificationStatus==='PROCESANDO'?'En proceso':'Enviada';
   }
-  beginTransition(state:string):void{this.transitionTarget.set(state);this.transitionComment.set('');if(state!=='Resuelto')this.solution.set('');this.actionError.set('');}
-  cancelTransition():void{this.transitionTarget.set('');this.transitionComment.set('');}
-  transition():void{const target=this.transitionTarget();if(!target)return;this.run(this.api.updateState(this.ticketId(),target,this.transitionComment(),this.solution()),'Estado actualizado.');this.cancelTransition();}
-  addComment():void{const comment=this.internalComment().trim();if(!comment)return;this.run(this.api.addInternalComment(this.ticketId(),comment),'Comentario interno registrado.',()=>this.internalComment.set(''));}
+  private loadPendingActionHistory():void{
+    this.actionHistoryLoading.set(true);this.actionHistoryError.set('');this.selectedActionHistoryEventIds.set([]);
+    this.api.historicalEvents(this.ticketId()).subscribe({next:events=>{this.historicalEvents.set(events);this.actionHistoryLoading.set(false);},error:()=>{this.actionHistoryLoading.set(false);this.actionHistoryError.set('No se pudieron cargar los acontecimientos pendientes. Actualiza e inténtalo nuevamente.');}});
+  }
+  toggleActionHistoryEvent(id:number,checked:boolean):void{this.selectedActionHistoryEventIds.update(ids=>checked?[...new Set([...ids,id])]:ids.filter(value=>value!==id));}
+  private actionHistorySnapshot():number[]{return this.pendingActionHistory().map(event=>event.id);}
+  private clearActionHistory():void{this.selectedActionHistoryEventIds.set([]);this.actionHistoryError.set('');this.actionHistoryLoading.set(false);}
+  beginResolution():void{
+    const item=this.ticket();if(!item||item.estadoTicket!=='En Progreso'||!this.solution().trim())return;
+    if((item.modoComunicacion??'NORMAL')==='NORMAL'){this.actionError.set('');this.showResolutionNotificationModal.set(true);this.loadPendingActionHistory();return;}
+    this.resolveTicket();
+  }
+  cancelResolutionNotification():void{if(!this.busy()){this.showResolutionNotificationModal.set(false);this.clearActionHistory();}}
+  beginTransition(state:string):void{
+    this.transitionTarget.set(state);this.transitionComment.set('');if(state!=='Resuelto')this.solution.set('');this.actionError.set('');
+    const item=this.ticket();const sendsRequesterNotice=state==='En Progreso'&&!!item&&(item.modoComunicacion??'NORMAL')==='NORMAL'&&(item.estadoTicket==='Resuelto'||item.estadoTicket==='Nuevo'&&item.idFuncionarioTecnico!==null);
+    const needsTransitionModal=state==='En Progreso'&&item?.estadoTicket==='Resuelto'||sendsRequesterNotice;
+    if(needsTransitionModal){this.showReopenModal.set(true);if(sendsRequesterNotice)this.loadPendingActionHistory();else this.clearActionHistory();}
+  }
+  cancelTransition():void{this.transitionTarget.set('');this.transitionComment.set('');this.showReopenModal.set(false);this.clearActionHistory();}
+  transition():void{
+    const target=this.transitionTarget();if(!target)return;
+    const item=this.ticket(),isHistoryAwareTransition=target==='En Progreso'&&this.showReopenModal();
+    if(!isHistoryAwareTransition){this.run(this.api.updateState(this.ticketId(),target,this.transitionComment(),this.solution()),'Estado actualizado.');this.cancelTransition();return;}
+    const comment=this.transitionComment().trim();if(!comment||this.busy()||this.actionHistoryLoading()||this.actionHistoryError())return;
+    const isNormal=(item?.modoComunicacion??'NORMAL')==='NORMAL';const snapshot=isNormal?this.actionHistorySnapshot():[];const included=isNormal?this.selectedActionHistoryEventIds().filter(id=>snapshot.includes(id)):[];
+    const message=item?.estadoTicket==='Resuelto'?'Ticket reabierto y notificación en cola.':'Atención iniciada y notificación en cola.';
+    this.run(this.api.updateState(this.ticketId(),target,comment,this.solution(),snapshot,included),message,()=>this.cancelTransition(),()=>this.loadPendingActionHistory());
+  }
+  resolveTicket():void{
+    const solution=this.solution().trim();if(!this.canManage()||this.busy()||!solution)return;
+    const item=this.ticket();if((item?.modoComunicacion??'NORMAL')==='NORMAL'&&!this.showResolutionNotificationModal()){this.beginResolution();return;}
+    if(this.actionHistoryLoading()||this.actionHistoryError())return;
+    const isNormal=(item?.modoComunicacion??'NORMAL')==='NORMAL';const snapshot=isNormal?this.actionHistorySnapshot():[];const included=isNormal?this.selectedActionHistoryEventIds().filter(id=>snapshot.includes(id)):[];
+    this.run(this.api.updateState(this.ticketId(),'Resuelto',solution,solution,snapshot,included),'Ticket resuelto y notificación en cola.',()=>{this.showResolutionNotificationModal.set(false);this.clearActionHistory();},()=>this.loadPendingActionHistory());
+  }
+  addComment():void{const comment=this.internalComment().trim();if(!comment)return;this.run(this.api.addInternalComment(this.ticketId(),comment),'Comentario interno registrado.',()=>{this.internalComment.set('');this.showAddCommentModal.set(false);});}
   canTransition(target:string):boolean {const state=this.ticket()?.estadoTicket;return (state==='Nuevo'&&['En Progreso','Descartado'].includes(target))||(state==='En Progreso'&&target==='Resuelto')||(state==='Resuelto'&&target==='En Progreso')||(state==='Descartado'&&target==='Nuevo');}
-  private run(request:Observable<unknown>,success:string,after?:()=>void):void{
+  private run(request:Observable<unknown>,success:string,after?:()=>void,onError?:()=>void):void{
     if(this.busy())return;this.busy.set(true);this.actionError.set('');this.notice.set('');
-    request.subscribe({next:()=>{this.busy.set(false);this.notice.set(success);after?.();this.load();},error:(error:unknown)=>{this.busy.set(false);this.actionError.set(this.errorMessage(error));}});
+    request.subscribe({next:()=>{this.busy.set(false);this.notice.set(success);after?.();this.load();},error:(error:unknown)=>{this.busy.set(false);this.actionError.set(this.errorMessage(error));onError?.();}});
   }
   private errorMessage(error:unknown):string {
     if(error instanceof HttpErrorResponse){const detail=error.error?.detail??error.error?.message;if(typeof detail==='string')return detail;}
