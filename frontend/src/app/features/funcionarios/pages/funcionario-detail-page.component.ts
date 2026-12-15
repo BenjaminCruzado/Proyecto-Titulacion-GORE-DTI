@@ -498,7 +498,7 @@ export class FuncionarioDetailPageComponent implements OnInit {
   readonly ticketHistory=signal<Pagina<TicketSolicitanteHistorial>|null>(null);
   readonly paginaTickets=signal(0);readonly cargandoTickets=signal(false);readonly errorTickets=signal(false);private ticketHistoryLoadedFor:number|null=null;
 
-  puedeGestionar(): boolean { return this.auth.usuario()?.rol === 'PersonalDTI'; }
+  puedeGestionar(): boolean { return this.auth.usuario()?.rol === 'PersonalDTI' || this.auth.usuario()?.rol === 'JefeDTI'; }
   puedeConsultarTickets():boolean {const role=this.auth.usuario()?.rol;return role==='PersonalDTI'||role==='JefeDTI';}
   readonly accesos = signal<AccesosFuncionario | null>(null);
   readonly catalogo = signal<AccesosFuncionario | null>(null);

@@ -62,7 +62,7 @@ public class ExpedienteAnalysisController {
     }
     private static FuncionarioPrincipal principal(Authentication auth){
         if(auth==null||!(auth.getPrincipal() instanceof FuncionarioPrincipal p))throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,"Inicia sesión para acceder a expedientes.");
-        if(!"PersonalDTI".equals(p.rol()))throw new ResponseStatusException(HttpStatus.FORBIDDEN,"Esta funcionalidad requiere rol PersonalDTI.");
+        if(!"PersonalDTI".equals(p.rol()) && !"JefeDTI".equals(p.rol()))throw new ResponseStatusException(HttpStatus.FORBIDDEN,"Esta funcionalidad requiere rol PersonalDTI o JefeDTI.");
         return p;
     }
     public record StartRequest(@NotBlank @Size(max=36) String jobId){}

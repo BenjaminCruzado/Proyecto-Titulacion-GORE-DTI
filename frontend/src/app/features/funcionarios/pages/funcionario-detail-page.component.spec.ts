@@ -102,11 +102,13 @@ describe('FuncionarioDetailPageComponent: presentación de ubicación', () => {
     expect(componente.ubicacionVisible(null)).toBe('—');
   });
 
-  it('permite gestionar accesos e historiales únicamente a PersonalDTI', () => {
+  it('permite a PersonalDTI y JefeDTI gestionar accesos e historiales', () => {
     const componente = Object.create(FuncionarioDetailPageComponent.prototype) as any;
     componente.auth = { usuario: signal({ rol: 'Practicante' }) };
     expect(componente.puedeGestionar()).toBe(false);
     componente.auth.usuario.set({ rol: 'PersonalDTI' });
+    expect(componente.puedeGestionar()).toBe(true);
+    componente.auth.usuario.set({ rol: 'JefeDTI' });
     expect(componente.puedeGestionar()).toBe(true);
   });
 });

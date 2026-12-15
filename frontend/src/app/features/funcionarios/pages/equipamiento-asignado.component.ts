@@ -212,8 +212,8 @@ export class EquipamientoAsignadoComponent implements OnInit, OnChanges {
   readonly asignacionSeleccionada = signal<AsignacionVigente | null>(null);
   readonly solicitudCorreccion = signal<AsignacionVigente | null>(null);
 
-  puedeConsultarHistorial(): boolean { return this.auth.usuario()?.rol === 'PersonalDTI'; }
-  puedeGestionar(): boolean { return this.auth.usuario()?.rol === 'PersonalDTI'; }
+  puedeConsultarHistorial(): boolean { return this.auth.usuario()?.rol === 'PersonalDTI' || this.auth.usuario()?.rol === 'JefeDTI'; }
+  puedeGestionar(): boolean { return this.auth.usuario()?.rol === 'PersonalDTI' || this.auth.usuario()?.rol === 'JefeDTI'; }
   nombreFuncionario(): string { return this.auth.usuario()?.nombre ?? ''; }
   abrirEspecificaciones(activo: ActivoAsignado): void {
     this.activoEspecificaciones.set(activo);

@@ -40,8 +40,8 @@ public class ExpedienteTestDataResetController {
     private static FuncionarioPrincipal principal(Authentication authentication) {
         if(authentication==null||!(authentication.getPrincipal() instanceof FuncionarioPrincipal principal))
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,"Inicia sesión para administrar expedientes.");
-        if(!"PersonalDTI".equals(principal.rol()))
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN,"Esta operación requiere rol PersonalDTI.");
+        if(!"PersonalDTI".equals(principal.rol()) && !"JefeDTI".equals(principal.rol()))
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,"Esta operación requiere rol PersonalDTI o JefeDTI.");
         return principal;
     }
 

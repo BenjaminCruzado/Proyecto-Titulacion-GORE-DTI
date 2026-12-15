@@ -19,16 +19,21 @@ describe('asset access guards', () => {
     ] });
   });
 
-  it('permite que PersonalDTI y Practicante consulten activos e historial', async () => {
-    for (const profile of ['PersonalDTI', 'Practicante'] as const) {
+  it('permite que PersonalDTI, JefeDTI y Practicante consulten activos e historial', async () => {
+    for (const profile of ['PersonalDTI', 'JefeDTI', 'Practicante'] as const) {
       rol = profile;
       const result = TestBed.runInInjectionContext(() => activoConsultaGuard({} as never, { url: '/activos' } as never));
       expect(await firstValueFrom(result as Observable<unknown>)).toBe(true);
     }
   });
 
-  it('mantiene las rutas administrativas reservadas a PersonalDTI', async () => {
+  it('permite que JefeDTI acceda a rutas administrativas y reserva el acceso a otros roles DTI', async () => {
+    rol = 'JefeDTI';
+    auth.cargarUsuario.mockReturnValue(of({ rol }));
+    const allowed = TestBed.runInInjectionContext(() => personalDtiGuard({} as never, { url: '/solicitudes' } as never));
+    expect(await firstValueFrom(allowed as Observable<unknown>)).toBe(true);
     rol = 'Practicante';
+    auth.cargarUsuario.mockReturnValue(of({ rol }));
     const result = TestBed.runInInjectionContext(() => personalDtiGuard({} as never, { url: '/solicitudes' } as never));
     expect(await firstValueFrom(result as Observable<unknown>)).toEqual({ redirect: true });
     expect(router.createUrlTree).toHaveBeenCalledWith(['/funcionarios']);

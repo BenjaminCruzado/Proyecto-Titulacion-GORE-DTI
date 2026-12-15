@@ -105,7 +105,7 @@ export class BodegaPageComponent implements OnInit {
     this.activoSeleccionado.set(activo); this.operacion.set(tipo);
   }
   registrarIngresoManual(): void { this.activoPreferidoIngreso.set(null); this.abrir('ingreso'); }
-  puedeGestionar(): boolean { return this.auth.usuario()?.rol === 'PersonalDTI'; }
+  puedeGestionar(): boolean { return this.auth.usuario()?.rol === 'PersonalDTI' || this.auth.usuario()?.rol === 'JefeDTI'; }
 
   observacionVisible(value: string | null | undefined): string {
     const text = value?.trim();

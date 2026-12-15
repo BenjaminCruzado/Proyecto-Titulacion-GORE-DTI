@@ -29,7 +29,7 @@
           </a>
         }
       </nav>
-      @if (usuario.rol === 'PersonalDTI' || usuario.rol === 'Practicante') {
+      @if (usuario.rol === 'PersonalDTI' || usuario.rol === 'JefeDTI' || usuario.rol === 'Practicante') {
         <p class="navigation-label module-two-label">Módulo 2</p>
         <nav class="primary-navigation">
           <a routerLink="/inventario/metricas" routerLinkActive="active"><span class="navigation-icon material-symbols-outlined" aria-hidden="true">analytics</span><span>Métricas de activos</span></a>
@@ -64,10 +64,6 @@
             <span class="navigation-icon material-symbols-outlined" aria-hidden="true">folder_shared</span>
             <span>Contratos y licitaciones</span>
           </a>
-          <a routerLink="/contratos-licitaciones/prueba" routerLinkActive="active">
-            <span class="navigation-icon material-symbols-outlined" aria-hidden="true">edit_document</span>
-            <span>Prueba</span>
-          </a>
         </nav>
       }
       @if (usuario.rol === 'PersonalDTI' || usuario.rol === 'JefeDTI' || usuario.rol === 'Practicante') {
@@ -91,6 +87,12 @@
             <span class="navigation-icon material-symbols-outlined" aria-hidden="true">menu_book</span>
             <span>Inducción y Onboarding</span>
           </a>
+          @if (usuario.rol === 'PersonalDTI' || usuario.rol === 'JefeDTI') {
+            <a routerLink="/contratos-licitaciones/prueba" routerLinkActive="active">
+              <span class="navigation-icon material-symbols-outlined" aria-hidden="true">edit_document</span>
+              <span>Prueba</span>
+            </a>
+          }
         </nav>
       }
     </aside>

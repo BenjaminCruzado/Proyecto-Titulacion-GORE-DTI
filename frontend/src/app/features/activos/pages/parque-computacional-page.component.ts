@@ -221,8 +221,8 @@ export class ParqueComputacionalPageComponent implements OnInit {
     const digitoVerificador = limpio.slice(-1);
     return cuerpo ? `${cuerpo.replace(/\B(?=(\d{3})+(?!\d))/g, '.')}-${digitoVerificador}` : digitoVerificador;
   }
-  puedeEditar(): boolean { return this.auth?.usuario()?.rol === 'PersonalDTI'; }
-  puedeGestionar(): boolean { return this.auth?.usuario()?.rol === 'PersonalDTI'; }
+  puedeEditar(): boolean { return this.auth?.usuario()?.rol === 'PersonalDTI' || this.auth?.usuario()?.rol === 'JefeDTI'; }
+  puedeGestionar(): boolean { return this.auth?.usuario()?.rol === 'PersonalDTI' || this.auth?.usuario()?.rol === 'JefeDTI'; }
 
   abrirFicha(asignacion: AsignacionVigente, event: Event): void {
     if (event.target instanceof HTMLElement && event.target.closest('button,a')) return;

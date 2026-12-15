@@ -20,7 +20,7 @@ export class CorreccionesAsignacionPageComponent implements OnInit {
   private readonly destroyRef=inject(DestroyRef);
   readonly vista=signal<'pendientes'|'historial'>('pendientes');readonly paginaData=signal<PaginaCorrecciones|null>(null);readonly cargando=signal(false);readonly error=signal('');readonly aviso=signal('');readonly decisionId=signal<number|null>(null);readonly decision=signal<'APROBAR'|'RECHAZAR'>('APROBAR');readonly guardando=signal(false);readonly paginaActual=signal(0);motivoRechazo='';
   rows():SolicitudCorreccion[]{return this.paginaData()?.contenido??[];}pendientesTotal():number{return this.vista()==='pendientes'?(this.paginaData()?.totalElementos??0):0;}
-  puedeResolver():boolean{return this.auth.usuario()?.rol==='PersonalDTI';}
+  puedeResolver():boolean{return this.auth.usuario()?.rol==='PersonalDTI'||this.auth.usuario()?.rol==='JefeDTI';}
   ngOnInit():void{this.cargar();interval(30_000).pipe(takeUntilDestroyed(this.destroyRef)).subscribe(()=>{if(this.vista()==='pendientes')this.cargar();});}
   seleccionar(v:'pendientes'|'historial'):void{this.vista.set(v);this.paginaActual.set(0);this.cargar();}
   cargar():void{this.cargando.set(true);this.error.set('');const req=this.vista()==='pendientes'?this.api.pendientes(this.paginaActual()):this.api.historial(this.paginaActual());req.subscribe({next:p=>{this.paginaData.set(p);this.cargando.set(false);},error:e=>{this.error.set(e?.error?.detail||'No se pudieron cargar las solicitudes.');this.cargando.set(false);}});}

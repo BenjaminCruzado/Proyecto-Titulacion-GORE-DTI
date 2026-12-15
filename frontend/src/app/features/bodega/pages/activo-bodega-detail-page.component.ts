@@ -55,7 +55,7 @@ export class ActivoBodegaDetailPageComponent implements OnInit {
     });
   }
   abrir(tipo: OperacionBodega): void { if (this.puedeGestionar()) this.operacion.set(tipo); }
-  puedeGestionar(): boolean { return this.auth.usuario()?.rol === 'PersonalDTI'; }
+  puedeGestionar(): boolean { return this.auth.usuario()?.rol === 'PersonalDTI' || this.auth.usuario()?.rol === 'JefeDTI'; }
   resumenProcesador(detalle: NonNullable<ActivoBodegaDetalle['detalleComputador']>): string {
     return [detalle.marcaProcesador, detalle.modeloFamiliaProcesador, detalle.modeloEspecificoProcesador]
       .map(valor => valor?.trim())

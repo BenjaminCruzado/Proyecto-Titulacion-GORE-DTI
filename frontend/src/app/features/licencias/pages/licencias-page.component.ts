@@ -1,5 +1,5 @@
 import { CommonModule } from '@angular/common';
-import { Component, DestroyRef, ElementRef, HostListener, OnInit, ViewChild, inject, signal } from '@angular/core';
+import { Component, DestroyRef, ElementRef, HostListener, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -18,6 +18,7 @@ export class LicenciasPageComponent implements OnInit {
   readonly auth=inject(AuthService);private readonly api=inject(LicenciaApiService);private readonly route=inject(ActivatedRoute);private readonly router=inject(Router);private readonly destroyRef=inject(DestroyRef);
   private readonly cambioFiltros$=new Subject<void>();
   readonly pagina=signal<Pagina<Licencia>|null>(null);readonly proveedores=signal<Proveedor[]>([]);readonly proveedoresIniciales=signal<Proveedor[]>([]);readonly eventos=signal<Pagina<EventoLicencia>|null>(null);
+  readonly totalPaginasHistorial=computed(()=>this.eventos()?.totalPaginas??0);
   readonly detalle=signal<Licencia|null>(null);readonly cargando=signal(false);readonly cargandoHistorial=signal(false);readonly historialModalAbierto=signal(false);readonly errorHistorial=signal('');readonly guardando=signal(false);readonly error=signal('');readonly aviso=signal('');
   readonly licenciaRenovacion=signal<Licencia|null>(null);
   readonly licenciaEdicionOriginal=signal<Licencia|null>(null);
@@ -40,7 +41,7 @@ export class LicenciasPageComponent implements OnInit {
       if(id&&Number.isInteger(id)&&id>0){this.licenciaId.set(id);this.cargarDetalle(id);}else{this.licenciaId.set(null);this.detalle.set(null);this.eventos.set(null);this.cargarListado();}
     });
   }
-  puedeGestionar():boolean{return this.auth.usuario()?.rol==='PersonalDTI';}
+  puedeGestionar():boolean{return this.auth.usuario()?.rol==='PersonalDTI'||this.auth.usuario()?.rol==='JefeDTI';}
   estadoVisual(item:Licencia):Licencia['estadoVigencia']|'Inactiva'{if(!item.activa)return 'Inactiva';if(item.diasRestantes<0)return 'Vencida';if(item.diasRestantes<14)return 'Alerta <14';if(item.diasRestantes<=item.diasAlertaPrevia)return 'Por Vencer';return 'Vigente';}
   etiquetaEstado(item:Licencia):string{const estado=this.estadoVisual(item);return estado==='Por Vencer'?'Por vencer':estado;}
   filas():Licencia[]{return this.pagina()?.contenido??[];}
@@ -60,7 +61,7 @@ export class LicenciasPageComponent implements OnInit {
   cerrarFormularioSiFondo(event:MouseEvent):void{if(event.target===event.currentTarget)this.cancelarFormulario();}
   enviarFormulario():void{
     if(!this.puedeGestionar()||this.guardando()||!this.formValido())return;
-    const mode=this.modoFormulario();const id=this.licenciaId()??this.detalle()?.idLicencia??(mode==='renovar'||mode==='reactivar'?this.licenciaRenovacion()?.idLicencia:undefined);
+    const mode=this.modoFormulario();const id=mode==='editar'?this.licenciaEdicionOriginal()?.idLicencia:mode==='renovar'||mode==='reactivar'?this.licenciaRenovacion()?.idLicencia:this.licenciaId()??this.detalle()?.idLicencia;
     const payload:LicenciaPayload={nombreSoftware:this.form.nombreSoftware.trim(),tipoLicencia:this.form.tipoLicencia.trim(),cantidadTotal:Number(this.form.cantidadTotal),fechaInicio:this.form.fechaInicio,fechaVencimiento:this.form.fechaVencimiento,diasAlertaPrevia:Number(this.form.diasAlertaPrevia),observacion:this.form.observacion.trim()||undefined};
     if(mode==='crear'){if(this.form.crearProveedor)payload.proveedorNuevo={rut:this.form.rutProveedor.trim(),razonSocial:this.form.razonSocial.trim(),correoContacto:this.form.correoContacto.trim()||undefined};else if(this.form.idProveedor)payload.idProveedor=this.form.idProveedor;}
     else if(this.form.idProveedor)payload.idProveedor=this.form.idProveedor;

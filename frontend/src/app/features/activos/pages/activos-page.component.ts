@@ -219,5 +219,5 @@ export class ActivosPageComponent implements OnInit {
   private refrescarCatalogos():void{this.api.catalogos().pipe(takeUntilDestroyed(this.destroyRef)).subscribe({next:v=>this.catalogos.set(v),error:e=>this.error.set(this.errorHttp(e,'No se pudieron actualizar los catálogos.'))});}
   private errorHttp(e:unknown,fallback:string):string{if(e instanceof HttpErrorResponse){const detail=e.error?.detail??e.error?.message;if(e.status===403)return 'Tu usuario no tiene permiso para administrar activos.';if(e.status===409||e.status===400)return detail||'La operación fue rechazada por una validación de integridad.';return detail||fallback;}return fallback;}
   porcentaje(value:number):number{const max=Math.max(1,...(this.dashboard()?.porTipo??[]).map(x=>x.cantidad));return Math.max(2,Math.round(value/max*100));}
-  puedeGestionar():boolean{return this.auth.usuario()?.rol==='PersonalDTI';}
+  puedeGestionar():boolean{return this.auth.usuario()?.rol==='PersonalDTI'||this.auth.usuario()?.rol==='JefeDTI';}
 }
