@@ -6,21 +6,26 @@ import cl.gorearaucania.dti.modules.induccion.dto.InduccionDtos.CategoriaDto;
 import cl.gorearaucania.dti.modules.induccion.dto.InduccionDtos.CrearFichaRequest;
 import cl.gorearaucania.dti.modules.induccion.dto.InduccionDtos.EditarFichaRequest;
 import cl.gorearaucania.dti.modules.induccion.controller.InduccionController;
+import cl.gorearaucania.dti.modules.induccion.repository.InduccionRepositoryImpl;
 import cl.gorearaucania.dti.modules.induccion.service.InduccionService;
 import cl.gorearaucania.dti.security.FuncionarioPrincipal;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabase;
+import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
+import org.springframework.context.annotation.Import;
 import org.springframework.core.MethodParameter;
 import org.springframework.http.MediaType;
-import org.flywaydb.core.Flyway;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.datasource.DataSourceTransactionManager;
-import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import org.springframework.test.context.DynamicPropertyRegistry;
+import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.test.web.servlet.MockMvc;
@@ -38,20 +43,31 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @Testcontainers(disabledWithoutDocker = true)
+@DataJpaTest
+@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
+@Import({InduccionService.class, InduccionRepositoryImpl.class})
+@Transactional(propagation = Propagation.NOT_SUPPORTED)
 class InduccionPostgresIntegrationTest {
     @Container static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:16-alpine");
-    static JdbcTemplate jdbc;
-    static InduccionService service;
-    static TransactionTemplate tx;
+    @Autowired JdbcTemplate jdbc;
+    @Autowired InduccionService service;
+    @Autowired PlatformTransactionManager transactionManager;
+    TransactionTemplate tx;
     int creatorId;
 
-    @BeforeAll static void migrateIsolatedDatabase() {
-        Flyway.configure().dataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword())
-                .locations("classpath:db/migration").load().migrate();
-        var source = new DriverManagerDataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
-        jdbc = new JdbcTemplate(source);
-        tx = new TransactionTemplate(new DataSourceTransactionManager(source));
-        service = new InduccionService(new cl.gorearaucania.dti.modules.induccion.repository.InduccionRepository(jdbc));
+    @DynamicPropertySource
+    static void databaseProperties(DynamicPropertyRegistry properties) {
+        properties.add("spring.datasource.url", POSTGRES::getJdbcUrl);
+        properties.add("spring.datasource.username", POSTGRES::getUsername);
+        properties.add("spring.datasource.password", POSTGRES::getPassword);
+        properties.add("spring.flyway.url", POSTGRES::getJdbcUrl);
+        properties.add("spring.flyway.user", POSTGRES::getUsername);
+        properties.add("spring.flyway.password", POSTGRES::getPassword);
+        properties.add("GORE_DTI_APP_PASSWORD", POSTGRES::getPassword);
+    }
+
+    @BeforeEach void prepareTransactionTemplate() {
+        tx = new TransactionTemplate(transactionManager);
     }
 
     @BeforeEach void cleanModuleRowsAndCreateActor() {
@@ -105,6 +121,22 @@ class InduccionPostgresIntegrationTest {
         assertEquals(uncategorized.idFicha(), withoutCategory.contenido().getFirst().idFicha());
         assertEquals(2, practitionerView.totalElementos());
         assertTrue(practitionerView.contenido().stream().allMatch(ficha -> "Publicado".equals(ficha.estadoFicha())));
+    }
+
+    @Test void draftCanBeEditedAndPublishedWithItsCategoryRelationshipPreserved() {
+        CategoriaDto category = tx.execute(status -> service.crearCategoria("Publicación").categoria());
+        var draft = tx.execute(status -> service.crearFicha(
+                new CrearFichaRequest("Borrador inicial", "Resumen inicial", List.of(category.idCategoriaInduccion()), null, "Borrador"), creatorId));
+
+        assertThrows(ResponseStatusException.class, () -> service.obtenerFicha(draft.idFicha(), false));
+        var edited = tx.execute(status -> service.editarFicha(draft.idFicha(), new EditarFichaRequest(
+                "Guía publicada", "Resumen actualizado", List.of(category.idCategoriaInduccion()), "https://example.invalid/guia", "Publicado")));
+
+        assertEquals("Guía publicada", edited.titulo());
+        assertEquals("Publicado", edited.estadoFicha());
+        assertEquals(List.of(category.idCategoriaInduccion()), edited.categorias().stream()
+                .map(CategoriaDto::idCategoriaInduccion).toList());
+        assertEquals(edited.idFicha(), service.obtenerFicha(draft.idFicha(), false).idFicha());
     }
 
     @Test void deletingCategoryRemovesOnlyItsLinksPreservesOtherCategoriesAndUpdatesFichaTimestamp() {
