@@ -8,7 +8,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
-import java.sql.ResultSet;
 import cl.gorearaucania.dti.modules.activo.repository.ActivoEquipamientoRepository.ActivoAsignadoRow;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -16,12 +15,12 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.core.RowMapper;
+import cl.gorearaucania.dti.modules.activo.repository.ActivoJpaQuery;
+import cl.gorearaucania.dti.modules.activo.repository.ActivoJpaQuery.RowMapper;
 
 @ExtendWith(MockitoExtension.class)
 class ActivoEquipamientoRepositoryTest {
-    @Mock private JdbcTemplate jdbc;
+    @Mock private ActivoJpaQuery jdbc;
     private ActivoEquipamientoRepository repository;
 
     @BeforeEach
@@ -48,7 +47,7 @@ class ActivoEquipamientoRepositoryTest {
         @SuppressWarnings("unchecked")
         ArgumentCaptor<RowMapper<ActivoAsignadoRow>> mapper = ArgumentCaptor.forClass(RowMapper.class);
         verify(jdbc).query(anyString(), mapper.capture(), any(Object[].class));
-        ResultSet rs = org.mockito.Mockito.mock(ResultSet.class);
+        ActivoJpaQuery.JpaRow rs = org.mockito.Mockito.mock(ActivoJpaQuery.JpaRow.class);
         org.mockito.Mockito.lenient().when(rs.getString("marca_procesador")).thenReturn("Intel");
         org.mockito.Mockito.lenient().when(rs.getString("modelo_familia_procesador")).thenReturn("Core i7");
         org.mockito.Mockito.lenient().when(rs.getString("modelo_especifico_procesador")).thenReturn("13700K");

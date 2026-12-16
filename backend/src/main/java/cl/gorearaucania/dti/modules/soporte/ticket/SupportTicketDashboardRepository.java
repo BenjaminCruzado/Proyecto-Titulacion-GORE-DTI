@@ -2,23 +2,23 @@ package cl.gorearaucania.dti.modules.soporte.ticket;
 
 import static cl.gorearaucania.dti.modules.soporte.ticket.SupportTicketDashboardDtos.*;
 
-import java.sql.ResultSet;
-import java.sql.SQLException;
+import cl.gorearaucania.dti.common.persistence.JpaQueryExecutor.NativeRow;
+
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.List;
-import org.springframework.jdbc.core.JdbcTemplate;
+import cl.gorearaucania.dti.common.persistence.JpaQueryExecutor;
 import org.springframework.stereotype.Repository;
 
 @Repository
 public class SupportTicketDashboardRepository {
     private static final String ZONE = "America/Santiago";
-    private final JdbcTemplate jdbc;
+    private final JpaQueryExecutor jpa;
 
-    public SupportTicketDashboardRepository(JdbcTemplate jdbc) { this.jdbc = jdbc; }
+    public SupportTicketDashboardRepository(JpaQueryExecutor jpa) { this.jpa = jpa; }
 
     public Kpis kpis(OffsetDateTime from, OffsetDateTime until) {
-        return jdbc.queryForObject("""
+        return jpa.queryForObject("""
                 SELECT COUNT(*) AS total_tickets,
                        COUNT(*) FILTER (WHERE t.estado_ticket='Nuevo') AS nuevos,
                        COUNT(*) FILTER (WHERE t.estado_ticket='En Progreso') AS en_progreso,
@@ -41,14 +41,14 @@ public class SupportTicketDashboardRepository {
     }
 
     public long resolvedCount(OffsetDateTime from, OffsetDateTime until) {
-        return jdbc.queryForObject("""
+        return jpa.queryForObject("""
                 SELECT COUNT(*) FROM public.ticket_soporte t
                 WHERE t.estado_ticket='Resuelto' AND t.fecha_resolucion>=? AND t.fecha_resolucion<?
                 """, Long.class, from, until);
     }
 
     public Average overallResolutionAverage(OffsetDateTime from, OffsetDateTime until) {
-        return jdbc.queryForObject("""
+        return jpa.queryForObject("""
                 SELECT COUNT(*) AS tickets,
                        AVG(EXTRACT(EPOCH FROM (t.fecha_resolucion-t.fecha_ingreso))/3600.0) AS horas
                 FROM public.ticket_soporte t
@@ -58,7 +58,7 @@ public class SupportTicketDashboardRepository {
     }
 
     public List<Distribution> categories(OffsetDateTime from, OffsetDateTime until) {
-        return jdbc.query("""
+        return jpa.query("""
                 WITH counts AS (
                     SELECT t.id_categoria,COUNT(*) AS cantidad
                     FROM public.ticket_soporte t
@@ -97,11 +97,11 @@ public class SupportTicketDashboardRepository {
                     ELSE ROUND(cantidad*100.0/SUM(cantidad) OVER (),1) END porcentaje
                 FROM grouped ORDER BY cantidad DESC,nombre
                 """.formatted(group);
-        return jdbc.query(sql,(rs,n)->new Distribution(rs.getString("nombre"),rs.getLong("cantidad"),rs.getDouble("porcentaje")),from,until);
+        return jpa.query(sql,(rs,n)->new Distribution(rs.getString("nombre"),rs.getLong("cantidad"),rs.getDouble("porcentaje")),from,until);
     }
 
     public List<TechnicianLoad> currentWorkload() {
-        return jdbc.query("""
+        return jpa.query("""
                 WITH counts AS (
                     SELECT t.id_funcionario_ti_asignado AS id,COUNT(DISTINCT t.id_ticket) AS cantidad
                     FROM public.ticket_soporte t
@@ -123,7 +123,7 @@ public class SupportTicketDashboardRepository {
     }
 
     public List<TrendPoint> trend(LocalDate from, LocalDate to, Bucket bucket) {
-        return jdbc.query("""
+        return jpa.query("""
                 WITH periods AS (
                     SELECT generate_series(
                         date_trunc(?, CAST(? AS timestamp)),
@@ -174,7 +174,7 @@ public class SupportTicketDashboardRepository {
     }
 
     public List<ResolutionAverage> resolutionByOwner(OffsetDateTime from, OffsetDateTime until) {
-        return jdbc.query("""
+        return jpa.query("""
                 WITH resolved AS (
                     SELECT t.id_ticket,t.fecha_resolucion,r.id_funcionario_responsable,
                            r.fecha_asignacion_responsable
@@ -203,6 +203,11 @@ public class SupportTicketDashboardRepository {
                 LEFT JOIN averages a ON a.id_funcionario_responsable=owner.id_funcionario
                 WHERE owner.estado_operativo='Activo'::public.funcionario_estado_operativo
                   AND owner.id_unidad_org=10 AND owner.rol_sistema::text IN ('PersonalDTI','JefeDTI')
+                UNION ALL
+                SELECT 'Responsable no disponible' AS nombre,a.tickets,a.horas,a.sin_fecha,
+                       'ZZZZZZ' AS orden_apellido,'ZZZZZZ' AS orden_nombre
+                FROM averages a
+                WHERE a.id_funcionario_responsable IS NULL
                 ORDER BY orden_apellido,orden_nombre
                 """,(rs,n)->{
                     Average average=average(rs);
@@ -226,14 +231,14 @@ public class SupportTicketDashboardRepository {
                 FROM catalog LEFT JOIN averages ON averages.nombre=catalog.nombre
                 ORDER BY averages.horas DESC NULLS LAST,catalog.nombre
                 """.formatted(group,catalog);
-        return jdbc.query(sql,(rs,n)->{Average a=average(rs);return new ResolutionAverage(rs.getString("nombre"),a.count(),a.hours(),0);},from,until);
+        return jpa.query(sql,(rs,n)->{Average a=average(rs);return new ResolutionAverage(rs.getString("nombre"),a.count(),a.hours(),0);},from,until);
     }
 
-    private static Average average(ResultSet rs) throws SQLException {
+    private static Average average(NativeRow rs)  {
         double value=rs.getDouble("horas");Double hours=rs.wasNull()?null:value;
         return new Average(rs.getLong("tickets"),hours);
     }
-    private static Integer nullableInt(ResultSet rs,String column) throws SQLException {int value=rs.getInt(column);return rs.wasNull()?null:value;}
+    private static Integer nullableInt(NativeRow rs,String column)  {int value=rs.getInt(column);return rs.wasNull()?null:value;}
     private static OffsetDateTime startOfDay(LocalDate value) {return value.atStartOfDay(java.time.ZoneId.of(ZONE)).toOffsetDateTime();}
 
     public record Average(long count,Double hours) {}

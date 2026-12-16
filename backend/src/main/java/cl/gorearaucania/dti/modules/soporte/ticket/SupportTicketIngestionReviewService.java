@@ -11,19 +11,19 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
-import org.springframework.jdbc.core.JdbcTemplate;
+import cl.gorearaucania.dti.common.persistence.JpaQueryExecutor;
 
 @Service
 public class SupportTicketIngestionReviewService {
     private final SupportTicketLabelSyncRepository repository;
     private final SupportTicketLabelSyncService labelSync;
     private final SupportTicketMaintenanceCoordinator coordinator;
-    private final JdbcTemplate jdbc;
+    private final JpaQueryExecutor jpa;
     private final SupportTicketRepository tickets;
 
     public SupportTicketIngestionReviewService(SupportTicketLabelSyncRepository repository,SupportTicketLabelSyncService labelSync,
-            SupportTicketMaintenanceCoordinator coordinator,JdbcTemplate jdbc,SupportTicketRepository tickets) {
-        this.repository=repository;this.labelSync=labelSync;this.coordinator=coordinator;this.jdbc=jdbc;this.tickets=tickets;
+            SupportTicketMaintenanceCoordinator coordinator,JpaQueryExecutor jpa,SupportTicketRepository tickets) {
+        this.repository=repository;this.labelSync=labelSync;this.coordinator=coordinator;this.jpa=jpa;this.tickets=tickets;
     }
 
     public Page<SupportTicketLabelSyncRepository.ReviewMessage> list(int page,int size) {
@@ -36,7 +36,7 @@ public class SupportTicketIngestionReviewService {
 
     @Transactional
     public ReviewDecisionResult decide(long messageId,int actor,IngestionReviewDecision request) {
-        if(!coordinator.tryWithWriterTransactionLock(jdbc))throw conflict("Mesa de Soporte está en reinicio. La decisión no se guardó; vuelve a intentarlo al finalizar.");
+        if(!coordinator.tryWithWriterTransactionLock(jpa))throw conflict("Mesa de Soporte está en reinicio. La decisión no se guardó; vuelve a intentarlo al finalizar.");
         var message=repository.lockReviewMessage(messageId).orElseThrow(()->notFound("No existe el correo pendiente de revisión."));
         if(!"ENTRANTE".equals(message.direction()))throw conflict("Solo se pueden revisar correos entrantes.");
         String action=request.action()==null?"":request.action().trim().toUpperCase(java.util.Locale.ROOT);
@@ -94,7 +94,7 @@ public class SupportTicketIngestionReviewService {
 
     @Transactional
     public ManualTicketCreateResult createTicket(long messageId,int actor,ManualTicketCreateRequest request) {
-        if(!coordinator.tryWithWriterTransactionLock(jdbc))throw conflict("Mesa de Soporte está en reinicio. La decisión no se guardó; vuelve a intentarlo al finalizar.");
+        if(!coordinator.tryWithWriterTransactionLock(jpa))throw conflict("Mesa de Soporte está en reinicio. La decisión no se guardó; vuelve a intentarlo al finalizar.");
         var message=repository.lockReviewMessage(messageId).orElseThrow(()->notFound("No existe el correo pendiente de revisión."));
         if(!"ENTRANTE".equals(message.direction()))throw conflict("Solo se pueden convertir correos entrantes en tickets.");
         if(message.ticketId()!=null)throw conflict("El correo ya está asociado a un ticket.");

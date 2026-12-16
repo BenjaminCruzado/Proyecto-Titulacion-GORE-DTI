@@ -5,7 +5,7 @@ import java.util.Set;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.env.Environment;
 import org.springframework.http.HttpStatus;
-import org.springframework.jdbc.core.JdbcTemplate;
+import cl.gorearaucania.dti.common.persistence.JpaQueryExecutor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -14,17 +14,17 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 public class SupportTicketResetService {
     private static final Set<String> ALLOWED_PROFILES = Set.of("local", "development", "test");
-    private final JdbcTemplate jdbc;
+    private final JpaQueryExecutor jpa;
     private final Environment environment;
     private final SupportTicketMaintenanceCoordinator coordinator;
     private final SupportTicketLabelSyncRepository labelSync;
     private final TransactionTemplate transactions;
     private final boolean enabled;
 
-    public SupportTicketResetService(JdbcTemplate jdbc, Environment environment,
+    public SupportTicketResetService(JpaQueryExecutor jpa, Environment environment,
             SupportTicketMaintenanceCoordinator coordinator, SupportTicketLabelSyncRepository labelSync, PlatformTransactionManager tx,
             @Value("${support.ticket-data-reset.enabled:false}") boolean enabled) {
-        this.jdbc = jdbc;
+        this.jpa = jpa;
         this.environment = environment;
         this.coordinator = coordinator;
         this.labelSync = labelSync;
@@ -53,12 +53,12 @@ public class SupportTicketResetService {
     }
 
     private ResetResult resetInTransaction() {
-        if (!coordinator.tryWithResetTransactionLock(jdbc)) {
+        if (!coordinator.tryWithResetTransactionLock(jpa)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "Hay una operación de ingesta, procesamiento o conciliación de Soporte activa. No se borró ningún dato; vuelve a intentar cuando termine.");
         }
 
-        Boolean activeWork = jdbc.queryForObject("""
+        Boolean activeWork = jpa.queryForObject("""
                 SELECT EXISTS(SELECT 1 FROM public.support_gmail_oauth_credential
                               WHERE id=1 AND poll_lease_until>NOW())
                     OR EXISTS(SELECT 1 FROM public.ticket_mensaje
@@ -75,26 +75,26 @@ public class SupportTicketResetService {
                     "Hay un lease de polling, procesamiento o envío Gmail todavía vigente. No se borró ningún dato; vuelve a intentar cuando expire o termine.");
         }
 
-        Integer linkedRequests = jdbc.queryForObject(
+        Integer linkedRequests = jpa.queryForObject(
                 "SELECT COUNT(*) FROM public.solicitud_ficha WHERE id_ticket IS NOT NULL", Integer.class);
         if (linkedRequests != null && linkedRequests > 0) {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "No se puede reiniciar: hay solicitudes de otro módulo vinculadas a tickets. No se modificó ningún dato.");
         }
 
-        int spamEntries = jdbc.update("DELETE FROM public.registro_spam");
-        jdbc.update("DELETE FROM public.ticket_notificacion_outbox");
-        jdbc.update("UPDATE public.ticket_canal_comunicacion SET id_conversacion=NULL,estado='CREANDO'");
-        jdbc.update("UPDATE public.ticket_conversacion_correo SET id_canal=NULL");
-        int messages = jdbc.update("DELETE FROM public.ticket_mensaje");
-        int conversations = jdbc.update("DELETE FROM public.ticket_conversacion_correo");
-        jdbc.update("DELETE FROM public.ticket_canal_comunicacion");
-        int audit = jdbc.update("DELETE FROM public.bitacora_ticket");
-        int alerts = jdbc.update("DELETE FROM public.alerta_ticket");
-        int tickets = jdbc.update("DELETE FROM public.ticket_soporte");
-        int counters = jdbc.update("DELETE FROM public.ticket_secuencia_mensual");
+        int spamEntries = jpa.update("DELETE FROM public.registro_spam");
+        jpa.update("DELETE FROM public.ticket_notificacion_outbox");
+        jpa.update("UPDATE public.ticket_canal_comunicacion SET id_conversacion=NULL,estado='CREANDO'");
+        jpa.update("UPDATE public.ticket_conversacion_correo SET id_canal=NULL");
+        int messages = jpa.update("DELETE FROM public.ticket_mensaje");
+        int conversations = jpa.update("DELETE FROM public.ticket_conversacion_correo");
+        jpa.update("DELETE FROM public.ticket_canal_comunicacion");
+        int audit = jpa.update("DELETE FROM public.bitacora_ticket");
+        int alerts = jpa.update("DELETE FROM public.alerta_ticket");
+        int tickets = jpa.update("DELETE FROM public.ticket_soporte");
+        int counters = jpa.update("DELETE FROM public.ticket_secuencia_mensual");
         labelSync.resetReconciliation();
-        jdbc.update("""
+        jpa.update("""
                 UPDATE public.support_gmail_oauth_credential
                 SET history_id_checkpoint=NULL, history_checkpoint_updated_at=NULL,
                     reconciliation_start_history_id=NULL, reconciliation_page_token=NULL,

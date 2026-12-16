@@ -12,11 +12,11 @@ import java.util.List;
 import java.util.UUID;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
-import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
@@ -26,10 +26,14 @@ import tools.jackson.databind.ObjectMapper;
 class RfConsolidationPostgresIntegrationTest {
     private static JdbcTemplate jdbc;
     private static DriverManagerDataSource dataSource;
+    private static Modulo3JpaIntegrationSupport jpaSupport;
+    private static cl.gorearaucania.dti.modules.contrato.repository.JpaNativeQueryExecutor jpa;
     private static final ObjectMapper mapper=new ObjectMapper();
 
+    @AfterAll static void closeJpa(){if(jpaSupport!=null)jpaSupport.close();}
+
     @Test void v25CreatesFolderLockImmutableAiSnapshotAndReferentiallyConstrainedOfficialSnapshots(){
-        assertEquals("31",jdbc.queryForObject("SELECT max(version::integer)::text FROM flyway_schema_history WHERE success=TRUE AND version IS NOT NULL",String.class));
+        assertEquals("60",jdbc.queryForObject("SELECT max(version::integer)::text FROM flyway_schema_history WHERE success=TRUE AND version IS NOT NULL",String.class));
         assertTrue(jdbc.queryForObject("SELECT EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='expediente_propuesta' AND column_name='datos_revision')",Boolean.class));
         assertTrue(jdbc.queryForObject("SELECT to_regclass('public.expediente_analisis_resultado_ia') IS NOT NULL",Boolean.class));
         assertTrue(jdbc.queryForObject("SELECT to_regclass('public.expediente_resultado_guardado') IS NOT NULL",Boolean.class));
@@ -45,19 +49,19 @@ class RfConsolidationPostgresIntegrationTest {
     }
 
     @Test void v31QuotaReservationsAreSharedAcrossCoordinatorRecreationAndDailyLimitIsDistinct(){
-        var tx=new TransactionTemplate(new DataSourceTransactionManager(dataSource));String model="quota-itpm-"+UUID.randomUUID();
-        var first=new GroqQuotaCoordinator(jdbc,tx,100,100,1000,0,0,0);
+        var tx=jpaSupport.transactionTemplate();String model="quota-itpm-"+UUID.randomUUID();
+        var first=new GroqQuotaCoordinator(jpa,tx,100,100,1000,0,0,0);
         var reserved=first.reserve(null,model,60,10);assertTrue(reserved.permitted());first.confirm(reserved.reservationId(),90,5);
-        var recreated=new GroqQuotaCoordinator(jdbc,tx,100,100,1000,0,0,0);
+        var recreated=new GroqQuotaCoordinator(jpa,tx,100,100,1000,0,0,0);
         var blocked=recreated.reserve(null,model,20,10);assertFalse(blocked.permitted());assertEquals("ITPM",blocked.dimension());assertTrue(blocked.waitKnown());
         assertEquals(1,jdbc.queryForObject("SELECT COUNT(*) FROM expediente_groq_cuota_reserva WHERE modelo=? AND estado='CONSUMIDA'",Integer.class,model));
 
-        String outputModel="quota-otpm-"+UUID.randomUUID();var output=new GroqQuotaCoordinator(jdbc,tx,1000,100,10000,0,0,0);
+        String outputModel="quota-otpm-"+UUID.randomUUID();var output=new GroqQuotaCoordinator(jpa,tx,1000,100,10000,0,0,0);
         var outputReservation=output.reserve(null,outputModel,10,60);assertTrue(outputReservation.permitted());output.confirm(outputReservation.reservationId(),8,95);
         var outputBlocked=output.reserve(null,outputModel,5,10);assertFalse(outputBlocked.permitted());assertEquals("OTPM",outputBlocked.dimension());
         assertEquals(95,jdbc.queryForObject("SELECT tokens_salida_reales FROM expediente_groq_cuota_reserva WHERE id_reserva=?",Integer.class,outputReservation.reservationId()));
 
-        String dailyModel="quota-tpd-"+UUID.randomUUID();var daily=new GroqQuotaCoordinator(jdbc,tx,1000,1000,100,0,0,0);
+        String dailyModel="quota-tpd-"+UUID.randomUUID();var daily=new GroqQuotaCoordinator(jpa,tx,1000,1000,100,0,0,0);
         var dailyFirst=daily.reserve(null,dailyModel,80,10);assertTrue(dailyFirst.permitted());daily.confirm(dailyFirst.reservationId(),80,10);
         var dailyBlocked=daily.reserve(null,dailyModel,20,5);assertFalse(dailyBlocked.permitted());assertEquals("TPD",dailyBlocked.dimension());
         daily.reject(null,dailyModel,"TPD",100,95,25,Instant.now().plusMillis(100));
@@ -79,7 +83,7 @@ class RfConsolidationPostgresIntegrationTest {
         Long expedition=jdbc.queryForObject("INSERT INTO expediente_licitacion(drive_folder_id,url_expediente,nombre,id_funcionario_registro) VALUES (?,?, 'Selection fixture',?) RETURNING id_expediente",Long.class,"selection-"+suffix,"https://drive.google.com/drive/folders/selection-"+suffix,employee);
         UUID run=UUID.randomUUID();jdbc.update("INSERT INTO expediente_analisis(id_analisis,id_expediente,id_funcionario,proveedor_ia,modelo_ia,estado) VALUES (?,?,?,'fixture','fixture','EN_PROCESO')",run,expedition,employee);
         jdbc.update("INSERT INTO expediente_analisis_contexto(id_analisis,estado,etapa_actual) VALUES (?,'EN_PROCESO','SELECCION_INICIAL')",run);
-        var statusService=new ExpedienteAnalysisService(jdbc,mock(GoogleDriveProcessingJobService.class),mock(ExpedienteDocumentStore.class),mock(DocumentAiProvider.class),mapper,mock(Modulo3Service.class),new TransactionTemplate(new DataSourceTransactionManager(dataSource)),new ExpedienteAnalysisErrorStore(jdbc));
+        var statusService=new ExpedienteAnalysisService(jpa,mock(GoogleDriveProcessingJobService.class),mock(ExpedienteDocumentStore.class),mock(DocumentAiProvider.class),mapper,mock(Modulo3Service.class),new TransactionTemplate(jpaSupport.transactionManager),new ExpedienteAnalysisErrorStore(jpa));
         assertEquals("PENDIENTE",statusService.status(employee,run).cobertura(),"coverage must remain pending until the initial catalog classification is persisted");
         Long doc=insertDocument(expedition,"selection-file-"+suffix,"Bases.pdf","texto de fixture");
         jdbc.update("INSERT INTO expediente_analisis_seleccion_documento(id_analisis,id_documento,drive_file_id,nombre_documento,sha256_extraccion,clasificacion,motivo,secuencia,estado_analisis) VALUES (?,?,?,?,?,'SELECCIONADO','Bases técnicas del proceso',1,'PENDIENTE')",run,doc,"selection-file-"+suffix,"Bases.pdf","sha256-fixture");
@@ -103,7 +107,7 @@ class RfConsolidationPostgresIntegrationTest {
         Integer unit=jdbc.queryForObject("INSERT INTO unidad_organizacional(nombre_unidad_org,tipo_nivel) VALUES ('DTI persisted catalog fixture','Departamento') RETURNING id_unidad_org",Integer.class);
         String suffix=UUID.randomUUID().toString().substring(0,8),folder="catalog-"+suffix,text="Texto íntegro persistido en PostgreSQL ".repeat(2000);
         Integer employee=jdbc.queryForObject("INSERT INTO funcionario(id_unidad_org,rut,primer_nombre,primer_apellido,correo_institucional,cargo,rol_sistema,vinculo_institucional,estado_operativo,fecha_ingreso) VALUES (?,?,'Catalog','Fixture',?,'Analista','PersonalDTI','CONTRATA','Activo',CURRENT_DATE) RETURNING id_funcionario",Integer.class,unit,"CT"+suffix,suffix+"@gorearaucania.cl");
-        var store=new ExpedienteDocumentStore(jdbc,mapper);store.registerFolder(employee,folder,"Catalog fixture");UUID sync=UUID.randomUUID();store.beginSync(employee,folder,sync);
+        var store=new ExpedienteDocumentStore(jpa,mapper);store.registerFolder(employee,folder,"Catalog fixture");UUID sync=UUID.randomUUID();store.beginSync(employee,folder,sync);
         var entry=new DriveProcessingGateway.DriveEntry("catalog-file-"+suffix,"Bases.pdf","application/pdf",String.valueOf(text.length()),true,"2026-11-25T10:00:00Z",null,null,folder);
         store.markDiscovered(employee,folder,sync,entry);store.save(employee,folder,sync,new ResultadoDocumento(entry.id(),entry.name(),entry.mimeType(),entry.size(),"EXTRAIDO",text,1,List.of(new ReferenciaPagina(1,text)),false,null,null,null,null,1L,entry.modifiedTime(),null,null,"2026-11-25T10:00:01Z","2026-11-25T10:00:02Z"));store.finishSync(employee,folder,sync,true,false,List.of(entry.id()));
         List<ResultadoDocumento> snapshot=store.loadForAnalysisSnapshot(employee,folder,sync);assertEquals(1,snapshot.size());assertEquals(text,snapshot.getFirst().texto());assertEquals(text,snapshot.getFirst().paginas().getFirst().texto());
@@ -111,7 +115,7 @@ class RfConsolidationPostgresIntegrationTest {
         jdbc.update("INSERT INTO expediente_analisis(id_analisis,id_expediente,id_funcionario,proveedor_ia,modelo_ia,estado) VALUES (?,?,?,'fixture','fixture','ERROR')",run,expedition,employee);
         Long document=jdbc.queryForObject("SELECT id_documento FROM expediente_documento WHERE drive_file_id=?",Long.class,entry.id());
         jdbc.update("INSERT INTO expediente_analisis_documento(id_analisis,id_documento,estado,motivo_exclusion,detalle_exclusion) VALUES (?,?, 'EXTRAIDO','TEXTO_TRUNCADO','El documento persistido estaba marcado como truncado en la vista temporal.')",run,document);
-        var service=new ExpedienteAnalysisService(jdbc,mock(GoogleDriveProcessingJobService.class),store,mock(DocumentAiProvider.class),mapper,mock(Modulo3Service.class),new TransactionTemplate(new DataSourceTransactionManager(dataSource)),new ExpedienteAnalysisErrorStore(jdbc));
+        var service=new ExpedienteAnalysisService(jpa,mock(GoogleDriveProcessingJobService.class),store,mock(DocumentAiProvider.class),mapper,mock(Modulo3Service.class),new TransactionTemplate(jpaSupport.transactionManager),new ExpedienteAnalysisErrorStore(jpa));
         try{JsonNode listed=service.analysisDocuments(employee,run).getFirst();assertEquals("TEXTO_TRUNCADO",listed.path("motivoExclusion").asText());assertFalse(listed.path("extraccionUtilizable").asBoolean());assertFalse(listed.path("enviadoCatalogo").asBoolean());}
         finally{service.stopAnalysisExecutor();}
     }
@@ -120,7 +124,7 @@ class RfConsolidationPostgresIntegrationTest {
         Integer unit=jdbc.queryForObject("INSERT INTO unidad_organizacional(nombre_unidad_org,tipo_nivel) VALUES ('DTI retry manifest fixture','Departamento') RETURNING id_unidad_org",Integer.class);
         String suffix=UUID.randomUUID().toString().substring(0,8),folder="retry-manifest-"+suffix;
         Integer employee=jdbc.queryForObject("INSERT INTO funcionario(id_unidad_org,rut,primer_nombre,primer_apellido,correo_institucional,cargo,rol_sistema,vinculo_institucional,estado_operativo,fecha_ingreso) VALUES (?,?,'Retry','Manifest',?,'Analista','PersonalDTI','CONTRATA','Activo',CURRENT_DATE) RETURNING id_funcionario",Integer.class,unit,"RM"+suffix,suffix+"@gorearaucania.cl");
-        var store=new ExpedienteDocumentStore(jdbc,mapper);long expedition=store.registerFolder(employee,folder,"Retry manifest fixture");UUID sync=UUID.randomUUID();store.beginSync(employee,folder,sync);
+        var store=new ExpedienteDocumentStore(jpa,mapper);long expedition=store.registerFolder(employee,folder,"Retry manifest fixture");UUID sync=UUID.randomUUID();store.beginSync(employee,folder,sync);
         UUID run=UUID.randomUUID();List<String> ids=new java.util.ArrayList<>();List<String> texts=new java.util.ArrayList<>();
         for(int i=0;i<17;i++){
             String id="manifest-file-"+suffix+"-"+i,name="Documento "+i+".pdf",text="Texto íntegro del documento "+i;
@@ -155,7 +159,7 @@ class RfConsolidationPostgresIntegrationTest {
         Integer unit=jdbc.queryForObject("INSERT INTO unidad_organizacional(nombre_unidad_org,tipo_nivel) VALUES ('DTI retry selection fixture','Departamento') RETURNING id_unidad_org",Integer.class);
         String suffix=UUID.randomUUID().toString().substring(0,8),folder="retry-selection-"+suffix;
         Integer employee=jdbc.queryForObject("INSERT INTO funcionario(id_unidad_org,rut,primer_nombre,primer_apellido,correo_institucional,cargo,rol_sistema,vinculo_institucional,estado_operativo,fecha_ingreso) VALUES (?,?,'Retry','Fixture',?,'Analista','PersonalDTI','CONTRATA','Activo',CURRENT_DATE) RETURNING id_funcionario",Integer.class,unit,"RS"+suffix,suffix+"@gorearaucania.cl");
-        var store=new ExpedienteDocumentStore(jdbc,mapper);store.registerFolder(employee,folder,"Retry selection fixture");UUID sync=UUID.randomUUID();store.beginSync(employee,folder,sync);
+        var store=new ExpedienteDocumentStore(jpa,mapper);store.registerFolder(employee,folder,"Retry selection fixture");UUID sync=UUID.randomUUID();store.beginSync(employee,folder,sync);
         String selectedText="Bases de licitación elegidas";String postponedText="Documento pospuesto";
         var selectedEntry=new DriveProcessingGateway.DriveEntry("selected-"+suffix,"Bases.pdf","application/pdf",String.valueOf(selectedText.length()),true,"2026-11-25T10:00:00Z",null,null,folder);
         var postponedEntry=new DriveProcessingGateway.DriveEntry("postponed-"+suffix,"Lectura.pdf","application/pdf",String.valueOf(postponedText.length()),true,"2026-11-25T10:00:00Z",null,null,folder);
@@ -177,7 +181,7 @@ class RfConsolidationPostgresIntegrationTest {
         Integer unit=jdbc.queryForObject("INSERT INTO unidad_organizacional(nombre_unidad_org,tipo_nivel) VALUES ('DTI selection attribution fixture','Departamento') RETURNING id_unidad_org",Integer.class);
         String suffix=UUID.randomUUID().toString().substring(0,8),folder="selection-attribution-"+suffix;
         Integer employee=jdbc.queryForObject("INSERT INTO funcionario(id_unidad_org,rut,primer_nombre,primer_apellido,correo_institucional,cargo,rol_sistema,vinculo_institucional,estado_operativo,fecha_ingreso) VALUES (?,?,'Retry','Attribution',?,'Analista','PersonalDTI','CONTRATA','Activo',CURRENT_DATE) RETURNING id_funcionario",Integer.class,unit,"RA"+suffix,suffix+"@gorearaucania.cl");
-        var persistenceStore=new ExpedienteDocumentStore(jdbc,mapper);long expedition=persistenceStore.registerFolder(employee,folder,"Selection attribution fixture");UUID sync=UUID.randomUUID();persistenceStore.beginSync(employee,folder,sync);
+        var persistenceStore=new ExpedienteDocumentStore(jpa,mapper);long expedition=persistenceStore.registerFolder(employee,folder,"Selection attribution fixture");UUID sync=UUID.randomUUID();persistenceStore.beginSync(employee,folder,sync);
         String selectedId="selected-attribute-"+suffix,postponedId="postponed-attribute-"+suffix,selectedText="Texto original seleccionado",postponedText="Texto pospuesto";
         var selectedEntry=new DriveProcessingGateway.DriveEntry(selectedId,"Bases elegidas.pdf","text/plain",String.valueOf(selectedText.length()),true,"2026-11-25T10:00:00Z",null,null,folder);
         var postponedEntry=new DriveProcessingGateway.DriveEntry(postponedId,"Documento pospuesto.pdf","text/plain",String.valueOf(postponedText.length()),true,"2026-11-25T10:00:00Z",null,null,folder);
@@ -195,7 +199,7 @@ class RfConsolidationPostgresIntegrationTest {
         when(store.loadSelectedForRetry(expedition,run)).thenReturn(List.of(result(selectedId,selectedEntry.name(),"Texto modificado seleccionado"),result(postponedId,postponedEntry.name(),postponedText)));
         when(store.isCurrentForAnalysis(eq(employee),eq(expedition),eq(sync),any(),any(),anyString())).thenReturn(true);
         when(jobs.matchesCurrentDriveEntry(eq(employee),eq(folder),eq(sync),anyString())).thenReturn(true);
-        var tx=new TransactionTemplate(new DataSourceTransactionManager(dataSource));var service=new ExpedienteAnalysisService(jdbc,jobs,store,ai,mapper,mock(Modulo3Service.class),tx,new ExpedienteAnalysisErrorStore(jdbc));
+        var tx=new TransactionTemplate(jpaSupport.transactionManager);var service=new ExpedienteAnalysisService(jpa,jobs,store,ai,mapper,mock(Modulo3Service.class),tx,new ExpedienteAnalysisErrorStore(jpa));
         try{
             service.retry(employee,run);awaitState(service,employee,run,"ERROR");
             String errorFile=jdbc.queryForObject("SELECT drive_file_id FROM expediente_analisis_error WHERE id_analisis=? ORDER BY fecha_error DESC,id_error DESC LIMIT 1",String.class,run);
@@ -207,7 +211,7 @@ class RfConsolidationPostgresIntegrationTest {
     @Test void selectionBatchesSplitTruncatedRepliesPersistAtomicallyAndRetryOnlyIncompleteBatches(){
         Integer unit=jdbc.queryForObject("INSERT INTO unidad_organizacional(nombre_unidad_org,tipo_nivel) VALUES ('DTI selection batches','Departamento') RETURNING id_unidad_org",Integer.class);
         String suffix=UUID.randomUUID().toString().substring(0,8),folder="selection-batches-"+suffix;Integer employee=jdbc.queryForObject("INSERT INTO funcionario(id_unidad_org,rut,primer_nombre,primer_apellido,correo_institucional,cargo,rol_sistema,vinculo_institucional,estado_operativo,fecha_ingreso) VALUES (?,?,'Batch','Fixture',?,'Analista','PersonalDTI','CONTRATA','Activo',CURRENT_DATE) RETURNING id_funcionario",Integer.class,unit,"SB"+suffix,suffix+"@gorearaucania.cl");
-        var store=new ExpedienteDocumentStore(jdbc,mapper);long expedition=store.registerFolder(employee,folder,"Selection batches fixture");UUID sync=UUID.randomUUID();store.beginSync(employee,folder,sync);
+        var store=new ExpedienteDocumentStore(jpa,mapper);long expedition=store.registerFolder(employee,folder,"Selection batches fixture");UUID sync=UUID.randomUUID();store.beginSync(employee,folder,sync);
         List<ResultadoDocumento> documents=new java.util.ArrayList<>();List<String> ids=new java.util.ArrayList<>();
         for(int i=1;i<=20;i++){String id="batch-"+suffix+"-"+String.format("%02d",i),name="Documento "+i+".pdf",text="Contenido privado del documento "+i;ids.add(id);var entry=new DriveProcessingGateway.DriveEntry(id,name,"application/pdf",String.valueOf(text.length()),true,"2026-11-25T10:00:00Z",null,null,folder);store.markDiscovered(employee,folder,sync,entry);var result=new ResultadoDocumento(id,name,"application/pdf",entry.size(),"EXTRAIDO",text,1,List.of(new ReferenciaPagina(1,text)),false,null,null,null,null,1L,entry.modifiedTime(),null,null,"2026-11-25T10:00:01Z","2026-11-25T10:00:02Z");store.save(employee,folder,sync,result);documents.add(result);}
         store.finishSync(employee,folder,sync,true,false,ids);
@@ -228,7 +232,7 @@ class RfConsolidationPostgresIntegrationTest {
                 }catch(tools.jackson.core.JacksonException e){var error=new IllegalStateException("fixture JSON parse failed",e);observer.failed(sequence,error,false);throw error;}
             }
         };
-        var tx=new TransactionTemplate(new DataSourceTransactionManager(dataSource));var service=new ExpedienteAnalysisService(jdbc,jobs,store,ai,mapper,mock(Modulo3Service.class),tx,new ExpedienteAnalysisErrorStore(jdbc));
+        var tx=new TransactionTemplate(jpaSupport.transactionManager);var service=new ExpedienteAnalysisService(jpa,jobs,store,ai,mapper,mock(Modulo3Service.class),tx,new ExpedienteAnalysisErrorStore(jpa));
         try{
             var started=service.analyze(employee,sync.toString());awaitState(service,employee,started.analysisId(),"ERROR");
             assertEquals(4,jdbc.queryForObject("SELECT COUNT(*) FROM expediente_analisis_seleccion_lote WHERE id_analisis=? AND id_lote_padre IS NULL",Integer.class,started.analysisId()));
@@ -242,7 +246,7 @@ class RfConsolidationPostgresIntegrationTest {
             assertEquals(java.util.Set.copyOf(ids.subList(5,20)),pendingIds,"only documents from pending or failed persisted batches may be loaded for selection retry");
             assertFalse(pendingIds.contains(ids.get(1)),"a postponed document from a completed batch must not be reclassified");
             String completedSnapshot=jdbc.queryForObject("SELECT string_agg(drive_file_id||':'||clasificacion||':'||sha256_extraccion,',' ORDER BY drive_file_id) FROM expediente_analisis_seleccion_documento WHERE id_analisis=?",String.class,started.analysisId());
-            service.stopAnalysisExecutor();var resumed=new ExpedienteAnalysisService(jdbc,jobs,store,ai,mapper,mock(Modulo3Service.class),tx,new ExpedienteAnalysisErrorStore(jdbc));
+            service.stopAnalysisExecutor();var resumed=new ExpedienteAnalysisService(jpa,jobs,store,ai,mapper,mock(Modulo3Service.class),tx,new ExpedienteAnalysisErrorStore(jpa));
             var retry=resumed.retry(employee,started.analysisId());awaitState(resumed,employee,retry.analysisId(),"ERROR");
             assertEquals(completedSnapshot,jdbc.queryForObject("SELECT string_agg(drive_file_id||':'||clasificacion||':'||sha256_extraccion,',' ORDER BY drive_file_id) FROM expediente_analisis_seleccion_documento WHERE id_analisis=?",String.class,started.analysisId()),"a failed retry must preserve classifications already committed by completed batches");
             assertEquals(5,jdbc.queryForObject("SELECT COUNT(*) FROM expediente_analisis_seleccion_documento WHERE id_analisis=?",Integer.class,started.analysisId()));
@@ -264,7 +268,7 @@ class RfConsolidationPostgresIntegrationTest {
         Integer unit=jdbc.queryForObject("INSERT INTO unidad_organizacional(nombre_unidad_org,tipo_nivel) VALUES ('DTI changed selection source','Departamento') RETURNING id_unidad_org",Integer.class);
         String suffix=UUID.randomUUID().toString().substring(0,8),folder="changed-selection-"+suffix,file="pending-"+suffix,originalText="extracción original",changedText="extracción modificada";
         Integer employee=jdbc.queryForObject("INSERT INTO funcionario(id_unidad_org,rut,primer_nombre,primer_apellido,correo_institucional,cargo,rol_sistema,vinculo_institucional,estado_operativo,fecha_ingreso) VALUES (?,?,'Pending','Fixture',?,'Analista','PersonalDTI','CONTRATA','Activo',CURRENT_DATE) RETURNING id_funcionario",Integer.class,unit,"PC"+suffix,suffix+"@gorearaucania.cl");
-        var store=new ExpedienteDocumentStore(jdbc,mapper);long expedition=store.registerFolder(employee,folder,"Changed pending source fixture");UUID sync=UUID.randomUUID();store.beginSync(employee,folder,sync);
+        var store=new ExpedienteDocumentStore(jpa,mapper);long expedition=store.registerFolder(employee,folder,"Changed pending source fixture");UUID sync=UUID.randomUUID();store.beginSync(employee,folder,sync);
         var entry=new DriveProcessingGateway.DriveEntry(file,"Pending.pdf","text/plain",String.valueOf(originalText.length()),true,"2026-11-25T10:00:00Z",null,null,folder);store.markDiscovered(employee,folder,sync,entry);
         var extracted=new ResultadoDocumento(file,"Pending.pdf","text/plain",String.valueOf(originalText.length()),"EXTRAIDO",originalText,1,List.of(new ReferenciaPagina(1,originalText)),false,null,null,null,null,1L,entry.modifiedTime(),null,null,"2026-11-25T10:00:01Z","2026-11-25T10:00:02Z");store.save(employee,folder,sync,extracted);store.finishSync(employee,folder,sync,true,false,List.of(file));
         Long document=jdbc.queryForObject("SELECT id_documento FROM expediente_documento WHERE id_expediente=? AND drive_file_id=?",Long.class,expedition,file);UUID run=UUID.randomUUID();
@@ -283,7 +287,7 @@ class RfConsolidationPostgresIntegrationTest {
         Integer employee=jdbc.queryForObject("INSERT INTO funcionario(id_unidad_org,rut,primer_nombre,primer_apellido,correo_institucional,cargo,rol_sistema,vinculo_institucional,estado_operativo,fecha_ingreso) VALUES (?,?,'Error','History',?,'Analista','PersonalDTI','CONTRATA','Activo',CURRENT_DATE) RETURNING id_funcionario",Integer.class,unit,"EH"+suffix,suffix+"@gorearaucania.cl");
         Long expedition=jdbc.queryForObject("INSERT INTO expediente_licitacion(drive_folder_id,url_expediente,nombre,id_funcionario_registro) VALUES (?,?, 'Error fixture',?) RETURNING id_expediente",Long.class,"errors-"+suffix,"https://drive.google.com/drive/folders/errors-"+suffix,employee);
         UUID run=UUID.randomUUID();jdbc.update("INSERT INTO expediente_analisis(id_analisis,id_expediente,id_funcionario,proveedor_ia,modelo_ia,estado,intentos) VALUES (?,?,?,'groq','fixture','ERROR',1)",run,expedition,employee);
-        var store=new ExpedienteAnalysisErrorStore(jdbc);
+        var store=new ExpedienteAnalysisErrorStore(jpa);
         var first=AnalysisErrorCatalog.classify(AnalysisErrorCatalog.Stage.SOLICITUD_PROVEEDOR,new java.net.SocketTimeoutException("read timed out"));
         var second=AnalysisErrorCatalog.classify(AnalysisErrorCatalog.Stage.VALIDACION_RESPUESTA,new IllegalArgumentException("invalid structured response"));
         var unauthorized=org.springframework.web.client.HttpClientErrorException.create(org.springframework.http.HttpStatus.UNAUTHORIZED,"unauthorized",
@@ -353,8 +357,8 @@ class RfConsolidationPostgresIntegrationTest {
             }
             public JsonNode analyzeConversation(List<ConversationMessage> messages){inputs.add(messages.stream().map(ConversationMessage::content).reduce("",String::concat));if(providerCalls.incrementAndGet()==2)throw org.springframework.web.client.HttpClientErrorException.create(org.springframework.http.HttpStatus.TOO_MANY_REQUESTS,"rate limited",org.springframework.http.HttpHeaders.EMPTY,"{\"error\":{\"message\":\"Input tokens per minute (ITPM): Limit 7000, Used 6800, Requested 600.\"}}".getBytes(java.nio.charset.StandardCharsets.UTF_8),java.nio.charset.StandardCharsets.UTF_8);return emptyFolderResponse();}
         };
-        var transaction=new TransactionTemplate(new DataSourceTransactionManager(dataSource));
-        var service=new ExpedienteAnalysisService(jdbc,jobs,store,provider,mapper,mock(Modulo3Service.class),transaction,new ExpedienteAnalysisErrorStore(jdbc));
+        var transaction=new TransactionTemplate(jpaSupport.transactionManager);
+        var service=new ExpedienteAnalysisService(jpa,jobs,store,provider,mapper,mock(Modulo3Service.class),transaction,new ExpedienteAnalysisErrorStore(jpa));
         try {
             var started=service.analyze(employee,sync.toString());awaitState(service,employee,started.analysisId(),"ERROR");service.stopAnalysisExecutor();
             assertEquals(2,jdbc.queryForObject("SELECT COUNT(*) FROM expediente_analisis_interaccion WHERE id_analisis=? AND estado='VALIDADA'",Integer.class,started.analysisId()));
@@ -363,7 +367,7 @@ class RfConsolidationPostgresIntegrationTest {
             assertEquals(429,jdbc.queryForObject("SELECT (metadatos_entrada->>'codigoHttp')::integer FROM expediente_analisis_interaccion WHERE id_analisis=? AND estado='ERROR'",Integer.class,started.analysisId()));
             assertEquals("AI_PROVIDER_RATE_LIMIT",jdbc.queryForObject("SELECT codigo_error FROM expediente_analisis_error WHERE id_analisis=? ORDER BY id_error DESC LIMIT 1",String.class,started.analysisId()));
             assertEquals(1,jdbc.queryForObject("SELECT jsonb_array_length(metadatos_entrada->'partes') FROM expediente_analisis_interaccion WHERE id_analisis=? AND estado='ERROR'",Integer.class,started.analysisId()));
-            var resumed=new ExpedienteAnalysisService(jdbc,jobs,store,provider,mapper,mock(Modulo3Service.class),transaction,new ExpedienteAnalysisErrorStore(jdbc));
+            var resumed=new ExpedienteAnalysisService(jpa,jobs,store,provider,mapper,mock(Modulo3Service.class),transaction,new ExpedienteAnalysisErrorStore(jpa));
             var retry=resumed.retry(employee,started.analysisId());awaitState(resumed,employee,retry.analysisId(),"COMPLETADO");
             assertTrue(providerCalls.get()>3,"the long fixture must span several sequential parts");assertEquals(providerCalls.get(),inputs.size());
             var completedRange=java.util.regex.Pattern.compile("offsets=(\\d+)-(\\d+)").matcher(inputs.get(0));var resumedRange=java.util.regex.Pattern.compile("offsets=(\\d+)-(\\d+)").matcher(inputs.get(2));
@@ -389,12 +393,12 @@ class RfConsolidationPostgresIntegrationTest {
         String version=probe.queryForObject("SHOW server_version",String.class);
         if(database==null||!database.toLowerCase().matches(".*(test|integration|disposable|prueba).*"))throw new IllegalStateException("Refusing destructive migration: database name must identify a disposable test database");
         if(version==null||!version.startsWith("18.6"))throw new IllegalStateException("RF-CON integration tests require PostgreSQL 18.6");
-        Flyway.configure().dataSource(ds).locations("classpath:db/migration").load().migrate();jdbc=probe;
+        Flyway.configure().dataSource(ds).locations("classpath:db/migration").load().migrate();jdbc=probe;jpaSupport=Modulo3JpaIntegrationSupport.open(ds);jpa=jpaSupport.queries;
     }
 
     @Test void v23TracksUnproposedDocumentsAndManualReassociationSurvivesServiceRecreationAndReanalysis(){
         assertEquals("18.6",jdbc.queryForObject("SHOW server_version",String.class).substring(0,4));
-        assertEquals(31,jdbc.queryForObject("SELECT COUNT(*) FROM flyway_schema_history WHERE success=TRUE AND version IS NOT NULL",Integer.class));
+        assertEquals(60,jdbc.queryForObject("SELECT COUNT(*) FROM flyway_schema_history WHERE success=TRUE AND version IS NOT NULL",Integer.class));
         Integer employee=jdbc.queryForObject("INSERT INTO unidad_organizacional(nombre_unidad_org,tipo_nivel) VALUES ('DTI integración','Departamento') RETURNING id_unidad_org",Integer.class);
         String suffix=UUID.randomUUID().toString().substring(0,8);
         Integer employeeId=jdbc.queryForObject("INSERT INTO funcionario(id_unidad_org,rut,primer_nombre,primer_apellido,correo_institucional,cargo,rol_sistema,vinculo_institucional,estado_operativo,fecha_ingreso) VALUES (?,?,'Ana','Prueba',?,'Analista','PersonalDTI','CONTRATA','Activo',CURRENT_DATE) RETURNING id_funcionario",Integer.class,employee,"IT"+suffix,suffix+"@gorearaucania.cl");
@@ -422,7 +426,7 @@ class RfConsolidationPostgresIntegrationTest {
         var docs=List.of(result("drive-source","Bases.pdf","Bases de la licitación número 991-1"),result("drive-no-proposal","Anexo.pdf","Antecedente complementario sin campos extraídos"));
         when(jobs.status(employeeId,currentSync.toString())).thenReturn(new EstadoTrabajo(currentSync.toString(),"COMPLETADO","folder-it","Expediente integración",2,2,0,100,true,false,false,false,"ok",Instant.now().toString()));
         when(jobs.analysisDocuments(employeeId,currentSync.toString())).thenReturn(docs);when(jobs.matchesCurrentDriveEntry(employeeId,"folder-it",currentSync,"drive-source")).thenReturn(true);when(jobs.matchesCurrentDriveEntry(employeeId,"folder-it",currentSync,"drive-no-proposal")).thenReturn(true);
-        var transaction=new TransactionTemplate(new DataSourceTransactionManager(dataSource));var service=new ExpedienteAnalysisService(jdbc,jobs,store,ai,mapper,mock(Modulo3Service.class),transaction,new ExpedienteAnalysisErrorStore(jdbc));
+        var transaction=new TransactionTemplate(jpaSupport.transactionManager);var service=new ExpedienteAnalysisService(jpa,jobs,store,ai,mapper,mock(Modulo3Service.class),transaction,new ExpedienteAnalysisErrorStore(jpa));
         try {
             UUID failedRun=UUID.randomUUID();
             jdbc.update("INSERT INTO expediente_analisis(id_analisis,id_expediente,id_funcionario,proveedor_ia,modelo_ia,estado) VALUES (?,?,?,'integration','fake','ERROR')",failedRun,expedition,employeeId);
@@ -439,7 +443,7 @@ class RfConsolidationPostgresIntegrationTest {
             service.associate(employeeId,expedition,"drive-no-proposal",target);
             service.associate(employeeId,expedition,"drive-no-proposal",target);
             assertEquals(1,jdbc.queryForObject("SELECT COUNT(*) FROM expediente_asociacion_manual WHERE id_expediente=? AND drive_file_id='drive-no-proposal'",Integer.class,expedition));
-            var recreated=new ExpedienteAnalysisService(jdbc,jobs,store,ai,mapper,mock(Modulo3Service.class),transaction,new ExpedienteAnalysisErrorStore(jdbc));
+            var recreated=new ExpedienteAnalysisService(jpa,jobs,store,ai,mapper,mock(Modulo3Service.class),transaction,new ExpedienteAnalysisErrorStore(jpa));
             assertEquals(1,jdbc.queryForObject("SELECT COUNT(*) FROM expediente_asociacion_manual WHERE id_expediente=? AND drive_file_id='drive-no-proposal' AND id_proceso_destino=?",Integer.class,expedition,target));
 
             var started=recreated.analyze(employeeId,currentSync.toString());
@@ -485,7 +489,7 @@ class RfConsolidationPostgresIntegrationTest {
         Flyway.configure().dataSource(ds).locations("classpath:db/migration").load().migrate();
         assertEquals(1,db.queryForObject("SELECT COUNT(*) FROM expediente_propuesta WHERE id_propuesta=? AND estado_revision='CORREGIDA' AND es_consolidada=FALSE",Integer.class,proposal));
         assertEquals(1,db.queryForObject("SELECT COUNT(*) FROM expediente_proceso_documento WHERE id_analisis=? AND id_proceso=? AND id_documento=? AND resultado_analisis='PROPUESTAS'",Integer.class,run,process,doc));
-        assertEquals(31,db.queryForObject("SELECT COUNT(*) FROM flyway_schema_history WHERE success=TRUE AND version IS NOT NULL",Integer.class));
+        assertEquals(60,db.queryForObject("SELECT COUNT(*) FROM flyway_schema_history WHERE success=TRUE AND version IS NOT NULL",Integer.class));
     }
 
     @Test void v23FailedExtractionKeepsLatestSuccessfulSnapshotAndVersionHistory(){
@@ -493,7 +497,7 @@ class RfConsolidationPostgresIntegrationTest {
         String suffix=UUID.randomUUID().toString().substring(0,8);
         Integer emp=jdbc.queryForObject("INSERT INTO funcionario(id_unidad_org,rut,primer_nombre,primer_apellido,correo_institucional,cargo,rol_sistema,vinculo_institucional,estado_operativo,fecha_ingreso) VALUES (?,?,'Sol','Snapshot',?,'Analista','PersonalDTI','CONTRATA','Activo',CURRENT_DATE) RETURNING id_funcionario",Integer.class,unit,"IS"+suffix,suffix+"@gorearaucania.cl");
         String folder="snapshot-"+suffix;
-        var store=new ExpedienteDocumentStore(jdbc,mapper);store.registerFolder(emp,folder,"snapshot");UUID sync=UUID.randomUUID();store.beginSync(emp,folder,sync);
+        var store=new ExpedienteDocumentStore(jpa,mapper);store.registerFolder(emp,folder,"snapshot");UUID sync=UUID.randomUUID();store.beginSync(emp,folder,sync);
         var entry=new DriveProcessingGateway.DriveEntry("file-"+suffix,"bases.txt","text/plain","12",true,"2026-11-25T10:00:00Z",null,null,folder);store.markDiscovered(emp,folder,sync,entry);
         String downloaded="2026-11-25T10:00:00Z",extracted="2026-11-25T10:00:05Z";
         store.save(emp,folder,sync,new ResultadoDocumento("file-"+suffix,"bases.txt","text/plain","12","EXTRAIDO","texto válido",1,List.of(),false,null,null,null,null,10L,"2026-11-25T10:00:00Z",null,null,downloaded,extracted));
@@ -524,7 +528,7 @@ class RfConsolidationPostgresIntegrationTest {
         String suffix=UUID.randomUUID().toString().substring(0,8);
         Integer emp=jdbc.queryForObject("INSERT INTO funcionario(id_unidad_org,rut,primer_nombre,primer_apellido,correo_institucional,cargo,rol_sistema,vinculo_institucional,estado_operativo,fecha_ingreso) VALUES (?,?,'Max','Incremental',?,'Analista','PersonalDTI','CONTRATA','Activo',CURRENT_DATE) RETURNING id_funcionario",Integer.class,unit,"II"+suffix,suffix+"@gorearaucania.cl");
         String folder="incremental-"+suffix,file="file-"+suffix,text="texto de extracción persistida",modified="2026-11-25T10:00:00Z";
-        var store=new ExpedienteDocumentStore(jdbc,mapper);store.registerFolder(emp,folder,"incremental");
+        var store=new ExpedienteDocumentStore(jpa,mapper);store.registerFolder(emp,folder,"incremental");
         var entry=new DriveProcessingGateway.DriveEntry(file,"bases.txt","text/plain",String.valueOf(text.length()),true,modified,null,null,folder);
         UUID first=UUID.randomUUID();store.beginSync(emp,folder,first);store.markDiscovered(emp,folder,first,entry);
         store.save(emp,folder,first,new ResultadoDocumento(file,"bases.txt","text/plain",String.valueOf(text.length()),"EXTRAIDO",text,1,List.of(),false,null,null,null,null,10L,modified,null,null,"2026-11-25T10:00:01Z","2026-11-25T10:00:02Z"));
@@ -562,7 +566,7 @@ class RfConsolidationPostgresIntegrationTest {
         Integer unit=jdbc.queryForObject("INSERT INTO unidad_organizacional(nombre_unidad_org,tipo_nivel) VALUES (?, 'Departamento') RETURNING id_unidad_org",Integer.class,"DTI extraction view "+suffix);
         Integer owner=jdbc.queryForObject("INSERT INTO funcionario(id_unidad_org,rut,primer_nombre,primer_apellido,correo_institucional,cargo,rol_sistema,vinculo_institucional,estado_operativo,fecha_ingreso) VALUES (?,?,'Vista','Extracción',?,'Analista','PersonalDTI','CONTRATA','Activo',CURRENT_DATE) RETURNING id_funcionario",Integer.class,unit,"EV"+suffix,suffix+"@gorearaucania.cl");
         String folder="extraction-view-"+suffix,modified="2026-11-25T10:00:00Z";
-        var store=new ExpedienteDocumentStore(jdbc,mapper);store.registerFolder(owner,folder,"extraction view fixture");
+        var store=new ExpedienteDocumentStore(jpa,mapper);store.registerFolder(owner,folder,"extraction view fixture");
         UUID sync=UUID.randomUUID();store.beginSync(owner,folder,sync);
         String pdfId="pdf-"+suffix,textId="text-"+suffix;String text="Z".repeat(25_000);
         var pdfEntry=new DriveProcessingGateway.DriveEntry(pdfId,"bases.pdf","application/pdf","100",true,modified,null,null,folder);
@@ -573,7 +577,7 @@ class RfConsolidationPostgresIntegrationTest {
         store.save(owner,folder,sync,new ResultadoDocumento(textId,"resumen.txt","text/plain","25000","EXTRAIDO",text,null,List.of(),false,null,null,null,null,5L,modified,null,null,null,"2026-11-25T10:01:00Z"));
         store.finishSync(owner,folder,sync,true,false,List.of(pdfId,textId));
 
-        var service=new ExpedienteExtractionService(jdbc,mapper);
+        var service=new ExpedienteExtractionService(jpa,mapper);
         var firstPage=service.get(owner,folder,pdfId,0,1,0,100);
         var lastPage=service.get(owner,folder,pdfId,1,1,0,100);
         assertEquals("VIGENTE",firstPage.estadoExtraccion());assertEquals("PAGINAS",firstPage.tipoPaginacion());
@@ -597,3 +601,4 @@ class RfConsolidationPostgresIntegrationTest {
     private static ResultadoDocumento result(String id,String name,String text){return new ResultadoDocumento(id,name,"text/plain",String.valueOf(text.length()),"EXTRAIDO",text,null,List.of(),false,null);}
     private static JsonNode byFile(List<JsonNode> docs,String id){return docs.stream().filter(d->id.equals(d.path("driveFileId").asText())).findFirst().orElseThrow();}
 }
+

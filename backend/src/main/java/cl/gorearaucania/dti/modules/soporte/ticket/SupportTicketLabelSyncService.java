@@ -5,7 +5,7 @@ import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.jdbc.core.JdbcTemplate;
+import cl.gorearaucania.dti.common.persistence.JpaQueryExecutor;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -21,18 +21,18 @@ public class SupportTicketLabelSyncService {
     private final SupportGmailService gmail;
     private final SupportTicketMaintenanceCoordinator coordinator;
     private final TransactionTemplate transactions;
-    private final JdbcTemplate jdbc;
+    private final JpaQueryExecutor jpa;
     private final boolean enabled;
     private final int batchSize;
     private final int leaseSeconds;
 
     public SupportTicketLabelSyncService(SupportTicketLabelSyncRepository repository,SupportGmailService gmail,
-            SupportTicketMaintenanceCoordinator coordinator,PlatformTransactionManager tx,JdbcTemplate jdbc,
+            SupportTicketMaintenanceCoordinator coordinator,PlatformTransactionManager tx,JpaQueryExecutor jpa,
             @Value("${support.gmail-label-sync.enabled:false}") boolean enabled,
             @Value("${support.gmail-label-sync.batch-size:20}") int batchSize,
             @Value("${support.gmail-label-sync.lease-seconds:600}") int leaseSeconds) {
         this.repository=repository;this.gmail=gmail;this.coordinator=coordinator;this.transactions=new TransactionTemplate(tx);
-        this.jdbc=jdbc;this.enabled=enabled;this.batchSize=Math.min(100,Math.max(1,batchSize));this.leaseSeconds=Math.max(60,leaseSeconds);
+        this.jpa=jpa;this.enabled=enabled;this.batchSize=Math.min(100,Math.max(1,batchSize));this.leaseSeconds=Math.max(60,leaseSeconds);
     }
 
     @Scheduled(fixedDelayString="${support.gmail-label-sync.fixed-delay-ms:5000}")

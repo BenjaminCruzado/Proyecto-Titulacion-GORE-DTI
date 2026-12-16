@@ -3,20 +3,27 @@ package cl.gorearaucania.dti.modules.solicitud.repository;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.core.RowMapper;
+import cl.gorearaucania.dti.modules.solicitud.entity.SolicitudFichaEntity;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Repository;
 
 @Repository
 public class SolicitudFichaRepository {
-    private final JdbcTemplate jdbc;
+    private final SolicitudJpaQuery jpa;
+    private final SolicitudFichaJpaRepository solicitudesJpa;
 
-    public SolicitudFichaRepository(JdbcTemplate jdbc) {
-        this.jdbc = jdbc;
+    @Autowired
+    public SolicitudFichaRepository(SolicitudJpaQuery jpa, SolicitudFichaJpaRepository solicitudesJpa) {
+        this.jpa = jpa;
+        this.solicitudesJpa = solicitudesJpa;
+    }
+
+    public SolicitudFichaRepository(SolicitudJpaQuery jpa) {
+        this(jpa, null);
     }
 
     public Optional<SolicitudPersistida> insertarSiNoExiste(String codigo, String tipo, String payloadJson) {
-        List<SolicitudPersistida> insertadas = jdbc.query("""
+        List<SolicitudPersistida> insertadas = jpa.query("""
                 INSERT INTO public.solicitud_ficha
                     (id_ticket, codigo_solicitud, tipo_solicitud,
                      datos_json_recibidos, estado_solicitud)
@@ -31,7 +38,7 @@ public class SolicitudFichaRepository {
     }
 
     public Optional<SolicitudExistente> buscarPorCodigo(String codigo, String tipo, String payloadJson) {
-        List<SolicitudExistente> existentes = jdbc.query("""
+        List<SolicitudExistente> existentes = jpa.query("""
                 SELECT id_solicitud, codigo_solicitud,
                        tipo_solicitud::text AS tipo_solicitud,
                        estado_solicitud::text AS estado_solicitud, fecha_recepcion,
@@ -44,7 +51,7 @@ public class SolicitudFichaRepository {
     }
 
     public long contarSolicitudes(String busqueda, String tipo, boolean incluirProcesadas) {
-        Long total = jdbc.queryForObject("""
+        Long total = jpa.queryForObject("""
                 SELECT COUNT(*)
                 FROM public.solicitud_ficha sf
                 WHERE ((?::boolean AND sf.estado_solicitud::text IN ('Procesada', 'Rechazado'))
@@ -67,7 +74,7 @@ public class SolicitudFichaRepository {
     }
 
     public SolicitudEstadosResumen contarEstadosActivos() {
-        return jdbc.queryForObject("""
+        return jpa.queryForObject("""
                 SELECT COUNT(*) FILTER (WHERE estado_solicitud = 'Recibida'::public.solicitud_ficha_estado) AS recibidas,
                        COUNT(*) FILTER (WHERE estado_solicitud = 'Pendiente'::public.solicitud_ficha_estado) AS pendientes
                 FROM public.solicitud_ficha
@@ -75,7 +82,7 @@ public class SolicitudFichaRepository {
     }
 
     public List<SolicitudResumenRow> listarSolicitudes(String busqueda, String tipo, boolean incluirProcesadas, int limite, long offset) {
-        return jdbc.query("""
+        return jpa.query("""
                 SELECT sf.id_solicitud, sf.codigo_solicitud,
                        sf.tipo_solicitud::text AS tipo_solicitud,
                        COALESCE(NULLIF(BTRIM(sf.datos_json_recibidos #>> '{usuario,rut}'), ''),
@@ -98,13 +105,7 @@ public class SolicitudFichaRepository {
                                 sf.datos_json_recibidos #>> '{usuario,nombreCompleto}',
                                 sf.datos_json_recibidos #>> '{funcionario,nombre}',
                                 sf.datos_json_recibidos #>> '{funcionario,nombreCompleto}', '') ILIKE ?)
-                ORDER BY CASE sf.estado_solicitud::text
-                           WHEN 'Recibida' THEN 1
-                           WHEN 'Pendiente' THEN 2
-                           WHEN 'Procesada' THEN 3
-                           ELSE 4
-                         END,
-                         sf.fecha_recepcion DESC, sf.id_solicitud DESC
+                ORDER BY sf.fecha_recepcion DESC, sf.id_solicitud DESC
                 LIMIT ? OFFSET ?
                 """, (rs, rowNum) -> new SolicitudResumenRow(
                         rs.getInt("id_solicitud"), rs.getString("codigo_solicitud"),
@@ -119,32 +120,16 @@ public class SolicitudFichaRepository {
     }
 
     public Optional<SolicitudDetalleRow> buscarPorId(Integer id) {
-        List<SolicitudDetalleRow> resultados = jdbc.query("""
-                SELECT id_solicitud, codigo_solicitud,
-                       tipo_solicitud::text AS tipo_solicitud,
-                       estado_solicitud::text AS estado_solicitud,
-                       fecha_recepcion, datos_json_recibidos::text AS datos_json_recibidos
-                FROM public.solicitud_ficha
-                WHERE id_solicitud = ?
-                """, (rs, rowNum) -> new SolicitudDetalleRow(
-                        rs.getInt("id_solicitud"), rs.getString("codigo_solicitud"),
-                        rs.getString("tipo_solicitud"), rs.getString("estado_solicitud"),
-                        rs.getObject("fecha_recepcion", OffsetDateTime.class),
-                        rs.getString("datos_json_recibidos")), id);
-        return resultados.stream().findFirst();
+        return solicitudesJpa.findById(id).map(SolicitudFichaRepository::detalle);
     }
 
     public Optional<String> buscarPreparacion(Integer id) {
-        List<String> resultados = jdbc.query("""
-                SELECT datos_json_preparacion::text
-                FROM public.solicitud_ficha
-                WHERE id_solicitud = ? AND datos_json_preparacion IS NOT NULL
-                """, (rs, rowNum) -> rs.getString(1), id);
-        return resultados.stream().findFirst();
+        return solicitudesJpa.findById(id).map(SolicitudFichaEntity::getDatosPreparacion)
+                .filter(value -> value != null);
     }
 
     public Optional<SnapshotAprobacionRow> buscarSnapshotAprobacion(Integer id) {
-        return jdbc.query("""
+        return jpa.query("""
                 SELECT a.resumen_cambios::text AS resumen,
                        a.id_funcionario_ti_registro AS id_responsable,
                        NULLIF(CONCAT_WS(' ', NULLIF(BTRIM(f.primer_nombre), ''),
@@ -168,7 +153,7 @@ public class SolicitudFichaRepository {
     }
 
     public Optional<PreparacionGuardada> actualizarPreparacion(Integer id, int revisionEsperada, String progresoJson) {
-        List<PreparacionGuardada> resultados = jdbc.query("""
+        List<PreparacionGuardada> resultados = jpa.query("""
                 UPDATE public.solicitud_ficha
                 SET datos_json_preparacion = jsonb_set(CAST(? AS jsonb), '{revision}', to_jsonb(?::integer), true),
                     estado_solicitud = CASE
@@ -187,7 +172,7 @@ public class SolicitudFichaRepository {
     }
 
     public Optional<PreparacionGuardada> actualizarUsuarioPreparacion(Integer id, int revisionEsperada, String usuarioJson) {
-        List<PreparacionGuardada> resultados = jdbc.query("""
+        List<PreparacionGuardada> resultados = jpa.query("""
                 UPDATE public.solicitud_ficha
                 SET datos_json_preparacion = jsonb_set(
                     jsonb_set(COALESCE(datos_json_preparacion, '{"schemaVersion":2}'::jsonb),
@@ -211,12 +196,16 @@ public class SolicitudFichaRepository {
 
 
     public Optional<String> estadoSolicitud(Integer id) {
-        return jdbc.query("SELECT estado_solicitud::text FROM public.solicitud_ficha WHERE id_solicitud = ?",
-                (rs, rowNum) -> rs.getString(1), id).stream().findFirst();
+        return solicitudesJpa.findById(id).map(SolicitudFichaEntity::getEstado);
+    }
+
+    private static SolicitudDetalleRow detalle(SolicitudFichaEntity entity) {
+        return new SolicitudDetalleRow(entity.getId(), entity.getCodigo(), entity.getTipo(), entity.getEstado(),
+                entity.getFechaRecepcion(), entity.getDatosRecibidos());
     }
 
     public Optional<SolicitudProcesoRow> bloquearParaProceso(Integer id) {
-        return jdbc.query("""
+        return jpa.query("""
                 SELECT id_solicitud, codigo_solicitud, tipo_solicitud::text AS tipo_solicitud,
                        estado_solicitud::text AS estado_solicitud,
                        datos_json_recibidos::text AS datos_json_recibidos,
@@ -231,7 +220,7 @@ public class SolicitudFichaRepository {
     }
 
     public int marcarProcesada(Integer id) {
-        return jdbc.update("""
+        return jpa.update("""
                 UPDATE public.solicitud_ficha
                 SET estado_solicitud = 'Procesada'::public.solicitud_ficha_estado
                 WHERE id_solicitud = ?
@@ -239,7 +228,7 @@ public class SolicitudFichaRepository {
     }
 
     public Optional<String> buscarSnapshotDeshabilitacion(Integer id) {
-        return jdbc.query("""
+        return jpa.query("""
                 SELECT resumen_cambios::text FROM public.auditoria_ficha
                 WHERE id_solicitud=? AND accion_realizada='Aprobacion_Deshabilitacion'::public.auditoria_ficha_accion
                 ORDER BY fecha_procesamiento DESC,id_auditoria DESC LIMIT 1
@@ -257,13 +246,13 @@ public class SolicitudFichaRepository {
         return normalizado.isEmpty() ? null : patron(normalizado);
     }
 
-    private static final RowMapper<SolicitudPersistida> SOLICITUD_ROW_MAPPER = (rs, rowNum) ->
+    private static final SolicitudJpaQuery.RowMapper<SolicitudPersistida> SOLICITUD_ROW_MAPPER = (rs, rowNum) ->
             new SolicitudPersistida(
                     rs.getInt("id_solicitud"), rs.getString("codigo_solicitud"),
                     rs.getString("tipo_solicitud"), rs.getString("estado_solicitud"),
                     rs.getObject("fecha_recepcion", OffsetDateTime.class));
 
-    private static final RowMapper<SolicitudExistente> SOLICITUD_EXISTENTE_ROW_MAPPER = (rs, rowNum) ->
+    private static final SolicitudJpaQuery.RowMapper<SolicitudExistente> SOLICITUD_EXISTENTE_ROW_MAPPER = (rs, rowNum) ->
             new SolicitudExistente(
                     new SolicitudPersistida(
                             rs.getInt("id_solicitud"), rs.getString("codigo_solicitud"),

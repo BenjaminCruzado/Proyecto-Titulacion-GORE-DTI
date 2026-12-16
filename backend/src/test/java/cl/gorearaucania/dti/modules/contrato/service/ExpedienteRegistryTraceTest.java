@@ -6,13 +6,13 @@ import static org.mockito.Mockito.*;
 
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
-import org.springframework.jdbc.core.JdbcTemplate;
+import cl.gorearaucania.dti.modules.contrato.repository.JpaNativeQueryExecutor;
 import tools.jackson.databind.ObjectMapper;
 
 class ExpedienteRegistryTraceTest {
-    private final JdbcTemplate jdbc=mock(JdbcTemplate.class);
+    private final JpaNativeQueryExecutor jpa=mock(JpaNativeQueryExecutor.class);
     private final ObjectMapper mapper=new ObjectMapper();
-    private final ExpedienteRegistryService service=new ExpedienteRegistryService(jdbc,mapper,
+    private final ExpedienteRegistryService service=new ExpedienteRegistryService(jpa,mapper,
             mock(Modulo3Service.class),mock(ExpedienteFolderLockService.class),mock(ExpedienteAnalysisService.class));
 
     @Test void acceptsOnlyTheSelectedValueAndEvidenceStoredOnTheReferencedProposal(){
@@ -23,7 +23,7 @@ class ExpedienteRegistryTraceTest {
                   {"valor":"Licitación B","evidencias":[{"tipo":"INFERIDA","driveFileId":"drive-2","nombreDocumento":"Anexo.pdf","pagina":4,"ubicacion":"Tabla 3","fragmento":"Licitación B"}]}
                 ]}}}
                 """;
-        doReturn(original).when(jdbc).query(anyString(),any(org.springframework.jdbc.core.ResultSetExtractor.class),any(),any(),any());
+        doReturn(original).when(jpa).query(anyString(),any(JpaNativeQueryExecutor.ResultExtractor.class),any(Object[].class));
         var trace=mapper.createObjectNode();var field=trace.putObject("nombreLicitacion");field.put("proposalId",proposal.toString());field.put("valorSugerido","Licitación B");
         field.set("evidencias",mapper.readTree("[{\"tipo\":\"INFERIDA\",\"driveFileId\":\"drive-2\",\"nombreDocumento\":\"Anexo.pdf\",\"pagina\":4,\"ubicacion\":\"Tabla 3\",\"fragmento\":\"Licitación B\"}]"));
 
@@ -37,7 +37,7 @@ class ExpedienteRegistryTraceTest {
                   {"valor":"Licitación A","evidencias":[{"tipo":"EXPLICITA","driveFileId":"drive-1","nombreDocumento":"Bases.pdf","pagina":2,"ubicacion":null,"fragmento":"Licitación A"}]}
                 ]}}}
                 """;
-        doReturn(original).when(jdbc).query(anyString(),any(org.springframework.jdbc.core.ResultSetExtractor.class),any(),any(),any());
+        doReturn(original).when(jpa).query(anyString(),any(JpaNativeQueryExecutor.ResultExtractor.class),any(Object[].class));
         var trace=mapper.createObjectNode();var field=trace.putObject("nombreLicitacion");field.put("proposalId",proposal.toString());field.put("valorSugerido","Licitación A");field.set("evidencias",mapper.readTree("[{\"tipo\":\"EXPLICITA\",\"driveFileId\":\"forged\",\"nombreDocumento\":\"Otro.pdf\",\"pagina\":9,\"ubicacion\":null,\"fragmento\":\"Licitación A\"}]"));
 
         assertThrows(org.springframework.web.server.ResponseStatusException.class,()->service.validateTrace(analysis,"LICITACION",trace));

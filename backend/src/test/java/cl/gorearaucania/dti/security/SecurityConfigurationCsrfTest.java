@@ -142,7 +142,7 @@ class SecurityConfigurationCsrfTest {
 
         @Bean
         CurrentRoleFilter currentRoleFilter() {
-            return new CurrentRoleFilter(org.mockito.Mockito.mock(JdbcTemplate.class));
+            return new CurrentRoleFilter(org.mockito.Mockito.mock(cl.gorearaucania.dti.security.CurrentFuncionarioRoleService.class));
         }
 
         @Bean

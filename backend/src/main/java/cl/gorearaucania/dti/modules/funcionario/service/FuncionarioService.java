@@ -185,9 +185,9 @@ public class FuncionarioService {
                 criterios.add(builder.equal(root.get("unidadOrganizacional").get("idUnidadOrg"), unidadId));
             }
             if ("ACTIVOS".equals(estadoGrupo)) {
-                criterios.add(builder.equal(root.get("estadoOperativoTipado"), FuncionarioEntity.EstadoOperativo.Activo));
+                criterios.add(builder.equal(root.get("estadoOperativo"), FuncionarioEntity.EstadoOperativo.Activo));
             } else if ("INACTIVOS".equals(estadoGrupo)) {
-                criterios.add(builder.notEqual(root.get("estadoOperativoTipado"), FuncionarioEntity.EstadoOperativo.Activo));
+                criterios.add(builder.notEqual(root.get("estadoOperativo"), FuncionarioEntity.EstadoOperativo.Activo));
             }
             if (!terminos.isEmpty()) {
                 for (String termino : terminos) {

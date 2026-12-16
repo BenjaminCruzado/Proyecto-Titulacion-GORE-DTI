@@ -10,11 +10,12 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.jdbc.core.JdbcTemplate;
+import cl.gorearaucania.dti.modules.activo.repository.ActivoJpaQuery;
+import cl.gorearaucania.dti.modules.activo.repository.ActivoJpaQuery.RowMapper;
 
 @ExtendWith(MockitoExtension.class)
 class ActivoRepositoryTest {
-    @Mock private JdbcTemplate jdbc;
+    @Mock private ActivoJpaQuery jdbc;
 
     @Test void consultaStockMantieneElPredicadoOperativoYBuscaEnEspecificaciones(){
         when(jdbc.queryForObject(anyString(),eq(Long.class),any(Object[].class))).thenReturn(0L);
@@ -31,10 +32,10 @@ class ActivoRepositoryTest {
     }
 
     @Test void catalogosDeTextoAgrupanIgnorandoMayusculasYUsanDatosExistentes(){
-        when(jdbc.query(anyString(),any(org.springframework.jdbc.core.RowMapper.class))).thenReturn(List.of());
+        when(jdbc.query(anyString(),any(ActivoJpaQuery.RowMapper.class))).thenReturn(List.of());
         new ActivoRepository(jdbc).opciones();
         ArgumentCaptor<String> sql=ArgumentCaptor.forClass(String.class);
-        verify(jdbc,times(7)).query(sql.capture(),any(org.springframework.jdbc.core.RowMapper.class));
+        verify(jdbc,times(7)).query(sql.capture(),any(ActivoJpaQuery.RowMapper.class));
         assertTrue(sql.getAllValues().get(0).contains("FROM public.activo_inventario"));
         assertTrue(sql.getAllValues().get(0).contains("GROUP BY LOWER(BTRIM(marca))"));
         assertTrue(sql.getAllValues().get(1).contains("GROUP BY LOWER(BTRIM(modelo))"));

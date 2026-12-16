@@ -5,7 +5,7 @@ import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
 import java.util.List;
 import java.util.UUID;
-import org.springframework.jdbc.core.JdbcTemplate;
+import cl.gorearaucania.dti.modules.contrato.repository.JpaNativeQueryExecutor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -13,13 +13,13 @@ import org.springframework.transaction.annotation.Transactional;
 /** Append-only technical error history for RF-CON-01 analysis runs. */
 @Service
 public class ExpedienteAnalysisErrorStore {
-    private final JdbcTemplate jdbc;
+    private final JpaNativeQueryExecutor jpa;
 
-    public ExpedienteAnalysisErrorStore(JdbcTemplate jdbc) { this.jdbc = jdbc; }
+    public ExpedienteAnalysisErrorStore(JpaNativeQueryExecutor jpa) { this.jpa = jpa; }
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void append(ErrorEvent event) {
-        jdbc.update("""
+        jpa.update("""
                 INSERT INTO expediente_analisis_error(
                     id_analisis,id_documento,drive_file_id,nombre_documento,etapa,codigo_error,
                     mensaje_usuario,accion_sugerida,tipo_excepcion,tipo_causa_raiz,
@@ -30,15 +30,15 @@ public class ExpedienteAnalysisErrorStore {
                 event.failure().stage().name(), event.failure().code(), event.failure().userMessage(),
                 event.failure().suggestedAction(), event.failure().exceptionType(), event.failure().rootCauseType(),
                 event.failure().technicalDetail(), event.failure().httpStatus(), event.analysisAttempt(),
-                event.providerAttempt(), event.interactionSequence(), event.analysisId(), jdbcTimestamp(event.occurredAt()));
+                event.providerAttempt(), event.interactionSequence(), event.analysisId(), jpaTimestamp(event.occurredAt()));
     }
 
-    static OffsetDateTime jdbcTimestamp(Instant instant) {
+    static OffsetDateTime jpaTimestamp(Instant instant) {
         return instant == null ? null : instant.atOffset(ZoneOffset.UTC);
     }
 
     public List<ErrorView> list(Integer employeeId, UUID analysisId) {
-        return jdbc.query("""
+        return jpa.query("""
                 SELECT er.id_error,er.id_analisis,er.etapa,er.codigo_error,er.mensaje_usuario,
                        er.accion_sugerida,er.tipo_excepcion,er.tipo_causa_raiz,
                        er.detalle_tecnico_saneado,er.codigo_http,er.intento_analisis,
@@ -53,12 +53,12 @@ public class ExpedienteAnalysisErrorStore {
                 """, (rs,n)->new ErrorView(rs.getLong(1),rs.getObject(2,UUID.class),rs.getString(3),
                     rs.getString(4),rs.getString(5),rs.getString(6),rs.getString(7),rs.getString(8),
                     rs.getString(9),rs.getObject(10,Integer.class),rs.getInt(11),rs.getObject(12,Integer.class),
-                    rs.getObject(13,Integer.class),rs.getTimestamp(14).toInstant(),
+                    rs.getObject(13,Integer.class),rs.getInstant(14),
                     rs.getObject(15,Long.class),rs.getString(16),rs.getString(17)),analysisId,employeeId);
     }
 
     public Integer count(UUID analysisId) {
-        return jdbc.queryForObject("SELECT count(*) FROM expediente_analisis_error WHERE id_analisis=?",Integer.class,analysisId);
+        return jpa.queryForObject("SELECT count(*) FROM expediente_analisis_error WHERE id_analisis=?",Integer.class,analysisId);
     }
 
     public record ErrorEvent(UUID analysisId, Long documentId, String driveFileId, String documentName,

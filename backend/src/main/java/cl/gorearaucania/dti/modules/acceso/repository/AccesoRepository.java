@@ -6,33 +6,32 @@ import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.core.RowMapper;
+import cl.gorearaucania.dti.common.persistence.JpaQueryExecutor;
 import org.springframework.stereotype.Repository;
 
 @Repository
 public class AccesoRepository {
-    private final JdbcTemplate jdbc;
+    private final JpaQueryExecutor jpa;
 
-    public AccesoRepository(JdbcTemplate jdbc) {
-        this.jdbc = jdbc;
+    public AccesoRepository(JpaQueryExecutor jpa) {
+        this.jpa = jpa;
     }
 
     public boolean existeFuncionario(Integer id) {
-        Boolean existe = jdbc.queryForObject(
+        Boolean existe = jpa.queryForObject(
                 "SELECT EXISTS (SELECT 1 FROM public.funcionario WHERE id_funcionario = ?)",
                 Boolean.class, id);
         return Boolean.TRUE.equals(existe);
     }
 
     public String bloquearEstadoFuncionario(Integer id) {
-        List<String> estados = jdbc.query("SELECT estado_operativo::text FROM public.funcionario WHERE id_funcionario=? FOR UPDATE",
+        List<String> estados = jpa.query("SELECT estado_operativo::text FROM public.funcionario WHERE id_funcionario=? FOR UPDATE",
                 (rs, rowNum) -> rs.getString(1), id);
         return estados.isEmpty() ? null : estados.getFirst();
     }
 
     public List<MethasysAsignadoRow> buscarMethasysHabilitados(Integer funcionarioId) {
-        return jdbc.query("""
+        return jpa.query("""
                 SELECT s.id_sistema, s.codigo_catalogo, s.subgrupo, s.nombre_sistema,
                        s.estado::text AS estado_sistema
                 FROM public.acceso_funcionario a
@@ -48,7 +47,7 @@ public class AccesoRepository {
     }
 
     public List<SistemaAccesoRow> listarSistemas(Integer funcionarioId, boolean incluirDeshabilitados) {
-        return jdbc.query("""
+        return jpa.query("""
                 SELECT a.id_acceso, s.id_sistema, s.codigo_catalogo, s.grupo, s.subgrupo,
                        s.nombre_sistema, s.descripcion, s.estado::text AS estado_sistema,
                        COALESCE(a.estado_acceso::text, 'Deshabilitado') AS estado_acceso,
@@ -66,7 +65,7 @@ public class AccesoRepository {
     }
 
     public List<GrupoCorreoFuncionarioDto> listarGruposCorreo(Integer funcionarioId, boolean incluirDeshabilitados) {
-        return jdbc.query("""
+        return jpa.query("""
                 SELECT gc.id_grupo_correo, gc.nombre, gc.correo,
                        COALESCE(fgc.estado::text, 'Deshabilitado') AS estado_acceso
                 FROM public.grupo_correo gc
@@ -80,7 +79,7 @@ public class AccesoRepository {
     }
 
     public int habilitarGrupoCorreo(Integer funcionarioId, Integer grupoId) {
-        return jdbc.update("""
+        return jpa.update("""
                 INSERT INTO public.funcionario_grupo_correo (id_funcionario, id_grupo_correo, estado)
                 VALUES (?, ?, 'Habilitado'::public.acceso_estado)
                 ON CONFLICT (id_funcionario, id_grupo_correo) DO UPDATE
@@ -90,7 +89,7 @@ public class AccesoRepository {
     }
 
     public int deshabilitarGrupoCorreo(Integer funcionarioId, Integer grupoId) {
-        return jdbc.update("""
+        return jpa.update("""
                 UPDATE public.funcionario_grupo_correo
                 SET estado = 'Deshabilitado'::public.acceso_estado, fecha_actualizacion = NOW()
                 WHERE id_funcionario = ? AND id_grupo_correo = ?
@@ -104,7 +103,7 @@ public class AccesoRepository {
         Object[] args = new Object[sistemaIds.size() + 1];
         args[0] = funcionarioId;
         for (int i = 0; i < sistemaIds.size(); i++) args[i + 1] = sistemaIds.get(i);
-        return jdbc.query("""
+        return jpa.query("""
                 SELECT id_acceso, id_sistema, estado_acceso::text AS estado_acceso
                 FROM public.acceso_funcionario
                 WHERE id_funcionario = ? AND id_sistema IN (%s)
@@ -119,7 +118,7 @@ public class AccesoRepository {
     }
 
     public int actualizar(Integer idAcceso, Integer responsableId, String estado) {
-        return jdbc.update("""
+        return jpa.update("""
                 UPDATE public.acceso_funcionario
                 SET estado_acceso = CAST(? AS public.acceso_estado),
                     id_funcionario_ti_registro = ?,
@@ -130,7 +129,7 @@ public class AccesoRepository {
 
     public int actualizarPermisoCarpeta(Integer funcionarioId, Integer idAcceso,
                                         String permisoAnterior, String permisoNuevo) {
-        return jdbc.update("""
+        return jpa.update("""
                 UPDATE public.acceso_funcionario
                 SET permiso_carpeta = CAST(? AS public.permiso_carpeta)
                 WHERE id_acceso = ?
@@ -144,7 +143,7 @@ public class AccesoRepository {
     public int actualizarEstadoPermisoCarpeta(Integer funcionarioId, Integer idAcceso, Integer responsableId,
                                                String estadoAnterior, String estadoNuevo,
                                                String permisoAnterior, String permisoNuevo) {
-        return jdbc.update("""
+        return jpa.update("""
                 UPDATE public.acceso_funcionario
                 SET estado_acceso = CAST(? AS public.acceso_estado),
                     permiso_carpeta = CAST(? AS public.permiso_carpeta),
@@ -159,7 +158,7 @@ public class AccesoRepository {
 
     public Integer crearCarpetaCompartida(Integer funcionarioId, Integer sistemaId, Integer responsableId,
                                            String permiso) {
-        return jdbc.queryForObject("""
+        return jpa.queryForObject("""
                 INSERT INTO public.acceso_funcionario
                     (id_funcionario, id_sistema, id_funcionario_ti_registro, estado_acceso, permiso_carpeta)
                 VALUES (?, ?, ?, 'Habilitado'::public.acceso_estado, CAST(? AS public.permiso_carpeta))
@@ -168,7 +167,7 @@ public class AccesoRepository {
     }
 
     public int crear(Integer funcionarioId, Integer sistemaId, Integer responsableId, String estado) {
-        return jdbc.update("""
+        return jpa.update("""
                 INSERT INTO public.acceso_funcionario
                     (id_funcionario, id_sistema, id_funcionario_ti_registro, estado_acceso)
                 VALUES (?, ?, ?, CAST(? AS public.acceso_estado))
@@ -177,7 +176,7 @@ public class AccesoRepository {
 
     public int actualizarPerfiles(Integer funcionarioId, Integer sistemaId, Integer responsableId,
                                   String observacionesAnteriores, String observacionesNuevas) {
-        return jdbc.update("""
+        return jpa.update("""
                 INSERT INTO public.acceso_funcionario
                     (id_funcionario, id_sistema, id_funcionario_ti_registro, estado_acceso, observaciones)
                 VALUES (?, ?, ?, 'Deshabilitado'::public.acceso_estado, ?)
@@ -190,7 +189,7 @@ public class AccesoRepository {
     }
 
     public AuditoriaInsertada insertarAuditoria(Integer funcionarioId, Integer responsableId, String jsonCambios) {
-        return jdbc.queryForObject("""
+        return jpa.queryForObject("""
                 INSERT INTO public.auditoria_ficha
                     (id_solicitud, id_funcionario, id_funcionario_ti_registro,
                      accion_realizada, resumen_cambios)
@@ -202,7 +201,7 @@ public class AccesoRepository {
     }
 
     public long contarEventosHistorial(Integer funcionarioId) {
-        Long total = jdbc.queryForObject("""
+        Long total = jpa.queryForObject("""
                 SELECT COUNT(*)
                 FROM public.auditoria_ficha
                 WHERE id_funcionario = ?
@@ -217,7 +216,7 @@ public class AccesoRepository {
     }
 
     public List<HistorialRawRow> listarHistorial(Integer funcionarioId, int limit, long offset) {
-        return jdbc.query("""
+        return jpa.query("""
                 SELECT a.id_auditoria, a.fecha_procesamiento,
                        a.id_funcionario_ti_registro,
                        concat_ws(' ', t.primer_nombre, t.segundo_nombre,
@@ -269,7 +268,7 @@ public class AccesoRepository {
     public Map<Integer, String> buscarNombresSistemas(List<Integer> ids) {
         if (ids.isEmpty()) return Map.of();
         String placeholders = ids.stream().map(ignored -> "?").collect(Collectors.joining(","));
-        return jdbc.query("""
+        return jpa.query("""
                 SELECT id_sistema, nombre_sistema
                 FROM public.sistema_institucional
                 WHERE id_sistema IN (%s)
@@ -280,7 +279,7 @@ public class AccesoRepository {
         }, ids.toArray());
     }
 
-    private static final RowMapper<SistemaAccesoRow> SISTEMA_ROW_MAPPER = (rs, rowNum) -> new SistemaAccesoRow(
+    private static final JpaQueryExecutor.RowMapper<SistemaAccesoRow> SISTEMA_ROW_MAPPER = (rs, rowNum) -> new SistemaAccesoRow(
             rs.getObject("id_acceso", Integer.class), rs.getInt("id_sistema"),
             rs.getString("codigo_catalogo"), rs.getString("grupo"),
             rs.getString("subgrupo"), rs.getString("nombre_sistema"), rs.getString("descripcion"),

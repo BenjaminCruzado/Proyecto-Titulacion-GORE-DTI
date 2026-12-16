@@ -7,14 +7,14 @@ import static org.mockito.Mockito.*;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.env.Environment;
 import org.springframework.http.HttpStatus;
-import org.springframework.jdbc.core.JdbcTemplate;
+import cl.gorearaucania.dti.modules.contrato.repository.JpaNativeQueryExecutor;
 import org.springframework.transaction.TransactionStatus;
 import org.springframework.transaction.support.TransactionCallback;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
 
 class ExpedienteTestDataResetServiceTest {
-    private final JdbcTemplate jdbc=mock(JdbcTemplate.class);
+    private final JpaNativeQueryExecutor jpa=mock(JpaNativeQueryExecutor.class);
     private final Environment environment=mock(Environment.class);
     private final GoogleDriveProcessingJobService jobs=mock(GoogleDriveProcessingJobService.class);
     private final ExpedienteMaintenanceGate gate=new ExpedienteMaintenanceGate();
@@ -23,14 +23,14 @@ class ExpedienteTestDataResetServiceTest {
     private ExpedienteTestDataResetService service(boolean enabled,String... profiles){
         when(environment.getActiveProfiles()).thenReturn(profiles);
         when(jobs.hasActiveJobs()).thenReturn(false);
-        when(jdbc.queryForObject(anyString(),eq(Boolean.class))).thenReturn(false);
-        when(jdbc.queryForObject(anyString(),eq(Integer.class))).thenReturn(0);
-        when(jdbc.update(anyString())).thenReturn(0);
+        when(jpa.queryForObject(anyString(),eq(Boolean.class),any(Object[].class))).thenReturn(false);
+        when(jpa.queryForObject(anyString(),eq(Integer.class),any(Object[].class))).thenReturn(0);
+        when(jpa.update(anyString(),any(Object[].class))).thenReturn(0);
         doAnswer(invocation->{
             @SuppressWarnings("unchecked") TransactionCallback<ExpedienteTestDataResetService.ResetResult> callback=invocation.getArgument(0);
             return callback.doInTransaction(mock(TransactionStatus.class));
         }).when(transactions).execute(any(TransactionCallback.class));
-        return new ExpedienteTestDataResetService(jdbc,environment,jobs,gate,transactions,enabled);
+        return new ExpedienteTestDataResetService(jpa,environment,jobs,gate,transactions,enabled);
     }
 
     @Test void isAvailableOnlyWhenEnabledInLocalDevelopmentOrTestProfileAndNeverInProduction(){
@@ -45,16 +45,16 @@ class ExpedienteTestDataResetServiceTest {
         var reset=service(true,"local");when(jobs.hasActiveJobs()).thenReturn(true);
         var error=assertThrows(ResponseStatusException.class,reset::reset);
         assertEquals(HttpStatus.CONFLICT,error.getStatusCode());
-        verify(jdbc,never()).update(anyString());
+        verify(jpa,never()).update(anyString(),any(Object[].class));
         verify(jobs,never()).clearCompletedJobs();
     }
 
     @Test void refusesAnalysisAndFolderLocksBeforeDeletingAnything(){
         var reset=service(true,"local");
-        when(jdbc.queryForObject(anyString(),eq(Boolean.class))).thenReturn(true);
+        when(jpa.queryForObject(anyString(),eq(Boolean.class),any(Object[].class))).thenReturn(true);
         var error=assertThrows(ResponseStatusException.class,reset::reset);
         assertEquals(HttpStatus.CONFLICT,error.getStatusCode());
-        verify(jdbc,never()).update(anyString());
+        verify(jpa,never()).update(anyString(),any(Object[].class));
     }
 
     @Test void performsCleanupInTransactionAndDoesNotDeleteOrUnlinkOfficialTables(){
@@ -64,7 +64,7 @@ class ExpedienteTestDataResetServiceTest {
         assertTrue(result.expedientesConRegistrosOficialesConservados()>=0);
         verify(transactions).execute(any());
         verify(jobs).clearCompletedJobs();
-        var statements=mockingDetails(jdbc).getInvocations().stream().filter(i->i.getMethod().getName().equals("update"))
+        var statements=mockingDetails(jpa).getInvocations().stream().filter(i->i.getMethod().getName().equals("update"))
                 .map(i->String.valueOf((Object)i.getArgument(0))).toList();
         assertFalse(statements.stream().anyMatch(sql->sql.matches("(?is).*\\bDELETE\\s+FROM\\s+(licitacion|contrato|proveedor|cat_estado_licitacion|cat_tipo_contrato)\\b.*")));
         assertFalse(statements.stream().anyMatch(sql->sql.matches("(?is).*\\bUPDATE\\s+(licitacion|contrato)\\b.*")));

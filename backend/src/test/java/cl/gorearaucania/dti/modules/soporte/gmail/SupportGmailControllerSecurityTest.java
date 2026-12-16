@@ -63,7 +63,7 @@ class SupportGmailControllerSecurityTest {
     @Import({SecurityConfiguration.class, SupportGmailController.class})
     static class TestConfiguration {
         @Bean FuncionarioUserDetailsService users() { return mock(FuncionarioUserDetailsService.class); }
-        @Bean CurrentRoleFilter currentRoleFilter() { return new CurrentRoleFilter(mock(JdbcTemplate.class)); }
+        @Bean CurrentRoleFilter currentRoleFilter() { return new CurrentRoleFilter(mock(cl.gorearaucania.dti.security.CurrentFuncionarioRoleService.class)); }
         @Bean SupportGmailService supportGmailService() { gmail = mock(SupportGmailService.class); return gmail; }
     }
 }

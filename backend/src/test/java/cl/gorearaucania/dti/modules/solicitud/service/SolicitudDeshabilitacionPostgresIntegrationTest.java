@@ -10,45 +10,75 @@ import cl.gorearaucania.dti.modules.activo.service.*;
 import cl.gorearaucania.dti.modules.solicitud.dto.SolicitudDeshabilitacionDtos.EjecucionRequest;
 import cl.gorearaucania.dti.modules.solicitud.repository.SolicitudDeshabilitacionRepository;
 import cl.gorearaucania.dti.modules.solicitud.repository.SolicitudDeshabilitacionChecklistRepository;
+import cl.gorearaucania.dti.modules.solicitud.repository.SolicitudJpaQuery;
 import cl.gorearaucania.dti.security.AuthRepository;
 import cl.gorearaucania.dti.security.FuncionarioPrincipal;
+import cl.gorearaucania.dti.common.persistence.JpaQueryExecutor;
 import java.util.UUID;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.flywaydb.core.Flyway;
+import jakarta.persistence.EntityManagerFactory;
 import org.junit.jupiter.api.*;
-import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import org.springframework.orm.jpa.LocalContainerEntityManagerFactoryBean;
+import org.springframework.orm.jpa.JpaTransactionManager;
+import org.springframework.orm.jpa.SharedEntityManagerCreator;
+import org.springframework.orm.jpa.vendor.HibernateJpaVendorAdapter;
+import org.springframework.aop.framework.ProxyFactory;
+import org.springframework.transaction.interceptor.TransactionInterceptor;
+import org.springframework.transaction.annotation.AnnotationTransactionAttributeSource;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.ObjectMapper;
+import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.junit.jupiter.Container;
+import org.testcontainers.junit.jupiter.Testcontainers;
 
 /**
- * Transaction-level race and rollback checks. It runs only against an explicitly disposable PostgreSQL DB.
+ * Transaction-level race and rollback checks against an isolated PostgreSQL container.
  */
-@EnabledIfEnvironmentVariable(named="DISABLEMENT_TEST_DB_DISPOSABLE",matches="true")
+@Testcontainers(disabledWithoutDocker=true)
 class SolicitudDeshabilitacionPostgresIntegrationTest {
+    @Container static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:18.6-alpine");
     private static JdbcTemplate jdbc;
     private static TransactionTemplate tx;
     private static ObjectMapper mapper;
+    private static EntityManagerFactory entityManagerFactory;
+    private static JpaQueryExecutor jpa;
+    private static ActivoJpaQuery activoJpaQuery;
+    private static SolicitudJpaQuery solicitudJpaQuery;
 
     @BeforeAll static void migrateDisposableDatabase() {
-        String url=required("DISABLEMENT_TEST_DB_URL");
-        if(!url.matches("jdbc:postgresql://[^/]+/gore_dti_disposable(?:\\?.*)?"))
-            throw new IllegalStateException("The disablement integration suite requires the gore_dti_disposable database.");
-        var source=new DriverManagerDataSource(url,required("DISABLEMENT_TEST_DB_USER"),required("DISABLEMENT_TEST_DB_PASSWORD"));
+        var source=new DriverManagerDataSource(POSTGRES.getJdbcUrl(),POSTGRES.getUsername(),POSTGRES.getPassword());
         String migrations=java.nio.file.Path.of(System.getProperty("user.dir"),"src","main","resources","db","migration")
                 .toAbsolutePath().toString().replace('\\','/');
         Flyway.configure().dataSource(source).locations("filesystem:"+migrations).load().migrate();
         jdbc=new JdbcTemplate(source);
-        tx=new TransactionTemplate(new DataSourceTransactionManager(source));
+        var factoryBean = new LocalContainerEntityManagerFactoryBean();
+        factoryBean.setDataSource(source);
+        factoryBean.setPackagesToScan("cl.gorearaucania.dti.modules");
+        factoryBean.setJpaVendorAdapter(new HibernateJpaVendorAdapter());
+        factoryBean.setJpaPropertyMap(java.util.Map.of("hibernate.hbm2ddl.auto", "none", "hibernate.show_sql", "false"));
+        factoryBean.afterPropertiesSet();
+        entityManagerFactory = factoryBean.getObject();
+        var entityManager = SharedEntityManagerCreator.createSharedEntityManager(entityManagerFactory);
+        var transactionManager = new JpaTransactionManager(entityManagerFactory);
+        jpa = new JpaQueryExecutor(entityManager, transactionManager);
+        activoJpaQuery = new ActivoJpaQuery(entityManager);
+        solicitudJpaQuery = new SolicitudJpaQuery(entityManager);
+        tx=new TransactionTemplate(transactionManager);
         mapper=new ObjectMapper();
+    }
+
+    @AfterAll static void closeEntityManagerFactory() {
+        if (entityManagerFactory != null) entityManagerFactory.close();
     }
 
     @AfterEach void clearSecurityContext() { SecurityContextHolder.clearContext(); }
@@ -181,8 +211,8 @@ class SolicitudDeshabilitacionPostgresIntegrationTest {
             var checklist=completeChecklist(base.disablement(),f.requestId());
             SolicitudDeshabilitacionRepository failing=spy(base.disablementRepository());
             doReturn(0).when(failing).cancelarCorreccion(eq(correctionId),eq(f.employeeId()));
-            var service=new SolicitudDeshabilitacionService(failing,base.assignments(),base.auth(),mapper,base.checklistRepository(),
-                    new HistorialActivoService(new HistorialActivoRepository(jdbc)));
+            var service=transactional(new SolicitudDeshabilitacionService(failing,base.assignments(),base.auth(),mapper,base.checklistRepository(),
+                    new HistorialActivoService(new HistorialActivoRepository(activoJpaQuery))));
 
             assertThrows(ResponseStatusException.class,()->tx.execute(status->service.ejecutar(f.requestId(),new EjecucionRequest(
                     preview.snapshotToken(),checklist.revision(),checklist.snapshotHash()))));
@@ -251,6 +281,73 @@ class SolicitudDeshabilitacionPostgresIntegrationTest {
         }
     }
 
+    @Test void concurrentDisableExecutionsOfSameRequestCompleteOnlyOnce() throws Exception {
+        Fixture f=createFixture();
+        var workers=Executors.newFixedThreadPool(2);
+        var firstAtFinalUpdate=new CountDownLatch(1);
+        var releaseFirst=new CountDownLatch(1);
+        var secondTransactionStarted=new CountDownLatch(1);
+        var secondPid=new AtomicInteger();
+        var pauseOnce=new java.util.concurrent.atomic.AtomicBoolean(true);
+        try {
+            Services base=services();
+            setActor(f.employeeId());
+            var preview=base.disablement().vistaPrevia(f.requestId());
+            var checklist=completeChecklist(base.disablement(),f.requestId());
+
+            SolicitudDeshabilitacionRepository blocking=spy(base.disablementRepository());
+            doAnswer(invocation->{
+                Object result=invocation.callRealMethod();
+                if(pauseOnce.compareAndSet(true,false)) {
+                    firstAtFinalUpdate.countDown();
+                    await(releaseFirst);
+                }
+                return result;
+            }).when(blocking).marcarProcesada(f.requestId());
+            var service=transactional(new SolicitudDeshabilitacionService(blocking,base.assignments(),base.auth(),mapper,
+                    base.checklistRepository(),new HistorialActivoService(new HistorialActivoRepository(activoJpaQuery))));
+
+            Future<?> first=workers.submit(()->executeDisableInOwnTransaction(f,service,preview.snapshotToken(),
+                    checklist.revision(),checklist.snapshotHash(),null,null));
+            assertTrue(firstAtFinalUpdate.await(10,TimeUnit.SECONDS),"First disablement reached the final state update");
+            Future<?> second=workers.submit(()->executeDisableInOwnTransaction(f,service,preview.snapshotToken(),
+                    checklist.revision(),checklist.snapshotHash(),secondPid,secondTransactionStarted));
+            assertTrue(secondTransactionStarted.await(10,TimeUnit.SECONDS),"Second transaction started");
+            awaitDatabaseLock(secondPid.get());
+            releaseFirst.countDown();
+
+            assertNotNull(first.get(20,TimeUnit.SECONDS));
+            ExecutionException conflict=assertThrows(ExecutionException.class,()->second.get(20,TimeUnit.SECONDS));
+            assertInstanceOf(ResponseStatusException.class,conflict.getCause());
+            assertEquals(HttpStatus.CONFLICT,((ResponseStatusException)conflict.getCause()).getStatusCode());
+            assertEquals("Desactivado",employeeState(f.employeeId()));
+            assertEquals("Devuelto",assignmentState(f.assignmentId()));
+            assertEquals("Disponible",assetState(f.assetId()));
+            assertEquals("Deshabilitado",accessState(f.employeeId()));
+            assertEquals("Deshabilitado",mailGroupState(f.employeeId()));
+            assertEquals("Procesada",requestState(f.requestId()));
+            assertEquals(1,count("SELECT COUNT(*) FROM public.auditoria_ficha WHERE id_solicitud=? AND accion_realizada='Aprobacion_Deshabilitacion'::public.auditoria_ficha_accion",f.requestId()));
+            assertEquals(1,count("SELECT COUNT(*) FROM public.historial_activo WHERE id_asignacion=? AND tipo_movimiento='Devolucion'::public.activo_tipo_movimiento",f.assignmentId()));
+        } finally {
+            releaseFirst.countDown();
+            workers.shutdownNow();
+            workers.awaitTermination(5,TimeUnit.SECONDS);
+            deleteFixture(f);
+        }
+    }
+
+    private Object executeDisableInOwnTransaction(Fixture f,SolicitudDeshabilitacionService service,String snapshot,
+            long revision,String checklistHash,AtomicInteger pid,CountDownLatch started) {
+        setActor(f.employeeId());
+        try {
+            return tx.execute(status->{
+                if(pid!=null) pid.set(jdbc.queryForObject("SELECT pg_backend_pid()",Integer.class));
+                if(started!=null) started.countDown();
+                return service.ejecutar(f.requestId(),new EjecucionRequest(snapshot,revision,checklistHash));
+            });
+        } finally { SecurityContextHolder.clearContext(); }
+    }
+
     @Test void failureAfterStatusChangesRollsBackAssetAccessGroupCodesAndRequest() throws Exception {
         Fixture f=createFixture();
         Integer report=null;
@@ -264,8 +361,8 @@ class SolicitudDeshabilitacionPostgresIntegrationTest {
             SolicitudDeshabilitacionRepository failing=spy(base.disablementRepository());
             doThrow(new DataAccessResourceFailureException("injected audit failure"))
                     .when(failing).insertarAuditoria(eq(f.requestId()),eq(f.employeeId()),eq(f.employeeId()),anyString());
-            var service=new SolicitudDeshabilitacionService(failing,base.assignments(),base.auth(),mapper,base.checklistRepository(),
-                    new HistorialActivoService(new HistorialActivoRepository(jdbc)));
+            var service=transactional(new SolicitudDeshabilitacionService(failing,base.assignments(),base.auth(),mapper,base.checklistRepository(),
+                    new HistorialActivoService(new HistorialActivoRepository(activoJpaQuery))));
             setActor(f.employeeId());
 
             assertThrows(DataAccessResourceFailureException.class,()->tx.execute(status->
@@ -290,17 +387,26 @@ class SolicitudDeshabilitacionPostgresIntegrationTest {
     }
 
     private static Services services() {
-        var disableRepo=new SolicitudDeshabilitacionRepository(jdbc);
-        var checklistRepo=new SolicitudDeshabilitacionChecklistRepository(jdbc);
-        var assignments=new AsignacionService(new AsignacionRepository(jdbc),new HistorialActivoService(new HistorialActivoRepository(jdbc)));
-        var auth=new AuthRepository(jdbc);
-        var correctionRepo=spy(new CorreccionRepository(jdbc));
+        var disableRepo=new SolicitudDeshabilitacionRepository(solicitudJpaQuery);
+        var checklistRepo=new SolicitudDeshabilitacionChecklistRepository(solicitudJpaQuery);
+        var assignments=new AsignacionService(new AsignacionRepository(activoJpaQuery),new HistorialActivoService(new HistorialActivoRepository(activoJpaQuery)));
+        var auth=new AuthRepository(jpa);
+        var correctionRepo=spy(new CorreccionRepository(activoJpaQuery));
         doReturn(new cl.gorearaucania.dti.modules.activo.dto.CorreccionDtos.SolicitudDto(
                 1,1,1,"Notebook","Principal","Marca","Modelo",null,"TEST",1,"Funcionario","1000005-K",
                 1,"Solicitante",null,"Prueba","Pendiente",null,null,null,null)).when(correctionRepo).obtener(anyInt());
-        var corrections=new CorreccionService(correctionRepo,new ActivoRepository(jdbc),new HistorialActivoService(new HistorialActivoRepository(jdbc)));
-        return new Services(disableRepo,checklistRepo,new SolicitudDeshabilitacionService(disableRepo,assignments,auth,mapper,checklistRepo,
-                new HistorialActivoService(new HistorialActivoRepository(jdbc))),assignments,auth,corrections);
+        var corrections=new CorreccionService(correctionRepo,new ActivoRepository(activoJpaQuery),new HistorialActivoService(new HistorialActivoRepository(activoJpaQuery)));
+        return new Services(disableRepo,checklistRepo,transactional(new SolicitudDeshabilitacionService(disableRepo,assignments,auth,mapper,checklistRepo,
+                new HistorialActivoService(new HistorialActivoRepository(activoJpaQuery)))),assignments,auth,corrections);
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <T> T transactional(T target) {
+        var proxy = new ProxyFactory(target);
+        proxy.setProxyTargetClass(true);
+        proxy.addAdvice(new TransactionInterceptor(new JpaTransactionManager(entityManagerFactory),
+                new AnnotationTransactionAttributeSource()));
+        return (T) proxy.getProxy();
     }
 
     private static cl.gorearaucania.dti.modules.solicitud.dto.SolicitudDeshabilitacionDtos.ChecklistDto completeChecklist(
@@ -326,7 +432,7 @@ class SolicitudDeshabilitacionPostgresIntegrationTest {
                     'CONTRATA'::public.funcionario_vinculo,'Activo'::public.funcionario_estado_operativo,CURRENT_DATE)
                 RETURNING id_funcionario
                 """,Integer.class,unit,rut,suffix+"@example.test");
-        Integer type=jdbc.queryForObject("INSERT INTO public.tipo_equipo(nombre_tipo,requiere_detalle_pc) VALUES (?,false) RETURNING id_tipo_equipo",Integer.class,"IT equipo "+suffix);
+        Integer type=jdbc.queryForObject("INSERT INTO public.tipo_equipo(nombre_tipo,requiere_detalle_pc,categoria_predeterminada) VALUES (?,false,'Accesorio'::public.activo_categoria_equipo) RETURNING id_tipo_equipo",Integer.class,"IT equipo "+suffix);
         Integer asset=jdbc.queryForObject("""
                 INSERT INTO public.activo_inventario(id_tipo_equipo,categoria_equipo,marca,modelo,estado_operativo,identificador_visual)
                 VALUES (?, 'Accesorio'::public.activo_categoria_equipo,'Marca','Modelo','Asignado'::public.activo_estado_operativo,?)
@@ -441,12 +547,6 @@ class SolicitudDeshabilitacionPostgresIntegrationTest {
     private static String accessState(int id) { return jdbc.queryForObject("SELECT estado_acceso::text FROM public.acceso_funcionario WHERE id_funcionario=?",String.class,id); }
     private static String mailGroupState(int id) { return jdbc.queryForObject("SELECT estado::text FROM public.funcionario_grupo_correo WHERE id_funcionario=?",String.class,id); }
     private static String requestState(int id) { return jdbc.queryForObject("SELECT estado_solicitud::text FROM public.solicitud_ficha WHERE id_solicitud=?",String.class,id); }
-    private static String required(String name) {
-        String value=System.getenv(name);
-        if(value==null||value.isBlank()) throw new IllegalStateException("Missing environment variable "+name);
-        return value;
-    }
-
     private record Fixture(int unitId,int employeeId,int typeId,int assetId,int assignmentId,int requestId,int systemId,int groupId,String rut) {}
     private record Services(SolicitudDeshabilitacionRepository disablementRepository,
             SolicitudDeshabilitacionChecklistRepository checklistRepository,

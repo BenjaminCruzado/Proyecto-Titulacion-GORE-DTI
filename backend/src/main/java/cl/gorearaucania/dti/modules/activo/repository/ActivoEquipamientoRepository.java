@@ -4,20 +4,20 @@ import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.stream.Collectors;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.core.RowMapper;
+import cl.gorearaucania.dti.modules.activo.repository.ActivoJpaQuery;
+import cl.gorearaucania.dti.modules.activo.repository.ActivoJpaQuery.RowMapper;
 import org.springframework.stereotype.Repository;
 
 @Repository
 public class ActivoEquipamientoRepository {
-    private final JdbcTemplate jdbc;
+    private final ActivoJpaQuery jpa;
 
-    public ActivoEquipamientoRepository(JdbcTemplate jdbc) {
-        this.jdbc = jdbc;
+    public ActivoEquipamientoRepository(ActivoJpaQuery jpa) {
+        this.jpa = jpa;
     }
 
     public long contarPendientesRevision(Integer funcionarioId) {
-        Long count = jdbc.queryForObject("""
+        Long count = jpa.queryForObject("""
                 SELECT COUNT(*)
                 FROM public.asignacion_activo
                 WHERE id_funcionario = ?
@@ -27,7 +27,7 @@ public class ActivoEquipamientoRepository {
     }
 
     public List<ActivoAsignadoRow> listarAsignacionesVigentes(Integer funcionarioId) {
-        return jdbc.query("""
+        return jpa.query("""
                 SELECT aa.id_asignacion, aa.fecha_entrega,
                        ai.id_activo, ai.identificador_visual,
                        te.nombre_tipo AS tipo_equipo, te.requiere_detalle_pc,
@@ -57,7 +57,7 @@ public class ActivoEquipamientoRepository {
         if (activoIds.isEmpty()) return List.of();
         String placeholders = activoIds.stream().map(ignored -> "?").collect(Collectors.joining(","));
         Object[] args = activoIds.toArray();
-        return jdbc.query("""
+        return jpa.query("""
                 SELECT id_activo, tipo_interfaz::text AS tipo_interfaz,
                        direccion_mac::text AS direccion_mac,
                        direccion_ip::text AS direccion_ip

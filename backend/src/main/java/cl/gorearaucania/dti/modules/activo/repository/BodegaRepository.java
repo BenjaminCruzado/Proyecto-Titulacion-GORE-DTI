@@ -10,15 +10,15 @@ import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.core.RowMapper;
+import cl.gorearaucania.dti.modules.activo.repository.ActivoJpaQuery;
+import cl.gorearaucania.dti.modules.activo.repository.ActivoJpaQuery.RowMapper;
 import org.springframework.stereotype.Repository;
 
 @Repository
 public class BodegaRepository {
-    private final JdbcTemplate jdbc;
+    private final ActivoJpaQuery jpa;
 
-    public BodegaRepository(JdbcTemplate jdbc) { this.jdbc = jdbc; }
+    public BodegaRepository(ActivoJpaQuery jpa) { this.jpa = jpa; }
 
     private static final RowMapper<ActivoRow> ACTIVO_MAPPER = (rs, n) -> new ActivoRow(
             rs.getInt("id_activo"), rs.getString("identificador_visual"), rs.getString("tipo_equipo"),
@@ -59,13 +59,13 @@ public class BodegaRepository {
 
     public List<ActivoRow> listar(int ubicacionId, String categoria, String tipoEquipo, String estado, String q, int limit, long offset) {
         Query query = filtros(ubicacionId, categoria, tipoEquipo, estado, q);
-        return jdbc.query(ACTIVO_SELECT + query.where + " ORDER BY ai.id_activo DESC LIMIT ? OFFSET ?",
+        return jpa.query(ACTIVO_SELECT + query.where + " ORDER BY ai.id_activo DESC LIMIT ? OFFSET ?",
                 ACTIVO_MAPPER, append(query.args, limit, offset));
     }
 
     public long contar(int ubicacionId, String categoria, String tipoEquipo, String estado, String q) {
         Query query = filtros(ubicacionId, categoria, tipoEquipo, estado, q);
-        Long count = jdbc.queryForObject("SELECT COUNT(*) FROM public.activo_inventario ai " +
+        Long count = jpa.queryForObject("SELECT COUNT(*) FROM public.activo_inventario ai " +
                 "JOIN public.tipo_equipo te ON te.id_tipo_equipo = ai.id_tipo_equipo " + query.where,
                 Long.class, query.args.toArray());
         return count == null ? 0 : count;
@@ -73,7 +73,7 @@ public class BodegaRepository {
 
     public List<CandidatoIngresoRow> candidatosIngreso(String q, int limit) {
         String search = q == null ? "" : q.trim();
-        return jdbc.query("""
+        return jpa.query("""
                 WITH asignaciones_vigentes AS (
                     SELECT aa.id_asignacion, aa.id_activo, aa.id_funcionario,
                            COUNT(*) OVER (PARTITION BY aa.id_activo) AS cantidad_vigentes,
@@ -113,12 +113,12 @@ public class BodegaRepository {
     }
 
     public ActivoRow obtener(Integer id) {
-        List<ActivoRow> rows = jdbc.query(ACTIVO_SELECT + " WHERE ai.id_activo = ?", ACTIVO_MAPPER, id);
+        List<ActivoRow> rows = jpa.query(ACTIVO_SELECT + " WHERE ai.id_activo = ?", ACTIVO_MAPPER, id);
         return rows.isEmpty() ? null : rows.getFirst();
     }
 
     public ActivoLock bloquear(Integer id) {
-        List<ActivoLock> rows = jdbc.query("""
+        List<ActivoLock> rows = jpa.query("""
                 SELECT estado_operativo::text AS estado_operativo, id_bodega
                 FROM public.activo_inventario WHERE id_activo = ? FOR UPDATE
                 """, (rs, n) -> new ActivoLock(rs.getString("estado_operativo"),
@@ -127,7 +127,7 @@ public class BodegaRepository {
     }
 
     public List<AsignacionVigente> bloquearAsignacionesVigentes(Integer idActivo) {
-        return jdbc.query("""
+        return jpa.query("""
                 SELECT aa.id_asignacion, aa.id_funcionario,
                        NULLIF(CONCAT_WS(' ', NULLIF(BTRIM(f.primer_nombre), ''),
                            NULLIF(BTRIM(f.segundo_nombre), ''), NULLIF(BTRIM(f.primer_apellido), ''),
@@ -143,7 +143,7 @@ public class BodegaRepository {
     }
 
     public int marcarAsignacionDevuelta(Integer idAsignacion) {
-        return jdbc.update("""
+        return jpa.update("""
                 UPDATE public.asignacion_activo
                 SET estado_custodia = 'Devuelto'::public.asignacion_estado_custodia
                 WHERE id_asignacion = ?
@@ -152,12 +152,12 @@ public class BodegaRepository {
     }
 
     public boolean existeBodega(Integer id) {
-        Integer count = jdbc.queryForObject("SELECT COUNT(*) FROM public.ubicacion_bodega WHERE id_bodega = ?", Integer.class, id);
+        Integer count = jpa.queryForObject("SELECT COUNT(*) FROM public.ubicacion_bodega WHERE id_bodega = ?", Integer.class, id);
         return count != null && count > 0;
     }
 
     public boolean tieneAsignacionVigente(Integer idActivo) {
-        Boolean value = jdbc.queryForObject("""
+        Boolean value = jpa.queryForObject("""
                 SELECT EXISTS (SELECT 1 FROM public.asignacion_activo
                                WHERE id_activo = ? AND estado_custodia = 'Vigente')
                 """, Boolean.class, idActivo);
@@ -165,7 +165,7 @@ public class BodegaRepository {
     }
 
     public int actualizarEstadoUbicacion(Integer idActivo, String estado, Integer bodega) {
-        return jdbc.update("""
+        return jpa.update("""
                 UPDATE public.activo_inventario
                 SET estado_operativo = CAST(? AS public.activo_estado_operativo), id_bodega = ?
                 WHERE id_activo = ?
@@ -173,7 +173,7 @@ public class BodegaRepository {
     }
 
     public int registrarResolucionBaja(Integer idActivo, String numero, LocalDate fecha) {
-        return jdbc.update("""
+        return jpa.update("""
                 UPDATE public.activo_inventario
                 SET estado_operativo = 'Dado de Baja'::public.activo_estado_operativo,
                     id_bodega = NULL, numero_resolucion_baja = ?, fecha_resolucion_baja = ?
@@ -182,7 +182,7 @@ public class BodegaRepository {
     }
 
     public List<UbicacionDto> listarUbicaciones() {
-        return jdbc.query("""
+        return jpa.query("""
                 SELECT id_bodega, nombre_bodega, descripcion_ubicacion
                 FROM public.ubicacion_bodega ORDER BY nombre_bodega
                 """, (rs, n) -> new UbicacionDto(rs.getInt("id_bodega"), rs.getString("nombre_bodega"),
@@ -190,12 +190,12 @@ public class BodegaRepository {
     }
 
     public List<String> listarTiposEquipo() {
-        return jdbc.query("SELECT nombre_tipo FROM public.tipo_equipo ORDER BY LOWER(nombre_tipo), nombre_tipo",
+        return jpa.query("SELECT nombre_tipo FROM public.tipo_equipo ORDER BY LOWER(nombre_tipo), nombre_tipo",
                 (rs, n) -> rs.getString("nombre_tipo"));
     }
 
     public List<cl.gorearaucania.dti.modules.activo.dto.BodegaDtos.InterfazRedDto> listarInterfaces(Integer idActivo) {
-        return jdbc.query("""
+        return jpa.query("""
                 SELECT tipo_interfaz::text AS tipo_interfaz, direccion_mac::text AS direccion_mac,
                        direccion_ip::text AS direccion_ip
                 FROM public.interfaz_red WHERE id_activo = ? ORDER BY id_interfaz
@@ -204,7 +204,7 @@ public class BodegaRepository {
     }
 
     public List<String> listarCategorias() {
-        return jdbc.query("SELECT unnest(enum_range(NULL::public.activo_categoria_equipo))::text",
+        return jpa.query("SELECT unnest(enum_range(NULL::public.activo_categoria_equipo))::text",
                 (rs, n) -> rs.getString(1));
     }
 
@@ -215,11 +215,11 @@ public class BodegaRepository {
                 FROM public.ubicacion_bodega ub
                 LEFT JOIN public.activo_inventario ai ON ai.id_bodega = ub.id_bodega
                 """ + filtroCategoria + " GROUP BY ub.id_bodega, ub.nombre_bodega ORDER BY ub.nombre_bodega";
-        return categoria == null ? jdbc.query(sql, CONTEO_MAPPER) : jdbc.query(sql, CONTEO_MAPPER, categoria);
+        return categoria == null ? jpa.query(sql, CONTEO_MAPPER) : jpa.query(sql, CONTEO_MAPPER, categoria);
     }
 
     public List<ConteoDto> conteoCategoria() {
-        return jdbc.query("""
+        return jpa.query("""
                 SELECT ai.categoria_equipo::text AS nombre, COUNT(*) AS cantidad
                 FROM public.activo_inventario ai WHERE ai.id_bodega IS NOT NULL
                 GROUP BY ai.categoria_equipo ORDER BY cantidad DESC, nombre
@@ -232,7 +232,7 @@ public class BodegaRepository {
                 SELECT ai.marca AS nombre, COUNT(*) AS cantidad
                 FROM public.activo_inventario ai WHERE ai.id_bodega IS NOT NULL
                 """ + filtroCategoria + " GROUP BY ai.marca ORDER BY cantidad DESC, nombre";
-        return categoria == null ? jdbc.query(sql, CONTEO_MAPPER) : jdbc.query(sql, CONTEO_MAPPER, categoria);
+        return categoria == null ? jpa.query(sql, CONTEO_MAPPER) : jpa.query(sql, CONTEO_MAPPER, categoria);
     }
 
     public List<ConteoDto> conteoTipoEquipo(String categoria) {
@@ -243,7 +243,7 @@ public class BodegaRepository {
                 JOIN public.tipo_equipo te ON te.id_tipo_equipo = ai.id_tipo_equipo
                 WHERE ai.id_bodega IS NOT NULL
                 """ + filtroCategoria + " GROUP BY te.nombre_tipo ORDER BY LOWER(te.nombre_tipo), te.nombre_tipo";
-        return categoria == null ? jdbc.query(sql, CONTEO_MAPPER) : jdbc.query(sql, CONTEO_MAPPER, categoria);
+        return categoria == null ? jpa.query(sql, CONTEO_MAPPER) : jpa.query(sql, CONTEO_MAPPER, categoria);
     }
 
     public List<MarcaPorBodegaDto> conteoMarcasPorBodega(String categoria) {
@@ -259,7 +259,7 @@ public class BodegaRepository {
                 "ORDER BY COALESCE(NULLIF(BTRIM(ai.marca), ''), 'Sin marca')";
         RowMapper<MarcaPorBodegaDto> mapper = (rs, n) -> new MarcaPorBodegaDto(
                 rs.getString("nombre"), rs.getLong("dti"), rs.getLong("maquehue"));
-        return categoria == null ? jdbc.query(sql, mapper) : jdbc.query(sql, mapper, categoria);
+        return categoria == null ? jpa.query(sql, mapper) : jpa.query(sql, mapper, categoria);
     }
 
     public List<ConteoCategoriaBodegaDto> conteoUbicacionCategoria(String categoria) {
@@ -274,7 +274,7 @@ public class BodegaRepository {
                 "ORDER BY ub.nombre_bodega, ai.categoria_equipo::text";
         RowMapper<ConteoCategoriaBodegaDto> mapper = (rs, n) -> new ConteoCategoriaBodegaDto(
                 rs.getString("ubicacion"), rs.getString("categoria"), rs.getLong("cantidad"));
-        return categoria == null ? jdbc.query(sql, mapper) : jdbc.query(sql, mapper, categoria);
+        return categoria == null ? jpa.query(sql, mapper) : jpa.query(sql, mapper, categoria);
     }
 
     public List<ConteoTipoBodegaDto> conteoTipoPorUbicacion(String categoria) {
@@ -289,7 +289,7 @@ public class BodegaRepository {
                 "ORDER BY ub.nombre_bodega, LOWER(te.nombre_tipo), te.nombre_tipo";
         RowMapper<ConteoTipoBodegaDto> mapper = (rs, n) -> new ConteoTipoBodegaDto(
                 rs.getString("ubicacion"), rs.getString("nombre"), rs.getLong("cantidad"));
-        return categoria == null ? jdbc.query(sql, mapper) : jdbc.query(sql, mapper, categoria);
+        return categoria == null ? jpa.query(sql, mapper) : jpa.query(sql, mapper, categoria);
     }
 
     public List<ConteoMarcaCategoriaBodegaDto> conteoMarcaPorUbicacionCategoria(String categoria) {
@@ -304,13 +304,13 @@ public class BodegaRepository {
                 " ORDER BY ub.nombre_bodega, ai.categoria_equipo::text, " + marca;
         RowMapper<ConteoMarcaCategoriaBodegaDto> mapper = (rs, n) -> new ConteoMarcaCategoriaBodegaDto(
                 rs.getString("ubicacion"), rs.getString("categoria"), rs.getString("nombre"), rs.getLong("cantidad"));
-        return categoria == null ? jdbc.query(sql, mapper) : jdbc.query(sql, mapper, categoria);
+        return categoria == null ? jpa.query(sql, mapper) : jpa.query(sql, mapper, categoria);
     }
 
     public long contarEnReparacion() { return contarEstado("En Mantención"); }
 
     public long contarStockOperativo() {
-        Long count = jdbc.queryForObject("""
+        Long count = jpa.queryForObject("""
                 SELECT COUNT(*) FROM public.activo_inventario ai
                 WHERE ai.estado_operativo = 'Disponible'::public.activo_estado_operativo
                   AND ai.id_bodega IS NULL
@@ -321,7 +321,7 @@ public class BodegaRepository {
     }
 
     private long contarEstado(String estado) {
-        Long count = jdbc.queryForObject("SELECT COUNT(*) FROM public.activo_inventario WHERE estado_operativo::text = ?",
+        Long count = jpa.queryForObject("SELECT COUNT(*) FROM public.activo_inventario WHERE estado_operativo::text = ?",
                 Long.class, estado);
         return count == null ? 0 : count;
     }

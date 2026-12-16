@@ -86,7 +86,7 @@ class SupportEmailTestPageSecurityTest {
     @Import({SecurityConfiguration.class, SupportEmailTestPageController.class, SupportGmailController.class})
     static class TestConfiguration {
         @Bean FuncionarioUserDetailsService users() { return org.mockito.Mockito.mock(FuncionarioUserDetailsService.class); }
-        @Bean CurrentRoleFilter currentRoleFilter() { return new CurrentRoleFilter(org.mockito.Mockito.mock(JdbcTemplate.class)); }
+        @Bean CurrentRoleFilter currentRoleFilter() { return new CurrentRoleFilter(org.mockito.Mockito.mock(cl.gorearaucania.dti.security.CurrentFuncionarioRoleService.class)); }
         @Bean SupportGmailProperties supportGmailProperties() {
             return new SupportGmailProperties(true, "client", "secret", "http://localhost/callback",
                     "practicainformatica1@gorearaucania.cl", Base64.getEncoder().encodeToString(new byte[32]));

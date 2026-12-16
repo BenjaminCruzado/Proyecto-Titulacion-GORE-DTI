@@ -45,7 +45,7 @@ class Modulo3AuthorizationTest {
     @Configuration(proxyBeanMethods=false) @EnableWebMvc @Import(SecurityConfiguration.class)
     static class Config{
         @Bean FuncionarioUserDetailsService users(){return org.mockito.Mockito.mock(FuncionarioUserDetailsService.class);}
-        @Bean CurrentRoleFilter currentRoleFilter(){return new CurrentRoleFilter(org.mockito.Mockito.mock(JdbcTemplate.class));}
+        @Bean CurrentRoleFilter currentRoleFilter(){return new CurrentRoleFilter(org.mockito.Mockito.mock(cl.gorearaucania.dti.security.CurrentFuncionarioRoleService.class));}
         @Bean Endpoint endpoint(){return new Endpoint();}
     }
     @RestController static class Endpoint{

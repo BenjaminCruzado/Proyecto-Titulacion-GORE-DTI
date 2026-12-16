@@ -3,21 +3,21 @@ package cl.gorearaucania.dti.modules.acceso.repository;
 import cl.gorearaucania.dti.modules.acceso.dto.SistemaCatalogoDto;
 import java.util.List;
 import java.util.stream.Collectors;
-import org.springframework.jdbc.core.JdbcTemplate;
+import cl.gorearaucania.dti.common.persistence.JpaQueryExecutor;
 import org.springframework.stereotype.Repository;
 
 @Repository
 public class SistemaCatalogoRepository {
-    private final JdbcTemplate jdbc;
+    private final JpaQueryExecutor jpa;
 
-    public SistemaCatalogoRepository(JdbcTemplate jdbc) {
-        this.jdbc = jdbc;
+    public SistemaCatalogoRepository(JpaQueryExecutor jpa) {
+        this.jpa = jpa;
     }
 
     public List<SistemaCatalogoDto> buscarPorCodigos(List<String> codigos) {
         if (codigos.isEmpty()) return List.of();
         String placeholders = codigos.stream().map(ignored -> "?").collect(Collectors.joining(","));
-        return jdbc.query("""
+        return jpa.query("""
                 SELECT id_sistema, codigo_catalogo, grupo, subgrupo, nombre_sistema,
                        descripcion, estado::text AS estado_sistema,
                        (grupo = 'Carpetas compartidas en Drive') AS es_carpeta_compartida
@@ -31,7 +31,7 @@ public class SistemaCatalogoRepository {
     }
 
     public List<SistemaCatalogoDto> listarMethasys() {
-        return jdbc.query("""
+        return jpa.query("""
                 SELECT id_sistema, codigo_catalogo, grupo, subgrupo, nombre_sistema,
                        descripcion, estado::text AS estado_sistema,
                        (grupo = 'Carpetas compartidas en Drive') AS es_carpeta_compartida

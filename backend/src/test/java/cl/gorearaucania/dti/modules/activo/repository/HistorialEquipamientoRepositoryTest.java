@@ -13,12 +13,12 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.core.RowMapper;
+import cl.gorearaucania.dti.modules.activo.repository.ActivoJpaQuery;
+import cl.gorearaucania.dti.modules.activo.repository.ActivoJpaQuery.RowMapper;
 
 @ExtendWith(MockitoExtension.class)
 class HistorialEquipamientoRepositoryTest {
-    @Mock private JdbcTemplate jdbc;
+    @Mock private ActivoJpaQuery jdbc;
     private HistorialEquipamientoRepository repository;
 
     @BeforeEach

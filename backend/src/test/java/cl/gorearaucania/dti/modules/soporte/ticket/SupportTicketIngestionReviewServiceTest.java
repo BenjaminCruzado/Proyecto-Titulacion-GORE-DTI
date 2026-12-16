@@ -14,7 +14,7 @@ class SupportTicketIngestionReviewServiceTest {
     private SupportTicketRepository tickets;
     private SupportTicketIngestionReviewService service;
 
-    @BeforeEach void setUp(){repository=mock(SupportTicketLabelSyncRepository.class);when(repository.associateManualTicket(anyLong(),anyLong(),anyLong())).thenReturn(1);tickets=mock(SupportTicketRepository.class);var coordinator=mock(SupportTicketMaintenanceCoordinator.class);when(coordinator.tryWithWriterTransactionLock(any())).thenReturn(true);service=new SupportTicketIngestionReviewService(repository,mock(SupportTicketLabelSyncService.class),coordinator,mock(org.springframework.jdbc.core.JdbcTemplate.class),tickets);}
+    @BeforeEach void setUp(){repository=mock(SupportTicketLabelSyncRepository.class);when(repository.associateManualTicket(anyLong(),anyLong(),anyLong())).thenReturn(1);tickets=mock(SupportTicketRepository.class);var coordinator=mock(SupportTicketMaintenanceCoordinator.class);when(coordinator.tryWithWriterTransactionLock(any())).thenReturn(true);service=new SupportTicketIngestionReviewService(repository,mock(SupportTicketLabelSyncService.class),coordinator,mock(cl.gorearaucania.dti.common.persistence.JpaQueryExecutor.class),tickets);}
 
     @Test void associationStoresActorAndRoutesMessageThroughExistingProcessor(){
         when(repository.lockReviewMessage(7)).thenReturn(Optional.of(review("REVISION_MANUAL",null,true,true,null)));

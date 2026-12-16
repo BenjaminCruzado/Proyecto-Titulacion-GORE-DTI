@@ -28,7 +28,7 @@ class SupportTicketManagementServiceTest {
     @BeforeEach void setUp(){
         repo=mock(SupportTicketManagementRepository.class);labelSync=mock(SupportTicketLabelSyncRepository.class);coordinator=mock(SupportTicketMaintenanceCoordinator.class);
         when(coordinator.tryWithWriterTransactionLock(any())).thenReturn(true);
-        service=new SupportTicketManagementService(repo,labelSync,coordinator,mock(org.springframework.jdbc.core.JdbcTemplate.class));
+        service=new SupportTicketManagementService(repo,labelSync,coordinator,mock(cl.gorearaucania.dti.common.persistence.JpaQueryExecutor.class));
         ReflectionTestUtils.setField(service,"supportAddress","soporte@gorearaucania.cl");
         ticket=new Ticket(10,"TK261201","Nuevo",4,"Redes",null,null,2,"Media","NORMAL","solicitante@gore.cl","Solicitud original",null,"thread-1");
         when(repo.lockTicket(10)).thenReturn(Optional.of(ticket));when(repo.technician(22)).thenReturn(Optional.of(technician));

@@ -15,17 +15,17 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
-import org.springframework.jdbc.core.JdbcTemplate;
+import cl.gorearaucania.dti.common.persistence.JpaQueryExecutor;
 
 @Service
 public class SupportTicketManagementService {
     private final SupportTicketManagementRepository repo;
     private final SupportTicketLabelSyncRepository labelSync;
     private final SupportTicketMaintenanceCoordinator coordinator;
-    private final JdbcTemplate jdbc;
+    private final JpaQueryExecutor jpa;
     @Value("${google.support-gmail.group-address:soporte@gorearaucania.cl}") private String supportAddress;
     public SupportTicketManagementService(SupportTicketManagementRepository repo,SupportTicketLabelSyncRepository labelSync,
-            SupportTicketMaintenanceCoordinator coordinator,JdbcTemplate jdbc) { this.repo=repo;this.labelSync=labelSync;this.coordinator=coordinator;this.jdbc=jdbc; }
+            SupportTicketMaintenanceCoordinator coordinator,JpaQueryExecutor jpa) { this.repo=repo;this.labelSync=labelSync;this.coordinator=coordinator;this.jpa=jpa; }
     public List<Category> categories(){return repo.categories();}
     public List<Priority> priorities(){return repo.priorities();}
     public List<Technician> technicians(){return repo.technicians();}
@@ -367,7 +367,7 @@ public class SupportTicketManagementService {
     private record HistorySelection(List<SupportTicketManagementRepository.HistoricalFact> candidates,List<SupportTicketManagementRepository.HistoricalFact> selected) {
         private static HistorySelection empty(){return new HistorySelection(List.of(),List.of());}
     }
-    private void requireWriterTransactionLock(){if(!coordinator.tryWithWriterTransactionLock(jdbc))throw conflict("Mesa de Soporte está en reinicio. La operación no se guardó; vuelve a intentarlo al finalizar.");}
+    private void requireWriterTransactionLock(){if(!coordinator.tryWithWriterTransactionLock(jpa))throw conflict("Mesa de Soporte está en reinicio. La operación no se guardó; vuelve a intentarlo al finalizar.");}
     private static List<String> addresses(String... values){return java.util.Arrays.asList(values);}
     private static boolean blank(String value){return value==null||value.isBlank();}
     private static String clean(String value){return value==null?"":value.trim();}

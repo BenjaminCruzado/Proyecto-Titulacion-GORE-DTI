@@ -6,7 +6,7 @@ import static org.mockito.Mockito.*;
 
 import cl.gorearaucania.dti.modules.contrato.dto.GoogleDriveDtos.EstadoTrabajo;
 import cl.gorearaucania.dti.modules.contrato.dto.GoogleDriveDtos.ResultadoDocumento;
-import java.sql.ResultSet;
+import cl.gorearaucania.dti.modules.contrato.repository.JpaNativeQueryExecutor;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
@@ -15,14 +15,13 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.core.ResultSetExtractor;
+import cl.gorearaucania.dti.common.persistence.JpaQueryExecutor.ResultExtractor;
 import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.ObjectMapper;
 
 class ExpedienteAnalysisIncrementalTest {
     @Test void extractionErrorPreventsAiCallButCompletesPartialConsolidationWithoutAbsenceClaims() throws Exception {
-        JdbcTemplate jdbc=mock(JdbcTemplate.class);var jobs=mock(GoogleDriveProcessingJobService.class);var store=mock(ExpedienteDocumentStore.class);var ai=mock(DocumentAiProvider.class);var mapper=new ObjectMapper();
+        JpaNativeQueryExecutor jdbc=mock(JpaNativeQueryExecutor.class);var jobs=mock(GoogleDriveProcessingJobService.class);var store=mock(ExpedienteDocumentStore.class);var ai=mock(DocumentAiProvider.class);var mapper=new ObjectMapper();
         when(ai.providerId()).thenReturn("fake");when(ai.modelId()).thenReturn("model");
         var empty=mapper.createObjectNode();empty.putNull("licitacion");empty.putArray("contratos");stubStructuredProvider(ai,mapper,empty);
         String jobId=UUID.randomUUID().toString();UUID syncId=UUID.fromString(jobId);
@@ -41,7 +40,7 @@ class ExpedienteAnalysisIncrementalTest {
     }
 
     @Test void secondUnchangedRunAndRenamePerformZeroAiCalls() throws Exception {
-        JdbcTemplate jdbc=mock(JdbcTemplate.class);
+        JpaNativeQueryExecutor jdbc=mock(JpaNativeQueryExecutor.class);
         GoogleDriveProcessingJobService jobs=mock(GoogleDriveProcessingJobService.class);
         ExpedienteDocumentStore store=mock(ExpedienteDocumentStore.class);
         DocumentAiProvider ai=mock(DocumentAiProvider.class);
@@ -74,7 +73,7 @@ class ExpedienteAnalysisIncrementalTest {
     }
 
     @Test void onlyNewAndModifiedFilesAreSentToAi() throws Exception {
-        JdbcTemplate jdbc=mock(JdbcTemplate.class);var jobs=mock(GoogleDriveProcessingJobService.class);
+        JpaNativeQueryExecutor jdbc=mock(JpaNativeQueryExecutor.class);var jobs=mock(GoogleDriveProcessingJobService.class);
         var store=mock(ExpedienteDocumentStore.class);var ai=mock(DocumentAiProvider.class);var mapper=new ObjectMapper();
         var response=mapper.createObjectNode();response.putNull("licitacion");response.putArray("contratos");
         when(ai.providerId()).thenReturn("fake");when(ai.modelId()).thenReturn("model");when(ai.analyze(anyString(),anyString(),anyString(),anyString())).thenReturn(response);
@@ -103,7 +102,7 @@ class ExpedienteAnalysisIncrementalTest {
     }
 
     @Test void postponedAndUnknownDocumentsNeverReachSequentialContentCalls() throws Exception {
-        JdbcTemplate jdbc=mock(JdbcTemplate.class);var jobs=mock(GoogleDriveProcessingJobService.class);var store=mock(ExpedienteDocumentStore.class);var ai=mock(DocumentAiProvider.class);var mapper=new ObjectMapper();
+        JpaNativeQueryExecutor jdbc=mock(JpaNativeQueryExecutor.class);var jobs=mock(GoogleDriveProcessingJobService.class);var store=mock(ExpedienteDocumentStore.class);var ai=mock(DocumentAiProvider.class);var mapper=new ObjectMapper();
         var response=mapper.createObjectNode();response.putNull("licitacion");response.putArray("contratos");when(ai.providerId()).thenReturn("fake");when(ai.modelId()).thenReturn("model");when(ai.analyze(anyString(),anyString(),anyString(),anyString())).thenReturn(response);when(ai.analyzeConversation(anyList(),any(DocumentAiProvider.AttemptObserver.class))).thenReturn(response);stubStructuredProvider(ai,mapper,response);
         String jobId=UUID.randomUUID().toString();UUID syncId=UUID.fromString(jobId);when(jobs.status(7,jobId)).thenReturn(new EstadoTrabajo(jobId,"COMPLETADO","folder","Expediente",3,3,0,100,true,false,false,false,"ok","now"));
         when(jobs.analysisDocuments(7,jobId)).thenReturn(List.of(doc("selected-file","Bases.pdf","SELECTED_BODY"),doc("postponed-file","Lectura.pdf","POSTPONED_BODY"),doc("unknown-file","Anexo.pdf","UNKNOWN_BODY")));
@@ -143,7 +142,7 @@ class ExpedienteAnalysisIncrementalTest {
         private final Map<String,Stored> records=new ConcurrentHashMap<>();
         private final Map<Long,String> ids=new ConcurrentHashMap<>();
         private volatile CountDownLatch done=new CountDownLatch(1);
-        FakeAnalysisJdbc(JdbcTemplate jdbc){
+        FakeAnalysisJdbc(JpaNativeQueryExecutor jdbc){
             doAnswer(i->{String sql=i.getArgument(0);Object[] args=params(i,2);
                 if(sql.startsWith("SELECT EXISTS")||sql.contains("consolidacion_ia_completada"))return false;
                 if(sql.startsWith("SELECT drive_parent_folder_actual"))return null;
@@ -156,12 +155,14 @@ class ExpedienteAnalysisIncrementalTest {
                 return 1L;
             }).when(jdbc).queryForObject(anyString(),any(Class.class),any(Object[].class));
             doAnswer(i->{String sql=i.getArgument(0);Object[] args=params(i,2);if(args.length<1)return null;String id=sql.startsWith("SELECT id_documento")?(String)args[1]:args[0] instanceof Number number?ids.get(number.longValue()):null;Stored stored=id==null?null:records.get(id);
-                ResultSet rs=mock(ResultSet.class);when(rs.next()).thenReturn(stored!=null||sql.startsWith("SELECT id_documento"));
-                if(stored!=null){when(rs.getString(1)).thenReturn(stored.hash);when(rs.getBoolean(1)).thenReturn(stored.analyzed);}
-                if(sql.startsWith("SELECT id_documento")){long pk=ids.entrySet().stream().filter(e->e.getValue().equals(id)).map(Map.Entry::getKey).findFirst().orElseGet(()->{long x=ids.size()+100L;ids.put(x,id);return x;});when(rs.getLong(1)).thenReturn(pk);}
-                return ((ResultSetExtractor<?>)i.getArgument(1)).extractData(rs);
-            }).when(jdbc).query(anyString(),any(ResultSetExtractor.class),any(Object[].class));
-            doAnswer(i->List.of()).when(jdbc).query(anyString(),any(org.springframework.jdbc.core.RowMapper.class),any(Object[].class));
+                Object cell=null;
+                if(sql.startsWith("SELECT id_documento")){cell=ids.entrySet().stream().filter(e->e.getValue().equals(id)).map(Map.Entry::getKey).findFirst().orElseGet(()->{long x=ids.size()+100L;ids.put(x,id);return x;});}
+                else if(sql.startsWith("SELECT id_version_activa"))cell=1;
+                else if(stored!=null)cell=sql.startsWith("SELECT sha256_analizado IS NOT NULL")?stored.analyzed:stored.hash;
+                var cursor=cell==null?JpaNativeQueryExecutor.NativeCursor.empty():JpaNativeQueryExecutor.NativeCursor.single(cell);
+                return ((ResultExtractor<?>)i.getArgument(1)).extractData(cursor);
+            }).when(jdbc).query(anyString(),any(ResultExtractor.class),any(Object[].class));
+            doAnswer(i->List.of()).when(jdbc).query(anyString(),any(cl.gorearaucania.dti.modules.contrato.repository.JpaNativeQueryExecutor.RowMapper.class),any(Object[].class));
             doAnswer(i->{String sql=i.getArgument(0);Object[] args=params(i,1);
                 if(sql.startsWith("UPDATE expediente_documento SET fecha_analisis_ia")){String id=ids.get(((Number)args[1]).longValue());if(id!=null)records.compute(id,(k,v)->new Stored((String)args[0],true));}
                 if(sql.startsWith("UPDATE expediente_analisis SET estado=?")||sql.startsWith("UPDATE expediente_analisis SET estado='ERROR'"))done.countDown();

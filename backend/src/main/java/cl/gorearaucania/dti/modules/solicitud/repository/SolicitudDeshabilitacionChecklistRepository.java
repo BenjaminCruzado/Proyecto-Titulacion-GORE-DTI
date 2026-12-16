@@ -3,27 +3,26 @@ package cl.gorearaucania.dti.modules.solicitud.repository;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 @Repository
 public class SolicitudDeshabilitacionChecklistRepository {
-    private final JdbcTemplate jdbc;
+    private final SolicitudJpaQuery jpa;
 
-    public SolicitudDeshabilitacionChecklistRepository(JdbcTemplate jdbc) { this.jdbc = jdbc; }
+    public SolicitudDeshabilitacionChecklistRepository(SolicitudJpaQuery jpa) { this.jpa = jpa; }
 
     public void crearCabecera(int solicitudId) {
-        jdbc.update("INSERT INTO public.solicitud_deshabilitacion_checklist(id_solicitud) VALUES (?) ON CONFLICT DO NOTHING", solicitudId);
+        jpa.update("INSERT INTO public.solicitud_deshabilitacion_checklist(id_solicitud) VALUES (?) ON CONFLICT DO NOTHING", solicitudId);
     }
 
     public Optional<Cabecera> cabecera(int solicitudId, boolean bloquear) {
-        return jdbc.query("SELECT revision,snapshot_hash FROM public.solicitud_deshabilitacion_checklist WHERE id_solicitud=?"
+        return jpa.query("SELECT revision,snapshot_hash FROM public.solicitud_deshabilitacion_checklist WHERE id_solicitud=?"
                         + (bloquear ? " FOR UPDATE" : ""),
                 (rs, n) -> new Cabecera(rs.getLong(1), rs.getString(2).trim()), solicitudId).stream().findFirst();
     }
 
     public List<Tarea> tareas(int solicitudId, boolean bloquear) {
-        return jdbc.query("""
+        return jpa.query("""
                 SELECT t.id_tarea,t.clave_tarea,t.tipo_relacion,t.id_relacion,t.categoria,t.titulo,t.detalle,
                        t.vigente,t.completada,t.version,t.huella_recurso,t.recurso_snapshot::text,
                        t.recurso_snapshot ->> 'tipo' AS tipo_activo,
@@ -45,7 +44,7 @@ public class SolicitudDeshabilitacionChecklistRepository {
     }
 
     public void insertar(int solicitudId, NuevaTarea tarea) {
-        jdbc.update("""
+        jpa.update("""
                 INSERT INTO public.solicitud_deshabilitacion_tarea
                     (id_solicitud,clave_tarea,tipo_relacion,id_relacion,categoria,titulo,detalle,huella_recurso,recurso_snapshot)
                 VALUES (?,?,?,?,?,?,?, ?,CAST(? AS jsonb)) ON CONFLICT (id_solicitud,clave_tarea) DO NOTHING
@@ -54,7 +53,7 @@ public class SolicitudDeshabilitacionChecklistRepository {
     }
 
     public void actualizarSnapshot(long taskId, NuevaTarea tarea) {
-        jdbc.update("""
+        jpa.update("""
                 UPDATE public.solicitud_deshabilitacion_tarea SET categoria=?,titulo=?,detalle=?,huella_recurso=?,
                        recurso_snapshot=CAST(? AS jsonb),completada=FALSE,vigente=TRUE,version=version+1,
                        fecha_actualizacion=NOW()
@@ -64,11 +63,11 @@ public class SolicitudDeshabilitacionChecklistRepository {
 
     public void marcarDesaparecida(long taskId, boolean estabaVigente) {
         if (!estabaVigente) return;
-        jdbc.update("UPDATE public.solicitud_deshabilitacion_tarea SET vigente=FALSE,version=version+1,fecha_actualizacion=NOW() WHERE id_tarea=?", taskId);
+        jpa.update("UPDATE public.solicitud_deshabilitacion_tarea SET vigente=FALSE,version=version+1,fecha_actualizacion=NOW() WHERE id_tarea=?", taskId);
     }
 
     public int actualizarCabecera(int solicitudId, String snapshotHash, boolean incrementarRevision) {
-        return jdbc.update("""
+        return jpa.update("""
                 UPDATE public.solicitud_deshabilitacion_checklist
                 SET snapshot_hash=?,revision=revision+?,fecha_actualizacion=NOW() WHERE id_solicitud=?
                 """, snapshotHash, incrementarRevision ? 1 : 0, solicitudId);
@@ -79,18 +78,18 @@ public class SolicitudDeshabilitacionChecklistRepository {
     }
 
     public boolean marcar(int solicitudId, long taskId, long version, boolean completada, int actorId) {
-        int changed = jdbc.update("""
+        int changed = jpa.update("""
                 UPDATE public.solicitud_deshabilitacion_tarea SET completada=?,version=version+1,
                     id_funcionario_ultima_marca=?,fecha_ultima_marca=NOW(),fecha_actualizacion=NOW()
                 WHERE id_solicitud=? AND id_tarea=? AND version=? AND vigente=TRUE
                 """, completada, actorId, solicitudId, taskId, version);
         if (changed != 1) return false;
-        jdbc.update("""
+        jpa.update("""
                 INSERT INTO public.solicitud_deshabilitacion_tarea_evento
                     (id_tarea,tipo_evento,estado_anterior,estado_nuevo,id_funcionario_actor)
                 VALUES (?, ?, ?, ?, ?)
                 """,taskId,completada?"MARCADA_COMPLETA":"MARCADA_PENDIENTE",!completada,completada,actorId);
-        jdbc.update("UPDATE public.solicitud_deshabilitacion_checklist SET revision=revision+1,fecha_actualizacion=NOW() WHERE id_solicitud=?", solicitudId);
+        jpa.update("UPDATE public.solicitud_deshabilitacion_checklist SET revision=revision+1,fecha_actualizacion=NOW() WHERE id_solicitud=?", solicitudId);
         return true;
     }
 

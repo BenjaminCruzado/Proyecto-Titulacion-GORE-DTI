@@ -1,11 +1,11 @@
 package cl.gorearaucania.dti.modules.contrato.service;
 
 import cl.gorearaucania.dti.modules.contrato.dto.GoogleDriveDtos.ReferenciaPagina;
-import java.sql.Timestamp;
+import java.time.Instant;
 import java.util.List;
 import org.springframework.http.HttpStatus;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.core.RowMapper;
+import cl.gorearaucania.dti.modules.contrato.repository.JpaNativeQueryExecutor;
+import cl.gorearaucania.dti.common.persistence.JpaQueryExecutor.RowMapper;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.core.type.TypeReference;
@@ -18,11 +18,11 @@ public class ExpedienteExtractionService {
     private static final int MAX_PAGE_SIZE = 10;
     private static final int MAX_TEXT_CHARS = 20_000;
 
-    private final JdbcTemplate jdbc;
+    private final JpaNativeQueryExecutor jpa;
     private final ObjectMapper mapper;
 
-    public ExpedienteExtractionService(JdbcTemplate jdbc, ObjectMapper mapper) {
-        this.jdbc = jdbc;
+    public ExpedienteExtractionService(JpaNativeQueryExecutor jpa, ObjectMapper mapper) {
+        this.jpa = jpa;
         this.mapper = mapper;
     }
 
@@ -33,7 +33,7 @@ public class ExpedienteExtractionService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El segmento solicitado no es válido.");
         }
         int pageStart = Math.multiplyExact(page, pageSize);
-        return jdbc.query(SQL, rowMapper(page, pageSize, textOffset, textLimit), textOffset + 1, textLimit,
+        return jpa.query(SQL, rowMapper(page, pageSize, textOffset, textLimit), textOffset + 1, textLimit,
                 pageStart, pageStart + pageSize, ownerId, folderId, driveFileId)
                 .stream().findFirst()
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
@@ -53,7 +53,7 @@ public class ExpedienteExtractionService {
                     rs.getBoolean("sincronizacion_completa"), rs.getBoolean("sincronizacion_incompleta"),
                     hasVersion, rs.getString("texto_completo_presente"), truncated,
                     rs.getString("sha256_documento"), rs.getString("sha256_version"),
-                    rs.getTimestamp("modified_time_drive_actual"), rs.getTimestamp("modified_time_drive_extraido"),
+                    rs.getInstant("modified_time_drive_actual"), rs.getInstant("modified_time_drive_extraido"),
                     rs.getObject("id_sincronizacion_actual"), rs.getObject("id_sincronizacion_documento"),
                     rs.getObject("id_sincronizacion_version"), rs.getBoolean("tamano_actual_coincide"));
             String message = switch (state) {
@@ -67,7 +67,7 @@ public class ExpedienteExtractionService {
             return new Extraction(rs.getString("drive_file_id"), rs.getString("nombre"), rs.getString("tipo_mime"),
                     rs.getString("estado_documento"), rs.getString("estado_version"), state, hasVersion, truncated,
                     rs.getObject("id_version", Long.class), rs.getString("sha256_version"),
-                    instant(rs.getTimestamp("fecha_extraccion")), totalPages, page, pageSize,
+                    instant(rs.getInstant("fecha_extraccion")), totalPages, page, pageSize,
                     rs.getInt("total_caracteres"), textOffset, textLimit, text,
                     pages, hasVersion && rs.getInt("total_paginas") > 0 ? "PAGINAS" : "CARACTERES",
                     hasVersion && rs.getInt("total_paginas") > 0
@@ -79,7 +79,7 @@ public class ExpedienteExtractionService {
 
     private static String state(String syncState, boolean deleted, boolean syncComplete, boolean syncIncomplete,
             boolean hasVersion, String textPresent, boolean truncated, String documentHash, String versionHash,
-            Timestamp currentModified, Timestamp extractedModified, Object currentSync, Object documentSync,
+            Instant currentModified, Instant extractedModified, Object currentSync, Object documentSync,
             Object versionSync, boolean sizeMatches) {
         if (deleted || "NO_PRESENTE".equals(syncState)) return "NO_PRESENTE";
         if (!hasVersion || textPresent == null) return "SIN_EXTRACCION";
@@ -98,7 +98,7 @@ public class ExpedienteExtractionService {
         catch (Exception ignored) { return List.of(); }
     }
 
-    private static String instant(Timestamp value) { return value == null ? null : value.toInstant().toString(); }
+    private static String instant(Instant value) { return value == null ? null : value.toString(); }
 
     public record Extraction(String driveFileId, String nombre, String tipoMime, String estadoDocumento,
             String estadoVersion, String estadoExtraccion, boolean disponible, boolean textoTruncado, Long versionId, String sha256,

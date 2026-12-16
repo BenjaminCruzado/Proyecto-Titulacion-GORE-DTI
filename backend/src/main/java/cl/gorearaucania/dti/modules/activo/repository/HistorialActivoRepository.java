@@ -3,17 +3,17 @@ package cl.gorearaucania.dti.modules.activo.repository;
 import cl.gorearaucania.dti.modules.activo.dto.BodegaDtos.EventoHistorialActivoDto;
 import java.time.OffsetDateTime;
 import java.util.List;
-import org.springframework.jdbc.core.JdbcTemplate;
+import cl.gorearaucania.dti.modules.activo.repository.ActivoJpaQuery;
 import org.springframework.stereotype.Repository;
 
 @Repository
 public class HistorialActivoRepository {
-    private final JdbcTemplate jdbc;
+    private final ActivoJpaQuery jpa;
 
-    public HistorialActivoRepository(JdbcTemplate jdbc) { this.jdbc = jdbc; }
+    public HistorialActivoRepository(ActivoJpaQuery jpa) { this.jpa = jpa; }
 
     public boolean existeActivo(Integer idActivo) {
-        Integer count = jdbc.queryForObject("SELECT COUNT(*) FROM public.activo_inventario WHERE id_activo = ?",
+        Integer count = jpa.queryForObject("SELECT COUNT(*) FROM public.activo_inventario WHERE id_activo = ?",
                 Integer.class, idActivo);
         return count != null && count > 0;
     }
@@ -24,7 +24,7 @@ public class HistorialActivoRepository {
 
     public void registrarMovimiento(Integer activoId, Integer actorId, Integer funcionarioId,
                                     Integer bodegaId, String tipo, String observacion) {
-        jdbc.update("""
+        jpa.update("""
                 INSERT INTO public.historial_activo
                     (id_activo, id_funcionario, id_funcionario_ti_registro, id_bodega, tipo_movimiento, observacion)
                 VALUES (?, ?, ?, ?, CAST(? AS public.activo_tipo_movimiento), ?)
@@ -33,7 +33,7 @@ public class HistorialActivoRepository {
 
     public void registrarMovimiento(Integer activoId, Integer actorId, Integer funcionarioId,
                                     Integer bodegaId, Integer asignacionId, String tipo, String observacion) {
-        jdbc.update("""
+        jpa.update("""
                 INSERT INTO public.historial_activo
                     (id_activo, id_funcionario, id_funcionario_ti_registro, id_bodega,
                      id_asignacion, tipo_movimiento, observacion)
@@ -43,7 +43,7 @@ public class HistorialActivoRepository {
 
     public void registrarCorreccion(Integer activoId, Integer actorId, Integer funcionarioId,
                                     Integer asignacionId, Integer correccionId, String observacion) {
-        jdbc.update("""
+        jpa.update("""
                 INSERT INTO public.historial_activo
                     (id_activo, id_funcionario, id_funcionario_ti_registro, id_asignacion,
                      id_correccion, tipo_movimiento, observacion)
@@ -52,14 +52,14 @@ public class HistorialActivoRepository {
     }
 
     public long contar(Integer idActivo) {
-        Long total = jdbc.queryForObject("SELECT COUNT(*) FROM public.historial_activo WHERE id_activo = ?",
+        Long total = jpa.queryForObject("SELECT COUNT(*) FROM public.historial_activo WHERE id_activo = ?",
                 Long.class, idActivo);
         return total == null ? 0 : total;
     }
 
     public long contar(Integer idActivo, String clase) {
         String extra = filtroClase(clase);
-        Long total = jdbc.queryForObject("SELECT COUNT(*) FROM public.historial_activo h WHERE h.id_activo = ?" + extra,
+        Long total = jpa.queryForObject("SELECT COUNT(*) FROM public.historial_activo h WHERE h.id_activo = ?" + extra,
                 Long.class, idActivo);
         return total == null ? 0 : total;
     }
@@ -70,7 +70,7 @@ public class HistorialActivoRepository {
 
     public List<EventoHistorialActivoDto> listar(Integer idActivo, String clase, int limit, long offset) {
         String extra = filtroClase(clase);
-        return jdbc.query("""
+        return jpa.query("""
                 SELECT h.id_historial_activo, h.fecha_movimiento, h.tipo_movimiento::text AS tipo_movimiento,
                        h.observacion, h.id_bodega, ub.nombre_bodega AS ubicacion_bodega,
                        h.id_funcionario, NULLIF(CONCAT_WS(' ', f.primer_nombre, f.segundo_nombre,

@@ -16,7 +16,7 @@ describe('Formularios de licitaciones y contratos',()=>{
       contratos:vi.fn().mockReturnValue(of(page)),contrato:vi.fn().mockReturnValue(of({id:20})),proveedores:vi.fn().mockReturnValue(of([{idProveedor:3,rut:'1-9',razonSocial:'Proveedor',correoContacto:null}])),crearContrato:vi.fn().mockReturnValue(of({id:20})),editarContrato:vi.fn().mockReturnValue(of({id:20})),
       garantias:vi.fn().mockReturnValue(of([])),crearGarantia:vi.fn().mockReturnValue(of({id:30})),editarGarantia:vi.fn().mockReturnValue(of({id:30})),
     };
-    TestBed.configureTestingModule({imports:[LicitacionesPageComponent,ContratosPageComponent],providers:[provideRouter([]),{provide:Modulo3ApiService,useValue:api},{provide:ActivatedRoute,useValue:{paramMap:of(convertToParamMap({}))}}]});
+    TestBed.configureTestingModule({imports:[LicitacionesPageComponent,ContratosPageComponent],providers:[provideRouter([]),{provide:Modulo3ApiService,useValue:api},{provide:ActivatedRoute,useValue:{snapshot:{data:{manualOnly:false}},paramMap:of(convertToParamMap({}))}}]});
   });
 
   it('no envía una licitación incompleta y muestra sus errores después de interactuar',()=>{

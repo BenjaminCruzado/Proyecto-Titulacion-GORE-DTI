@@ -6,26 +6,26 @@ import java.time.YearMonth;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
-import java.sql.ResultSet;
-import java.sql.SQLException;
+import cl.gorearaucania.dti.common.persistence.JpaQueryExecutor.NativeRow;
+
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.regex.Pattern;
-import org.springframework.jdbc.core.JdbcTemplate;
+import cl.gorearaucania.dti.common.persistence.JpaQueryExecutor;
 import org.springframework.stereotype.Repository;
 
 @Repository
 public class SupportTicketRepository {
     private static final Pattern MONTHLY_CODE=Pattern.compile("^TK([0-9]{4})([0-9]{2,})$");
-    private final JdbcTemplate jdbc;
-    public SupportTicketRepository(JdbcTemplate jdbc) { this.jdbc = jdbc; }
+    private final JpaQueryExecutor jpa;
+    public SupportTicketRepository(JpaQueryExecutor jpa) { this.jpa = jpa; }
 
     public long ensureConversation(String threadId) {
-        ChannelLink known=jdbc.query("SELECT id_ticket,id_canal FROM public.ticket_canal_comunicacion WHERE gmail_thread_id=?",
+        ChannelLink known=jpa.query("SELECT id_ticket,id_canal FROM public.ticket_canal_comunicacion WHERE gmail_thread_id=?",
                 (rs,n)->new ChannelLink(rs.getLong(1),rs.getLong(2)),threadId).stream().findFirst().orElse(null);
-        jdbc.update("""
+        jpa.update("""
                 INSERT INTO public.ticket_conversacion_correo(gmail_thread_id,id_ticket,id_canal,estado)
                 SELECT ?,ch.id_ticket,ch.id_canal,CASE WHEN ch.id_canal IS NULL THEN 'PENDIENTE' ELSE 'ASOCIADA' END
                 FROM (SELECT 1) seed
@@ -33,21 +33,21 @@ public class SupportTicketRepository {
                 ON CONFLICT (gmail_thread_id) DO NOTHING
                 """,threadId,threadId);
         if(known!=null) {
-            int linked=jdbc.update("""
+            int linked=jpa.update("""
                     UPDATE public.ticket_conversacion_correo SET id_ticket=?,id_canal=?,estado='ASOCIADA',motivo_revision=NULL,fecha_actualizacion=NOW()
                     WHERE gmail_thread_id=? AND (id_ticket IS NULL OR id_ticket=?) AND (id_canal IS NULL OR id_canal=?)
                     """,known.ticketId(),known.channelId(),threadId,known.ticketId(),known.channelId());
-            if(linked==0)jdbc.update("""
+            if(linked==0)jpa.update("""
                     UPDATE public.ticket_conversacion_correo SET estado='REVISION_MANUAL',motivo_revision='El hilo coincide con un canal, pero la conversación existente tiene otra asociación.',fecha_actualizacion=NOW()
                     WHERE gmail_thread_id=?
                     """,threadId);
         }
-        return jdbc.queryForObject("SELECT id_conversacion FROM public.ticket_conversacion_correo WHERE gmail_thread_id=?",Long.class,threadId);
+        return jpa.queryForObject("SELECT id_conversacion FROM public.ticket_conversacion_correo WHERE gmail_thread_id=?",Long.class,threadId);
     }
 
     public boolean capture(long conversationId, String messageId, String outerSender, String originalSender,
             String to, String cc, String subject, Instant receivedAt, Instant sentAt, String body) {
-        return jdbc.update("""
+        return jpa.update("""
                 INSERT INTO public.ticket_mensaje(gmail_message_id,id_conversacion,remitente_exterior,
                     remitente_original,destinatarios_to,destinatarios_cc,asunto,cuerpo,fecha_recepcion,fecha_envio_original)
                 VALUES (?,?,?,?,?,?,?,?,?,?) ON CONFLICT (gmail_message_id) DO NOTHING
@@ -61,7 +61,7 @@ public class SupportTicketRepository {
     }
 
     public List<ClaimedMessage> claimOne(String owner, int leaseSeconds) {
-        return jdbc.query("""
+        return jpa.query("""
                 WITH candidate AS (
                     SELECT m.id_mensaje
                     FROM public.ticket_mensaje m
@@ -89,7 +89,7 @@ public class SupportTicketRepository {
                 """, (rs,n) -> claimed(rs), owner, Math.max(30, leaseSeconds));
     }
 
-    private static ClaimedMessage claimed(ResultSet rs) throws SQLException {
+    private static ClaimedMessage claimed(NativeRow rs)  {
         OffsetDateTime received = rs.getObject("fecha_recepcion", OffsetDateTime.class);
         OffsetDateTime sent = rs.getObject("fecha_envio_original", OffsetDateTime.class);
         return new ClaimedMessage(rs.getLong("id_mensaje"),rs.getString("gmail_message_id"),rs.getLong("id_conversacion"),
@@ -98,39 +98,39 @@ public class SupportTicketRepository {
     }
 
     public Optional<ConversationLock> lockConversation(long id) {
-        return jdbc.query("SELECT c.id_conversacion,c.gmail_thread_id,c.id_ticket,c.estado,c.motivo_revision,c.id_canal,ch.canal FROM public.ticket_conversacion_correo c LEFT JOIN public.ticket_canal_comunicacion ch ON ch.id_canal=c.id_canal WHERE c.id_conversacion=? FOR UPDATE OF c",
+        return jpa.query("SELECT c.id_conversacion,c.gmail_thread_id,c.id_ticket,c.estado,c.motivo_revision,c.id_canal,ch.canal FROM public.ticket_conversacion_correo c LEFT JOIN public.ticket_canal_comunicacion ch ON ch.id_canal=c.id_canal WHERE c.id_conversacion=? FOR UPDATE OF c",
                 (rs,n)->{long ticket=rs.getLong(3);boolean isNull=rs.wasNull();long channel=rs.getLong(6);boolean channelNull=rs.wasNull();return new ConversationLock(rs.getLong(1),rs.getString(2),isNull?null:ticket,rs.getString(4),rs.getString(5),channelNull?null:channel,rs.getString(7));},id).stream().findFirst();
     }
     public boolean lockClaimedMessage(long id,String owner) {
-        return Boolean.TRUE.equals(jdbc.query("SELECT estado='PROCESANDO' AND lease_owner=? AND lease_until>NOW() FROM public.ticket_mensaje WHERE id_mensaje=? FOR UPDATE",
+        return Boolean.TRUE.equals(jpa.query("SELECT estado='PROCESANDO' AND lease_owner=? AND lease_until>NOW() FROM public.ticket_mensaje WHERE id_mensaje=? FOR UPDATE",
                 rs->rs.next()&&rs.getBoolean(1),owner,id));
     }
     public void markMessage(long id, String owner, String status, String reason) {
-        jdbc.update("UPDATE public.ticket_mensaje SET estado=?,motivo_resultado=COALESCE(?,motivo_resultado),crear_ticket_confirmado=CASE WHEN ?='PROCESADO' THEN FALSE ELSE crear_ticket_confirmado END,lease_owner=NULL,lease_until=NULL,siguiente_intento_en=NULL,fecha_actualizacion=NOW() WHERE id_mensaje=? AND estado='PROCESANDO' AND lease_owner=?",
+        jpa.update("UPDATE public.ticket_mensaje SET estado=?,motivo_resultado=COALESCE(?,motivo_resultado),crear_ticket_confirmado=CASE WHEN ?='PROCESADO' THEN FALSE ELSE crear_ticket_confirmado END,lease_owner=NULL,lease_until=NULL,siguiente_intento_en=NULL,fecha_actualizacion=NOW() WHERE id_mensaje=? AND estado='PROCESANDO' AND lease_owner=?",
                 status,reason,status,id,owner);
     }
     public void markConversation(long id, Long ticketId, String status, String reason) {
-        jdbc.update("UPDATE public.ticket_conversacion_correo SET id_ticket=?,estado=?,motivo_revision=?,fecha_actualizacion=NOW() WHERE id_conversacion=?",
+        jpa.update("UPDATE public.ticket_conversacion_correo SET id_ticket=?,estado=?,motivo_revision=?,fecha_actualizacion=NOW() WHERE id_conversacion=?",
                 ticketId,status,reason,id);
     }
     public void retry(long id, String owner, String reason, int delaySeconds) {
-        jdbc.update("UPDATE public.ticket_mensaje SET estado='FALLIDO',motivo_resultado=COALESCE(motivo_resultado,?),lease_owner=NULL,lease_until=NULL,siguiente_intento_en=NOW()+(? * INTERVAL '1 second'),fecha_actualizacion=NOW() WHERE id_mensaje=? AND lease_owner=?",
+        jpa.update("UPDATE public.ticket_mensaje SET estado='FALLIDO',motivo_resultado=COALESCE(motivo_resultado,?),lease_owner=NULL,lease_until=NULL,siguiente_intento_en=NOW()+(? * INTERVAL '1 second'),fecha_actualizacion=NOW() WHERE id_mensaje=? AND lease_owner=?",
                 safeReason(reason),Math.max(15,delaySeconds),id,owner);
     }
     public Long findTicketId(String code, boolean lock) {
-        List<Long> rows=jdbc.query("SELECT id_ticket FROM public.ticket_soporte WHERE codigo_ticket=?"+(lock?" FOR UPDATE":""),(rs,n)->rs.getLong(1),code);
+        List<Long> rows=jpa.query("SELECT id_ticket FROM public.ticket_soporte WHERE codigo_ticket=?"+(lock?" FOR UPDATE":""),(rs,n)->rs.getLong(1),code);
         return rows.isEmpty()?null:rows.getFirst();
     }
     public List<String> existingCodes(List<String> codes) {
         if(codes.isEmpty()) return List.of();
         String placeholders=String.join(",",java.util.Collections.nCopies(codes.size(),"?"));
-        return jdbc.query("SELECT codigo_ticket FROM public.ticket_soporte WHERE codigo_ticket IN ("+placeholders+") ORDER BY codigo_ticket",
+        return jpa.query("SELECT codigo_ticket FROM public.ticket_soporte WHERE codigo_ticket IN ("+placeholders+") ORDER BY codigo_ticket",
                 (rs,n)->rs.getString(1),codes.toArray());
     }
     public long nextTicketSequence(String period) {
-        jdbc.update("INSERT INTO public.ticket_secuencia_mensual(periodo,ultimo_correlativo) VALUES (?,0) ON CONFLICT(periodo) DO NOTHING",period);
-        long next=jdbc.queryForObject("SELECT ultimo_correlativo FROM public.ticket_secuencia_mensual WHERE periodo=? FOR UPDATE",Long.class,period)+1;
-        jdbc.update("UPDATE public.ticket_secuencia_mensual SET ultimo_correlativo=?,fecha_actualizacion=NOW() WHERE periodo=?",next,period);
+        jpa.update("INSERT INTO public.ticket_secuencia_mensual(periodo,ultimo_correlativo) VALUES (?,0) ON CONFLICT(periodo) DO NOTHING",period);
+        long next=jpa.queryForObject("SELECT ultimo_correlativo FROM public.ticket_secuencia_mensual WHERE periodo=? FOR UPDATE",Long.class,period)+1;
+        jpa.update("UPDATE public.ticket_secuencia_mensual SET ultimo_correlativo=?,fecha_actualizacion=NOW() WHERE periodo=?",next,period);
         return next;
     }
     public String nextTicketCode() {
@@ -142,7 +142,7 @@ public class SupportTicketRepository {
         return createTicket(code,sender,subject,threadId,null);
     }
     public long createTicket(String code,String sender,String subject,String threadId,Integer requesterId) {
-        return jdbc.queryForObject("""
+        return jpa.queryForObject("""
                 INSERT INTO public.ticket_soporte(codigo_ticket,email_remitente,id_funcionario_solicitante,asunto,historial_mensajes,
                     url_correo_original,id_hilo_correo,estado_ticket,fecha_ingreso,fecha_ultima_actualizacion)
                 VALUES (?,?,?,?, '',?,?,'Nuevo',NOW(),NOW()) RETURNING id_ticket
@@ -151,15 +151,15 @@ public class SupportTicketRepository {
                 "https://mail.google.com/mail/u/0/#all/"+threadId,threadId);
     }
     public Integer findUniqueRequesterId(String normalizedEmail) {
-        List<Integer> ids=jdbc.query("SELECT id_funcionario FROM public.funcionario WHERE lower(btrim(correo_institucional))=? ORDER BY id_funcionario LIMIT 2",
+        List<Integer> ids=jpa.query("SELECT id_funcionario FROM public.funcionario WHERE lower(btrim(correo_institucional))=? ORDER BY id_funcionario LIMIT 2",
                 (rs,n)->rs.getInt(1),normalizedEmail);
         return ids.size()==1?ids.getFirst():null;
     }
-    public boolean categoryExists(int id) {return Boolean.TRUE.equals(jdbc.queryForObject("SELECT EXISTS(SELECT 1 FROM public.categoria_soporte WHERE id_categoria=?)",Boolean.class,id));}
-    public boolean funcionarioExists(int id) {return Boolean.TRUE.equals(jdbc.queryForObject("SELECT EXISTS(SELECT 1 FROM public.funcionario WHERE id_funcionario=?)",Boolean.class,id));}
-    public boolean priorityExists(String value) {return value!=null&&Boolean.TRUE.equals(jdbc.queryForObject("SELECT ? IN (SELECT unnest(enum_range(NULL::public.sla_prioridad))::text)",Boolean.class,value));}
+    public boolean categoryExists(int id) {return Boolean.TRUE.equals(jpa.queryForObject("SELECT EXISTS(SELECT 1 FROM public.categoria_soporte WHERE id_categoria=?)",Boolean.class,id));}
+    public boolean funcionarioExists(int id) {return Boolean.TRUE.equals(jpa.queryForObject("SELECT EXISTS(SELECT 1 FROM public.funcionario WHERE id_funcionario=?)",Boolean.class,id));}
+    public boolean priorityExists(String value) {return value!=null&&Boolean.TRUE.equals(jpa.queryForObject("SELECT ? IN (SELECT unnest(enum_range(NULL::public.sla_prioridad))::text)",Boolean.class,value));}
     public RequesterAssociationCounts requesterAssociationCounts() {
-        return jdbc.queryForObject("""
+        return jpa.queryForObject("""
                 WITH normalized_employees AS (
                     SELECT lower(btrim(correo_institucional)) email,count(*) matches,min(id_funcionario) id_funcionario
                     FROM public.funcionario GROUP BY lower(btrim(correo_institucional))
@@ -178,30 +178,30 @@ public class SupportTicketRepository {
                 """,(rs,n)->new RequesterAssociationCounts(rs.getLong(1),rs.getLong(2),rs.getLong(3),rs.getLong(4),rs.getLong(5)));
     }
     public void insertInitialAudit(long ticketId) {
-        jdbc.update("INSERT INTO public.bitacora_ticket(id_ticket,tipo_evento,estado_anterior,estado_nuevo,nota_comentario) VALUES (?,'Ingesta_Automatica',NULL,'Nuevo','Ticket creado desde correo Gmail.')",ticketId);
+        jpa.update("INSERT INTO public.bitacora_ticket(id_ticket,tipo_evento,estado_anterior,estado_nuevo,nota_comentario) VALUES (?,'Ingesta_Automatica',NULL,'Nuevo','Ticket creado desde correo Gmail.')",ticketId);
     }
     public void insertManualCreationAudit(long ticketId,int actor,String gmailMessageId) {
-        jdbc.update("""
+        jpa.update("""
                 INSERT INTO public.bitacora_ticket(id_ticket,id_funcionario_ti_registro,tipo_evento,estado_anterior,estado_nuevo,nota_comentario)
                 VALUES (?,?,'Creacion_Manual',NULL,'Nuevo',?)
                 """,ticketId,actor,"Ticket creado manualmente desde revisión de correo Gmail (Message ID="+safeReason(gmailMessageId)+").");
     }
-    public void lockTicket(long id) { jdbc.query("SELECT id_ticket FROM public.ticket_soporte WHERE id_ticket=? FOR UPDATE",rs->null,id); }
-    public String ticketState(long id) { return jdbc.queryForObject("SELECT estado_ticket::text FROM public.ticket_soporte WHERE id_ticket=?",String.class,id); }
-    public void touchTicket(long id) { jdbc.update("UPDATE public.ticket_soporte SET fecha_ultima_actualizacion=NOW() WHERE id_ticket=?",id); }
+    public void lockTicket(long id) { jpa.query("SELECT id_ticket FROM public.ticket_soporte WHERE id_ticket=? FOR UPDATE",rs->null,id); }
+    public String ticketState(long id) { return jpa.queryForObject("SELECT estado_ticket::text FROM public.ticket_soporte WHERE id_ticket=?",String.class,id); }
+    public void touchTicket(long id) { jpa.update("UPDATE public.ticket_soporte SET fecha_ultima_actualizacion=NOW() WHERE id_ticket=?",id); }
     public void insertAdditionalAudit(long ticketId,String sender,String subject,String messageId) {
-        jdbc.update("INSERT INTO public.bitacora_ticket(id_ticket,tipo_evento,nota_comentario) VALUES (?,'Registro_Correo_Adicional',?)",
+        jpa.update("INSERT INTO public.bitacora_ticket(id_ticket,tipo_evento,nota_comentario) VALUES (?,'Registro_Correo_Adicional',?)",
                 ticketId,"Correo Gmail adicional registrado: id="+messageId+"; remitente="+safeReason(sender)+"; asunto="+safeReason(subject));
     }
     public boolean reconcileLegacy(String messageId,String threadId,String ticketCode) {
         Long ticketId=ticketCode==null||ticketCode.isBlank()?null:findTicketId(ticketCode,false);
-        List<String> knownThreads=jdbc.query("SELECT c.gmail_thread_id FROM public.ticket_mensaje m JOIN public.ticket_conversacion_correo c USING(id_conversacion) WHERE m.gmail_message_id=?",(rs,n)->rs.getString(1),messageId);
+        List<String> knownThreads=jpa.query("SELECT c.gmail_thread_id FROM public.ticket_mensaje m JOIN public.ticket_conversacion_correo c USING(id_conversacion) WHERE m.gmail_message_id=?",(rs,n)->rs.getString(1),messageId);
         if(!knownThreads.isEmpty()&&!knownThreads.getFirst().equals(threadId))
             throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.CONFLICT,"Un Gmail Message ID del manifiesto ya está asociado a otro hilo.");
-        List<Long> existingTicket=jdbc.query("SELECT id_ticket FROM public.ticket_conversacion_correo WHERE gmail_thread_id=?",(rs,n)->{long id=rs.getLong(1);return rs.wasNull()?null:id;},threadId);
+        List<Long> existingTicket=jpa.query("SELECT id_ticket FROM public.ticket_conversacion_correo WHERE gmail_thread_id=?",(rs,n)->{long id=rs.getLong(1);return rs.wasNull()?null:id;},threadId);
         if(ticketId!=null&&!existingTicket.isEmpty()&&existingTicket.getFirst()!=null&&!existingTicket.getFirst().equals(ticketId))
             throw new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.CONFLICT,"El manifiesto propone un ticket distinto al ya asociado al hilo.");
-        Long conversationId=jdbc.queryForObject("""
+        Long conversationId=jpa.queryForObject("""
                 INSERT INTO public.ticket_conversacion_correo(gmail_thread_id,id_ticket,estado,motivo_revision)
                 VALUES (?,?,?,?) ON CONFLICT(gmail_thread_id) DO UPDATE SET
                   id_ticket=COALESCE(public.ticket_conversacion_correo.id_ticket,EXCLUDED.id_ticket),
@@ -211,7 +211,7 @@ public class SupportTicketRepository {
                 RETURNING id_conversacion
                 """,Long.class,threadId,ticketId,ticketId==null?"LEGACY_SUPPRESSED":"ASOCIADA",
                 ticketId==null?"Mensaje procesado por Apps Script; ticket histórico no importado.":null);
-        int inserted=jdbc.update("""
+        int inserted=jpa.update("""
                 INSERT INTO public.ticket_mensaje(gmail_message_id,id_conversacion,asunto,cuerpo,estado,direccion,motivo_resultado)
                 VALUES (?,?, '', '', 'IGNORADO','ENTRANTE','ID histórico conciliado desde Apps Script')
                 ON CONFLICT(gmail_message_id) DO NOTHING
@@ -220,18 +220,18 @@ public class SupportTicketRepository {
             var matcher=MONTHLY_CODE.matcher(ticketCode);
             if(matcher.matches()&&Integer.parseInt(ticketCode.substring(4,6))>=1&&Integer.parseInt(ticketCode.substring(4,6))<=12) {
                 long n=Long.parseLong(matcher.group(2));
-                jdbc.update("INSERT INTO public.ticket_secuencia_mensual(periodo,ultimo_correlativo) VALUES (?,?) ON CONFLICT(periodo) DO UPDATE SET ultimo_correlativo=GREATEST(public.ticket_secuencia_mensual.ultimo_correlativo,EXCLUDED.ultimo_correlativo),fecha_actualizacion=NOW()",
+                jpa.update("INSERT INTO public.ticket_secuencia_mensual(periodo,ultimo_correlativo) VALUES (?,?) ON CONFLICT(periodo) DO UPDATE SET ultimo_correlativo=GREATEST(public.ticket_secuencia_mensual.ultimo_correlativo,EXCLUDED.ultimo_correlativo),fecha_actualizacion=NOW()",
                         matcher.group(1),n);
             }
         }
         return inserted==1;
     }
     public boolean messageExists(String messageId) {
-        return Boolean.TRUE.equals(jdbc.queryForObject("SELECT EXISTS(SELECT 1 FROM public.ticket_mensaje WHERE gmail_message_id=?)",Boolean.class,messageId));
+        return Boolean.TRUE.equals(jpa.queryForObject("SELECT EXISTS(SELECT 1 FROM public.ticket_mensaje WHERE gmail_message_id=?)",Boolean.class,messageId));
     }
     /** Exact-ID correlation only: a Gmail thread or SENT label is not evidence that two messages are the same. */
     public boolean isKnownOutgoingMessage(String gmailMessageId,String rfcMessageId) {
-        return Boolean.TRUE.equals(jdbc.queryForObject("""
+        return Boolean.TRUE.equals(jpa.queryForObject("""
                 SELECT EXISTS(
                     SELECT 1 FROM public.ticket_mensaje
                     WHERE gmail_message_id=? AND direccion='SALIENTE'
@@ -241,17 +241,17 @@ public class SupportTicketRepository {
                 )
                 """,Boolean.class,gmailMessageId,gmailMessageId,rfcMessageId));
     }
-    public int countTickets() { return jdbc.queryForObject("SELECT COUNT(*) FROM public.ticket_soporte",Integer.class); }
-    public String checkpoint() { return jdbc.query("SELECT history_id_checkpoint FROM public.support_gmail_oauth_credential WHERE id=1",rs->rs.next()?rs.getString(1):null); }
+    public int countTickets() { return jpa.queryForObject("SELECT COUNT(*) FROM public.ticket_soporte",Integer.class); }
+    public String checkpoint() { return jpa.query("SELECT history_id_checkpoint FROM public.support_gmail_oauth_credential WHERE id=1",rs->rs.next()?rs.getString(1):null); }
     public int listCount(String q,String state) {return listCount(new TicketListFilters(q,state,null,null,null,null,null));}
     public List<Summary> list(String q,String state,int page,int size) {return list(new TicketListFilters(q,state,null,null,null,null,null),page,size);}
     public int listCount(TicketListFilters filters) {
         Query query=ticketListQuery(filters);
-        return jdbc.queryForObject("SELECT COUNT(*) FROM public.ticket_soporte t "+query.joins()+query.where(),Integer.class,query.args().toArray());
+        return jpa.queryForObject("SELECT COUNT(*) FROM public.ticket_soporte t "+query.joins()+query.where(),Integer.class,query.args().toArray());
     }
     public List<Summary> list(TicketListFilters filters,int page,int size) {
         Query query=ticketListQuery(filters);
-        return jdbc.query("""
+        return jpa.query("""
                 SELECT t.id_ticket,t.codigo_ticket,t.email_remitente,t.asunto,t.estado_ticket::text,
                     (SELECT m.fecha_envio_original FROM public.ticket_conversacion_correo c
                      JOIN public.ticket_mensaje m USING(id_conversacion)
@@ -278,9 +278,9 @@ public class SupportTicketRepository {
                     return new Summary(rs.getLong(1),rs.getString(2),rs.getString(3),rs.getString(4),rs.getString(5),instant(rs,6),rs.getString(7),rs.getString(8),assignedId,rs.getString(10),requesterDto,rs.getString(17),categoryId,rs.getString(19),instant(rs,20),rs.getString(21));},
                 append(query.args(),size,page*size).toArray());
     }
-    public int requesterTicketCount(int requesterId) {return jdbc.queryForObject("SELECT count(*) FROM public.ticket_soporte WHERE id_funcionario_solicitante=?",Integer.class,requesterId);}
+    public int requesterTicketCount(int requesterId) {return jpa.queryForObject("SELECT count(*) FROM public.ticket_soporte WHERE id_funcionario_solicitante=?",Integer.class,requesterId);}
     public List<RequesterTicketSummary> requesterTickets(int requesterId,int page,int size) {
-        return jdbc.query("""
+        return jpa.query("""
                 SELECT t.id_ticket,t.codigo_ticket,t.asunto,t.estado_ticket::text,c.nombre_categoria,
                        COALESCE(t.prioridad_operativa::text,s.prioridad::text),t.fecha_ingreso,
                        t.id_funcionario_ti_asignado,concat_ws(' ',tech.primer_nombre,tech.segundo_nombre,tech.primer_apellido,tech.segundo_apellido)
@@ -316,7 +316,7 @@ public class SupportTicketRepository {
     private static List<Object> append(List<Object> args,Object... values){List<Object> result=new java.util.ArrayList<>(args);java.util.Collections.addAll(result,values);return result;}
     private record Query(String joins,String where,List<Object> args) {}
     public Optional<Detail> detail(long id) {
-        List<Detail> rows=jdbc.query("""
+        List<Detail> rows=jpa.query("""
                 SELECT t.id_ticket,t.codigo_ticket,t.email_remitente,t.asunto,t.estado_ticket::text,
                     (SELECT m.fecha_envio_original FROM public.ticket_conversacion_correo c
                      JOIN public.ticket_mensaje m USING(id_conversacion)
@@ -331,20 +331,20 @@ public class SupportTicketRepository {
                 """,(rs,n)->{int category=rs.getInt(8);Integer categoryId=rs.wasNull()?null:category;int assigned=rs.getInt(10);Integer assignedId=rs.wasNull()?null:assigned;
                     return new Detail(rs.getLong(1),rs.getString(2),rs.getString(3),rs.getString(4),rs.getString(5),instant(rs,6),instant(rs,7),List.of(),categoryId,rs.getString(9),assignedId,rs.getString(11),rs.getString(12),rs.getString(13),rs.getString(14));},id);
         if(rows.isEmpty())return Optional.empty(); Detail d=rows.getFirst();
-        List<Conversation> conversations=jdbc.query("SELECT id_conversacion,gmail_thread_id,fecha_creacion FROM public.ticket_conversacion_correo WHERE id_ticket=? ORDER BY fecha_creacion,id_conversacion",
+        List<Conversation> conversations=jpa.query("SELECT id_conversacion,gmail_thread_id,fecha_creacion FROM public.ticket_conversacion_correo WHERE id_ticket=? ORDER BY fecha_creacion,id_conversacion",
                 (rs,n)->new Conversation(rs.getLong(1),rs.getString(2),instant(rs,3)),id);
         return Optional.of(new Detail(d.idTicket(),d.codigoTicket(),d.emailRemitente(),d.asunto(),d.estadoTicket(),d.fechaEnvioCorreo(),d.fechaCreacionTicket(),conversations,d.idCategoria(),d.categoria(),d.idFuncionarioTecnico(),d.tecnicoResponsable(),d.prioridad(),d.modoComunicacion(),d.solucion()));
     }
-    public int messageCount(long id) { return jdbc.queryForObject("SELECT COUNT(*) FROM public.ticket_mensaje m JOIN public.ticket_conversacion_correo c USING(id_conversacion) WHERE c.id_ticket=? AND m.estado='PROCESADO'",Integer.class,id); }
+    public int messageCount(long id) { return jpa.queryForObject("SELECT COUNT(*) FROM public.ticket_mensaje m JOIN public.ticket_conversacion_correo c USING(id_conversacion) WHERE c.id_ticket=? AND m.estado='PROCESADO'",Integer.class,id); }
     public List<Message> messages(long id,int page,int size) {
-        return jdbc.query("""
+        return jpa.query("""
                 SELECT m.id_mensaje,m.gmail_message_id,m.remitente_exterior,m.remitente_original,m.asunto,m.cuerpo,m.fecha_envio_original,m.direccion
                 FROM public.ticket_mensaje m JOIN public.ticket_conversacion_correo c USING(id_conversacion)
                 WHERE c.id_ticket=? AND m.estado='PROCESADO'
                 ORDER BY m.fecha_recepcion NULLS LAST,m.gmail_message_id LIMIT ? OFFSET ?
                 """,(rs,n)->new Message(rs.getLong(1),rs.getString(2),rs.getString(3),rs.getString(4),rs.getString(5),rs.getString(6),instant(rs,7),rs.getString(8)),id,size,page*size);
     }
-    private static Instant instant(ResultSet rs,int col) throws SQLException { OffsetDateTime d=rs.getObject(col,OffsetDateTime.class);return d==null?null:d.toInstant(); }
+    private static Instant instant(NativeRow rs,int col)  { OffsetDateTime d=rs.getObject(col,OffsetDateTime.class);return d==null?null:d.toInstant(); }
     private static OffsetDateTime toUtc(Instant value) { return value == null ? null : OffsetDateTime.ofInstant(value, java.time.ZoneOffset.UTC); }
     private static String safeReason(String value){if(value==null)return "Error no especificado";String s=value.replaceAll("[\\r\\n\\t]"," ");return s.substring(0,Math.min(480,s.length()));}
     public record ClaimedMessage(long id,String gmailId,long conversationId,String threadId,String sender,String originalSender,String to,String cc,String subject,String body,Instant receivedAt,Instant sentAt,String owner,int attempts,boolean createTicketConfirmed) {}

@@ -56,7 +56,7 @@ export class MethasysPreparacionComponent implements OnChanges {
     this.busqueda$.pipe(debounceTime(300), distinctUntilChanged(), switchMap((q) => {
       if (!q.trim()) return of(null);
       this.errorBusqueda.set('');
-      return this.api.buscarFuncionarios({ q: q.trim(), unidadId: null, page: 0, size: 100 }).pipe(
+      return this.api.buscarCoincidenciasJefatura(q.trim(), 0, 100).pipe(
         catchError(() => { this.errorBusqueda.set('No se pudo consultar el directorio de funcionarios.'); return of(null); }));
     }), takeUntilDestroyed(this.destroyRef)).subscribe((pagina) => {
       if (this.sugerenciaInicialPendiente) {
@@ -94,7 +94,7 @@ export class MethasysPreparacionComponent implements OnChanges {
         this.busqueda$.next(sugerencia);
       } else if (this.referenciaGuardada?.referencia && sugerencia.length >= 2
         && !['no informado', 'no aplica', 'n/a'].includes(this.normalizar(sugerencia))) {
-        this.api.buscarFuncionarios({ q: sugerencia, unidadId: null, page: 0, size: 100 })
+        this.api.buscarCoincidenciasJefatura(sugerencia, 0, 100)
           .pipe(catchError(() => of(null)), takeUntilDestroyed(this.destroyRef)).subscribe((pagina) => {
             if (!pagina) return;
             const exactos = pagina.contenido.filter((funcionario) => this.normalizar(funcionario.nombreCompleto) === this.normalizar(sugerencia)
@@ -279,9 +279,12 @@ export class MethasysPreparacionComponent implements OnChanges {
   }
 
   private candidatosVisibles(candidatos: FuncionarioResumen[]): FuncionarioResumen[] {
-    const query = this.normalizar(this.textoBusqueda());
-    if (!query) return this.sugeridoFormulario() ? [this.sugeridoFormulario()!] : [];
-    const coincide = (funcionario: FuncionarioResumen) => this.normalizar(`${funcionario.nombreCompleto} ${funcionario.rut}`).includes(query);
+    const terminos = this.normalizar(this.textoBusqueda()).split(/\s+/).filter(Boolean);
+    if (!terminos.length) return this.sugeridoFormulario() ? [this.sugeridoFormulario()!] : [];
+    const coincide = (funcionario: FuncionarioResumen) => {
+      const datos = this.normalizar(`${funcionario.nombreCompleto} ${funcionario.rut}`);
+      return terminos.every((termino) => datos.includes(termino));
+    };
     const filtrados = candidatos.filter(coincide);
     const sugerido = this.sugeridoFormulario();
     const ordenados = sugerido && coincide(sugerido)

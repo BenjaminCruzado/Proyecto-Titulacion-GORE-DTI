@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import java.util.UUID;
 import org.flywaydb.core.Flyway;
 import org.flywaydb.core.api.MigrationVersion;
+import cl.gorearaucania.dti.common.persistence.JpaQueryExecutorTestFactory;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -17,15 +18,15 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 
 @Testcontainers(disabledWithoutDocker=true)
 class SupportTicketV50MigrationTest {
-    @Container static final PostgreSQLContainer<?> POSTGRES=new PostgreSQLContainer<>("postgres:16-alpine");
-    static JdbcTemplate jdbc;static DriverManagerDataSource dataSource;static long legacyTicket;static String legacyOutboxMessageId;
+    @Container static final PostgreSQLContainer<?> POSTGRES=new PostgreSQLContainer<>("postgres:18.6-alpine");
+    static JdbcTemplate jdbc;static DriverManagerDataSource dataSource;static long legacyTicket;static String legacyOutboxMessageId;static JpaQueryExecutorTestFactory.Context jpaContext;
 
     @BeforeAll static void seedVersion49ThenApplyV50() {
         Flyway.configure().dataSource(POSTGRES.getJdbcUrl(),POSTGRES.getUsername(),POSTGRES.getPassword())
                 .target(MigrationVersion.fromVersion("49")).locations("classpath:db/migration").load().migrate();
         dataSource=new DriverManagerDataSource(POSTGRES.getJdbcUrl(),POSTGRES.getUsername(),POSTGRES.getPassword());
         jdbc=new JdbcTemplate(dataSource);
-        var repo=new SupportTicketRepository(jdbc);var tx=new TransactionTemplate(new DataSourceTransactionManager(dataSource));
+        jpaContext=JpaQueryExecutorTestFactory.create(dataSource);var repo=new SupportTicketRepository(jpaContext.executor());var tx=new TransactionTemplate(jpaContext.transactionManager());
         tx.executeWithoutResult(status->{
             legacyTicket=repo.createTicket("TK261255","legacy@example.org","Legacy ticket","legacy-thread");repo.insertInitialAudit(legacyTicket);
             long conversation=jdbc.queryForObject("INSERT INTO public.ticket_conversacion_correo(gmail_thread_id,id_ticket,estado) VALUES ('legacy-thread',?,'ASOCIADA') RETURNING id_conversacion",Long.class,legacyTicket);

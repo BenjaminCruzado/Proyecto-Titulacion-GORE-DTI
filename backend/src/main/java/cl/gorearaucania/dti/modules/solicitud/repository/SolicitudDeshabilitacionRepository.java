@@ -3,14 +3,13 @@ package cl.gorearaucania.dti.modules.solicitud.repository;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.Optional;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 @Repository
 public class SolicitudDeshabilitacionRepository {
-    private final JdbcTemplate jdbc;
+    private final SolicitudJpaQuery jpa;
 
-    public SolicitudDeshabilitacionRepository(JdbcTemplate jdbc) { this.jdbc = jdbc; }
+    public SolicitudDeshabilitacionRepository(SolicitudJpaQuery jpa) { this.jpa = jpa; }
 
     public Optional<SolicitudRow> buscarSolicitud(int id, boolean bloquear) {
         String sql = """
@@ -18,12 +17,12 @@ public class SolicitudDeshabilitacionRepository {
                        fecha_recepcion,datos_json_recibidos::text
                 FROM public.solicitud_ficha WHERE id_solicitud=?
                 """ + (bloquear ? " FOR UPDATE" : "");
-        return jdbc.query(sql, (rs, n) -> new SolicitudRow(rs.getInt(1), rs.getString(2), rs.getString(3),
+        return jpa.query(sql, (rs, n) -> new SolicitudRow(rs.getInt(1), rs.getString(2), rs.getString(3),
                 rs.getString(4), rs.getObject(5, OffsetDateTime.class), rs.getString(6)), id).stream().findFirst();
     }
 
     public int marcarPendienteSiRecibida(int solicitudId) {
-        return jdbc.update("""
+        return jpa.update("""
                 UPDATE public.solicitud_ficha
                 SET estado_solicitud='Pendiente'::public.solicitud_ficha_estado
                 WHERE id_solicitud=? AND estado_solicitud='Recibida'::public.solicitud_ficha_estado
@@ -31,7 +30,7 @@ public class SolicitudDeshabilitacionRepository {
     }
 
     public int contarRutNormalizado(String rutNormalizado) {
-        Integer total = jdbc.queryForObject("""
+        Integer total = jpa.queryForObject("""
                 SELECT COUNT(*) FROM public.funcionario
                 WHERE REGEXP_REPLACE(UPPER(rut), '[^0-9K]', '', 'g') = ?
                 """, Integer.class, rutNormalizado);
@@ -50,7 +49,7 @@ public class SolicitudDeshabilitacionRepository {
                 WHERE REGEXP_REPLACE(UPPER(f.rut), '[^0-9K]', '', 'g')=?
                 ORDER BY f.id_funcionario
                 """ + (bloquear ? " FOR UPDATE OF f" : "");
-        return jdbc.query(sql, (rs, n) -> new FuncionarioRow(rs.getInt("id_funcionario"), rs.getString("rut"),
+        return jpa.query(sql, (rs, n) -> new FuncionarioRow(rs.getInt("id_funcionario"), rs.getString("rut"),
                 rs.getString("nombre"), rs.getString("correo_institucional"), rs.getString("unidad"),
                 rs.getString("cargo"), rs.getString("estado_operativo")), rutNormalizado.replace("-",""));
     }
@@ -62,7 +61,7 @@ public class SolicitudDeshabilitacionRepository {
         if (bloquear) {
             // Orden compartido con asignaciones y correcciones: funcionario (bloqueado por el servicio),
             // luego activos por ID y finalmente asignaciones por ID.
-            jdbc.query("""
+            jpa.query("""
                     SELECT ai.id_activo
                     FROM public.asignacion_activo aa
                     JOIN public.activo_inventario ai ON ai.id_activo=aa.id_activo
@@ -71,7 +70,7 @@ public class SolicitudDeshabilitacionRepository {
                         'Pendiente_Correccion'::public.asignacion_estado_custodia)
                     ORDER BY ai.id_activo FOR UPDATE OF ai
                     """,(rs,n)->rs.getInt(1),funcionarioId);
-            jdbc.query("""
+            jpa.query("""
                     SELECT id_asignacion FROM public.asignacion_activo
                     WHERE id_funcionario=? AND estado_custodia IN (
                         'Vigente'::public.asignacion_estado_custodia,
@@ -98,7 +97,7 @@ public class SolicitudDeshabilitacionRepository {
                     'Pendiente_Correccion'::public.asignacion_estado_custodia)
                 ORDER BY ai.id_activo,aa.id_asignacion
                 """;
-        return jdbc.query(sql, (rs, n) -> new ActivoRow(rs.getInt("id_asignacion"), rs.getInt("id_activo"),
+        return jpa.query(sql, (rs, n) -> new ActivoRow(rs.getInt("id_asignacion"), rs.getInt("id_activo"),
                 rs.getString("identificador_visual"), rs.getString("nombre_tipo"), rs.getString("marca"),
                 rs.getString("modelo"), rs.getString("numero_serie"), rs.getString("estado_activo"),
                 (Integer) rs.getObject("id_bodega"), rs.getString("estado_custodia"),
@@ -117,7 +116,7 @@ public class SolicitudDeshabilitacionRepository {
                 WHERE a.id_funcionario=? AND a.estado_acceso='Habilitado'::public.acceso_estado
                 ORDER BY s.grupo,s.subgrupo NULLS FIRST,s.nombre_sistema,s.id_sistema
                 """ + (bloquear ? " FOR UPDATE OF a" : "");
-        return jdbc.query(sql, (rs, n) -> new AccesoRow(rs.getInt("id_acceso"),rs.getInt("id_sistema"),
+        return jpa.query(sql, (rs, n) -> new AccesoRow(rs.getInt("id_acceso"),rs.getInt("id_sistema"),
                 rs.getString("codigo_catalogo"),rs.getString("grupo"),rs.getString("subgrupo"),
                 rs.getString("nombre_sistema"),rs.getString("estado"),rs.getString("permiso_carpeta"),
                 rs.getString("observaciones")), funcionarioId);
@@ -134,7 +133,7 @@ public class SolicitudDeshabilitacionRepository {
                 WHERE fgc.id_funcionario=? AND fgc.estado='Habilitado'::public.acceso_estado
                 ORDER BY gc.nombre,gc.correo,gc.id_grupo_correo
                 """ + (bloquear ? " FOR UPDATE OF fgc" : "");
-        return jdbc.query(sql,(rs,n)->new GrupoCorreoRow(rs.getInt(1),rs.getString(2),rs.getString(3),rs.getString(4)),funcionarioId);
+        return jpa.query(sql,(rs,n)->new GrupoCorreoRow(rs.getInt(1),rs.getString(2),rs.getString(3),rs.getString(4)),funcionarioId);
     }
 
     public List<SubordinadoRow> listarSubordinados(int funcionarioId) {
@@ -146,11 +145,11 @@ public class SolicitudDeshabilitacionRepository {
                     NULLIF(BTRIM(primer_apellido),''),NULLIF(BTRIM(segundo_apellido),'')) AS nombre,cargo
                 FROM public.funcionario WHERE id_jefe_directo=? ORDER BY primer_apellido,primer_nombre,id_funcionario
                 """+(bloquear?" FOR UPDATE":"");
-        return jdbc.query(sql,(rs,n)->new SubordinadoRow(rs.getInt(1),rs.getString(2),rs.getString(3),rs.getString(4)),funcionarioId);
+        return jpa.query(sql,(rs,n)->new SubordinadoRow(rs.getInt(1),rs.getString(2),rs.getString(3),rs.getString(4)),funcionarioId);
     }
 
     public List<CorreccionPendienteRow> listarCorreccionesPendientes(int funcionarioId, boolean bloquear) {
-        return jdbc.query("""
+        return jpa.query("""
                 SELECT sc.id_correccion,sc.id_asignacion,aa.id_activo,sc.id_funcionario_solicita,sc.motivo_correccion
                 FROM public.solicitud_correccion sc
                 JOIN public.asignacion_activo aa ON aa.id_asignacion=sc.id_asignacion
@@ -163,7 +162,7 @@ public class SolicitudDeshabilitacionRepository {
     }
 
     public int cancelarCorreccion(int correccionId, int actorId) {
-        return jdbc.update("""
+        return jpa.update("""
                 UPDATE public.solicitud_correccion
                 SET estado_solicitud='Cancelada'::public.correccion_estado,
                     id_funcionario_aprueba=?,fecha_respuesta=NOW()
@@ -172,14 +171,14 @@ public class SolicitudDeshabilitacionRepository {
     }
 
     public int quitarRelacionesJefatura(int jefeId) {
-        return jdbc.update("""
+        return jpa.update("""
                 UPDATE public.funcionario SET id_jefe_directo=NULL,fecha_actualizacion=NOW()
                 WHERE id_jefe_directo=?
                 """,jefeId);
     }
 
     public List<String> solicitudesRelacionadas(String rutNormalizado, int solicitudActual) {
-        return jdbc.query("""
+        return jpa.query("""
                 SELECT codigo_solicitud || ' · ' || estado_solicitud::text
                 FROM public.solicitud_ficha
                 WHERE id_solicitud<>? AND tipo_solicitud='Deshabilitacion'::public.solicitud_ficha_tipo
@@ -192,7 +191,7 @@ public class SolicitudDeshabilitacionRepository {
     }
 
     public int devolverEstadoOperativo(int funcionarioId, int responsableId) {
-        return jdbc.update("""
+        return jpa.update("""
                 UPDATE public.funcionario SET estado_operativo='Desactivado'::public.funcionario_estado_operativo,
                     fecha_actualizacion=NOW()
                 WHERE id_funcionario=? AND estado_operativo='Activo'::public.funcionario_estado_operativo
@@ -200,7 +199,7 @@ public class SolicitudDeshabilitacionRepository {
     }
 
     public int deshabilitarAccesos(int funcionarioId, int responsableId) {
-        return jdbc.update("""
+        return jpa.update("""
                 UPDATE public.acceso_funcionario SET estado_acceso='Deshabilitado'::public.acceso_estado,
                     id_funcionario_ti_registro=?,fecha_actualizacion=NOW()
                 WHERE id_funcionario=? AND estado_acceso='Habilitado'::public.acceso_estado
@@ -208,7 +207,7 @@ public class SolicitudDeshabilitacionRepository {
     }
 
     public int deshabilitarGrupos(int funcionarioId) {
-        return jdbc.update("""
+        return jpa.update("""
                 UPDATE public.funcionario_grupo_correo SET estado='Deshabilitado'::public.acceso_estado,
                     fecha_actualizacion=NOW()
                 WHERE id_funcionario=? AND estado='Habilitado'::public.acceso_estado
@@ -216,7 +215,7 @@ public class SolicitudDeshabilitacionRepository {
     }
 
     public AuditoriaRow insertarAuditoria(int solicitudId,int funcionarioId,int responsableId,String resumen) {
-        return jdbc.queryForObject("""
+        return jpa.queryForObject("""
                 INSERT INTO public.auditoria_ficha(id_solicitud,id_funcionario,id_funcionario_ti_registro,
                     accion_realizada,resumen_cambios)
                 VALUES (?, ?, ?, 'Aprobacion_Deshabilitacion'::public.auditoria_ficha_accion, CAST(? AS jsonb))
@@ -226,7 +225,7 @@ public class SolicitudDeshabilitacionRepository {
     }
 
     public int marcarProcesada(int solicitudId) {
-        return jdbc.update("UPDATE public.solicitud_ficha SET estado_solicitud='Procesada'::public.solicitud_ficha_estado WHERE id_solicitud=? AND estado_solicitud IN ('Recibida'::public.solicitud_ficha_estado,'Pendiente'::public.solicitud_ficha_estado,'En Proceso'::public.solicitud_ficha_estado)",solicitudId);
+        return jpa.update("UPDATE public.solicitud_ficha SET estado_solicitud='Procesada'::public.solicitud_ficha_estado WHERE id_solicitud=? AND estado_solicitud IN ('Recibida'::public.solicitud_ficha_estado,'Pendiente'::public.solicitud_ficha_estado,'En Proceso'::public.solicitud_ficha_estado)",solicitudId);
     }
 
     public record SolicitudRow(int id,String codigo,String tipo,String estado,OffsetDateTime recepcion,String json) {}

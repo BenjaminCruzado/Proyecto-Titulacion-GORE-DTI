@@ -11,6 +11,8 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import cl.gorearaucania.dti.modules.soporte.gmail.SupportGmailProperties;
+import cl.gorearaucania.dti.common.persistence.JpaQueryExecutor;
+import cl.gorearaucania.dti.common.persistence.JpaQueryExecutorTestFactory;
 import cl.gorearaucania.dti.modules.soporte.gmail.SupportGmailRepository;
 import cl.gorearaucania.dti.modules.soporte.gmail.SupportGmailService;
 import java.time.Instant;
@@ -40,15 +42,15 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 
 @Testcontainers(disabledWithoutDocker = true)
 class SupportTicketPostgresIntegrationTest {
-    @Container static final PostgreSQLContainer<?> POSTGRES=new PostgreSQLContainer<>("postgres:16-alpine");
+    @Container static final PostgreSQLContainer<?> POSTGRES=new PostgreSQLContainer<>("postgres:18.6-alpine");
     static JdbcTemplate jdbc;static SupportTicketRepository repo;static SupportTicketDashboardRepository dashboardRepo;static TransactionTemplate tx;
-    static DataSource dataSource;static SupportTicketMaintenanceCoordinator coordinator;
+    static DataSource dataSource;static SupportTicketMaintenanceCoordinator coordinator;static JpaQueryExecutor jpa;static JpaQueryExecutorTestFactory.Context jpaContext;static org.springframework.transaction.PlatformTransactionManager transactionManager;
 
     @BeforeAll static void migrateIsolatedDatabase() {
         Flyway.configure().dataSource(POSTGRES.getJdbcUrl(),POSTGRES.getUsername(),POSTGRES.getPassword())
                 .locations("classpath:db/migration").load().migrate();
         DriverManagerDataSource ds=new DriverManagerDataSource(POSTGRES.getJdbcUrl(),POSTGRES.getUsername(),POSTGRES.getPassword());
-        dataSource=ds;jdbc=new JdbcTemplate(ds);repo=new SupportTicketRepository(jdbc);dashboardRepo=new SupportTicketDashboardRepository(jdbc);tx=new TransactionTemplate(new DataSourceTransactionManager(ds));
+        dataSource=ds;jdbc=new JdbcTemplate(ds);jpaContext=JpaQueryExecutorTestFactory.create(ds);jpa=jpaContext.executor();transactionManager=jpaContext.transactionManager();repo=new SupportTicketRepository(jpa);dashboardRepo=new SupportTicketDashboardRepository(jpa);tx=new TransactionTemplate(transactionManager);
         coordinator=new SupportTicketMaintenanceCoordinator(ds);
     }
     @BeforeEach void cleanIsolatedTables() {
@@ -61,7 +63,7 @@ class SupportTicketPostgresIntegrationTest {
         jdbc.update("UPDATE public.funcionario SET primer_nombre='Resolutor' WHERE id_funcionario=?",techTwo);
         int hardware=jdbc.queryForObject("SELECT id_categoria FROM public.categoria_soporte WHERE nombre_categoria='Hardware'",Integer.class);
         int software=jdbc.queryForObject("SELECT id_categoria FROM public.categoria_soporte WHERE nombre_categoria='Software'",Integer.class);
-        var management=new SupportTicketManagementRepository(jdbc);
+        var management=new SupportTicketManagementRepository(jpa);
         long fresh=createDashboardTicket("TK261301","Nuevo","2026-10-05T10:00:00-03:00",techOne,hardware,"Alta",null,management);
         long unclassified=createDashboardTicket("TK261302","Nuevo","2026-10-10T10:00:00-03:00",null,null,null,null,management);
         createDashboardTicket("TK261303","En Progreso","2026-09-30T10:00:00-03:00",techOne,software,"Media",null,management);
@@ -82,10 +84,12 @@ class SupportTicketPostgresIntegrationTest {
         assertEquals(1,result.porPrioridad().stream().filter(x->x.nombre().equals("Sin prioridad")).findFirst().orElseThrow().cantidad());
         assertEquals(1,result.cargaActualPorTecnico().stream().filter(x->x.idFuncionario()!=null&&x.idFuncionario()==techOne).findFirst().orElseThrow().ticketsActivos());
         assertEquals(1,result.cargaActualPorTecnico().stream().filter(x->x.idFuncionario()!=null&&x.idFuncionario()==techTwo).findFirst().orElseThrow().ticketsActivos());
-        assertEquals(2,result.cargaActualPorTecnico().stream().filter(x->x.tipo().equals("SIN_ASIGNACION")).findFirst().orElseThrow().ticketsActivos());
-        assertEquals("Responsable no disponible",result.tiempoPorResponsable().getFirst().nombre());
-        assertNull(result.tiempoPorResponsable().getFirst().horasPromedio());
-        assertEquals(1,result.tiempoPorResponsable().getFirst().ticketsSinFechaAsignacion());
+        assertFalse(result.cargaActualPorTecnico().stream().anyMatch(x->x.tipo().equals("SIN_ASIGNACION")));
+        var unavailableOwner=result.tiempoPorResponsable().stream()
+                .filter(x->x.nombre().equals("Responsable no disponible")).findFirst().orElseThrow();
+        assertEquals(1,unavailableOwner.tickets());
+        assertNull(unavailableOwner.horasPromedio());
+        assertEquals(1,unavailableOwner.ticketsSinFechaAsignacion());
         assertEquals(1,result.evolucion().stream().filter(x->x.periodo().equals(java.time.LocalDate.parse("2026-10-05"))).findFirst().orElseThrow().solicitudesCreadas());
         assertTrue(result.evolucion().stream().anyMatch(x->x.periodo().equals(java.time.LocalDate.parse("2026-10-25"))&&x.solicitudesResueltas()==1));
     }
@@ -95,11 +99,11 @@ class SupportTicketPostgresIntegrationTest {
         var today=java.time.LocalDate.now(java.time.ZoneId.of("America/Santiago"));
         var now=java.time.OffsetDateTime.now(java.time.ZoneId.of("America/Santiago"))
                 .withHour(12).withMinute(0).withSecond(0).withNano(0);
-        createDashboardTicket("TK261357","Nuevo",now.toString(),staff,null,null,null,new SupportTicketManagementRepository(jdbc));
-        createDashboardTicket("TK261358","En Progreso",now.toString(),staff,null,null,null,new SupportTicketManagementRepository(jdbc));
-        createDashboardTicket("TK261359","Resuelto",now.minusDays(1).toString(),staff,null,null,now.toString(),new SupportTicketManagementRepository(jdbc));
-        createDashboardTicket("TK261360","Descartado",now.toString(),null,null,null,null,new SupportTicketManagementRepository(jdbc));
-        createDashboardTicket("TK261361","En Progreso",now.toString(),null,null,null,null,new SupportTicketManagementRepository(jdbc));
+        createDashboardTicket("TK261357","Nuevo",now.toString(),staff,null,null,null,new SupportTicketManagementRepository(jpa));
+        createDashboardTicket("TK261358","En Progreso",now.toString(),staff,null,null,null,new SupportTicketManagementRepository(jpa));
+        createDashboardTicket("TK261359","Resuelto",now.minusDays(1).toString(),staff,null,null,now.toString(),new SupportTicketManagementRepository(jpa));
+        createDashboardTicket("TK261360","Descartado",now.toString(),null,null,null,null,new SupportTicketManagementRepository(jpa));
+        createDashboardTicket("TK261361","En Progreso",now.toString(),null,null,null,null,new SupportTicketManagementRepository(jpa));
 
         long discarded=captureReviewMessage("discarded-message","DESCARTADO");
         long pending=captureReviewMessage("pending-message","PENDIENTE");
@@ -116,7 +120,7 @@ class SupportTicketPostgresIntegrationTest {
         assertEquals(5,result.kpis().totalTicketsCreados());
         assertEquals(1,result.kpis().correosDescartados());
         assertEquals(1,result.kpis().nuevosCreadosAbiertos());assertEquals(2,result.kpis().creadosEnProceso());assertEquals(1,result.kpis().resueltosEnElPeriodo());
-        assertEquals(1,result.cargaActualPorTecnico().stream().filter(row->row.tipo().equals("SIN_ASIGNACION")).findFirst().orElseThrow().ticketsActivos());
+        assertFalse(result.cargaActualPorTecnico().stream().anyMatch(row->row.tipo().equals("SIN_ASIGNACION")));
         assertEquals(1,result.cargaActualPorTecnico().stream().filter(row->row.tipo().equals("TECNICO")&&row.idFuncionario()==staff).findFirst().orElseThrow().ticketsActivos());
         assertEquals(1,result.cargaActualPorTecnico().stream().filter(row->row.tipo().equals("SIN_TECNICO")).findFirst().orElseThrow().ticketsActivos());
         assertEquals(1,result.evolucion().stream().filter(row->row.periodo().equals(today)).findFirst().orElseThrow().correosDescartados());
@@ -138,7 +142,7 @@ class SupportTicketPostgresIntegrationTest {
         int vanesa=seedFuncionario("JefeDTI","CONTRATA","Activo");
         jdbc.update("UPDATE public.funcionario SET primer_nombre='Juan' WHERE id_funcionario=?",juan);
         jdbc.update("UPDATE public.funcionario SET primer_nombre='Vanesa' WHERE id_funcionario=?",vanesa);
-        var management=new SupportTicketManagementRepository(jdbc);
+        var management=new SupportTicketManagementRepository(jpa);
         var today=java.time.LocalDate.now(java.time.ZoneId.of("America/Santiago"));
         long ticket=createDashboardTicket("TK261355","En Progreso",java.time.OffsetDateTime.now().minusDays(2).toString(),juan,null,null,null,management);
 
@@ -157,8 +161,11 @@ class SupportTicketPostgresIntegrationTest {
         assertEquals(1,row.tickets());
         assertEquals(0,row.ticketsSinFechaAsignacion());
         assertEquals(5.0,row.horasPromedio(),0.05);
-        assertTrue(new SupportTicketDashboardService(dashboardRepo).dashboard(today,today).tiempoPorResponsable().stream()
-                .noneMatch(value->value.nombre().startsWith("Juan")));
+        var juanAverage=new SupportTicketDashboardService(dashboardRepo).dashboard(today,today).tiempoPorResponsable().stream()
+                .filter(value->value.nombre().startsWith("Juan")).findFirst().orElseThrow();
+        assertEquals(0,juanAverage.tickets());
+        assertNull(juanAverage.horasPromedio());
+        assertEquals(0,juanAverage.ticketsSinFechaAsignacion());
         assertEquals(juan,jdbc.queryForObject("SELECT id_funcionario_ti_registro FROM public.bitacora_ticket WHERE id_ticket=? AND tipo_evento='Resolucion'",Integer.class,ticket));
         assertEquals(vanesa,jdbc.queryForObject("SELECT id_funcionario_responsable FROM public.bitacora_ticket WHERE id_ticket=? AND tipo_evento='Resolucion'",Integer.class,ticket));
 
@@ -169,16 +176,34 @@ class SupportTicketPostgresIntegrationTest {
 
     @Test void ownerAverageExcludesResolutionWithoutTrustworthyAssignmentDateAndReportsItsCount(){
         int actor=seedFuncionario("PersonalDTI","CONTRATA","Activo");
+        int otherActiveTechnician=seedFuncionario("JefeDTI","CONTRATA","Activo");
+        jdbc.update("UPDATE public.funcionario SET primer_nombre='Activo',primer_apellido='Con Registro' WHERE id_funcionario=?",actor);
+        jdbc.update("UPDATE public.funcionario SET primer_nombre='Activo',primer_apellido='Sin Resoluciones' WHERE id_funcionario=?",otherActiveTechnician);
         var today=java.time.LocalDate.now(java.time.ZoneId.of("America/Santiago"));
         long ticket=tx.execute(status->{long id=repo.createTicket("TK261356","requester@example.org","Legacy assignment","thread-legacy-assignment");repo.insertInitialAudit(id);return id;});
         jdbc.update("UPDATE public.ticket_soporte SET estado_ticket='Resuelto',solucion_aplicada='Solución',fecha_resolucion=NOW(),id_funcionario_ti_asignado=?,fecha_asignacion=NULL WHERE id_ticket=?",actor,ticket);
-        new SupportTicketManagementRepository(jdbc).audit(ticket,actor,"Resolucion","En Progreso","Resuelto","Solución","NORMAL","Solución",null);
+        var management=new SupportTicketManagementRepository(jpa);
+        management.auditResolution(ticket,actor,"En Progreso","Resuelto","Sin responsable identificable","NORMAL","Solución",null,null);
 
-        var row=new SupportTicketDashboardService(dashboardRepo).dashboard(today,today).tiempoPorResponsable().stream()
+        long identifiedTicket=tx.execute(status->{long id=repo.createTicket("TK261362","requester@example.org","Identified owner","thread-identified-owner");repo.insertInitialAudit(id);return id;});
+        jdbc.update("UPDATE public.ticket_soporte SET estado_ticket='Resuelto',solucion_aplicada='Solución',fecha_resolucion=NOW(),id_funcionario_ti_asignado=?,fecha_asignacion=NOW()-INTERVAL '3 hours' WHERE id_ticket=?",actor,identifiedTicket);
+        management.auditResolution(identifiedTicket,actor,"En Progreso","Resuelto","Resolución con responsable","NORMAL","Solución",actor,"Activo Con Registro");
+
+        var averages=new SupportTicketDashboardService(dashboardRepo).dashboard(today,today).tiempoPorResponsable();
+        var row=averages.stream()
                 .filter(value->value.nombre().equals("Responsable no disponible")).findFirst().orElseThrow();
         assertEquals(1,row.tickets());
         assertNull(row.horasPromedio());
         assertEquals(1,row.ticketsSinFechaAsignacion());
+        var actorRow=averages.stream().filter(value->value.nombre().equals("Activo Con Registro")).findFirst().orElseThrow();
+        assertEquals(1,actorRow.tickets());
+        assertEquals(3.0,actorRow.horasPromedio(),0.05);
+        assertEquals(0,actorRow.ticketsSinFechaAsignacion());
+        var otherTechnicianRow=averages.stream().filter(value->value.nombre().equals("Activo Sin Resoluciones")).findFirst().orElseThrow();
+        assertEquals(0,otherTechnicianRow.tickets());
+        assertNull(otherTechnicianRow.horasPromedio());
+        assertEquals(0,otherTechnicianRow.ticketsSinFechaAsignacion());
+        assertEquals(2,averages.stream().mapToLong(SupportTicketDashboardDtos.ResolutionAverage::tickets).sum());
     }
 
     private long createDashboardTicket(String code,String state,String createdAt,Integer technician,Integer category,String priority,String resolvedAt,SupportTicketManagementRepository management){
@@ -195,7 +220,7 @@ class SupportTicketPostgresIntegrationTest {
     @Test void v48SeedsCategoriesAndEligibilityExcludesInactiveAndPractitioners(){
         int jefe=seedFuncionario("JefeDTI","CONTRATA","Activo");int personal=seedFuncionario("PersonalDTI","PLANTA","Activo");
         seedFuncionario("Practicante","PRACTICANTE","Activo");seedFuncionario("PersonalDTI","CONTRATA","Desactivado");
-        var management=new SupportTicketManagementRepository(jdbc);
+        var management=new SupportTicketManagementRepository(jpa);
         assertEquals(8,management.categories().size());
         assertTrue(management.technicians().stream().anyMatch(t->t.id()==jefe&&t.role().equals("JefeDTI")));
         assertTrue(management.technicians().stream().anyMatch(t->t.id()==personal&&t.role().equals("PersonalDTI")));
@@ -203,7 +228,7 @@ class SupportTicketPostgresIntegrationTest {
     }
 
     @Test void v53QueueTracksTicketMessagesAndNewestStateGenerationWins(){
-        SupportTicketLabelSyncRepository labels=new SupportTicketLabelSyncRepository(jdbc);
+        SupportTicketLabelSyncRepository labels=new SupportTicketLabelSyncRepository(jpa);
         long conversation=repo.ensureConversation("label-sync-thread");
         repo.capture(conversation,"label-incoming","requester@example.org",null,"support@example.org","","Solicitud",Instant.now(),"Texto");
         long ticket=tx.execute(status->{long id=repo.createTicket("TK261201","requester@example.org","Solicitud","label-sync-thread");repo.insertInitialAudit(id);repo.markConversation(conversation,id,"ASOCIADA",null);return id;});
@@ -221,7 +246,7 @@ class SupportTicketPostgresIntegrationTest {
     }
 
     @Test void resetClearsLabelQueueAndReconciliationButKeepsGmailCredential(){
-        seedResetData();SupportTicketLabelSyncRepository labels=new SupportTicketLabelSyncRepository(jdbc);
+        seedResetData();SupportTicketLabelSyncRepository labels=new SupportTicketLabelSyncRepository(jpa);
         jdbc.update("UPDATE public.ticket_mensaje SET estado='PROCESADO' WHERE gmail_message_id='reset-message'");
         labels.enqueueMessage(jdbc.queryForObject("SELECT id_mensaje FROM public.ticket_mensaje WHERE gmail_message_id='reset-message'",Long.class),"PROCESADO");
         jdbc.update("UPDATE public.ticket_gmail_label_reconciliation SET fase='COMPLETADA',cursor_ticket_id=200,tickets_revisados=1 WHERE id=1");
@@ -233,7 +258,7 @@ class SupportTicketPostgresIntegrationTest {
     }
 
     @Test void initialLabelReconciliationPersistsCursorAndCompletesInBoundedBatches(){
-        SupportTicketLabelSyncRepository labels=new SupportTicketLabelSyncRepository(jdbc);long conversation=repo.ensureConversation("reconciliation-label-thread");
+        SupportTicketLabelSyncRepository labels=new SupportTicketLabelSyncRepository(jpa);long conversation=repo.ensureConversation("reconciliation-label-thread");
         repo.capture(conversation,"reconcile-label-message","p@example.org",null,"support@example.org","","Ayuda",Instant.now(),"Cuerpo");
         repo.capture(conversation,"reconcile-label-message-pending","p@example.org",null,"support@example.org","","Seguimiento",Instant.now().plusSeconds(1),"Seguimiento");
         long ticket=tx.execute(status->{long id=repo.createTicket("TK261201","p@example.org","Ayuda","reconciliation-label-thread");repo.insertInitialAudit(id);repo.markConversation(conversation,id,"ASOCIADA",null);return id;});
@@ -241,7 +266,7 @@ class SupportTicketPostgresIntegrationTest {
         jdbc.update("UPDATE public.ticket_mensaje SET estado='PROCESADO' WHERE gmail_message_id='reconcile-label-message-pending'");
         assertEquals(2,labels.enqueueTicket(ticket,"PROCESADO"));
         jdbc.update("UPDATE public.ticket_mensaje_etiqueta_sync s SET estado='SINCRONIZADA',generacion_aplicada=generacion,fecha_sincronizacion=NOW() FROM public.ticket_mensaje m WHERE s.id_mensaje=m.id_mensaje AND m.gmail_message_id='reconcile-label-message'");
-        var service=new SupportTicketLabelSyncService(labels,mock(SupportGmailService.class),coordinator,new DataSourceTransactionManager(dataSource),jdbc,true,1,120);
+        var service=new SupportTicketLabelSyncService(labels,mock(SupportGmailService.class),coordinator,transactionManager,jpa,true,1,120);
         assertTrue(service.tick());var progress=service.status().reconciliation();assertEquals("EN_CURSO",progress.phase());assertEquals(ticket,progress.cursorTicketId());
         assertEquals(1,progress.ticketsReviewed());assertEquals(2,progress.eligibleMessages());
         assertEquals("PENDIENTE",jdbc.queryForObject("SELECT s.estado FROM public.ticket_mensaje_etiqueta_sync s JOIN public.ticket_mensaje m USING(id_mensaje) WHERE m.gmail_message_id='reconcile-label-message'",String.class));
@@ -252,13 +277,13 @@ class SupportTicketPostgresIntegrationTest {
     }
 
     @Test void labelWorkerMarksAppliedWorkAndRetriesTemporaryGmailFailure(){
-        SupportTicketLabelSyncRepository labels=new SupportTicketLabelSyncRepository(jdbc);long conversation=repo.ensureConversation("label-worker-thread");
+        SupportTicketLabelSyncRepository labels=new SupportTicketLabelSyncRepository(jpa);long conversation=repo.ensureConversation("label-worker-thread");
         repo.capture(conversation,"label-worker-message","p@example.org",null,"support@example.org","","Ayuda",Instant.now(),"Cuerpo");
         long ticket=tx.execute(status->{long id=repo.createTicket("TK261201","p@example.org","Ayuda","label-worker-thread");repo.insertInitialAudit(id);repo.markConversation(conversation,id,"ASOCIADA",null);return id;});
         long message=jdbc.queryForObject("SELECT id_mensaje FROM public.ticket_mensaje WHERE gmail_message_id='label-worker-message'",Long.class);
         jdbc.update("UPDATE public.ticket_mensaje SET estado='PROCESADO' WHERE id_mensaje=?",message);labels.enqueueMessage(message,"PROCESADO");
         jdbc.update("UPDATE public.ticket_gmail_label_reconciliation SET fase='COMPLETADA' WHERE id=1");
-        SupportGmailService gmail=mock(SupportGmailService.class);var service=new SupportTicketLabelSyncService(labels,gmail,coordinator,new DataSourceTransactionManager(dataSource),jdbc,true,5,120);
+        SupportGmailService gmail=mock(SupportGmailService.class);var service=new SupportTicketLabelSyncService(labels,gmail,coordinator,transactionManager,jpa,true,5,120);
         org.mockito.Mockito.doThrow(new org.springframework.web.server.ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE,"Gmail temporalmente fuera de servicio"))
                 .when(gmail).synchronizeThreadLabels("label-worker-thread","PROCESADO");
         assertTrue(service.tick());assertEquals("REINTENTO",jdbc.queryForObject("SELECT estado FROM public.ticket_mensaje_etiqueta_sync WHERE id_mensaje=?",String.class,message));
@@ -273,7 +298,7 @@ class SupportTicketPostgresIntegrationTest {
     }
 
     @Test void threadLabelWorkerCoalescesMessagesAndReopenReplacesResolvedWithProcessed(){
-        SupportTicketLabelSyncRepository labels=new SupportTicketLabelSyncRepository(jdbc);long conversation=repo.ensureConversation("thread-state-sync");
+        SupportTicketLabelSyncRepository labels=new SupportTicketLabelSyncRepository(jpa);long conversation=repo.ensureConversation("thread-state-sync");
         repo.capture(conversation,"thread-state-incoming-1","p@example.org",null,"support@example.org","","Uno",Instant.now(),"Uno");
         repo.capture(conversation,"thread-state-incoming-2","p@example.org",null,"support@example.org","","Dos",Instant.now().plusSeconds(1),"Dos");
         long ticket=tx.execute(status->{long id=repo.createTicket("TK261201","p@example.org","Uno","thread-state-sync");repo.insertInitialAudit(id);repo.markConversation(conversation,id,"ASOCIADA",null);return id;});
@@ -282,7 +307,7 @@ class SupportTicketPostgresIntegrationTest {
         jdbc.update("UPDATE public.ticket_soporte SET estado_ticket='Resuelto',solucion_aplicada='Solución' WHERE id_ticket=?",ticket);
         assertEquals(3,labels.enqueueTicket(ticket,"RESUELTO"));
         jdbc.update("UPDATE public.ticket_gmail_label_reconciliation SET fase='COMPLETADA' WHERE id=1");
-        SupportGmailService gmail=mock(SupportGmailService.class);var service=new SupportTicketLabelSyncService(labels,gmail,coordinator,new DataSourceTransactionManager(dataSource),jdbc,true,5,120);
+        SupportGmailService gmail=mock(SupportGmailService.class);var service=new SupportTicketLabelSyncService(labels,gmail,coordinator,transactionManager,jpa,true,5,120);
         assertTrue(service.tick());verify(gmail).synchronizeThreadLabels("thread-state-sync","RESUELTO");
         assertEquals(3,jdbc.queryForObject("SELECT COUNT(*) FROM public.ticket_mensaje_etiqueta_sync WHERE estado='SINCRONIZADA' AND etiqueta_deseada='RESUELTO' AND generacion_aplicada=generacion",Integer.class));
         assertFalse(service.tick(),"The rest of the per-message rows in the thread are completed by the same Gmail threads.modify call");
@@ -304,12 +329,12 @@ class SupportTicketPostgresIntegrationTest {
         assertEquals("Resuelto",jdbc.queryForObject("SELECT estado_ticket::text FROM public.ticket_soporte WHERE id_ticket=?",String.class,ticket));
         assertEquals("RESUELTO",jdbc.queryForObject("SELECT etiqueta_deseada FROM public.ticket_mensaje_etiqueta_sync s JOIN public.ticket_mensaje m USING(id_mensaje) WHERE m.gmail_message_id='new-reply-to-resolved-ticket'",String.class));
         jdbc.update("UPDATE public.ticket_gmail_label_reconciliation SET fase='COMPLETADA' WHERE id=1");
-        SupportGmailService gmail=mock(SupportGmailService.class);var labels=new SupportTicketLabelSyncService(new SupportTicketLabelSyncRepository(jdbc),gmail,coordinator,new DataSourceTransactionManager(dataSource),jdbc,true,5,120);
+        SupportGmailService gmail=mock(SupportGmailService.class);var labels=new SupportTicketLabelSyncService(new SupportTicketLabelSyncRepository(jpa),gmail,coordinator,transactionManager,jpa,true,5,120);
         assertTrue(labels.tick());verify(gmail).synchronizeThreadLabels("resolved-ticket-new-message-thread","RESUELTO");
     }
 
     @Test void newerTicketStateDuringThreadRequestKeepsLeaseAndAppliesLatestGenerationAfterward(){
-        SupportTicketLabelSyncRepository labels=new SupportTicketLabelSyncRepository(jdbc);long conversation=repo.ensureConversation("thread-generation-fence");
+        SupportTicketLabelSyncRepository labels=new SupportTicketLabelSyncRepository(jpa);long conversation=repo.ensureConversation("thread-generation-fence");
         repo.capture(conversation,"thread-generation-in-1","p@example.org",null,"support@example.org","","Uno",Instant.now(),"Uno");
         repo.capture(conversation,"thread-generation-in-2","p@example.org",null,"support@example.org","","Dos",Instant.now().plusSeconds(1),"Dos");
         long ticket=tx.execute(status->{long id=repo.createTicket("TK261201","p@example.org","Uno","thread-generation-fence");repo.insertInitialAudit(id);repo.markConversation(conversation,id,"ASOCIADA",null);return id;});
@@ -331,7 +356,7 @@ class SupportTicketPostgresIntegrationTest {
     }
 
     @Test void concurrentLabelWorkersClaimDifferentConversationThreadsUsingSkipLocked() throws Exception {
-        SupportTicketLabelSyncRepository labels=new SupportTicketLabelSyncRepository(jdbc);long firstConversation=repo.ensureConversation("label-skip-thread-one"),secondConversation=repo.ensureConversation("label-skip-thread-two");
+        SupportTicketLabelSyncRepository labels=new SupportTicketLabelSyncRepository(jpa);long firstConversation=repo.ensureConversation("label-skip-thread-one"),secondConversation=repo.ensureConversation("label-skip-thread-two");
         repo.capture(firstConversation,"label-skip-one","p@example.org",null,"support@example.org","","Uno",Instant.now(),"Cuerpo");
         repo.capture(secondConversation,"label-skip-two","p@example.org",null,"support@example.org","","Dos",Instant.now().plusSeconds(1),"Cuerpo");
         long ticket=tx.execute(status->{long id=repo.createTicket("TK261201","p@example.org","Uno","label-skip-thread-one");repo.insertInitialAudit(id);repo.markConversation(firstConversation,id,"ASOCIADA",null);repo.markConversation(secondConversation,id,"ASOCIADA",null);return id;});
@@ -350,7 +375,7 @@ class SupportTicketPostgresIntegrationTest {
         long ticket=tx.execute(status->{long id=repo.createTicket("TK261201","p@example.org","Ayuda","review-result-thread");repo.insertInitialAudit(id);repo.markConversation(conversation,id,"ASOCIADA",null);return id;});
         long message=jdbc.queryForObject("SELECT id_mensaje FROM public.ticket_mensaje WHERE gmail_message_id='review-result-message'",Long.class);
         jdbc.update("UPDATE public.ticket_mensaje SET estado='PROCESADO' WHERE id_mensaje=?",message);
-        var labels=new SupportTicketLabelSyncRepository(jdbc);labels.appendReviewEvent(message,"CREAR_TICKET","Varios códigos existentes",null,actor,null,"REVISION_MANUAL","PENDIENTE");
+        var labels=new SupportTicketLabelSyncRepository(jpa);labels.appendReviewEvent(message,"CREAR_TICKET","Varios códigos existentes",null,actor,null,"REVISION_MANUAL","PENDIENTE");
         labels.appendProcessingResult(message,ticket);labels.appendProcessingResult(message,ticket);
         assertEquals(1,jdbc.queryForObject("SELECT COUNT(*) FROM public.ticket_mensaje_revision_evento WHERE id_mensaje=? AND tipo_decision='RESULTADO_PROCESAMIENTO'",Integer.class,message));
         assertEquals(actor,jdbc.queryForObject("SELECT id_funcionario FROM public.ticket_mensaje_revision_evento WHERE id_mensaje=? AND tipo_decision='RESULTADO_PROCESAMIENTO'",Integer.class,message));
@@ -362,8 +387,8 @@ class SupportTicketPostgresIntegrationTest {
         repo.capture(conversation,"manual-review-create-message","outer@example.org","Requester <requester@example.org>","support@example.org","","Original subject",Instant.parse("2026-12-10T10:00:00Z"),"Original full body");
         long message=jdbc.queryForObject("SELECT id_mensaje FROM public.ticket_mensaje WHERE gmail_message_id='manual-review-create-message'",Long.class);
         jdbc.update("UPDATE public.ticket_mensaje SET estado='REVISION_MANUAL',motivo_resultado='Requires human decision' WHERE id_mensaje=?",message);
-        var labels=new SupportTicketLabelSyncRepository(jdbc);var service=new SupportTicketIngestionReviewService(labels,
-                mock(SupportTicketLabelSyncService.class),coordinator,jdbc,repo);
+        var labels=new SupportTicketLabelSyncRepository(jpa);var service=new SupportTicketIngestionReviewService(labels,
+                mock(SupportTicketLabelSyncService.class),coordinator,jpa,repo);
         var result=tx.execute(status->service.createTicket(message,actor,new SupportTicketDtos.ManualTicketCreateRequest("requester@example.org","Edited subject")));
         assertNotNull(result);assertEquals("PROCESADO",result.processingStatus());assertTrue(result.ticketCode().matches("TK[0-9]{4}[0-9]{2,}"));
         long ticket=jdbc.queryForObject("SELECT id_ticket FROM public.ticket_soporte WHERE codigo_ticket=?",Long.class,result.ticketCode());
@@ -384,8 +409,8 @@ class SupportTicketPostgresIntegrationTest {
         repo.capture(conversation,"review-discard-message","requester@example.org",null,"support@example.org","","Noise",Instant.now(),"Body not deleted");
         long message=jdbc.queryForObject("SELECT id_mensaje FROM public.ticket_mensaje WHERE gmail_message_id='review-discard-message'",Long.class);
         jdbc.update("UPDATE public.ticket_mensaje SET estado='REVISION_MANUAL',motivo_resultado='Needs human review' WHERE id_mensaje=?",message);
-        var labels=new SupportTicketLabelSyncRepository(jdbc);var service=new SupportTicketIngestionReviewService(labels,
-                mock(SupportTicketLabelSyncService.class),coordinator,jdbc,repo);
+        var labels=new SupportTicketLabelSyncRepository(jpa);var service=new SupportTicketIngestionReviewService(labels,
+                mock(SupportTicketLabelSyncService.class),coordinator,jpa,repo);
         tx.executeWithoutResult(status->service.decide(message,actor,new SupportTicketDtos.IngestionReviewDecision("DESCARTAR","No corresponde a soporte",null)));
         assertEquals("DESCARTADO",jdbc.queryForObject("SELECT estado FROM public.ticket_mensaje WHERE id_mensaje=?",String.class,message));
         assertEquals("Body not deleted",jdbc.queryForObject("SELECT cuerpo FROM public.ticket_mensaje WHERE id_mensaje=?",String.class,message));
@@ -394,7 +419,7 @@ class SupportTicketPostgresIntegrationTest {
         assertEquals("No corresponde a soporte",jdbc.queryForObject("SELECT comentario FROM public.ticket_mensaje_revision_evento WHERE id_mensaje=? AND tipo_decision='DESCARTAR'",String.class,message));
         assertTrue(jdbc.queryForObject("SELECT descarte_explicito FROM public.ticket_mensaje_revision_evento WHERE id_mensaje=? AND tipo_decision='DESCARTAR'",Boolean.class,message));
         jdbc.update("UPDATE public.ticket_gmail_label_reconciliation SET fase='COMPLETADA' WHERE id=1");
-        SupportGmailService gmail=mock(SupportGmailService.class);var sync=new SupportTicketLabelSyncService(labels,gmail,coordinator,new DataSourceTransactionManager(dataSource),jdbc,true,1,120);
+        SupportGmailService gmail=mock(SupportGmailService.class);var sync=new SupportTicketLabelSyncService(labels,gmail,coordinator,transactionManager,jpa,true,1,120);
         assertTrue(sync.tick());verify(gmail).synchronizeMessageLabels("review-discard-message","DESCARTADO");
         assertEquals("SINCRONIZADA",jdbc.queryForObject("SELECT estado FROM public.ticket_mensaje_etiqueta_sync WHERE id_mensaje=?",String.class,message));
     }
@@ -404,7 +429,7 @@ class SupportTicketPostgresIntegrationTest {
         repo.capture(conversation,"manual-review-race-message","requester@example.org",null,"support@example.org","","Request",Instant.now(),"Body");
         long message=jdbc.queryForObject("SELECT id_mensaje FROM public.ticket_mensaje WHERE gmail_message_id='manual-review-race-message'",Long.class);
         jdbc.update("UPDATE public.ticket_mensaje SET estado='REVISION_MANUAL' WHERE id_mensaje=?",message);
-        var service=new SupportTicketIngestionReviewService(new SupportTicketLabelSyncRepository(jdbc),mock(SupportTicketLabelSyncService.class),coordinator,jdbc,repo);
+        var service=new SupportTicketIngestionReviewService(new SupportTicketLabelSyncRepository(jpa),mock(SupportTicketLabelSyncService.class),coordinator,jpa,repo);
         CountDownLatch start=new CountDownLatch(1);ExecutorService executor=Executors.newFixedThreadPool(2);
         Future<Boolean> first=executor.submit(()->manualCreateAttempt(start,service,message,actor));
         Future<Boolean> second=executor.submit(()->manualCreateAttempt(start,service,message,actor));start.countDown();
@@ -425,9 +450,9 @@ class SupportTicketPostgresIntegrationTest {
         jdbc.update("UPDATE public.funcionario SET correo_institucional='Ana.Perez@GoreAraucania.cl' WHERE id_funcionario=?",requester);
         long conversation=repo.ensureConversation("requester-association-thread");
         repo.capture(conversation,"requester-association-first"," ANA.PEREZ@gorearaucania.cl ",null,"support@gorearaucania.cl","","Solicitud institucional",Instant.parse("2026-12-09T10:00:00Z"),"Cuerpo original");
-        new SupportTicketLabelSyncRepository(jdbc).forceNewTicket(jdbc.queryForObject("SELECT id_mensaje FROM public.ticket_mensaje WHERE gmail_message_id='requester-association-first'",Long.class));
+        new SupportTicketLabelSyncRepository(jpa).forceNewTicket(jdbc.queryForObject("SELECT id_mensaje FROM public.ticket_mensaje WHERE gmail_message_id='requester-association-first'",Long.class));
         var props=new SupportTicketIngestionProperties(true,30000,100,100,5,120,15);
-        var processor=new SupportTicketProcessor(repo,new SupportTicketLabelSyncRepository(jdbc),props,coordinator,new DataSourceTransactionManager(dataSource));
+        var processor=new SupportTicketProcessor(repo,new SupportTicketLabelSyncRepository(jpa),props,coordinator,transactionManager);
         assertEquals(1,processor.processBatch());
         long ticket=jdbc.queryForObject("SELECT id_ticket FROM public.ticket_soporte WHERE asunto='Solicitud institucional'",Long.class);
         assertEquals(requester,jdbc.queryForObject("SELECT id_funcionario_solicitante FROM public.ticket_soporte WHERE id_ticket=?",Integer.class,ticket));
@@ -537,7 +562,7 @@ class SupportTicketPostgresIntegrationTest {
         repo.capture(conversation,"discarded-first-message","person@example.org",null,"support@gorearaucania.cl","","First",Instant.parse("2026-12-10T10:00:00Z"),"Discarded request");
         repo.capture(conversation,"later-pending-message","person@example.org",null,"support@gorearaucania.cl","","Follow-up",Instant.parse("2026-12-10T11:00:00Z"),"New request");
         long discarded=jdbc.queryForObject("SELECT id_mensaje FROM public.ticket_mensaje WHERE gmail_message_id='discarded-first-message'",Long.class);
-        new SupportTicketLabelSyncRepository(jdbc).discardReview(discarded);
+        new SupportTicketLabelSyncRepository(jpa).discardReview(discarded);
         assertEquals(1,processor().processBatch());
         assertEquals("DESCARTADO",jdbc.queryForObject("SELECT estado FROM public.ticket_mensaje WHERE id_mensaje=?",String.class,discarded));
         assertEquals("PROCESADO",jdbc.queryForObject("SELECT estado FROM public.ticket_mensaje WHERE gmail_message_id='later-pending-message'",String.class));
@@ -557,14 +582,14 @@ class SupportTicketPostgresIntegrationTest {
 
     private SupportTicketIngestionService ingestionService(){
         var props=new SupportTicketIngestionProperties(true,30000,20,20,10,120,15);
-        return new SupportTicketIngestionService(mock(SupportGmailService.class),mock(SupportGmailRepository.class),repo,props,coordinator,new DataSourceTransactionManager(dataSource));
+        return new SupportTicketIngestionService(mock(SupportGmailService.class),mock(SupportGmailRepository.class),repo,props,coordinator,transactionManager);
     }
     private SupportGmailService.PendingMessage pending(String id,String thread,String sender,String rfcMessageId,List<String> labels){
         return new SupportGmailService.PendingMessage(id,thread,sender,null,"Solicitud",Instant.now(),Instant.now(),"Cuerpo", "soporte@gorearaucania.cl", "",labels,rfcMessageId,true);
     }
     private SupportTicketProcessor processor(){
         var props=new SupportTicketIngestionProperties(true,30000,20,20,10,120,15);
-        return new SupportTicketProcessor(repo,new SupportTicketLabelSyncRepository(jdbc),props,coordinator,new DataSourceTransactionManager(dataSource));
+        return new SupportTicketProcessor(repo,new SupportTicketLabelSyncRepository(jpa),props,coordinator,transactionManager);
     }
     private void insertOutbox(long ticket,String key,String event,String rfcMessageId,String gmailMessageId){
         jdbc.update("INSERT INTO public.ticket_notificacion_outbox(id_ticket,clave_idempotencia,evento,destinatario,asunto,cuerpo,message_id,gmail_message_id) VALUES (?,?,?,'test@example.org','Aviso','Texto',?,?)",ticket,key,event,rfcMessageId,gmailMessageId);
@@ -608,11 +633,11 @@ class SupportTicketPostgresIntegrationTest {
         int actor=seedFuncionario("JefeDTI","CONTRATA","Activo");
         long ticket=tx.execute(status->{long id=repo.createTicket("TK261238","requester@example.org","Mode history","thread-mode-history");repo.insertInitialAudit(id);
             jdbc.update("UPDATE public.ticket_soporte SET modo_comunicacion='INTERNO' WHERE id_ticket=?",id);
-            var management=new SupportTicketManagementRepository(jdbc);
+            var management=new SupportTicketManagementRepository(jpa);
             management.audit(id,actor,"Asignacion_Tecnico",null,"Técnico Uno",null,"INTERNO",null);
             management.audit(id,actor,"Reasignacion_Tecnico","Técnico Uno","Técnico Dos",null,"INTERNO",null);
             jdbc.update("UPDATE public.ticket_soporte SET modo_comunicacion='NORMAL' WHERE id_ticket=?",id);return id;});
-        var management=new SupportTicketManagementRepository(jdbc);
+        var management=new SupportTicketManagementRepository(jpa);
         var historical=management.historicalEvents(ticket);assertEquals(2,historical.size());
         var facts=management.lockEligibleHistoricalEvents(ticket,historical.stream().map(SupportTicketDtos.HistoricalEvent::id).toList());
         long notification=management.enqueue(ticket,"INFORMACION_HISTORICA","test-historical-notification","requester@example.org",null,"Update","Summary", "thread-mode-history");
@@ -631,7 +656,7 @@ class SupportTicketPostgresIntegrationTest {
 
     @Test void v50KeepsOneCanonicalNormalThreadAndOneReusableInternalThread(){
         long ticket=tx.execute(status->{long id=repo.createTicket("TK261250","requester@example.org","Canonical channels","normal-thread-50");repo.insertInitialAudit(id);return id;});
-        var management=new SupportTicketManagementRepository(jdbc);
+        var management=new SupportTicketManagementRepository(jpa);
         var normal=management.ensureNormalChannel(ticket,"normal-thread-50");
         assertEquals("ACTIVO",normal.status());assertEquals("normal-thread-50",normal.gmailThreadId());
         assertEquals("normal-thread-50",management.lockTicket(ticket).orElseThrow().threadId());
@@ -643,7 +668,7 @@ class SupportTicketPostgresIntegrationTest {
     @Test void timelineCombinesSourcesWithoutDuplicatingSentMessageAndMarksHistoricalOutboxWithoutChannel(){
         int actor=seedFuncionario("PersonalDTI","CONTRATA","Activo");
         long ticket=tx.execute(status->{long id=repo.createTicket("TK261260","requester@example.org","Timeline","timeline-thread");repo.insertInitialAudit(id);
-            var management=new SupportTicketManagementRepository(jdbc);var channel=management.ensureNormalChannel(id,"timeline-thread");
+            var management=new SupportTicketManagementRepository(jpa);var channel=management.ensureNormalChannel(id,"timeline-thread");
             long conversation=channel.conversationId();String time="2026-12-08T10:00:00Z";
             jdbc.update("""
                 INSERT INTO public.ticket_mensaje(gmail_message_id,id_conversacion,remitente_original,asunto,cuerpo,fecha_recepcion,fecha_envio_original,direccion,estado,fecha_captura)
@@ -656,7 +681,7 @@ class SupportTicketPostgresIntegrationTest {
             management.audit(id,actor,"Cambio_Categoria","A","B","Nota interna","INTERNO",null);
             jdbc.update("UPDATE public.bitacora_ticket SET fecha_registro=?::timestamptz WHERE id_ticket=?",time,id);
             return id;});
-        var management=new SupportTicketManagementRepository(jdbc);var first=management.timeline(ticket,0,20);
+        var management=new SupportTicketManagementRepository(jpa);var first=management.timeline(ticket,0,20);
         assertEquals(4,management.timelineCount(ticket));assertEquals(4,first.size());
         assertEquals(List.of("MENSAJE","AUDITORIA","AUDITORIA","NOTIFICACION"),first.stream().map(SupportTicketDtos.TimelineItem::kind).toList());
         var message=first.getFirst();assertEquals("ENVIADA",message.notificationStatus());assertEquals("NORMAL",message.channel());
@@ -667,10 +692,10 @@ class SupportTicketPostgresIntegrationTest {
     @Test void timelinePagesTwentyItemsWithStableOrderWithoutRepeatsOrGaps(){
         int actor=seedFuncionario("PersonalDTI","CONTRATA","Activo");
         long ticket=tx.execute(status->{long id=repo.createTicket("TK261261","requester@example.org","Timeline pages","timeline-pages-thread");repo.insertInitialAudit(id);
-            var management=new SupportTicketManagementRepository(jdbc);
+            var management=new SupportTicketManagementRepository(jpa);
             for(int index=0;index<24;index++)management.audit(id,actor,"Cambio_Categoria",null,"Categoria "+index,"Nota "+index,"NORMAL",null);
             jdbc.update("UPDATE public.bitacora_ticket SET fecha_registro='2026-12-08T10:00:00Z'::timestamptz WHERE id_ticket=?",id);return id;});
-        var management=new SupportTicketManagementRepository(jdbc);var first=management.timeline(ticket,0,20);var second=management.timeline(ticket,1,20);
+        var management=new SupportTicketManagementRepository(jpa);var first=management.timeline(ticket,0,20);var second=management.timeline(ticket,1,20);
         assertEquals(25,management.timelineCount(ticket));assertEquals(20,first.size());assertEquals(5,second.size());
         var ids=new java.util.HashSet<String>(first.stream().map(SupportTicketDtos.TimelineItem::id).toList());
         assertTrue(second.stream().map(SupportTicketDtos.TimelineItem::id).allMatch(ids::add));
@@ -681,17 +706,17 @@ class SupportTicketPostgresIntegrationTest {
 
     @Test void timelineDoesNotSubstituteCaptureTimeWhenOriginalAndReceptionDatesAreMissing(){
         long ticket=tx.execute(status->{long id=repo.createTicket("TK261263","requester@example.org","Missing date","missing-date-thread");repo.insertInitialAudit(id);
-            var channel=new SupportTicketManagementRepository(jdbc).ensureNormalChannel(id,"missing-date-thread");
+            var channel=new SupportTicketManagementRepository(jpa).ensureNormalChannel(id,"missing-date-thread");
             jdbc.update("INSERT INTO public.ticket_mensaje(gmail_message_id,id_conversacion,asunto,cuerpo,estado) VALUES ('missing-dates-message',?,'Asunto','Cuerpo','PROCESADO')",channel.conversationId());
             return id;});
-        var management=new SupportTicketManagementRepository(jdbc);
+        var management=new SupportTicketManagementRepository(jpa);
         assertNull(management.timeline(ticket,0,20).stream().filter(item->item.kind().equals("MENSAJE")).findFirst().orElseThrow().occurredAt());
         assertNull(management.channelMessages(ticket,"NORMAL",0,20).getFirst().sentAt());
     }
 
     @Test void normalAndInternalMessageChannelsPageIndependentlyAtTwentyItems(){
         long ticket=tx.execute(status->{long id=repo.createTicket("TK261262","requester@example.org","Channel pages","normal-pages-thread");repo.insertInitialAudit(id);
-            var management=new SupportTicketManagementRepository(jdbc);var normal=management.ensureNormalChannel(id,"normal-pages-thread");
+            var management=new SupportTicketManagementRepository(jpa);var normal=management.ensureNormalChannel(id,"normal-pages-thread");
             var internal=management.ensureInternalChannel(id);String thread="internal-pages-thread";
             long internalConversation=jdbc.queryForObject("INSERT INTO public.ticket_conversacion_correo(gmail_thread_id,id_ticket,estado,id_canal) VALUES (?,?,'ASOCIADA',?) RETURNING id_conversacion",Long.class,thread,id,internal.id());
             jdbc.update("UPDATE public.ticket_canal_comunicacion SET gmail_thread_id=?,id_conversacion=?,estado='ACTIVO' WHERE id_canal=?",thread,internalConversation,internal.id());
@@ -703,7 +728,7 @@ class SupportTicketPostgresIntegrationTest {
                     ""","channel-page-message-"+index,conversation,"2026-12-08T10:00:00Z");
             }
             return id;});
-        var management=new SupportTicketManagementRepository(jdbc);
+        var management=new SupportTicketManagementRepository(jpa);
         var normalFirst=management.channelMessages(ticket,"NORMAL",0,20);var normalSecond=management.channelMessages(ticket,"NORMAL",1,20);
         var internalFirst=management.channelMessages(ticket,"INTERNO",0,20);
         assertEquals(25,management.channelMessageCount(ticket,"NORMAL"));assertEquals(20,normalFirst.size());assertEquals(5,normalSecond.size());
@@ -714,12 +739,12 @@ class SupportTicketPostgresIntegrationTest {
     @Test void v51DecisionWaitingIsDurableNotDispatchableAndResumesOnceResolved(){
         int actor=seedFuncionario("JefeDTI","CONTRATA","Activo");
         long ticket=tx.execute(status->{long id=repo.createTicket("TK261255","requester@example.org","Chronology gate","normal-thread-v51");repo.insertInitialAudit(id);
-            var management=new SupportTicketManagementRepository(jdbc);var channel=management.ensureNormalChannel(id,"normal-thread-v51");
+            var management=new SupportTicketManagementRepository(jpa);var channel=management.ensureNormalChannel(id,"normal-thread-v51");
             management.audit(id,actor,"Reasignacion_Tecnico","Anterior","Actual",null,"INTERNO",null);
             long event=jdbc.queryForObject("SELECT id_bitacora FROM public.bitacora_ticket WHERE id_ticket=? AND tipo_evento='Reasignacion_Tecnico'",Long.class,id);
             long notification=management.enqueue(id,"RESOLUCION","v51-waiting-notification","requester@example.org",null,"Resolved","Resolution body","normal-thread-v51",channel.id(),"ESPERA_DECISION");
             management.reserveHistoricalEvents(id,List.of(event),notification,actor);return id;});
-        var management=new SupportTicketManagementRepository(jdbc);long waiting=jdbc.queryForObject("SELECT id_notificacion FROM public.ticket_notificacion_outbox WHERE id_ticket=?",Long.class,ticket);
+        var management=new SupportTicketManagementRepository(jpa);long waiting=jdbc.queryForObject("SELECT id_notificacion FROM public.ticket_notificacion_outbox WHERE id_ticket=?",Long.class,ticket);
         assertEquals("ESPERA_DECISION",jdbc.queryForObject("SELECT estado FROM public.ticket_notificacion_outbox WHERE id_notificacion=?",String.class,waiting));
         assertTrue(management.claimNext("worker-v51").isEmpty());
         tx.executeWithoutResult(status->{var decision=management.lockHistoricalDecision(ticket,waiting);assertNotNull(decision);
@@ -731,10 +756,10 @@ class SupportTicketPostgresIntegrationTest {
     @Test void v51PermanentlySupersedesPendingEventsThatWouldFallBehindAnAlreadySentEvent(){
         int actor=seedFuncionario("JefeDTI","CONTRATA","Activo");
         long ticket=tx.execute(status->{long id=repo.createTicket("TK261256","requester@example.org","Out of order","normal-thread-order-v51");repo.insertInitialAudit(id);
-            var management=new SupportTicketManagementRepository(jdbc);management.audit(id,actor,"Asignacion_Tecnico",null,"Uno",null,"INTERNO",null);management.audit(id,actor,"Reasignacion_Tecnico","Uno","Dos",null,"INTERNO",null);
+            var management=new SupportTicketManagementRepository(jpa);management.audit(id,actor,"Asignacion_Tecnico",null,"Uno",null,"INTERNO",null);management.audit(id,actor,"Reasignacion_Tecnico","Uno","Dos",null,"INTERNO",null);
             jdbc.update("UPDATE public.ticket_soporte SET modo_comunicacion='NORMAL' WHERE id_ticket=?",id);return id;});
         List<Long> eventIds=jdbc.query("SELECT id_bitacora FROM public.bitacora_ticket WHERE id_ticket=? AND tipo_evento IN ('Asignacion_Tecnico','Reasignacion_Tecnico') ORDER BY fecha_registro,id_bitacora",(rs,n)->rs.getLong(1),ticket);
-        var management=new SupportTicketManagementRepository(jdbc);long notification=management.enqueue(ticket,"INFORMACION_HISTORICA","v51-later-already-sent","requester@example.org",null,"Update","Later event",null);
+        var management=new SupportTicketManagementRepository(jpa);long notification=management.enqueue(ticket,"INFORMACION_HISTORICA","v51-later-already-sent","requester@example.org",null,"Update","Later event",null);
         management.linkHistoricalEvents(ticket,List.of(eventIds.getLast()),notification,actor);jdbc.update("UPDATE public.ticket_notificacion_outbox SET estado='ENVIADA' WHERE id_notificacion=?",notification);
         assertEquals(1,management.supersedeChronologicallyIneligibleEvents(ticket,null));
         assertEquals("SUPERADO",jdbc.queryForObject("SELECT estado_evento FROM public.ticket_notificacion_historica_evento WHERE id_bitacora=?",String.class,eventIds.getFirst()));
@@ -744,7 +769,7 @@ class SupportTicketPostgresIntegrationTest {
 
     @Test void concurrentInternalChannelCreationUsesUniqueDatabaseRowAndSingleCreator() throws Exception {
         long ticket=tx.execute(status->{long id=repo.createTicket("TK261251","requester@example.org","Channel race","normal-thread-race");repo.insertInitialAudit(id);return id;});
-        var management=new SupportTicketManagementRepository(jdbc);ExecutorService executor=Executors.newFixedThreadPool(2);CountDownLatch start=new CountDownLatch(1);
+        var management=new SupportTicketManagementRepository(jpa);ExecutorService executor=Executors.newFixedThreadPool(2);CountDownLatch start=new CountDownLatch(1);
         Future<SupportTicketManagementRepository.ChannelEnsure> first=executor.submit(()->{await(start);return management.ensureInternalChannel(ticket);});
         Future<SupportTicketManagementRepository.ChannelEnsure> second=executor.submit(()->{await(start);return management.ensureInternalChannel(ticket);});start.countDown();
         try {var a=first.get(10,TimeUnit.SECONDS);var b=second.get(10,TimeUnit.SECONDS);assertEquals(a.id(),b.id());assertEquals(1,(a.created()?1:0)+(b.created()?1:0));}
@@ -754,7 +779,7 @@ class SupportTicketPostgresIntegrationTest {
 
     @Test void knownNormalAndInternalThreadsRemainMappedToTheirOwnChannelOnIngest(){
         long ticket=tx.execute(status->{long id=repo.createTicket("TK261252","requester@example.org","Channel routing","normal-thread-route");repo.insertInitialAudit(id);return id;});
-        var management=new SupportTicketManagementRepository(jdbc);var normal=management.ensureNormalChannel(ticket,"normal-thread-route");
+        var management=new SupportTicketManagementRepository(jpa);var normal=management.ensureNormalChannel(ticket,"normal-thread-route");
         var internal=management.ensureInternalChannel(ticket);
         long internalConversation=jdbc.queryForObject("INSERT INTO public.ticket_conversacion_correo(gmail_thread_id,id_ticket,id_canal,estado) VALUES ('internal-thread-route',?,?,'ASOCIADA') RETURNING id_conversacion",Long.class,ticket,internal.id());
         jdbc.update("UPDATE public.ticket_canal_comunicacion SET gmail_thread_id='internal-thread-route',id_conversacion=?,estado='ACTIVO' WHERE id_canal=?",internalConversation,internal.id());
@@ -766,7 +791,7 @@ class SupportTicketPostgresIntegrationTest {
 
     @Test void internalOutboxWaitsForBootstrapAndKeepsPerChannelOrder(){
         long ticket=tx.execute(status->{long id=repo.createTicket("TK261253","requester@example.org","Outbox order","normal-thread-order");repo.insertInitialAudit(id);return id;});
-        var management=new SupportTicketManagementRepository(jdbc);var channel=management.ensureInternalChannel(ticket);
+        var management=new SupportTicketManagementRepository(jpa);var channel=management.ensureInternalChannel(ticket);
         long bootstrap=management.enqueue(ticket,"INICIALIZACION_INTERNA","boot-order","tech@example.org","soporte@gore.cl","Initial","summary",null,channel.id());
         long next=management.enqueue(ticket,"REASIGNACION","next-order","new-tech@example.org","soporte@gore.cl","Reassigned","update",null,channel.id());
         var first=management.claimNext("worker-a").getFirst();assertEquals(bootstrap,first.id());
@@ -778,7 +803,7 @@ class SupportTicketPostgresIntegrationTest {
 
     @Test void uncertainInternalBootstrapRecoversAcceptedGmailIdsIdempotently(){
         long ticket=tx.execute(status->{long id=repo.createTicket("TK261254","requester@example.org","Recover thread","normal-thread-recover");repo.insertInitialAudit(id);return id;});
-        var management=new SupportTicketManagementRepository(jdbc);var channel=management.ensureInternalChannel(ticket);
+        var management=new SupportTicketManagementRepository(jpa);var channel=management.ensureInternalChannel(ticket);
         long bootstrap=management.enqueue(ticket,"INICIALIZACION_INTERNA","recover-bootstrap","support@example.org",null,"Initial","summary",null,channel.id());
         jdbc.update("UPDATE public.ticket_notificacion_outbox SET estado='RESULTADO_INCIERTO',ultimo_error='response lost' WHERE id_notificacion=?",bootstrap);
         var claimed=management.claimOutboxRecovery(ticket,bootstrap,"recovery-owner");assertNotNull(claimed);assertEquals(bootstrap,claimed.id());
@@ -793,10 +818,10 @@ class SupportTicketPostgresIntegrationTest {
     @Test void concurrentHistoricalSubmissionCreatesOneOutboxAndOnePermanentEventAssociation() throws Exception {
         int actor=seedFuncionario("JefeDTI","CONTRATA","Activo");
         long ticket=tx.execute(status->{long id=repo.createTicket("TK261239","requester@example.org","History concurrency","thread-history-concurrent");repo.insertInitialAudit(id);
-            var management=new SupportTicketManagementRepository(jdbc);management.audit(id,actor,"Reasignacion_Tecnico","Anterior","Actual",null,"INTERNO",null);
+            var management=new SupportTicketManagementRepository(jpa);management.audit(id,actor,"Reasignacion_Tecnico","Anterior","Actual",null,"INTERNO",null);
             jdbc.update("UPDATE public.ticket_soporte SET modo_comunicacion='NORMAL' WHERE id_ticket=?",id);return id;});
         long eventId=jdbc.queryForObject("SELECT id_bitacora FROM public.bitacora_ticket WHERE id_ticket=? AND tipo_evento='Reasignacion_Tecnico'",Long.class,ticket);
-        SupportTicketManagementService service=new SupportTicketManagementService(new SupportTicketManagementRepository(jdbc),new SupportTicketLabelSyncRepository(jdbc),coordinator,jdbc);
+        SupportTicketManagementService service=new SupportTicketManagementService(new SupportTicketManagementRepository(jpa),new SupportTicketLabelSyncRepository(jpa),coordinator,jpa);
         ExecutorService executor=Executors.newFixedThreadPool(2);CountDownLatch start=new CountDownLatch(1);
         Future<SupportTicketDtos.HistoricalNotificationResult> first=executor.submit(()->submitHistoricalOnce(service,ticket,actor,eventId,start));
         Future<SupportTicketDtos.HistoricalNotificationResult> second=executor.submit(()->submitHistoricalOnce(service,ticket,actor,eventId,start));start.countDown();
@@ -812,10 +837,10 @@ class SupportTicketPostgresIntegrationTest {
     @Test void failedHistoricalOutboxCanBeSafelyRequeuedWithoutChangingMessageIdOrEventLinks(){
         int actor=seedFuncionario("JefeDTI","CONTRATA","Activo");
         long ticket=tx.execute(status->{long id=repo.createTicket("TK261240","requester@example.org","Retry history","thread-history-retry");repo.insertInitialAudit(id);
-            var management=new SupportTicketManagementRepository(jdbc);management.audit(id,actor,"Reasignacion_Tecnico","Anterior","Actual",null,"INTERNO",null);
+            var management=new SupportTicketManagementRepository(jpa);management.audit(id,actor,"Reasignacion_Tecnico","Anterior","Actual",null,"INTERNO",null);
             jdbc.update("UPDATE public.ticket_soporte SET modo_comunicacion='NORMAL' WHERE id_ticket=?",id);return id;});
         int eventId=jdbc.queryForObject("SELECT id_bitacora FROM public.bitacora_ticket WHERE id_ticket=? AND tipo_evento='Reasignacion_Tecnico'",Integer.class,ticket);
-        var management=new SupportTicketManagementRepository(jdbc);long notification=management.enqueue(ticket,"INFORMACION_HISTORICA","test-historical-retry","requester@example.org",null,"Update","Summary",null);
+        var management=new SupportTicketManagementRepository(jpa);long notification=management.enqueue(ticket,"INFORMACION_HISTORICA","test-historical-retry","requester@example.org",null,"Update","Summary",null);
         management.linkHistoricalEvents(ticket,List.of((long)eventId),notification,actor);
         jdbc.update("UPDATE public.ticket_notificacion_outbox SET estado='FALLIDA',ultimo_error='Temporal',intentos=2 WHERE id_notificacion=?",notification);
         String messageId=jdbc.queryForObject("SELECT message_id FROM public.ticket_notificacion_outbox WHERE id_notificacion=?",String.class,notification);
@@ -832,7 +857,7 @@ class SupportTicketPostgresIntegrationTest {
         assertEquals(12,jdbc.queryForObject("SELECT horas_maximas_resolucion FROM public.configuracion_sla WHERE prioridad='Media'",Integer.class));
         long id=tx.execute(status->{long ticket=repo.createTicket("TK261229","requester@example.org","Priority","priority-thread");repo.insertInitialAudit(ticket);return ticket;});
         jdbc.update("UPDATE public.ticket_soporte SET id_sla=? WHERE id_ticket=?",media,id);
-        var management=new SupportTicketManagementRepository(jdbc);assertEquals("Media",management.lockTicket(id).orElseThrow().priority());
+        var management=new SupportTicketManagementRepository(jpa);assertEquals("Media",management.lockTicket(id).orElseThrow().priority());
         assertTrue(management.priorityExists("Alta"));management.updatePriority(id,"Alta");
         assertEquals("Alta",management.lockTicket(id).orElseThrow().priority());
         assertEquals(jdbc.queryForObject("SELECT id_sla FROM public.configuracion_sla WHERE prioridad='Alta'",Integer.class),
@@ -859,7 +884,7 @@ class SupportTicketPostgresIntegrationTest {
         long fallbackTicket=tx.execute(status->{long id=repo.createTicket("TK261382","requester@example.org","No received timestamp","assignment-fallback-thread");repo.insertInitialAudit(id);return id;});
         Instant created=jdbc.queryForObject("SELECT fecha_ingreso FROM public.ticket_soporte WHERE id_ticket=?",(rs,n)->rs.getObject(1,java.time.OffsetDateTime.class).toInstant(),fallbackTicket);
 
-        SupportSlaRepository slaRepository=new SupportSlaRepository(jdbc,new tools.jackson.databind.ObjectMapper());
+        SupportSlaRepository slaRepository=new SupportSlaRepository(jpa,new tools.jackson.databind.ObjectMapper());
         var candidates=slaRepository.activeCandidates();
         assertEquals(received,candidates.stream().filter(candidate->candidate.id()==receivedTicket).findFirst().orElseThrow().assignmentStartedAt());
         assertEquals(created,candidates.stream().filter(candidate->candidate.id()==fallbackTicket).findFirst().orElseThrow().assignmentStartedAt());
@@ -868,7 +893,7 @@ class SupportTicketPostgresIntegrationTest {
     @Test void slaSettingsAndAuditCommitTogetherAndRollbackTogether(){
         jdbc.update("INSERT INTO public.configuracion_sla(prioridad,horas_maximas_resolucion) VALUES ('Baja',24),('Media',12),('Alta',8),('Critica',4) ON CONFLICT (prioridad) DO NOTHING");
         int actor=seedFuncionario("PersonalDTI","CONTRATA","Activo");
-        var service=new SupportSlaService(new SupportSlaRepository(jdbc,new tools.jackson.databind.ObjectMapper()));
+        var service=new SupportSlaService(new SupportSlaRepository(jpa,new tools.jackson.databind.ObjectMapper()));
         var first=new SupportSlaDtos.ConfigurationUpdate(3,70,30,15,10,5);
         tx.executeWithoutResult(status->service.update(first,actor));
         assertEquals(1,jdbc.queryForObject("SELECT count(*) FROM public.bitacora_configuracion_sla WHERE id_funcionario=?",Integer.class,actor));
@@ -889,8 +914,8 @@ class SupportTicketPostgresIntegrationTest {
     @Test void rowLockSerializesConcurrentTransitionsAndAuditIsAtomic(){
         int actor=seedFuncionario("JefeDTI","CONTRATA","Activo");
         long ticket=tx.execute(status->{long id=repo.createTicket("TK261231","requester@example.org","Concurrency","thread-concurrent");repo.insertInitialAudit(id);return id;});
-        SupportTicketManagementRepository managementRepo=new SupportTicketManagementRepository(jdbc);
-        SupportTicketManagementService service=new SupportTicketManagementService(managementRepo,new SupportTicketLabelSyncRepository(jdbc),coordinator,jdbc);
+        SupportTicketManagementRepository managementRepo=new SupportTicketManagementRepository(jpa);
+        SupportTicketManagementService service=new SupportTicketManagementService(managementRepo,new SupportTicketLabelSyncRepository(jpa),coordinator,jpa);
         ExecutorService executor=Executors.newFixedThreadPool(2);CountDownLatch start=new CountDownLatch(1);
         Future<Boolean> first=executor.submit(()->transitionOnce(service,ticket,actor,start));
         Future<Boolean> second=executor.submit(()->transitionOnce(service,ticket,actor,start));start.countDown();
@@ -905,7 +930,7 @@ class SupportTicketPostgresIntegrationTest {
         jdbc.execute("CREATE FUNCTION public.fail_support_management_audit() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.tipo_evento='Descarte' THEN RAISE EXCEPTION 'forced management failure'; END IF; RETURN NEW; END $$");
         jdbc.execute("CREATE TRIGGER fail_support_management_audit BEFORE INSERT ON public.bitacora_ticket FOR EACH ROW EXECUTE FUNCTION public.fail_support_management_audit()");
         try {
-            SupportTicketManagementService service=new SupportTicketManagementService(new SupportTicketManagementRepository(jdbc),new SupportTicketLabelSyncRepository(jdbc),coordinator,jdbc);
+            SupportTicketManagementService service=new SupportTicketManagementService(new SupportTicketManagementRepository(jpa),new SupportTicketLabelSyncRepository(jpa),coordinator,jpa);
             assertThrows(RuntimeException.class,()->tx.executeWithoutResult(status->service.transition(ticket,actor,new SupportTicketDtos.StateChange("Descartado","","Descartable"))));
             assertEquals("Nuevo",jdbc.queryForObject("SELECT estado_ticket::text FROM ticket_soporte WHERE id_ticket=?",String.class,ticket));
             assertEquals(1,jdbc.queryForObject("SELECT COUNT(*) FROM bitacora_ticket WHERE id_ticket=?",Integer.class,ticket));
@@ -956,7 +981,7 @@ class SupportTicketPostgresIntegrationTest {
         repo.capture(c1,"cross-1","a@example.org",null,"a@example.org","","Consulta TK261299",Instant.parse("2026-12-09T10:00:00Z"),"Por favor revisar TK261299");
         repo.capture(c2,"cross-2","b@example.org",null,"b@example.org","","Consulta TK261299",Instant.parse("2026-12-09T10:01:00Z"),"Por favor revisar TK261299");
         var props=new SupportTicketIngestionProperties(true,30000,100,100,1,120,15);
-        var processor=new SupportTicketProcessor(repo,new SupportTicketLabelSyncRepository(jdbc),props,coordinator,new DataSourceTransactionManager(dataSource));
+        var processor=new SupportTicketProcessor(repo,new SupportTicketLabelSyncRepository(jpa),props,coordinator,transactionManager);
         ExecutorService executor=Executors.newFixedThreadPool(2);CountDownLatch start=new CountDownLatch(1);
         Future<?> a=executor.submit(()->{await(start);processor.processBatch();});Future<?> b=executor.submit(()->{await(start);processor.processBatch();});start.countDown();a.get(10,TimeUnit.SECONDS);b.get(10,TimeUnit.SECONDS);executor.shutdownNow();
         assertEquals(1,jdbc.queryForObject("SELECT COUNT(*) FROM ticket_soporte WHERE codigo_ticket='TK261299'",Integer.class));
@@ -968,12 +993,12 @@ class SupportTicketPostgresIntegrationTest {
     @Test void failureCreatingAuditRollsBackTicketButKeepsDurableMessageForRetry() {
         long conversation=repo.ensureConversation("thread-failure");
         repo.capture(conversation,"message-failure","person@example.org",null,"person@example.org","","Nuevo",Instant.now(),"Necesito soporte");
-        new SupportTicketLabelSyncRepository(jdbc).forceNewTicket(jdbc.queryForObject("SELECT id_mensaje FROM public.ticket_mensaje WHERE gmail_message_id='message-failure'",Long.class));
+        new SupportTicketLabelSyncRepository(jpa).forceNewTicket(jdbc.queryForObject("SELECT id_mensaje FROM public.ticket_mensaje WHERE gmail_message_id='message-failure'",Long.class));
         jdbc.execute("CREATE FUNCTION public.fail_support_initial_audit() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.nota_comentario='Ticket creado desde correo Gmail.' THEN RAISE EXCEPTION 'forced test failure'; END IF; RETURN NEW; END $$");
         jdbc.execute("CREATE TRIGGER test_fail_support_initial_audit BEFORE INSERT ON public.bitacora_ticket FOR EACH ROW EXECUTE FUNCTION public.fail_support_initial_audit()");
         try {
             var props=new SupportTicketIngestionProperties(true,30000,100,100,1,120,15);
-            var processor=new SupportTicketProcessor(repo,new SupportTicketLabelSyncRepository(jdbc),props,coordinator,new DataSourceTransactionManager(dataSource));
+            var processor=new SupportTicketProcessor(repo,new SupportTicketLabelSyncRepository(jpa),props,coordinator,transactionManager);
             processor.processBatch();
             assertEquals(0,jdbc.queryForObject("SELECT COUNT(*) FROM ticket_soporte",Integer.class));
             assertEquals(0,jdbc.queryForObject("SELECT COUNT(*) FROM bitacora_ticket",Integer.class));
@@ -1026,11 +1051,11 @@ class SupportTicketPostgresIntegrationTest {
             long conversation=repo.ensureConversation("maintenance-"+ingestionEnabled);
             repo.capture(conversation,"maintenance-message-"+ingestionEnabled,"p@example.org",null,"p@example.org","","Ayuda",Instant.now(),"Cuerpo");
             var props=new SupportTicketIngestionProperties(ingestionEnabled,30000,10,10,5,120,15);
-            var processor=new SupportTicketProcessor(repo,new SupportTicketLabelSyncRepository(jdbc),props,coordinator,new DataSourceTransactionManager(dataSource));
+            var processor=new SupportTicketProcessor(repo,new SupportTicketLabelSyncRepository(jpa),props,coordinator,transactionManager);
             CountDownLatch lockHeld=new CountDownLatch(1),releaseLock=new CountDownLatch(1);
             ExecutorService executor=Executors.newSingleThreadExecutor();
             Future<?> resetWindow=executor.submit(()->tx.executeWithoutResult(status->{
-                assertTrue(coordinator.tryWithResetTransactionLock(jdbc));lockHeld.countDown();
+                assertTrue(coordinator.tryWithResetTransactionLock(jpa));lockHeld.countDown();
                 try{assertTrue(releaseLock.await(5,TimeUnit.SECONDS));}catch(InterruptedException ex){Thread.currentThread().interrupt();throw new IllegalStateException(ex);}
             }));
             try {
@@ -1050,9 +1075,9 @@ class SupportTicketPostgresIntegrationTest {
         when(gmail.listPendingPage(null,10)).thenReturn(new SupportGmailService.PendingPage(java.util.List.of(),null));
         var ingestion=new SupportTicketIngestionService(gmail,credentials,repo,
                 new SupportTicketIngestionProperties(true,30000,10,10,5,120,15),coordinator,
-                new DataSourceTransactionManager(dataSource));
+                transactionManager);
         tx.executeWithoutResult(status->{
-            assertTrue(coordinator.tryWithResetTransactionLock(jdbc));
+            assertTrue(coordinator.tryWithResetTransactionLock(jpa));
             assertEquals(0,ingestion.pollOnce());
             verifyNoInteractions(gmail,credentials);
         });
@@ -1138,7 +1163,7 @@ class SupportTicketPostgresIntegrationTest {
                 """,new byte[]{1,2,3});
         long ticket=tx.execute(status->{long id=repo.createTicket("TK261201","requester@example.org","Reset test","reset-thread");repo.insertInitialAudit(id);return id;});
         long conversation=repo.ensureConversation("reset-thread");
-        var management=new SupportTicketManagementRepository(jdbc);var normal=management.ensureNormalChannel(ticket,"reset-thread");
+        var management=new SupportTicketManagementRepository(jpa);var normal=management.ensureNormalChannel(ticket,"reset-thread");
         assertEquals(conversation,normal.conversationId());
         var internal=management.ensureInternalChannel(ticket);
         management.enqueue(ticket,"INICIALIZACION_INTERNA","reset-internal-bootstrap","support@example.org",null,"Internal summary","safe summary",null,internal.id());
@@ -1152,7 +1177,7 @@ class SupportTicketPostgresIntegrationTest {
 
     private SupportTicketResetService resetService(boolean enabled,String... profiles) {
         StandardEnvironment environment=new StandardEnvironment();environment.setActiveProfiles(profiles);
-        return new SupportTicketResetService(jdbc,environment,coordinator,new SupportTicketLabelSyncRepository(jdbc),new DataSourceTransactionManager(dataSource),enabled);
+        return new SupportTicketResetService(jpa,environment,coordinator,new SupportTicketLabelSyncRepository(jpa),transactionManager,enabled);
     }
 
     private int seedFuncionario(String role,String link,String status){

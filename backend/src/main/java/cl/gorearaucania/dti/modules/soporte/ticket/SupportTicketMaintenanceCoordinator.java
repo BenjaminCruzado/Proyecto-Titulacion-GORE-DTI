@@ -8,7 +8,7 @@ import java.util.Optional;
 import java.util.function.Supplier;
 import javax.sql.DataSource;
 import org.springframework.dao.DataAccessResourceFailureException;
-import org.springframework.jdbc.core.JdbcTemplate;
+import cl.gorearaucania.dti.common.persistence.JpaQueryExecutor;
 import org.springframework.stereotype.Component;
 
 /** PostgreSQL advisory-lock barrier shared by support writers and the destructive test reset. */
@@ -24,7 +24,11 @@ public final class SupportTicketMaintenanceCoordinator {
         this.dataSource = dataSource;
     }
 
-    /** Runs a writer only if it can acquire the shared database lock immediately. */
+    /**
+     * Runs a writer only if it can acquire the shared database lock immediately.
+     * This session advisory lock intentionally retains one JDBC connection through the callback.
+     * A transaction-scoped JPA lock cannot replace it because the lock must span the complete callback.
+     */
     public <T> Attempt<T> tryWithWriterLock(Supplier<T> operation) {
         int depth = sharedLockDepth.get();
         if (depth > 0) {
@@ -50,15 +54,15 @@ public final class SupportTicketMaintenanceCoordinator {
     }
 
     /** Attempts the exclusive lock inside the reset transaction; rollback/commit release it automatically. */
-    public boolean tryWithResetTransactionLock(JdbcTemplate jdbc) {
-        Boolean acquired = jdbc.queryForObject("SELECT pg_try_advisory_xact_lock(?, ?)", Boolean.class,
+    public boolean tryWithResetTransactionLock(JpaQueryExecutor jpa) {
+        Boolean acquired = jpa.queryForObject("SELECT pg_try_advisory_xact_lock(?, ?)", Boolean.class,
                 LOCK_NAMESPACE, LOCK_RESOURCE);
         return Boolean.TRUE.equals(acquired);
     }
 
     /** Transaction-scoped shared fence for mutations that enqueue label generations. */
-    public boolean tryWithWriterTransactionLock(JdbcTemplate jdbc) {
-        Boolean acquired=jdbc.queryForObject("SELECT pg_try_advisory_xact_lock_shared(?, ?)",Boolean.class,
+    public boolean tryWithWriterTransactionLock(JpaQueryExecutor jpa) {
+        Boolean acquired=jpa.queryForObject("SELECT pg_try_advisory_xact_lock_shared(?, ?)",Boolean.class,
                 LOCK_NAMESPACE,LOCK_RESOURCE);
         return Boolean.TRUE.equals(acquired);
     }

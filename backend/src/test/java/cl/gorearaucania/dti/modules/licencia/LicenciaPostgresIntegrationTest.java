@@ -186,7 +186,7 @@ class LicenciaPostgresIntegrationTest {
     }
 
     @Test void flywayHasCreatedTheCurrentSchemaWithoutHibernateDdl() {
-        assertEquals(59, jdbc.queryForObject("SELECT max(version::integer) FROM public.flyway_schema_history WHERE success", Integer.class));
+        assertEquals(60, jdbc.queryForObject("SELECT max(version::integer) FROM public.flyway_schema_history WHERE success", Integer.class));
         assertEquals(3, jdbc.queryForObject("""
                 SELECT count(*) FROM information_schema.tables
                 WHERE table_schema='public' AND table_name IN ('proveedor','licencia_suscripcion','historial_licencia')

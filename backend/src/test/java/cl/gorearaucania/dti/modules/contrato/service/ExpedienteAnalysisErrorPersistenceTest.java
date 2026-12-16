@@ -6,16 +6,16 @@ import static org.mockito.Mockito.*;
 import java.time.Instant;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
-import org.springframework.jdbc.core.JdbcTemplate;
+import cl.gorearaucania.dti.modules.contrato.repository.JpaNativeQueryExecutor;
 import org.springframework.transaction.support.TransactionTemplate;
 import tools.jackson.databind.ObjectMapper;
 
 class ExpedienteAnalysisErrorPersistenceTest {
-    @Test void convertsInstantToExplicitUtcJdbcTimestampWithoutUsingMachineZone() {
+    @Test void convertsInstantToExplicitUtcOffsetDateTimeWithoutUsingMachineZone() {
         var instant=Instant.parse("2026-11-27T18:19:52.786Z");
         assertEquals(java.time.OffsetDateTime.parse("2026-11-27T18:19:52.786Z"),
-                ExpedienteAnalysisErrorStore.jdbcTimestamp(instant));
-        assertNull(ExpedienteAnalysisErrorStore.jdbcTimestamp(null));
+                ExpedienteAnalysisErrorStore.jpaTimestamp(instant));
+        assertNull(ExpedienteAnalysisErrorStore.jpaTimestamp(null));
     }
 
     @Test void doesNotAppendTheSameProviderFailureAgainFromTheGlobalCatch() {
@@ -25,11 +25,11 @@ class ExpedienteAnalysisErrorPersistenceTest {
     }
 
     @Test void failureToPersistAnErrorEventDoesNotReplaceTheOriginalFailureOrEscapeTheGuard() {
-        var jdbc=mock(JdbcTemplate.class);
+        var jpa=mock(JpaNativeQueryExecutor.class);
         var errorStore=mock(ExpedienteAnalysisErrorStore.class);
         doThrow(new org.springframework.dao.DataAccessResourceFailureException("fixture database unavailable"))
                 .when(errorStore).append(any());
-        var service=new ExpedienteAnalysisService(jdbc,mock(GoogleDriveProcessingJobService.class),
+        var service=new ExpedienteAnalysisService(jpa,mock(GoogleDriveProcessingJobService.class),
                 mock(ExpedienteDocumentStore.class),mock(DocumentAiProvider.class),new ObjectMapper(),
                 mock(Modulo3Service.class),mock(TransactionTemplate.class),errorStore);
         var failure=AnalysisErrorCatalog.classify(AnalysisErrorCatalog.Stage.SOLICITUD_PROVEEDOR,

@@ -6,10 +6,10 @@ import static org.mockito.Mockito.mock;
 import java.util.UUID;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.datasource.DataSourceTransactionManager;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.mock.env.MockEnvironment;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -18,6 +18,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 @EnabledIfEnvironmentVariable(named="RFCON_TEST_DB_DISPOSABLE",matches="true")
 class RfconTestDataResetPostgresIntegrationTest {
     private static JdbcTemplate jdbc;
+    private static Modulo3JpaIntegrationSupport jpaSupport;
 
     @BeforeAll static void connectOnlyToDisposableDatabase(){
         String url=System.getenv("RFCON_TEST_JDBC_URL");
@@ -28,8 +29,10 @@ class RfconTestDataResetPostgresIntegrationTest {
         String version=probe.queryForObject("SHOW server_version",String.class);
         if(database==null||!database.toLowerCase().matches(".*(test|integration|disposable|prueba).*"))throw new IllegalStateException("Refusing reset test: database name must identify a disposable database");
         if(version==null||!version.startsWith("18.6"))throw new IllegalStateException("Reset integration tests require PostgreSQL 18.6");
-        Flyway.configure().dataSource(source).locations("classpath:db/migration").load().migrate();jdbc=probe;
+        Flyway.configure().dataSource(source).locations("classpath:db/migration").load().migrate();jdbc=probe;jpaSupport=Modulo3JpaIntegrationSupport.open(source);
     }
+
+    @AfterAll static void closeJpa(){if(jpaSupport!=null)jpaSupport.close();}
 
     @Test void removesWorkDataAndPreservesOfficialTenderContractCatalogsAndFolderReferences(){
         Fixture f=fixture("complete");
@@ -74,7 +77,8 @@ class RfconTestDataResetPostgresIntegrationTest {
 
     @Test void rollsBackAllEarlierDeletesWhenOneDeleteFails(){
         Fixture f=fixture("rollback");
-        jdbc.update("INSERT INTO expediente_analisis_documento(id_analisis,id_documento,estado) SELECT ?,id_documento,'EXTRAIDO' FROM expediente_documento WHERE id_expediente=?",f.analysis,f.expediente);
+        long document=jdbc.queryForObject("INSERT INTO expediente_documento(id_expediente,drive_file_id,nombre,estado) VALUES (?,?,'Rollback fixture.pdf','EXTRAIDO') RETURNING id_documento",Long.class,f.expediente,"FILE-"+f.suffix);
+        jdbc.update("INSERT INTO expediente_analisis_documento(id_analisis,id_documento,estado) VALUES (?,?,'EXTRAIDO')",f.analysis,document);
         String trigger="rfcon_fail_document_delete_"+f.suffix.toLowerCase().replace("-","");
         String function=trigger+"_fn";
         jdbc.execute("CREATE FUNCTION public."+function+"() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'test-only deletion failure'; END $$");
@@ -91,15 +95,16 @@ class RfconTestDataResetPostgresIntegrationTest {
     }
 
     private static ExpedienteTestDataResetService resetService(){
-        var transactions=new TransactionTemplate(new DataSourceTransactionManager(jdbc.getDataSource()));
+        var transactions=jpaSupport.transactionTemplate();
         var environment=new MockEnvironment().withProperty("spring.profiles.active","test");environment.setActiveProfiles("test");
-        return new ExpedienteTestDataResetService(jdbc,environment,mock(GoogleDriveProcessingJobService.class),new ExpedienteMaintenanceGate(),transactions,true);
+        return new ExpedienteTestDataResetService(jpaSupport.queries,environment,mock(GoogleDriveProcessingJobService.class),new ExpedienteMaintenanceGate(),transactions,true);
     }
 
     private static Fixture fixture(String label){
         String suffix=label+"-"+UUID.randomUUID().toString().substring(0,8);
         Integer unit=jdbc.queryForObject("INSERT INTO unidad_organizacional(nombre_unidad_org,tipo_nivel) VALUES (?, 'Departamento') RETURNING id_unidad_org",Integer.class,"Reset " + suffix);
-        Integer employee=jdbc.queryForObject("INSERT INTO funcionario(id_unidad_org,rut,primer_nombre,primer_apellido,correo_institucional,cargo,rol_sistema,vinculo_institucional,estado_operativo,fecha_ingreso) VALUES (?,?,'Test','Reset',?,'Analista','PersonalDTI','CONTRATA','Activo',CURRENT_DATE) RETURNING id_funcionario",Integer.class,unit,"RST"+suffix,suffix+"@example.invalid");
+        String rut=UUID.randomUUID().toString().replace("-", "").substring(0, 9);
+        Integer employee=jdbc.queryForObject("INSERT INTO funcionario(id_unidad_org,rut,primer_nombre,primer_apellido,correo_institucional,cargo,rol_sistema,vinculo_institucional,estado_operativo,fecha_ingreso) VALUES (?,?,'Test','Reset',?,'Analista','PersonalDTI','CONTRATA','Activo',CURRENT_DATE) RETURNING id_funcionario",Integer.class,unit,rut,suffix+"@example.invalid");
         Long expedition=jdbc.queryForObject("INSERT INTO expediente_licitacion(drive_folder_id,url_expediente,nombre,id_funcionario_registro,id_sincronizacion_actual,sincronizacion_completa) VALUES (?,?,?, ?,?,TRUE) RETURNING id_expediente",Long.class,"FOLDER-"+suffix,"https://drive.google.com/drive/folders/FOLDER-"+suffix,"Reset " + suffix,employee,UUID.randomUUID());
         Integer status=jdbc.queryForObject("INSERT INTO cat_estado_licitacion(nombre_estado,orden_flujo) VALUES (?,1) RETURNING id_estado_licitacion",Integer.class,"Reset " + suffix);
         Integer contractType=jdbc.queryForObject("INSERT INTO cat_tipo_contrato(nombre_tipo,activo) VALUES (?,TRUE) RETURNING id_tipo_contrato",Integer.class,"Reset " + suffix);

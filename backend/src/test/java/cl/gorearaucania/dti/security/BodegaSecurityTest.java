@@ -116,7 +116,7 @@ class BodegaSecurityTest {
     @Import(SecurityConfiguration.class)
     static class TestConfiguration {
         @Bean FuncionarioUserDetailsService funcionarioUserDetailsService() { return org.mockito.Mockito.mock(FuncionarioUserDetailsService.class); }
-        @Bean CurrentRoleFilter currentRoleFilter() { return new CurrentRoleFilter(org.mockito.Mockito.mock(JdbcTemplate.class)); }
+        @Bean CurrentRoleFilter currentRoleFilter() { return new CurrentRoleFilter(org.mockito.Mockito.mock(cl.gorearaucania.dti.security.CurrentFuncionarioRoleService.class)); }
         @Bean TestController testController() { return new TestController(); }
     }
 

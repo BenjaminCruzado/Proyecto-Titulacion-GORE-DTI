@@ -7,19 +7,19 @@ import static org.mockito.Mockito.verifyNoInteractions;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
-import org.springframework.jdbc.core.JdbcTemplate;
+import cl.gorearaucania.dti.modules.contrato.repository.JpaNativeQueryExecutor;
 import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.ObjectMapper;
 
 class ExpedienteExtractionServiceTest {
     @Test void rejectsUnboundedOrInvalidSegmentsBeforeQueryingTheDatabase() {
-        JdbcTemplate jdbc = mock(JdbcTemplate.class);
-        var service = new ExpedienteExtractionService(jdbc, new ObjectMapper());
+        JpaNativeQueryExecutor jpa = mock(JpaNativeQueryExecutor.class);
+        var service = new ExpedienteExtractionService(jpa, new ObjectMapper());
 
         ResponseStatusException error = assertThrows(ResponseStatusException.class,
                 () -> service.get(7, "folder", "file", 0, 11, 0, 20_001));
 
         assertEquals(HttpStatus.BAD_REQUEST, error.getStatusCode());
-        verifyNoInteractions(jdbc);
+        verifyNoInteractions(jpa);
     }
 }

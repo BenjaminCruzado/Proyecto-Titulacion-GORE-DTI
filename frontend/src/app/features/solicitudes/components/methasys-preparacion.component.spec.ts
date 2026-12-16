@@ -9,12 +9,12 @@ describe('MethasysPreparacionComponent: perfiles por funcionario de referencia',
     correoInstitucional: 'ana@example.cl', unidad: { nombre: 'DTI' }, codigoMethasys: null, pisoUbicacion: null, estadoOperativo: 'Activo' };
   let consulta: Subject<any>;
   let endpoint: { listarPerfilesHabilitados: ReturnType<typeof vi.fn> };
-  let directorio: { buscarFuncionarios: ReturnType<typeof vi.fn>; listarPerfilesMethasys: ReturnType<typeof vi.fn> };
+  let directorio: { buscarCoincidenciasJefatura: ReturnType<typeof vi.fn>; listarPerfilesMethasys: ReturnType<typeof vi.fn> };
 
   beforeEach(() => {
     consulta = new Subject();
     endpoint = { listarPerfilesHabilitados: vi.fn(() => consulta) };
-    directorio = { buscarFuncionarios: vi.fn(() => of({ contenido: [funcionario], totalPaginas: 1 })),
+    directorio = { buscarCoincidenciasJefatura: vi.fn(() => of({ contenido: [funcionario], totalPaginas: 1 })),
       listarPerfilesMethasys: vi.fn(() => of([])) };
     TestBed.configureTestingModule({ imports: [MethasysPreparacionComponent], providers: [
       { provide: MethasysSolicitudApiService, useValue: endpoint },
@@ -76,6 +76,37 @@ describe('MethasysPreparacionComponent: perfiles por funcionario de referencia',
     expect(c.valorAppscriptReferencia()).toBe('Ana Prueba');
     c.elegirFuncionario({ ...funcionario, id: 8, nombreCompleto: 'Otra Persona' } as any);
     expect(c.estadoReferenciaAppscript()).toBe('Editado');
+    fixture.destroy();
+  });
+
+  it('busca por nombre parcial como el directorio y carga perfiles al seleccionar una coincidencia', () => {
+    const benjamin = { ...funcionario, id: 20, rut: '20354384-0', nombreCompleto: 'Benjamín Jared Cruzado Fuentes' };
+    const otro = { ...funcionario, id: 21, rut: '99000012-3', nombreCompleto: 'Benjamín Araya Lagos' };
+    directorio.buscarCoincidenciasJefatura.mockReturnValue(of({ contenido: [benjamin, otro], totalPaginas: 1 }));
+
+    const fixture = TestBed.createComponent(MethasysPreparacionComponent);
+    const c = fixture.componentInstance;
+    fixture.componentRef.setInput('payload', { methasysSolicitado: true });
+    fixture.componentRef.setInput('modoHabilitacion', true);
+    fixture.detectChanges();
+
+    vi.useFakeTimers();
+    c.escribirBusqueda('benjamin');
+    vi.advanceTimersByTime(300);
+
+    expect(directorio.buscarCoincidenciasJefatura).toHaveBeenCalledWith('benjamin', 0, 100);
+    expect(c.resultados().map((item) => item.nombreCompleto)).toEqual([
+      'Benjamín Jared Cruzado Fuentes', 'Benjamín Araya Lagos',
+    ]);
+
+    c.escribirBusqueda('benjamin cruzado');
+    vi.advanceTimersByTime(300);
+    expect(c.resultados().map((item) => item.nombreCompleto)).toEqual(['Benjamín Jared Cruzado Fuentes']);
+
+    c.elegirFuncionario(c.resultados()[0]);
+    expect(endpoint.listarPerfilesHabilitados).toHaveBeenCalledWith(20);
+    expect(c.textoBusqueda()).toBe('Benjamín Jared Cruzado Fuentes · DTI');
+    vi.useRealTimers();
     fixture.destroy();
   });
 

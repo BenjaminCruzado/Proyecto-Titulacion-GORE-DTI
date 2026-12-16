@@ -2,20 +2,20 @@ package cl.gorearaucania.dti.modules.activo.repository;
 
 import java.time.OffsetDateTime;
 import java.util.List;
-import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.core.RowMapper;
+import cl.gorearaucania.dti.modules.activo.repository.ActivoJpaQuery;
+import cl.gorearaucania.dti.modules.activo.repository.ActivoJpaQuery.RowMapper;
 import org.springframework.stereotype.Repository;
 
 @Repository
 public class HistorialEquipamientoRepository {
-    private final JdbcTemplate jdbc;
+    private final ActivoJpaQuery jpa;
 
-    public HistorialEquipamientoRepository(JdbcTemplate jdbc) {
-        this.jdbc = jdbc;
+    public HistorialEquipamientoRepository(ActivoJpaQuery jpa) {
+        this.jpa = jpa;
     }
 
     public long contarEventos(Integer funcionarioId) {
-        Long total = jdbc.queryForObject("""
+        Long total = jpa.queryForObject("""
                 SELECT COUNT(*)
                 FROM public.historial_activo h
                 WHERE h.id_funcionario = ?
@@ -32,7 +32,7 @@ public class HistorialEquipamientoRepository {
     }
 
     public List<EventoRow> listarEventos(Integer funcionarioId, int limit, long offset) {
-        return jdbc.query("""
+        return jpa.query("""
                 SELECT h.id_historial_activo, h.fecha_movimiento,
                        h.tipo_movimiento::text AS tipo_movimiento,
                        CASE WHEN h.tipo_movimiento = 'Ingreso_Bodega'::public.activo_tipo_movimiento

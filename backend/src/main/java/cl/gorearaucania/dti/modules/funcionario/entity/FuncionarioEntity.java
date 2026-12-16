@@ -17,6 +17,8 @@ import java.time.OffsetDateTime;
 @Entity
 @Table(name = "funcionario")
 public class FuncionarioEntity {
+    public enum RolSistema { JefeDTI, PersonalDTI, Practicante }
+    public enum VinculoInstitucional { PLANTA, CONTRATA, HONORARIOS, PRACTICANTE, OTRO }
     public enum EstadoOperativo { Activo, Pendiente, Desactivado }
 
     @Id
@@ -64,23 +66,23 @@ public class FuncionarioEntity {
     @Column(name = "cargo", nullable = false)
     private String cargo;
 
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.NAMED_ENUM)
     @Column(name = "rol_sistema", columnDefinition = "funcionario_rol_sistema")
-    private String rolSistema;
+    private RolSistema rolSistema;
 
     @Column(name = "piso_ubicacion")
     private String pisoUbicacion;
 
-    @Column(name = "vinculo_institucional", nullable = false, columnDefinition = "funcionario_vinculo")
-    private String vinculoInstitucional;
-
-    @Column(name = "estado_operativo", nullable = false, columnDefinition = "funcionario_estado_operativo")
-    private String estadoOperativo;
-
-    // Representación tipada de solo lectura para filtrar correctamente el enum nativo de PostgreSQL.
     @Enumerated(EnumType.STRING)
     @JdbcTypeCode(SqlTypes.NAMED_ENUM)
-    @Column(name = "estado_operativo", nullable = false, columnDefinition = "funcionario_estado_operativo", insertable = false, updatable = false)
-    private EstadoOperativo estadoOperativoTipado;
+    @Column(name = "vinculo_institucional", nullable = false, columnDefinition = "funcionario_vinculo")
+    private VinculoInstitucional vinculoInstitucional;
+
+    @Enumerated(EnumType.STRING)
+    @JdbcTypeCode(SqlTypes.NAMED_ENUM)
+    @Column(name = "estado_operativo", nullable = false, columnDefinition = "funcionario_estado_operativo")
+    private EstadoOperativo estadoOperativo;
 
     @Column(name = "fecha_ingreso")
     private LocalDate fechaIngreso;
@@ -108,10 +110,10 @@ public class FuncionarioEntity {
     public String getPasswordHash() { return passwordHash; }
     public void setPasswordHash(String passwordHash) { this.passwordHash = passwordHash; }
     public String getCargo() { return cargo; }
-    public String getRolSistema() { return rolSistema; }
-    public void setRolSistema(String rolSistema) { this.rolSistema = rolSistema; }
+    public String getRolSistema() { return rolSistema == null ? null : rolSistema.name(); }
+    public void setRolSistema(String rolSistema) { this.rolSistema = rolSistema == null ? null : RolSistema.valueOf(rolSistema); }
     public String getPisoUbicacion() { return pisoUbicacion; }
-    public String getVinculoInstitucional() { return vinculoInstitucional; }
-    public String getEstadoOperativo() { return estadoOperativo; }
+    public String getVinculoInstitucional() { return vinculoInstitucional == null ? null : vinculoInstitucional.name(); }
+    public String getEstadoOperativo() { return estadoOperativo == null ? null : estadoOperativo.name(); }
     public LocalDate getFechaIngreso() { return fechaIngreso; }
 }

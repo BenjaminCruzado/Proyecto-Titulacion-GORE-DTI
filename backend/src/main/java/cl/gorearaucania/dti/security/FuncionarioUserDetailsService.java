@@ -6,24 +6,16 @@ import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
-import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class FuncionarioUserDetailsService implements UserDetailsService {
     private final FuncionarioRepository repository;
-    private final JdbcTemplate jdbc;
-    public FuncionarioUserDetailsService(FuncionarioRepository repository, JdbcTemplate jdbc) { this.repository = repository; this.jdbc = jdbc; }
+    public FuncionarioUserDetailsService(FuncionarioRepository repository) { this.repository = repository; }
 
     @Override
+    @Transactional
     public UserDetails loadUserByUsername(String correo) {
-        jdbc.update("""
-                UPDATE public.funcionario SET rol_sistema=CASE
-                  WHEN id_unidad_org=10 AND vinculo_institucional='PRACTICANTE'::public.funcionario_vinculo THEN 'Practicante'::public.funcionario_rol_sistema
-                  WHEN id_unidad_org=10 AND rol_sistema='JefeDTI'::public.funcionario_rol_sistema THEN 'JefeDTI'::public.funcionario_rol_sistema
-                  WHEN id_unidad_org=10 THEN 'PersonalDTI'::public.funcionario_rol_sistema
-                  ELSE NULL END
-                WHERE lower(btrim(correo_institucional))=lower(btrim(?))
-                """, correo);
         FuncionarioEntity f = repository.findByCorreoInstitucionalIgnoreCase(correo.trim())
                 .orElseThrow(() -> new UsernameNotFoundException("Credenciales inválidas"));
         String role = rolDerivado(f);

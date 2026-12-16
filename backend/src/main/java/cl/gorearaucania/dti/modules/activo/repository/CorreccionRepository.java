@@ -4,28 +4,29 @@ import cl.gorearaucania.dti.modules.activo.dto.CorreccionDtos.SolicitudDto;
 import cl.gorearaucania.dti.modules.activo.dto.CorreccionDtos.PeriodoCustodiaDto;
 import java.time.OffsetDateTime;
 import java.util.List;
-import org.springframework.jdbc.core.JdbcTemplate;
+import cl.gorearaucania.dti.modules.activo.repository.ActivoJpaQuery;
+import cl.gorearaucania.dti.modules.activo.repository.ActivoJpaQuery.RowMapper;
 import org.springframework.stereotype.Repository;
 
 @Repository
 public class CorreccionRepository {
-    private final JdbcTemplate jdbc;
-    public CorreccionRepository(JdbcTemplate jdbc) { this.jdbc = jdbc; }
+    private final ActivoJpaQuery jpa;
+    public CorreccionRepository(ActivoJpaQuery jpa) { this.jpa = jpa; }
 
     public Integer activoIdAsignacion(Integer id) {
-        List<Integer> rows=jdbc.query("SELECT id_activo FROM public.asignacion_activo WHERE id_asignacion=?",
+        List<Integer> rows=jpa.query("SELECT id_activo FROM public.asignacion_activo WHERE id_asignacion=?",
                 (rs,n)->rs.getInt(1),id);
         return rows.isEmpty()?null:rows.getFirst();
     }
     public ReferenciaAsignacion referenciaAsignacion(Integer id) {
-        List<ReferenciaAsignacion> rows=jdbc.query("""
+        List<ReferenciaAsignacion> rows=jpa.query("""
                 SELECT id_asignacion,id_activo,id_funcionario
                 FROM public.asignacion_activo WHERE id_asignacion=?
                 """,(rs,n)->new ReferenciaAsignacion(rs.getInt(1),rs.getInt(2),rs.getInt(3)),id);
         return rows.isEmpty()?null:rows.getFirst();
     }
     public Integer funcionarioDeCorreccion(Integer id) {
-        List<Integer> rows=jdbc.query("""
+        List<Integer> rows=jpa.query("""
                 SELECT aa.id_funcionario FROM public.solicitud_correccion sc
                 JOIN public.asignacion_activo aa ON aa.id_asignacion=sc.id_asignacion
                 WHERE sc.id_correccion=?
@@ -33,14 +34,14 @@ public class CorreccionRepository {
         return rows.isEmpty()?null:rows.getFirst();
     }
     public String bloquearFuncionario(Integer id) {
-        List<String> rows=jdbc.query("""
+        List<String> rows=jpa.query("""
                 SELECT estado_operativo::text FROM public.funcionario
                 WHERE id_funcionario=? FOR UPDATE
                 """,(rs,n)->rs.getString(1),id);
         return rows.isEmpty()?null:rows.getFirst();
     }
     public SolicitudBase bloquearAsignacion(Integer id) {
-        List<SolicitudBase> rows = jdbc.query("""
+        List<SolicitudBase> rows = jpa.query("""
                 SELECT aa.id_asignacion, aa.id_activo, aa.id_funcionario, aa.estado_custodia::text,
                        ai.estado_operativo::text, ai.id_bodega
                 FROM public.asignacion_activo aa
@@ -52,7 +53,7 @@ public class CorreccionRepository {
     }
 
     public boolean tienePendiente(Integer idAsignacion) {
-        Boolean result = jdbc.queryForObject("""
+        Boolean result = jpa.queryForObject("""
                 SELECT EXISTS(SELECT 1 FROM public.solicitud_correccion
                  WHERE id_asignacion=? AND estado_solicitud='Pendiente'::public.correccion_estado)
                 """, Boolean.class, idAsignacion);
@@ -60,7 +61,7 @@ public class CorreccionRepository {
     }
 
     public Integer crearSolicitud(Integer idAsignacion, Integer requester, String motivo) {
-        return jdbc.queryForObject("""
+        return jpa.queryForObject("""
                 INSERT INTO public.solicitud_correccion
                     (id_asignacion,id_funcionario_solicita,estado_solicitud,fecha_solicitud,motivo_correccion)
                 VALUES (?,?,'Pendiente'::public.correccion_estado,NOW(),?) RETURNING id_correccion
@@ -68,7 +69,7 @@ public class CorreccionRepository {
     }
 
     public SolicitudLock bloquearSolicitud(Integer id) {
-        List<SolicitudLock> rows = jdbc.query("""
+        List<SolicitudLock> rows = jpa.query("""
                 SELECT sc.id_correccion, sc.id_asignacion, aa.id_activo, aa.id_funcionario,
                        sc.id_funcionario_solicita, sc.estado_solicitud::text, sc.motivo_correccion
                 FROM public.solicitud_correccion sc
@@ -80,30 +81,30 @@ public class CorreccionRepository {
     }
 
     public void bloquearActivo(Integer id) {
-        jdbc.query("SELECT id_activo FROM public.activo_inventario WHERE id_activo=? FOR UPDATE",
+        jpa.query("SELECT id_activo FROM public.activo_inventario WHERE id_activo=? FOR UPDATE",
                 (rs,n)->rs.getInt(1), id);
     }
     public List<AsignacionActual> asignacionesVigentes(Integer idActivo) {
-        return jdbc.query("""
+        return jpa.query("""
                 SELECT id_asignacion,id_funcionario FROM public.asignacion_activo
                 WHERE id_activo=? AND estado_custodia='Vigente'::public.asignacion_estado_custodia
                 ORDER BY id_asignacion FOR UPDATE
                 """, (rs,n)->new AsignacionActual(rs.getInt(1),rs.getInt(2)), idActivo);
     }
     public int cerrarAdministrativamente(Integer idAsignacion) {
-        return jdbc.update("""
+        return jpa.update("""
                 UPDATE public.asignacion_activo SET estado_custodia='Devuelto'::public.asignacion_estado_custodia
                 WHERE id_asignacion=? AND estado_custodia='Vigente'::public.asignacion_estado_custodia
                 """, idAsignacion);
     }
     public int devolverActivoAStock(Integer idActivo) {
-        return jdbc.update("""
+        return jpa.update("""
                 UPDATE public.activo_inventario SET estado_operativo='Disponible'::public.activo_estado_operativo,
                     id_bodega=NULL WHERE id_activo=? AND estado_operativo='Asignado'::public.activo_estado_operativo
                 """, idActivo);
     }
     public int resolver(Integer id, String estado, Integer actor) {
-        return jdbc.update("""
+        return jpa.update("""
                 UPDATE public.solicitud_correccion
                 SET estado_solicitud=CAST(? AS public.correccion_estado),
                     id_funcionario_aprueba=?, fecha_respuesta=NOW()
@@ -137,7 +138,7 @@ public class CorreccionRepository {
             LEFT JOIN public.funcionario r ON r.id_funcionario=sc.id_funcionario_aprueba
             LEFT JOIN public.historial_activo h ON h.id_correccion=sc.id_correccion
             """;
-    private static final org.springframework.jdbc.core.RowMapper<SolicitudDto> MAPPER = (rs,n)->new SolicitudDto(
+    private static final RowMapper<SolicitudDto> MAPPER = (rs,n)->new SolicitudDto(
             rs.getInt("id_correccion"),rs.getInt("id_asignacion"),rs.getInt("id_activo"),rs.getString("nombre_tipo"),
             rs.getString("categoria"),rs.getString("marca"),rs.getString("modelo"),rs.getString("numero_serie"),
             rs.getString("identificador_visual"),rs.getInt("id_funcionario"),rs.getString("funcionario"),rs.getString("rut"),
@@ -146,25 +147,25 @@ public class CorreccionRepository {
             rs.getString("resolutor"),rs.getObject("fecha_respuesta",OffsetDateTime.class),rs.getString("observacion_resolucion"));
 
     public long contar(String estado) {
-        Long n=jdbc.queryForObject("SELECT COUNT(*) FROM public.solicitud_correccion WHERE estado_solicitud=CAST(? AS public.correccion_estado)",Long.class,estado);
+        Long n=jpa.queryForObject("SELECT COUNT(*) FROM public.solicitud_correccion WHERE estado_solicitud=CAST(? AS public.correccion_estado)",Long.class,estado);
         return n==null?0:n;
     }
     public List<SolicitudDto> listar(String estado,int limit,long offset) {
-        return jdbc.query(SELECT+" WHERE sc.estado_solicitud=CAST(? AS public.correccion_estado) ORDER BY sc.fecha_solicitud DESC,sc.id_correccion DESC LIMIT ? OFFSET ?",MAPPER,estado,limit,offset);
+        return jpa.query(SELECT+" WHERE sc.estado_solicitud=CAST(? AS public.correccion_estado) ORDER BY sc.fecha_solicitud DESC,sc.id_correccion DESC LIMIT ? OFFSET ?",MAPPER,estado,limit,offset);
     }
     public SolicitudDto obtener(Integer id) {
-        List<SolicitudDto> rows=jdbc.query(SELECT+" WHERE sc.id_correccion=?",MAPPER,id);
+        List<SolicitudDto> rows=jpa.query(SELECT+" WHERE sc.id_correccion=?",MAPPER,id);
         return rows.isEmpty()?null:rows.getFirst();
     }
     public long contarResueltos() {
-        Long n=jdbc.queryForObject("SELECT COUNT(*) FROM public.solicitud_correccion WHERE estado_solicitud IN ('Aprobada'::public.correccion_estado,'Rechazada'::public.correccion_estado,'Cancelada'::public.correccion_estado)",Long.class);
+        Long n=jpa.queryForObject("SELECT COUNT(*) FROM public.solicitud_correccion WHERE estado_solicitud IN ('Aprobada'::public.correccion_estado,'Rechazada'::public.correccion_estado,'Cancelada'::public.correccion_estado)",Long.class);
         return n==null?0:n;
     }
     public List<SolicitudDto> listarResueltos(int limit,long offset) {
-        return jdbc.query(SELECT+" WHERE sc.estado_solicitud IN ('Aprobada'::public.correccion_estado,'Rechazada'::public.correccion_estado,'Cancelada'::public.correccion_estado) ORDER BY sc.fecha_respuesta DESC NULLS LAST,sc.id_correccion DESC LIMIT ? OFFSET ?",MAPPER,limit,offset);
+        return jpa.query(SELECT+" WHERE sc.estado_solicitud IN ('Aprobada'::public.correccion_estado,'Rechazada'::public.correccion_estado,'Cancelada'::public.correccion_estado) ORDER BY sc.fecha_respuesta DESC NULLS LAST,sc.id_correccion DESC LIMIT ? OFFSET ?",MAPPER,limit,offset);
     }
     public List<PeriodoCustodiaDto> hojaVida(Integer idActivo) {
-        return jdbc.query("""
+        return jpa.query("""
                 SELECT aa.id_asignacion,aa.id_activo,
                        NULLIF(CONCAT_WS(' ',NULLIF(BTRIM(f.primer_nombre),''),NULLIF(BTRIM(f.segundo_nombre),''),
                            NULLIF(BTRIM(f.primer_apellido),''),NULLIF(BTRIM(f.segundo_apellido),'')),'') AS funcionario,
@@ -184,7 +185,7 @@ public class CorreccionRepository {
                 rs.getObject("fecha_termino",OffsetDateTime.class),rs.getBoolean("vigente")),idActivo);
     }
     public String tipoComputador(Integer idActivo) {
-        List<String> rows=jdbc.query("SELECT te.nombre_tipo FROM public.activo_inventario ai JOIN public.tipo_equipo te ON te.id_tipo_equipo=ai.id_tipo_equipo WHERE ai.id_activo=? AND te.requiere_detalle_pc",(rs,n)->rs.getString(1),idActivo);
+        List<String> rows=jpa.query("SELECT te.nombre_tipo FROM public.activo_inventario ai JOIN public.tipo_equipo te ON te.id_tipo_equipo=ai.id_tipo_equipo WHERE ai.id_activo=? AND te.requiere_detalle_pc",(rs,n)->rs.getString(1),idActivo);
         return rows.isEmpty()?null:rows.getFirst();
     }
 

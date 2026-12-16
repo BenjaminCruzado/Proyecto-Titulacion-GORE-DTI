@@ -17,7 +17,7 @@ import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicReference;
-import org.springframework.jdbc.core.JdbcTemplate;
+import cl.gorearaucania.dti.modules.contrato.repository.JpaNativeQueryExecutor;
 import org.springframework.stereotype.Service;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
@@ -39,7 +39,7 @@ import org.slf4j.LoggerFactory;
 @Service
 public class ExpedienteAnalysisService {
     private static final Logger log=LoggerFactory.getLogger(ExpedienteAnalysisService.class);
-    private final JdbcTemplate jdbc;
+    private final JpaNativeQueryExecutor jpa;
     private final GoogleDriveProcessingJobService jobs;
     private final ExpedienteDocumentStore documentStore;
     private final DocumentAiProvider ai;
@@ -63,27 +63,27 @@ public class ExpedienteAnalysisService {
             new ThreadPoolExecutor.AbortPolicy());
 
     @Autowired
-    public ExpedienteAnalysisService(JdbcTemplate jdbc, GoogleDriveProcessingJobService jobs, ExpedienteDocumentStore documentStore,
+    public ExpedienteAnalysisService(JpaNativeQueryExecutor jpa, GoogleDriveProcessingJobService jobs, ExpedienteDocumentStore documentStore,
             DocumentAiProvider ai, ObjectMapper mapper, Modulo3Service modulo3, TransactionTemplate transactions,
             ExpedienteAnalysisErrorStore analysisErrors, ExpedienteMaintenanceGate maintenanceGate,GroqQuotaCoordinator quotaCoordinator) {
-        this.jdbc = jdbc; this.jobs = jobs; this.documentStore=documentStore; this.ai = ai; this.mapper = mapper; this.modulo3=modulo3; this.transactions=transactions;this.analysisErrors=analysisErrors;
+        this.jpa = jpa; this.jobs = jobs; this.documentStore=documentStore; this.ai = ai; this.mapper = mapper; this.modulo3=modulo3; this.transactions=transactions;this.analysisErrors=analysisErrors;
         this.maintenanceGate=maintenanceGate;this.quotaCoordinator=quotaCoordinator;
     }
-    public ExpedienteAnalysisService(JdbcTemplate jdbc,GoogleDriveProcessingJobService jobs,ExpedienteDocumentStore documentStore,DocumentAiProvider ai,ObjectMapper mapper,Modulo3Service modulo3,TransactionTemplate transactions,ExpedienteAnalysisErrorStore analysisErrors,ExpedienteMaintenanceGate maintenanceGate){
-        this(jdbc,jobs,documentStore,ai,mapper,modulo3,transactions,analysisErrors,maintenanceGate,GroqQuotaCoordinator.noop());
+    public ExpedienteAnalysisService(JpaNativeQueryExecutor jpa,GoogleDriveProcessingJobService jobs,ExpedienteDocumentStore documentStore,DocumentAiProvider ai,ObjectMapper mapper,Modulo3Service modulo3,TransactionTemplate transactions,ExpedienteAnalysisErrorStore analysisErrors,ExpedienteMaintenanceGate maintenanceGate){
+        this(jpa,jobs,documentStore,ai,mapper,modulo3,transactions,analysisErrors,maintenanceGate,GroqQuotaCoordinator.noop());
     }
 
-    public ExpedienteAnalysisService(JdbcTemplate jdbc, GoogleDriveProcessingJobService jobs, ExpedienteDocumentStore documentStore,
+    public ExpedienteAnalysisService(JpaNativeQueryExecutor jpa, GoogleDriveProcessingJobService jobs, ExpedienteDocumentStore documentStore,
             DocumentAiProvider ai, ObjectMapper mapper, Modulo3Service modulo3, TransactionTemplate transactions,
             ExpedienteAnalysisErrorStore analysisErrors) {
-        this(jdbc,jobs,documentStore,ai,mapper,modulo3,transactions,analysisErrors,new ExpedienteMaintenanceGate(),GroqQuotaCoordinator.noop());
+        this(jpa,jobs,documentStore,ai,mapper,modulo3,transactions,analysisErrors,new ExpedienteMaintenanceGate(),GroqQuotaCoordinator.noop());
     }
 
     /** A process restart cannot resume a synchronous provider call; release its active-run lock safely. */
     @PostConstruct
     void markInterruptedAnalyses() {
-        jdbc.update("UPDATE expediente_analisis SET estado='ERROR',fecha_fin=NOW(),mensaje_error='El backend se reinició durante el análisis. Vuelve a ejecutar el expediente.' WHERE estado='EN_PROCESO'");
-        jdbc.update("UPDATE expediente_licitacion SET id_analisis_bloqueado=NULL WHERE id_analisis_bloqueado NOT IN (SELECT id_analisis FROM expediente_analisis WHERE estado='EN_PROCESO')");
+        jpa.update("UPDATE expediente_analisis SET estado='ERROR',fecha_fin=NOW(),mensaje_error='El backend se reinició durante el análisis. Vuelve a ejecutar el expediente.' WHERE estado='EN_PROCESO'");
+        jpa.update("UPDATE expediente_licitacion SET id_analisis_bloqueado=NULL WHERE id_analisis_bloqueado NOT IN (SELECT id_analisis FROM expediente_analisis WHERE estado='EN_PROCESO')");
     }
 
     @PreDestroy void stopAnalysisExecutor() { analysisExecutor.shutdownNow(); }
@@ -94,7 +94,7 @@ public class ExpedienteAnalysisService {
         List<ResultadoDocumento> extracted = jobs.analysisDocuments(employeeId, jobId);
         UUID syncId;try{syncId=UUID.fromString(jobId);}catch(IllegalArgumentException e){throw new ResponseStatusException(HttpStatus.CONFLICT,"El snapshot de extracción no es válido; vuelve a procesar la carpeta.");}
         String url = "https://drive.google.com/drive/folders/" + job.carpetaId();
-        Long folderPk = jdbc.queryForObject("""
+        Long folderPk = jpa.queryForObject("""
                 INSERT INTO expediente_licitacion(drive_folder_id,url_expediente,nombre,id_funcionario_registro,ultima_sincronizacion)
                 VALUES (?,?,?,?,NOW()) ON CONFLICT (drive_folder_id,id_funcionario_registro) DO UPDATE
                   SET url_expediente=EXCLUDED.url_expediente,nombre=EXCLUDED.nombre,estado='ACTIVO',ultima_sincronizacion=NOW()
@@ -103,22 +103,22 @@ public class ExpedienteAnalysisService {
         if(!documentStore.isCurrentSync(employeeId,job.carpetaId(),syncId))throw new ResponseStatusException(HttpStatus.CONFLICT,"La sincronización ya no es la vigente o su recorrido fue incompleto. Procesa nuevamente la carpeta.");
         UUID runId = UUID.randomUUID();
         try {
-            jdbc.update("INSERT INTO expediente_analisis(id_analisis,id_expediente,id_funcionario,proveedor_ia,modelo_ia,estado) VALUES (?,?,?, ?,?,'EN_PROCESO')",
+            jpa.update("INSERT INTO expediente_analisis(id_analisis,id_expediente,id_funcionario,proveedor_ia,modelo_ia,estado) VALUES (?,?,?, ?,?,'EN_PROCESO')",
                     runId, folderPk, employeeId, ai.providerId(), ai.modelId());
         } catch (org.springframework.dao.DuplicateKeyException e) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Ya existe un análisis activo para este expediente.");
         }
         if(!documentStore.claimAnalysis(employeeId,job.carpetaId(),syncId,runId)){
-            jdbc.update("UPDATE expediente_analisis SET estado='ERROR',fecha_fin=NOW(),mensaje_error='La sincronización cambió antes de iniciar el análisis.' WHERE id_analisis=?",runId);
+            jpa.update("UPDATE expediente_analisis SET estado='ERROR',fecha_fin=NOW(),mensaje_error='La sincronización cambió antes de iniciar el análisis.' WHERE id_analisis=?",runId);
             recordError(runId,AnalysisErrorCatalog.Stage.VALIDACION_DOCUMENTO,new IllegalStateException("La sincronización dejó de estar vigente antes del análisis."),1,null,null,null,null,null);
             throw new ResponseStatusException(HttpStatus.CONFLICT,"La sincronización cambió o ya hay un análisis para este expediente.");
         }
-        jdbc.update("UPDATE expediente_analisis SET documentos_totales=?,intentos=1 WHERE id_analisis=?",extracted.size(),runId);
+        jpa.update("UPDATE expediente_analisis SET documentos_totales=?,intentos=1 WHERE id_analisis=?",extracted.size(),runId);
         try {
             analysisExecutor.execute(() -> processAnalysis(employeeId, job, new AnalysisSources(List.of(),extracted), folderPk, runId,syncId,1));
         } catch (java.util.concurrent.RejectedExecutionException e) {
             var failure=recordError(runId,AnalysisErrorCatalog.Stage.FINALIZACION,e,1,null,null,null,null,null);
-            jdbc.update("UPDATE expediente_analisis SET estado='ERROR',fecha_fin=NOW(),mensaje_error=? WHERE id_analisis=?",failure.userMessage(),runId);
+            jpa.update("UPDATE expediente_analisis SET estado='ERROR',fecha_fin=NOW(),mensaje_error=? WHERE id_analisis=?",failure.userMessage(),runId);
             documentStore.releaseAnalysis(runId);
             throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,"La cola de análisis está ocupada. Intenta nuevamente.");
         }
@@ -128,8 +128,8 @@ public class ExpedienteAnalysisService {
 
     public AnalysisStarted retry(Integer employeeId, UUID runId) {
       try(var write=maintenanceGate.enterWrite()) {
-        var run=jdbc.query("SELECT a.id_expediente,e.drive_folder_id,e.id_sincronizacion_actual,a.intentos,a.estado,c.cuota_espera_hasta,c.cuota_espera_desconocida FROM expediente_analisis a JOIN expediente_licitacion e USING(id_expediente) LEFT JOIN expediente_analisis_contexto c USING(id_analisis) WHERE a.id_analisis=? AND e.id_funcionario_registro=? AND a.estado IN ('ERROR','PAUSADO_CUOTA') AND a.intentos<5",
-                rs->rs.next()?new Object[]{rs.getLong(1),rs.getString(2),rs.getObject(3,UUID.class),rs.getInt(4),rs.getString(5),rs.getTimestamp(6)==null?null:rs.getTimestamp(6).toInstant(),rs.getBoolean(7)}:null,runId,employeeId);
+        var run=jpa.query("SELECT a.id_expediente,e.drive_folder_id,e.id_sincronizacion_actual,a.intentos,a.estado,c.cuota_espera_hasta,c.cuota_espera_desconocida FROM expediente_analisis a JOIN expediente_licitacion e USING(id_expediente) LEFT JOIN expediente_analisis_contexto c USING(id_analisis) WHERE a.id_analisis=? AND e.id_funcionario_registro=? AND a.estado IN ('ERROR','PAUSADO_CUOTA') AND a.intentos<5",
+                rs->rs.next()?new Object[]{rs.getLong(1),rs.getString(2),rs.getObject(3,UUID.class),rs.getInt(4),rs.getString(5),rs.getInstant(6)==null?null:rs.getInstant(6),rs.getBoolean(7)}:null,runId,employeeId);
         if(run==null)throw new ResponseStatusException(HttpStatus.CONFLICT,"El análisis no está disponible para reintento o alcanzó el máximo de intentos.");
         Long folderPk=(Long)run[0];String folderId=(String)run[1];UUID syncId=(UUID)run[2];int analysisAttempt=((Integer)run[3])+1;
         if("PAUSADO_CUOTA".equals(run[4])&&run[5]!=null&&((Instant)run[5]).isAfter(Instant.now()))throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,"El proveedor aún informa una espera de cuota vigente; los checkpoints se conservan.");
@@ -144,13 +144,13 @@ public class ExpedienteAnalysisService {
             throw new ResponseStatusException(HttpStatus.CONFLICT,"Un documento seleccionado aparece también en una tanda incompleta; se detiene la reanudación para evitar una clasificación duplicada.");
         AnalysisSources sources=new AnalysisSources(selectedForSequential,pendingSelectionBatchDocuments);
         if(!documentStore.claimAnalysis(employeeId,folderId,syncId,runId))throw new ResponseStatusException(HttpStatus.CONFLICT,"La sincronización cambió o ya hay un análisis para este expediente.");
-        int claimed=jdbc.update("UPDATE expediente_analisis SET estado='EN_PROCESO',fecha_fin=NULL,mensaje_error=NULL,intentos=intentos+1,documentos_completados=(SELECT COUNT(*) FROM expediente_analisis_seleccion_documento WHERE id_analisis=? AND estado_analisis='COMPLETADO'),documento_actual=NULL WHERE id_analisis=? AND estado IN ('ERROR','PAUSADO_CUOTA') AND intentos<5",runId,runId);
+        int claimed=jpa.update("UPDATE expediente_analisis SET estado='EN_PROCESO',fecha_fin=NULL,mensaje_error=NULL,intentos=intentos+1,documentos_completados=(SELECT COUNT(*) FROM expediente_analisis_seleccion_documento WHERE id_analisis=? AND estado_analisis='COMPLETADO'),documento_actual=NULL WHERE id_analisis=? AND estado IN ('ERROR','PAUSADO_CUOTA') AND intentos<5",runId,runId);
         if(claimed!=1){documentStore.releaseAnalysis(runId);throw new ResponseStatusException(HttpStatus.CONFLICT,"Otro intento ya está en curso.");}
-        jdbc.update("UPDATE expediente_analisis_contexto SET estado='EN_PROCESO',etapa_actual='RECUPERACION_DOCUMENTOS',cuota_espera_hasta=NULL,cuota_dimension=NULL,cuota_espera_desconocida=FALSE,actualizado_en=NOW() WHERE id_analisis=?",runId);
+        jpa.update("UPDATE expediente_analisis_contexto SET estado='EN_PROCESO',etapa_actual='RECUPERACION_DOCUMENTOS',cuota_espera_hasta=NULL,cuota_dimension=NULL,cuota_espera_desconocida=FALSE,actualizado_en=NOW() WHERE id_analisis=?",runId);
         int sourceCount=sources.selectedForSequential().size()+sources.pendingSelectionBatchDocuments().size();
         var job=new cl.gorearaucania.dti.modules.contrato.dto.GoogleDriveDtos.EstadoTrabajo("retry-"+runId,"COMPLETADO",folderId,"Expediente recuperado",sourceCount,sourceCount,0,100,false,false,false,true,"Reanudando únicamente documentos seleccionados y tandas de selección incompletas desde el snapshot persistido.",Instant.now().toString());
         try{analysisExecutor.execute(()->processAnalysis(employeeId,job,sources,folderPk,runId,syncId,analysisAttempt));}
-        catch(java.util.concurrent.RejectedExecutionException e){var failure=recordError(runId,AnalysisErrorCatalog.Stage.FINALIZACION,e,analysisAttempt,null,null,null,null,null);jdbc.update("UPDATE expediente_analisis SET estado='ERROR',fecha_fin=NOW(),mensaje_error=? WHERE id_analisis=?",failure.userMessage(),runId);documentStore.releaseAnalysis(runId);throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,"La cola de análisis está ocupada. Intenta nuevamente.");}
+        catch(java.util.concurrent.RejectedExecutionException e){var failure=recordError(runId,AnalysisErrorCatalog.Stage.FINALIZACION,e,analysisAttempt,null,null,null,null,null);jpa.update("UPDATE expediente_analisis SET estado='ERROR',fecha_fin=NOW(),mensaje_error=? WHERE id_analisis=?",failure.userMessage(),runId);documentStore.releaseAnalysis(runId);throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS,"La cola de análisis está ocupada. Intenta nuevamente.");}
         return new AnalysisStarted(runId,"EN_PROCESO",sourceCount,0,0,0,0,0);
       }
     }
@@ -180,36 +180,36 @@ public class ExpedienteAnalysisService {
             for (ResultadoDocumento doc : selectionInputs) {
                 currentStage.set(AnalysisErrorCatalog.Stage.VALIDACION_DOCUMENTO);
                 currentDriveFileId.set(doc.id());currentDocumentName.set(safe(doc.nombre()));currentDocumentPk.set(null);
-                jdbc.update("UPDATE expediente_analisis SET documento_actual=? WHERE id_analisis=?",safe(doc.nombre()),runId);
+                jpa.update("UPDATE expediente_analisis SET documento_actual=? WHERE id_analisis=?",safe(doc.nombre()),runId);
                 currentStage.set(AnalysisErrorCatalog.Stage.LECTURA_EXTRACCION);
                 String text = documentText(doc);
                 String hash = sha256(text == null ? "" : text);
-                Long documentPk = jdbc.query("SELECT id_documento FROM expediente_documento WHERE id_expediente=? AND drive_file_id=? AND id_sincronizacion_actual=? AND eliminado=FALSE AND estado_sincronizacion<>'NO_PRESENTE'",
+                Long documentPk = jpa.query("SELECT id_documento FROM expediente_documento WHERE id_expediente=? AND drive_file_id=? AND id_sincronizacion_actual=? AND eliminado=FALSE AND estado_sincronizacion<>'NO_PRESENTE'",
                         rs -> rs.next()?rs.getLong(1):null,folderPk,doc.id(),syncId);
                 if(manifestEnabled)upsertCatalogManifest(runId,doc,documentPk,documentPk==null?"NO_ENVIADO":"CONSIDERADO",null,documentPk==null?"DOCUMENTO_NO_ENCONTRADO":null,documentPk==null?"No existe un documento vigente asociado a este ID en la sincronización.":null,false,null);
                 if(documentPk==null){failed++;continue;}
                 currentDocumentPk.set(documentPk);
-                jdbc.update("INSERT INTO expediente_analisis_documento(id_analisis,id_documento,estado) VALUES (?,?,?) ON CONFLICT DO NOTHING",
+                jpa.update("INSERT INTO expediente_analisis_documento(id_analisis,id_documento,estado) VALUES (?,?,?) ON CONFLICT DO NOTHING",
                         runId, documentPk, doc.estado());
                 boolean hasText = AnalysisContextPlanner.hasUsefulText(text) && !doc.textoTruncado() && !doc.estado().startsWith("ERROR");
-                String previousHash = jdbc.query("SELECT sha256_analizado FROM expediente_documento WHERE id_documento=? AND id_sincronizacion_actual=? AND estado_sincronizacion='PRESENTE' AND eliminado=FALSE",
+                String previousHash = jpa.query("SELECT sha256_analizado FROM expediente_documento WHERE id_documento=? AND id_sincronizacion_actual=? AND estado_sincronizacion='PRESENTE' AND eliminado=FALSE",
                         rs -> rs.next()?rs.getString(1):null,documentPk,syncId);
-                Boolean previouslyAnalyzed = jdbc.query("SELECT sha256_analizado IS NOT NULL FROM expediente_documento WHERE id_documento=? AND id_sincronizacion_actual=? AND estado_sincronizacion='PRESENTE' AND eliminado=FALSE",
+                Boolean previouslyAnalyzed = jpa.query("SELECT sha256_analizado IS NOT NULL FROM expediente_documento WHERE id_documento=? AND id_sincronizacion_actual=? AND estado_sincronizacion='PRESENTE' AND eliminado=FALSE",
                         rs -> rs.next()?rs.getBoolean(1):false,documentPk,syncId);
                 boolean needsAi = IncrementalDocumentPolicy.requiresAnalysis(hash, previousHash,
                         Boolean.TRUE.equals(previouslyAnalyzed), text, doc.textoTruncado(), doc.estado());
                 if (!hasText) { failed++;String reason=doc.mensajeError()!=null?doc.mensajeError():"La extracción persistida no está completa, vigente o no contiene texto alfanumérico útil.";
                     String code=doc.textoTruncado()?"TEXTO_TRUNCADO":doc.estado().startsWith("ERROR")?"ERROR_EXTRACCION":text==null||text.isBlank()?"EXTRACCION_NO_VIGENTE_O_VACIA":"TEXTO_SIN_CONTENIDO_UTIL";
                     String safeManifestDetail=switch(code){case "TEXTO_TRUNCADO"->"La extracción vigente está truncada.";case "ERROR_EXTRACCION"->"La extracción terminó con error.";case "EXTRACCION_NO_VIGENTE_O_VACIA"->"No hay texto extraído vigente utilizable.";default->"No se encontró texto alfanumérico utilizable.";};
-                    jdbc.update("UPDATE expediente_analisis_documento SET motivo_exclusion=?,detalle_exclusion=? WHERE id_analisis=? AND id_documento=?",code,reason,runId,documentPk);
+                    jpa.update("UPDATE expediente_analisis_documento SET motivo_exclusion=?,detalle_exclusion=? WHERE id_analisis=? AND id_documento=?",code,reason,runId,documentPk);
                     if(manifestEnabled)upsertCatalogManifest(runId,doc,documentPk,"NO_ENVIADO",null,code,safeManifestDetail,false,null);
-                    jdbc.update("UPDATE expediente_documento SET estado=?,mensaje_error=? WHERE id_documento=?", doc.estado(), reason, documentPk); continue; }
-                if(!jobs.matchesCurrentDriveEntry(employeeId,job.carpetaId(),syncId,doc.id())){failed++;String detail="No se pudo confirmar la pertenencia del documento a la sincronización vigente.";jdbc.update("UPDATE expediente_analisis_documento SET motivo_exclusion='DOCUMENTO_NO_VIGENTE',detalle_exclusion=? WHERE id_analisis=? AND id_documento=?",detail,runId,documentPk);if(manifestEnabled)upsertCatalogManifest(runId,doc,documentPk,"NO_ENVIADO",null,"DOCUMENTO_NO_VIGENTE",detail,false,null);continue;}
-                if(!documentStore.isCurrentForAnalysis(employeeId,folderPk,syncId,runId,doc,hash)){failed++;String detail="El texto extraído no coincide con la versión o metadatos vigentes en PostgreSQL.";jdbc.update("UPDATE expediente_analisis_documento SET motivo_exclusion='EXTRACCION_NO_VIGENTE',detalle_exclusion=? WHERE id_analisis=? AND id_documento=?",detail,runId,documentPk);if(manifestEnabled)upsertCatalogManifest(runId,doc,documentPk,"NO_ENVIADO",null,"EXTRACCION_NO_VIGENTE",detail,false,null);continue;}
-                jdbc.update("UPDATE expediente_analisis_documento SET motivo_exclusion=NULL,detalle_exclusion=NULL WHERE id_analisis=? AND id_documento=?",runId,documentPk);
+                    jpa.update("UPDATE expediente_documento SET estado=?,mensaje_error=? WHERE id_documento=?", doc.estado(), reason, documentPk); continue; }
+                if(!jobs.matchesCurrentDriveEntry(employeeId,job.carpetaId(),syncId,doc.id())){failed++;String detail="No se pudo confirmar la pertenencia del documento a la sincronización vigente.";jpa.update("UPDATE expediente_analisis_documento SET motivo_exclusion='DOCUMENTO_NO_VIGENTE',detalle_exclusion=? WHERE id_analisis=? AND id_documento=?",detail,runId,documentPk);if(manifestEnabled)upsertCatalogManifest(runId,doc,documentPk,"NO_ENVIADO",null,"DOCUMENTO_NO_VIGENTE",detail,false,null);continue;}
+                if(!documentStore.isCurrentForAnalysis(employeeId,folderPk,syncId,runId,doc,hash)){failed++;String detail="El texto extraído no coincide con la versión o metadatos vigentes en PostgreSQL.";jpa.update("UPDATE expediente_analisis_documento SET motivo_exclusion='EXTRACCION_NO_VIGENTE',detalle_exclusion=? WHERE id_analisis=? AND id_documento=?",detail,runId,documentPk);if(manifestEnabled)upsertCatalogManifest(runId,doc,documentPk,"NO_ENVIADO",null,"EXTRACCION_NO_VIGENTE",detail,false,null);continue;}
+                jpa.update("UPDATE expediente_analisis_documento SET motivo_exclusion=NULL,detalle_exclusion=NULL WHERE id_analisis=? AND id_documento=?",runId,documentPk);
                 validSources.put(doc.id(),doc);
                 candidates.put(doc.id(),new PendingDocument(doc,documentPk,hash,text));
-                if (!needsAi) { unchanged++; reusableFiles.put(doc.id(),hash); jdbc.update("UPDATE expediente_analisis SET documentos_completados=documentos_completados+1 WHERE id_analisis=?",runId); continue; }
+                if (!needsAi) { unchanged++; reusableFiles.put(doc.id(),hash); jpa.update("UPDATE expediente_analisis SET documentos_completados=documentos_completados+1 WHERE id_analisis=?",runId); continue; }
                 if(previousHash==null)added++;else modified++;
                 changed++;
                 pending.add(new PendingDocument(doc,documentPk,hash,text));
@@ -241,7 +241,7 @@ public class ExpedienteAnalysisService {
                 for(PendingDocument item:pending){
                     currentStage.set(AnalysisErrorCatalog.Stage.CONSTRUCCION_CONTEXTO);
                     currentDriveFileId.set(item.doc().id());currentDocumentName.set(safe(item.doc().nombre()));currentDocumentPk.set(item.documentPk());
-                    jdbc.update("UPDATE expediente_analisis SET documento_actual=? WHERE id_analisis=?",safe(item.doc().nombre()),runId);
+                    jpa.update("UPDATE expediente_analisis SET documento_actual=? WHERE id_analisis=?",safe(item.doc().nombre()),runId);
                     persistAnalysisStage(runId,"ANALISIS_SECUENCIAL",item.doc().id());
                     updateSelectionStatus(runId,item.doc().id(),"EN_PROCESO",null);
                     FolderAnalysisConversation conversation=new FolderAnalysisConversation(mapper,contextWindowTokens,maxCompletionTokens,contextSafetyTokens,1,fragmentOverlapChars,maxNewContentTokens,
@@ -261,51 +261,51 @@ public class ExpedienteAnalysisService {
                     currentStage.set(AnalysisErrorCatalog.Stage.VALIDACION_RESPUESTA);
                     JsonNode validated=result.response();
                     currentStage.set(AnalysisErrorCatalog.Stage.PERSISTENCIA);
-                    jdbc.update("DELETE FROM expediente_propuesta WHERE id_analisis=? AND datos->>'sourceFileId'=? AND estado_revision='PENDIENTE'",runId,item.doc().id());
+                    jpa.update("DELETE FROM expediente_propuesta WHERE id_analisis=? AND datos->>'sourceFileId'=? AND estado_revision='PENDIENTE'",runId,item.doc().id());
                     JsonNode license=forSource(validated.path("licitacion"),item.doc().id());
                     if(license!=null)validateAndStore(runId,item.documentPk(),item.doc(),license,"LICITACION");
                     for(JsonNode contract:validated.path("contratos")){JsonNode local=forSource(contract,item.doc().id());if(local!=null)validateAndStore(runId,item.documentPk(),item.doc(),local,"CONTRATO");}
-                    int marked=jdbc.update("UPDATE expediente_documento SET fecha_analisis_ia=NOW(),sha256_analizado=? WHERE id_documento=? AND id_sincronizacion_actual=? AND estado_sincronizacion='PRESENTE' AND eliminado=FALSE",item.hash(),item.documentPk(),syncId);
+                    int marked=jpa.update("UPDATE expediente_documento SET fecha_analisis_ia=NOW(),sha256_analizado=? WHERE id_documento=? AND id_sincronizacion_actual=? AND estado_sincronizacion='PRESENTE' AND eliminado=FALSE",item.hash(),item.documentPk(),syncId);
                     if(marked!=1)throw new ResponseStatusException(HttpStatus.CONFLICT,"La extracción dejó de estar vigente.");
-                    jdbc.update("UPDATE expediente_analisis SET documentos_completados=documentos_completados+1 WHERE id_analisis=?",runId);
+                    jpa.update("UPDATE expediente_analisis SET documentos_completados=documentos_completados+1 WHERE id_analisis=?",runId);
                     updateSelectionStatus(runId,item.doc().id(),"COMPLETADO",null);
                     context=validated;saved=loadConversationCheckpoint(runId);
                 }
-                jdbc.update("UPDATE expediente_analisis_contexto SET estado='VALIDADO',contexto=CAST(? AS jsonb),etapa_actual='CONSOLIDACION',documento_drive_actual=NULL,actualizado_en=NOW() WHERE id_analisis=?",write(context),runId);
+                jpa.update("UPDATE expediente_analisis_contexto SET estado='VALIDADO',contexto=CAST(? AS jsonb),etapa_actual='CONSOLIDACION',documento_drive_actual=NULL,actualizado_en=NOW() WHERE id_analisis=?",write(context),runId);
             }
             int removed=0;
             // Successful current documents still contribute evidence; partial coverage never creates AUSENTE conclusions.
             currentStage.set(AnalysisErrorCatalog.Stage.CONSOLIDACION);
             persistAnalysisStage(runId,"CONSOLIDACION",null);
             consolidateRun(folderPk,runId,syncId,failed==0&&!selectionPartial.get());
-            jdbc.update("INSERT INTO expediente_analisis_contexto(id_analisis,estado,etapa_actual,consolidacion_ia_completada) VALUES (?,'VALIDADO','CONSOLIDACION',TRUE) ON CONFLICT(id_analisis) DO UPDATE SET estado='VALIDADO',etapa_actual='CONSOLIDACION',consolidacion_ia_completada=TRUE,actualizado_en=NOW()",runId);
+            jpa.update("INSERT INTO expediente_analisis_contexto(id_analisis,estado,etapa_actual,consolidacion_ia_completada) VALUES (?,'VALIDADO','CONSOLIDACION',TRUE) ON CONFLICT(id_analisis) DO UPDATE SET estado='VALIDADO',etapa_actual='CONSOLIDACION',consolidacion_ia_completada=TRUE,actualizado_en=NOW()",runId);
             currentStage.set(AnalysisErrorCatalog.Stage.PERSISTENCIA);
             saveAiResultSnapshot(runId);
             String finalState=failed>0?"COMPLETADO_CON_ERRORES":changed==0?"SIN_CAMBIOS":"COMPLETADO";
-            jdbc.update("UPDATE expediente_analisis SET estado=?,fecha_fin=NOW(),documento_actual=NULL,documentos_nuevos=?,documentos_modificados=?,documentos_sin_cambios=?,documentos_eliminados=?,documentos_con_error=? WHERE id_analisis=?",
+            jpa.update("UPDATE expediente_analisis SET estado=?,fecha_fin=NOW(),documento_actual=NULL,documentos_nuevos=?,documentos_modificados=?,documentos_sin_cambios=?,documentos_eliminados=?,documentos_con_error=? WHERE id_analisis=?",
                     finalState,added,modified,unchanged,removed,failed,runId);
-            jdbc.update("UPDATE expediente_analisis_contexto SET etapa_actual='COMPLETADO',documento_drive_actual=NULL,actualizado_en=NOW() WHERE id_analisis=?",runId);
+            jpa.update("UPDATE expediente_analisis_contexto SET etapa_actual='COMPLETADO',documento_drive_actual=NULL,actualizado_en=NOW() WHERE id_analisis=?",runId);
             currentStage.set(AnalysisErrorCatalog.Stage.FINALIZACION);
-            jdbc.update("UPDATE expediente_licitacion SET ultimo_analisis=NOW() WHERE id_expediente=?", folderPk);
+            jpa.update("UPDATE expediente_licitacion SET ultimo_analisis=NOW() WHERE id_expediente=?", folderPk);
         } catch (RuntimeException e) {
             boolean quotaPaused=e instanceof QuotaDeferredException;
             var failure=AnalysisErrorCatalog.classify(currentStage.get(),e);
-            if(!quotaPaused)jdbc.update("UPDATE expediente_analisis_catalogo_documento SET estado_catalogo='ERROR',codigo_error_seleccion=?,detalle_error_seleccion=? WHERE id_analisis=? AND estado_catalogo='ENVIADO'",failure.code(),failure.userMessage(),runId);
+            if(!quotaPaused)jpa.update("UPDATE expediente_analisis_catalogo_documento SET estado_catalogo='ERROR',codigo_error_seleccion=?,detalle_error_seleccion=? WHERE id_analisis=? AND estado_catalogo='ENVIADO'",failure.code(),failure.userMessage(),runId);
             String failedFile=currentDriveFileId.get();
-            if(failedFile!=null&&quotaPaused)jdbc.update("UPDATE expediente_analisis_seleccion_documento SET estado_analisis='PENDIENTE',error_usuario=NULL,fecha_fin_analisis=NULL WHERE id_analisis=? AND drive_file_id=? AND estado_analisis='EN_PROCESO'",runId,failedFile);
-            else if(failedFile!=null)jdbc.update("UPDATE expediente_analisis_seleccion_documento SET estado_analisis='ERROR',error_usuario=?,fecha_fin_analisis=NOW() WHERE id_analisis=? AND drive_file_id=? AND estado_analisis='EN_PROCESO'",failure.userMessage(),runId,failedFile);
+            if(failedFile!=null&&quotaPaused)jpa.update("UPDATE expediente_analisis_seleccion_documento SET estado_analisis='PENDIENTE',error_usuario=NULL,fecha_fin_analisis=NULL WHERE id_analisis=? AND drive_file_id=? AND estado_analisis='EN_PROCESO'",runId,failedFile);
+            else if(failedFile!=null)jpa.update("UPDATE expediente_analisis_seleccion_documento SET estado_analisis='ERROR',error_usuario=?,fecha_fin_analisis=NOW() WHERE id_analisis=? AND drive_file_id=? AND estado_analisis='EN_PROCESO'",failure.userMessage(),runId,failedFile);
             if(shouldAppendCatchError(currentStage.get(),currentProviderAttempt.get(),currentProviderFailureHandled.get()))
                 appendErrorSafely(new ExpedienteAnalysisErrorStore.ErrorEvent(runId,currentDocumentPk.get(),currentDriveFileId.get(),currentDocumentName.get(),failure,
                     analysisAttempt,currentProviderAttempt.get()==0?null:currentProviderAttempt.get(),
                     currentInteractionSequence.get()==0?null:currentInteractionSequence.get(),Instant.now()));
             try {
                 if(quotaPaused){QuotaDeferredException deferred=(QuotaDeferredException)e;
-                    jdbc.update("UPDATE expediente_analisis SET estado='PAUSADO_CUOTA',fecha_fin=NOW(),mensaje_error=? WHERE id_analisis=?",failure.userMessage(),runId);
-                    jdbc.update("UPDATE expediente_analisis_contexto SET estado='PAUSADO_CUOTA',etapa_actual='ESPERA_CUOTA',documento_drive_actual=?,cuota_espera_hasta=?,cuota_dimension=?,cuota_espera_desconocida=?,actualizado_en=NOW() WHERE id_analisis=?",currentDriveFileId.get(),deferred.resumeAt()==null?null:java.sql.Timestamp.from(deferred.resumeAt()),deferred.dimension(),!deferred.waitKnown(),runId);
+                    jpa.update("UPDATE expediente_analisis SET estado='PAUSADO_CUOTA',fecha_fin=NOW(),mensaje_error=? WHERE id_analisis=?",failure.userMessage(),runId);
+                    jpa.update("UPDATE expediente_analisis_contexto SET estado='PAUSADO_CUOTA',etapa_actual='ESPERA_CUOTA',documento_drive_actual=?,cuota_espera_hasta=?,cuota_dimension=?,cuota_espera_desconocida=?,actualizado_en=NOW() WHERE id_analisis=?",currentDriveFileId.get(),deferred.resumeAt()==null?null:deferred.resumeAt(),deferred.dimension(),!deferred.waitKnown(),runId);
                 }else{
-                    jdbc.update("UPDATE expediente_analisis SET estado='ERROR',fecha_fin=NOW(),mensaje_error=? WHERE id_analisis=?",failure.userMessage(),runId);
-                    jdbc.update("UPDATE expediente_analisis_contexto SET estado='ERROR',actualizado_en=NOW() WHERE id_analisis=?",runId);
-                    jdbc.update("UPDATE expediente_analisis_contexto SET etapa_actual='ERROR',documento_drive_actual=NULL,actualizado_en=NOW() WHERE id_analisis=?",runId);
+                    jpa.update("UPDATE expediente_analisis SET estado='ERROR',fecha_fin=NOW(),mensaje_error=? WHERE id_analisis=?",failure.userMessage(),runId);
+                    jpa.update("UPDATE expediente_analisis_contexto SET estado='ERROR',actualizado_en=NOW() WHERE id_analisis=?",runId);
+                    jpa.update("UPDATE expediente_analisis_contexto SET etapa_actual='ERROR',documento_drive_actual=NULL,actualizado_en=NOW() WHERE id_analisis=?",runId);
                 }
             } catch (RuntimeException persistenceError) {
                 log.error("RF-CON-01 could not persist terminal error state; analysisId={}, stage={}, errorCode={}, exceptionType={}",
@@ -328,7 +328,7 @@ public class ExpedienteAnalysisService {
     private Map<String,SelectionDecision> loadOrCreateSelection(UUID runId,Map<String,PendingDocument> candidates,
             java.util.function.BooleanSupplier current,boolean manifestEnabled,DocumentAiProvider.AttemptObserver observer,
             AtomicReference<Long> currentDocumentPk,AtomicReference<String> currentDriveFileId,AtomicReference<String> currentDocumentName){
-        Map<String,SelectionDecision> saved=jdbc.query("SELECT drive_file_id,clasificacion,motivo,estado_analisis,COALESCE(secuencia,0),sha256_extraccion,nombre_documento FROM expediente_analisis_seleccion_documento WHERE id_analisis=? ORDER BY COALESCE(secuencia,2147483647),drive_file_id",
+        Map<String,SelectionDecision> saved=jpa.query("SELECT drive_file_id,clasificacion,motivo,estado_analisis,COALESCE(secuencia,0),sha256_extraccion,nombre_documento FROM expediente_analisis_seleccion_documento WHERE id_analisis=? ORDER BY COALESCE(secuencia,2147483647),drive_file_id",
                 rs->{Map<String,SelectionDecision> rows=new java.util.LinkedHashMap<>();while(rs.next())rows.put(rs.getString(1),new SelectionDecision(rs.getString(2),rs.getString(3),rs.getString(4),rs.getInt(5),rs.getString(6),rs.getString(7)));return rows;},runId);
         for(var entry:saved.entrySet())if("SELECCIONADO".equals(entry.getValue().classification())){
             currentDriveFileId.set(entry.getKey());currentDocumentName.set(safe(entry.getValue().documentName()));
@@ -350,7 +350,7 @@ public class ExpedienteAnalysisService {
             if(d.fechaModificacionDrive()!=null)item.put("fechaModificacionDrive",d.fechaModificacionDrive());
             if(d.revisionDrive()!=null)item.put("revisionDrive",d.revisionDrive());if(d.md5Drive()!=null)item.put("md5Drive",d.md5Drive());
             if(d.cantidadPaginas()!=null)item.put("cantidadPaginas",d.cantidadPaginas());
-            String parentFolder=jdbc.queryForObject("SELECT drive_parent_folder_actual FROM expediente_documento WHERE id_documento=?",String.class,candidate.documentPk());
+            String parentFolder=jpa.queryForObject("SELECT drive_parent_folder_actual FROM expediente_documento WHERE id_documento=?",String.class,candidate.documentPk());
             if(parentFolder!=null)item.put("carpetaPadreDriveId",parentFolder);
             catalogItems.put(d.id(),item);
         }
@@ -392,9 +392,9 @@ public class ExpedienteAnalysisService {
     }
 
     private List<SelectionBatch> loadOrCreateSelectionBatches(UUID runId,Set<String> missingIds){
-        List<SelectionBatch> existing=jdbc.query("SELECT id_lote,id_lote_padre,numero_lote,documentos_drive_ids::text,estado,intentos FROM expediente_analisis_seleccion_lote WHERE id_analisis=? AND estado IN ('PENDIENTE','ERROR','EN_PROCESO') ORDER BY numero_lote",
+        List<SelectionBatch> existing=jpa.query("SELECT id_lote,id_lote_padre,numero_lote,documentos_drive_ids::text,estado,intentos FROM expediente_analisis_seleccion_lote WHERE id_analisis=? AND estado IN ('PENDIENTE','ERROR','EN_PROCESO') ORDER BY numero_lote",
                 (rs,n)->new SelectionBatch(rs.getObject(1,UUID.class),rs.getObject(2,UUID.class),rs.getInt(3),readStringArray(rs.getString(4)),rs.getString(5),rs.getInt(6)),runId);
-        List<SelectionBatch> completed=jdbc.query("SELECT id_lote,id_lote_padre,numero_lote,documentos_drive_ids::text,estado,intentos FROM expediente_analisis_seleccion_lote WHERE id_analisis=? AND estado='COMPLETADO' ORDER BY numero_lote",
+        List<SelectionBatch> completed=jpa.query("SELECT id_lote,id_lote_padre,numero_lote,documentos_drive_ids::text,estado,intentos FROM expediente_analisis_seleccion_lote WHERE id_analisis=? AND estado='COMPLETADO' ORDER BY numero_lote",
                 (rs,n)->new SelectionBatch(rs.getObject(1,UUID.class),rs.getObject(2,UUID.class),rs.getInt(3),readStringArray(rs.getString(4)),rs.getString(5),rs.getInt(6)),runId);
         if(existing.isEmpty()&&completed.isEmpty()&&!missingIds.isEmpty()){
             List<String> ids=new ArrayList<>(missingIds);int size=Math.max(1,Math.min(50,selectionBatchSize));List<SelectionBatch> created=new ArrayList<>();
@@ -409,19 +409,19 @@ public class ExpedienteAnalysisService {
     private List<String> readStringArray(String json){try{List<String> result=new ArrayList<>();JsonNode node=mapper.readTree(json);if(!node.isArray())throw new IllegalStateException("El manifiesto de lote no es un arreglo.");for(JsonNode value:node){if(!value.isTextual())throw new IllegalStateException("El manifiesto de lote contiene un ID inválido.");result.add(value.asText());}return List.copyOf(result);}catch(tools.jackson.core.JacksonException e){throw new IllegalStateException("No se pudo leer el manifiesto persistido del lote.",e);}}
 
     private SelectionBatch createSelectionBatch(UUID runId,UUID parentId,List<String> fileIds){
-        Integer number=jdbc.queryForObject("SELECT COALESCE(MAX(numero_lote),0)+1 FROM expediente_analisis_seleccion_lote WHERE id_analisis=?",Integer.class,runId);
-        UUID id=UUID.randomUUID();jdbc.update("INSERT INTO expediente_analisis_seleccion_lote(id_lote,id_analisis,id_lote_padre,numero_lote,documentos_drive_ids,estado) VALUES (?,?,?, ?,CAST(? AS jsonb),'PENDIENTE')",
+        Integer number=jpa.queryForObject("SELECT COALESCE(MAX(numero_lote),0)+1 FROM expediente_analisis_seleccion_lote WHERE id_analisis=?",Integer.class,runId);
+        UUID id=UUID.randomUUID();jpa.update("INSERT INTO expediente_analisis_seleccion_lote(id_lote,id_analisis,id_lote_padre,numero_lote,documentos_drive_ids,estado) VALUES (?,?,?, ?,CAST(? AS jsonb),'PENDIENTE')",
                 id,runId,parentId,number,write(mapper.valueToTree(fileIds)));
         return new SelectionBatch(id,parentId,number,List.copyOf(fileIds),"PENDIENTE",0);
     }
 
     private void markSelectionBatchStarted(UUID runId,SelectionBatch batch){
-        jdbc.update("UPDATE expediente_analisis_seleccion_lote SET estado='EN_PROCESO',intentos=intentos+1,fecha_inicio=NOW(),fecha_fin=NULL,codigo_error=NULL,detalle_error=NULL,actualizado_en=NOW() WHERE id_lote=?",batch.id());
-        for(String id:batch.fileIds())jdbc.update("UPDATE expediente_analisis_catalogo_documento SET estado_catalogo='ENVIADO',codigo_error_seleccion=NULL,detalle_error_seleccion=NULL WHERE id_analisis=? AND drive_file_id=? AND enviado_a_groq=TRUE AND estado_catalogo<>'CLASIFICADO'",runId,id);
+        jpa.update("UPDATE expediente_analisis_seleccion_lote SET estado='EN_PROCESO',intentos=intentos+1,fecha_inicio=NOW(),fecha_fin=NULL,codigo_error=NULL,detalle_error=NULL,actualizado_en=NOW() WHERE id_lote=?",batch.id());
+        for(String id:batch.fileIds())jpa.update("UPDATE expediente_analisis_catalogo_documento SET estado_catalogo='ENVIADO',codigo_error_seleccion=NULL,detalle_error_seleccion=NULL WHERE id_analisis=? AND drive_file_id=? AND enviado_a_groq=TRUE AND estado_catalogo<>'CLASIFICADO'",runId,id);
     }
 
     private void splitSelectionBatch(UUID runId,SelectionBatch batch,ArrayDeque<SelectionBatch> queue){
-        jdbc.update("UPDATE expediente_analisis_seleccion_lote SET estado='DIVIDIDO',codigo_error='AI_RESPONSE_TRUNCATED',detalle_error='Respuesta truncada; se subdividió el lote sin incorporar resultados parciales.',fecha_fin=NOW(),actualizado_en=NOW() WHERE id_lote=?",batch.id());
+        jpa.update("UPDATE expediente_analisis_seleccion_lote SET estado='DIVIDIDO',codigo_error='AI_RESPONSE_TRUNCATED',detalle_error='Respuesta truncada; se subdividió el lote sin incorporar resultados parciales.',fecha_fin=NOW(),actualizado_en=NOW() WHERE id_lote=?",batch.id());
         int middle=(batch.fileIds().size()+1)/2;
         SelectionBatch left=createSelectionBatch(runId,batch.id(),batch.fileIds().subList(0,middle));
         SelectionBatch right=createSelectionBatch(runId,batch.id(),batch.fileIds().subList(middle,batch.fileIds().size()));
@@ -451,23 +451,23 @@ public class ExpedienteAnalysisService {
 
     private void persistCompletedSelectionBatch(UUID runId,SelectionBatch batch,Map<String,SelectionDecision> decisions,
             Map<String,PendingDocument> candidates,JsonNode response){
-        transactions.executeWithoutResult(status->{Integer max=jdbc.queryForObject("SELECT COALESCE(MAX(secuencia),0) FROM expediente_analisis_seleccion_documento WHERE id_analisis=?",Integer.class,runId);int[] sequence={max==null?0:max};
+        transactions.executeWithoutResult(status->{Integer max=jpa.queryForObject("SELECT COALESCE(MAX(secuencia),0) FROM expediente_analisis_seleccion_documento WHERE id_analisis=?",Integer.class,runId);int[] sequence={max==null?0:max};
             for(String id:batch.fileIds()){
                 PendingDocument candidate=candidates.get(id);SelectionDecision decision=decisions.get(id);int order="SELECCIONADO".equals(decision.classification())?++sequence[0]:0;
-                jdbc.update("INSERT INTO expediente_analisis_seleccion_documento(id_analisis,id_documento,drive_file_id,nombre_documento,sha256_extraccion,clasificacion,motivo,secuencia,estado_analisis) VALUES (?,?,?,?,?,?,?,?,?)",
+                jpa.update("INSERT INTO expediente_analisis_seleccion_documento(id_analisis,id_documento,drive_file_id,nombre_documento,sha256_extraccion,clasificacion,motivo,secuencia,estado_analisis) VALUES (?,?,?,?,?,?,?,?,?)",
                         runId,candidate.documentPk(),id,safe(candidate.doc().nombre()),candidate.hash(),decision.classification(),decision.reason(),order==0?null:order,decision.analysisStatus());
-                int updated=jdbc.update("UPDATE expediente_analisis_catalogo_documento SET estado_catalogo='CLASIFICADO',clasificacion=?,motivo_clasificacion=?,motivo_exclusion=NULL,detalle_exclusion=NULL,codigo_error_seleccion=NULL,detalle_error_seleccion=NULL,enviado_a_groq=TRUE WHERE id_analisis=? AND drive_file_id=? AND enviado_a_groq=TRUE",decision.classification(),decision.reason(),runId,id);
+                int updated=jpa.update("UPDATE expediente_analisis_catalogo_documento SET estado_catalogo='CLASIFICADO',clasificacion=?,motivo_clasificacion=?,motivo_exclusion=NULL,detalle_exclusion=NULL,codigo_error_seleccion=NULL,detalle_error_seleccion=NULL,enviado_a_groq=TRUE WHERE id_analisis=? AND drive_file_id=? AND enviado_a_groq=TRUE",decision.classification(),decision.reason(),runId,id);
                 if(updated!=1)throw new IllegalStateException("La clasificación no corresponde a un documento enviado del manifiesto original.");
                 decisions.put(id,new SelectionDecision(decision.classification(),decision.reason(),decision.analysisStatus(),order,decision.hash(),decision.documentName()));
             }
-            jdbc.update("UPDATE expediente_analisis_seleccion_lote SET estado='COMPLETADO',resultado_validado=CAST(? AS jsonb),codigo_error=NULL,detalle_error=NULL,fecha_fin=NOW(),actualizado_en=NOW() WHERE id_lote=?",write(response),batch.id());
+            jpa.update("UPDATE expediente_analisis_seleccion_lote SET estado='COMPLETADO',resultado_validado=CAST(? AS jsonb),codigo_error=NULL,detalle_error=NULL,fecha_fin=NOW(),actualizado_en=NOW() WHERE id_lote=?",write(response),batch.id());
         });
     }
 
     private void markSelectionBatchFailed(UUID runId,SelectionBatch batch,RuntimeException error){
         var failure=AnalysisErrorCatalog.classify(AnalysisErrorCatalog.Stage.SELECCION_INICIAL,error);
-        jdbc.update("UPDATE expediente_analisis_seleccion_lote SET estado='ERROR',codigo_error=?,detalle_error=?,fecha_fin=NOW(),actualizado_en=NOW() WHERE id_lote=?",failure.code(),failure.userMessage(),batch.id());
-        for(String id:batch.fileIds())jdbc.update("UPDATE expediente_analisis_catalogo_documento SET estado_catalogo='ERROR',codigo_error_seleccion=?,detalle_error_seleccion=? WHERE id_analisis=? AND drive_file_id=? AND enviado_a_groq=TRUE AND estado_catalogo<>'CLASIFICADO'",failure.code(),failure.userMessage(),runId,id);
+        jpa.update("UPDATE expediente_analisis_seleccion_lote SET estado='ERROR',codigo_error=?,detalle_error=?,fecha_fin=NOW(),actualizado_en=NOW() WHERE id_lote=?",failure.code(),failure.userMessage(),batch.id());
+        for(String id:batch.fileIds())jpa.update("UPDATE expediente_analisis_catalogo_documento SET estado_catalogo='ERROR',codigo_error_seleccion=?,detalle_error_seleccion=? WHERE id_analisis=? AND drive_file_id=? AND enviado_a_groq=TRUE AND estado_catalogo<>'CLASIFICADO'",failure.code(),failure.userMessage(),runId,id);
     }
 
     private RuntimeException selectionInvalid(DocumentAiProvider.AttemptObserver observer,String path,String reason){
@@ -475,19 +475,19 @@ public class ExpedienteAnalysisService {
     }
 
     private void markLatestProviderInteractionValidated(UUID runId){
-        jdbc.update("UPDATE expediente_analisis_interaccion SET estado='VALIDADA',fecha_fin=COALESCE(fecha_fin,NOW()) WHERE id_analisis=? AND secuencia=(SELECT MAX(secuencia) FROM expediente_analisis_interaccion WHERE id_analisis=?) AND estado='RECIBIDA'",runId,runId);
+        jpa.update("UPDATE expediente_analisis_interaccion SET estado='VALIDADA',fecha_fin=COALESCE(fecha_fin,NOW()) WHERE id_analisis=? AND secuencia=(SELECT MAX(secuencia) FROM expediente_analisis_interaccion WHERE id_analisis=?) AND estado='RECIBIDA'",runId,runId);
     }
 
     private boolean selectionRowsExist(UUID runId){
-        Boolean found=jdbc.queryForObject("SELECT EXISTS(SELECT 1 FROM expediente_analisis_seleccion_documento WHERE id_analisis=?)",Boolean.class,runId);
+        Boolean found=jpa.queryForObject("SELECT EXISTS(SELECT 1 FROM expediente_analisis_seleccion_documento WHERE id_analisis=?)",Boolean.class,runId);
         return Boolean.TRUE.equals(found);
     }
 
     private void upsertCatalogManifest(UUID runId,ResultadoDocumento doc,Long documentPk,String state,String classification,
             String exclusion,String detail,Boolean sent,String classificationReason){
-        Integer version=documentPk==null?null:jdbc.query("SELECT id_version_activa FROM expediente_documento WHERE id_documento=?",rs->rs.next()?rs.getInt(1):null,documentPk);
+        Integer version=documentPk==null?null:jpa.query("SELECT id_version_activa FROM expediente_documento WHERE id_documento=?",rs->rs.next()?rs.getInt(1):null,documentPk);
         String hash=doc.huellaContenido();if(hash==null&&doc.texto()!=null)hash=sha256(doc.texto());
-        jdbc.update("""
+        jpa.update("""
                 INSERT INTO expediente_analisis_catalogo_documento(id_analisis,drive_file_id,id_documento,nombre_documento,estado_extraccion,version_extraccion,sha256_extraccion,enviado_a_groq,estado_catalogo,clasificacion,motivo_clasificacion,motivo_exclusion,detalle_exclusion)
                 VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)
                 ON CONFLICT(id_analisis,drive_file_id) DO UPDATE SET
@@ -504,11 +504,11 @@ public class ExpedienteAnalysisService {
 
     public JsonNode catalogManifest(Integer employeeId,UUID runId){
         requireRunOwner(employeeId,runId);
-        List<JsonNode> rows=jdbc.query("SELECT drive_file_id,nombre_documento,estado_extraccion,version_extraccion,sha256_extraccion,enviado_a_groq,estado_catalogo,clasificacion,motivo_clasificacion,motivo_exclusion,detalle_exclusion,fecha_catalogo,codigo_error_seleccion,detalle_error_seleccion FROM expediente_analisis_catalogo_documento WHERE id_analisis=? ORDER BY nombre_documento,drive_file_id",
-                (rs,n)->{var o=mapper.createObjectNode();o.put("driveFileId",rs.getString(1));o.put("nombre",rs.getString(2));putNullable(o,"estadoExtraccion",rs.getString(3));Object version=rs.getObject(4);if(version==null)o.putNull("versionExtraccion");else o.put("versionExtraccion",((Number)version).intValue());putNullable(o,"sha256Extraccion",rs.getString(5));o.put("enviadoAGroq",rs.getBoolean(6));o.put("estadoCatalogo",rs.getString(7));putNullable(o,"clasificacion",rs.getString(8));putNullable(o,"motivoClasificacion",rs.getString(9));putNullable(o,"motivoExclusion",rs.getString(10));putNullable(o,"detalleExclusion",rs.getString(11));var timestamp=rs.getTimestamp(12);if(timestamp!=null)o.put("fechaCatalogo",timestamp.toInstant().toString());putNullable(o,"codigoErrorSeleccion",rs.getString(13));putNullable(o,"detalleErrorSeleccion",rs.getString(14));return (JsonNode)o;},runId);
+        List<JsonNode> rows=jpa.query("SELECT drive_file_id,nombre_documento,estado_extraccion,version_extraccion,sha256_extraccion,enviado_a_groq,estado_catalogo,clasificacion,motivo_clasificacion,motivo_exclusion,detalle_exclusion,fecha_catalogo,codigo_error_seleccion,detalle_error_seleccion FROM expediente_analisis_catalogo_documento WHERE id_analisis=? ORDER BY nombre_documento,drive_file_id",
+                (rs,n)->{var o=mapper.createObjectNode();o.put("driveFileId",rs.getString(1));o.put("nombre",rs.getString(2));putNullable(o,"estadoExtraccion",rs.getString(3));Object version=rs.getObject(4);if(version==null)o.putNull("versionExtraccion");else o.put("versionExtraccion",((Number)version).intValue());putNullable(o,"sha256Extraccion",rs.getString(5));o.put("enviadoAGroq",rs.getBoolean(6));o.put("estadoCatalogo",rs.getString(7));putNullable(o,"clasificacion",rs.getString(8));putNullable(o,"motivoClasificacion",rs.getString(9));putNullable(o,"motivoExclusion",rs.getString(10));putNullable(o,"detalleExclusion",rs.getString(11));var timestamp=rs.getInstant(12);if(timestamp!=null)o.put("fechaCatalogo",timestamp.toString());putNullable(o,"codigoErrorSeleccion",rs.getString(13));putNullable(o,"detalleErrorSeleccion",rs.getString(14));return (JsonNode)o;},runId);
         var result=mapper.createObjectNode();result.put("analysisId",runId.toString());result.put("disponible",!rows.isEmpty());
-        List<JsonNode> batchRows=jdbc.query("SELECT id_lote,id_lote_padre,numero_lote,documentos_drive_ids::text,estado,intentos,codigo_error,detalle_error,fecha_inicio,fecha_fin FROM expediente_analisis_seleccion_lote WHERE id_analisis=? ORDER BY numero_lote",
-                (rs,n)->{var o=mapper.createObjectNode();o.put("id",rs.getObject(1,UUID.class).toString());putNullable(o,"idPadre",rs.getObject(2)==null?null:rs.getObject(2).toString());o.put("numero",rs.getInt(3));o.set("documentosDriveIds",readJson(rs.getString(4)));o.put("estado",rs.getString(5));o.put("intentos",rs.getInt(6));putNullable(o,"codigoError",rs.getString(7));putNullable(o,"detalleError",rs.getString(8));var start=rs.getTimestamp(9);var end=rs.getTimestamp(10);if(start==null)o.putNull("fechaInicio");else o.put("fechaInicio",start.toInstant().toString());if(end==null)o.putNull("fechaFin");else o.put("fechaFin",end.toInstant().toString());return (JsonNode)o;},runId);
+        List<JsonNode> batchRows=jpa.query("SELECT id_lote,id_lote_padre,numero_lote,documentos_drive_ids::text,estado,intentos,codigo_error,detalle_error,fecha_inicio,fecha_fin FROM expediente_analisis_seleccion_lote WHERE id_analisis=? ORDER BY numero_lote",
+                (rs,n)->{var o=mapper.createObjectNode();o.put("id",rs.getObject(1,UUID.class).toString());putNullable(o,"idPadre",rs.getObject(2)==null?null:rs.getObject(2).toString());o.put("numero",rs.getInt(3));o.set("documentosDriveIds",readJson(rs.getString(4)));o.put("estado",rs.getString(5));o.put("intentos",rs.getInt(6));putNullable(o,"codigoError",rs.getString(7));putNullable(o,"detalleError",rs.getString(8));var start=rs.getInstant(9);var end=rs.getInstant(10);if(start==null)o.putNull("fechaInicio");else o.put("fechaInicio",start.toString());if(end==null)o.putNull("fechaFin");else o.put("fechaFin",end.toString());return (JsonNode)o;},runId);
         result.set("lotes",mapper.valueToTree(batchRows));
         if(rows.isEmpty()){result.put("mensaje","Esta ejecución histórica no tiene un manifiesto del catálogo; no es posible inferir por qué faltan documentos.");result.putArray("documentos");return result;}
         result.put("generadoEn",rows.getFirst().path("fechaCatalogo").asText());var counts=result.putObject("totales");counts.put("considerados",rows.size());counts.put("enviados",rows.stream().filter(r->r.path("enviadoAGroq").asBoolean()).count());counts.put("clasificados",rows.stream().filter(r->"CLASIFICADO".equals(r.path("estadoCatalogo").asText())).count());
@@ -523,7 +523,7 @@ public class ExpedienteAnalysisService {
     private void putNullable(tools.jackson.databind.node.ObjectNode node,String key,String value){if(value==null)node.putNull(key);else node.put(key,value);}
 
     private void persistAnalysisStage(UUID runId,String stage,String currentFileId){
-        jdbc.update("INSERT INTO expediente_analisis_contexto(id_analisis,estado,etapa_actual,documento_drive_actual) VALUES (?,'EN_PROCESO',?,?) ON CONFLICT(id_analisis) DO UPDATE SET estado='EN_PROCESO',etapa_actual=EXCLUDED.etapa_actual,documento_drive_actual=EXCLUDED.documento_drive_actual,actualizado_en=NOW()",runId,stage,currentFileId);
+        jpa.update("INSERT INTO expediente_analisis_contexto(id_analisis,estado,etapa_actual,documento_drive_actual) VALUES (?,'EN_PROCESO',?,?) ON CONFLICT(id_analisis) DO UPDATE SET estado='EN_PROCESO',etapa_actual=EXCLUDED.etapa_actual,documento_drive_actual=EXCLUDED.documento_drive_actual,actualizado_en=NOW()",runId,stage,currentFileId);
     }
     private static boolean hasConsolidatableState(JsonNode state){
         if(state==null||!state.isObject())return false;
@@ -532,18 +532,18 @@ public class ExpedienteAnalysisService {
         return state.path("propuestasPrevias").isArray()&&!state.path("propuestasPrevias").isEmpty();
     }
     private void updateSelectionStatus(UUID runId,String fileId,String status,String error){
-        jdbc.update("UPDATE expediente_analisis_seleccion_documento SET estado_analisis=?,error_usuario=?,fecha_inicio_analisis=CASE WHEN ?='EN_PROCESO' THEN COALESCE(fecha_inicio_analisis,NOW()) ELSE fecha_inicio_analisis END,fecha_fin_analisis=CASE WHEN ? IN ('COMPLETADO','ERROR') THEN NOW() ELSE fecha_fin_analisis END WHERE id_analisis=? AND drive_file_id=?",
+        jpa.update("UPDATE expediente_analisis_seleccion_documento SET estado_analisis=?,error_usuario=?,fecha_inicio_analisis=CASE WHEN ?='EN_PROCESO' THEN COALESCE(fecha_inicio_analisis,NOW()) ELSE fecha_inicio_analisis END,fecha_fin_analisis=CASE WHEN ? IN ('COMPLETADO','ERROR') THEN NOW() ELSE fecha_fin_analisis END WHERE id_analisis=? AND drive_file_id=?",
                 status,error,status,status,runId,fileId);
     }
     private static String extension(String name){if(name==null)return "";int dot=name.lastIndexOf('.');return dot<0?"":name.substring(dot+1).toLowerCase(java.util.Locale.ROOT);}
 
     private JsonNode loadCachedContext(UUID runId){
-        List<String> values=jdbc.query("SELECT datos::text FROM expediente_propuesta WHERE id_analisis=? AND es_consolidada=FALSE ORDER BY tipo,id_propuesta",(rs,n)->rs.getString(1),runId);
+        List<String> values=jpa.query("SELECT datos::text FROM expediente_propuesta WHERE id_analisis=? AND es_consolidada=FALSE ORDER BY tipo,id_propuesta",(rs,n)->rs.getString(1),runId);
         var context=mapper.createObjectNode();context.putArray("propuestasPrevias").addAll(values.stream().map(this::readJson).toList());return context;
     }
 
     private ConversationCheckpoint loadConversationCheckpoint(UUID runId){
-        List<Object[]> rows=jdbc.query("SELECT contexto::text,hashes_documentos_procesados::text,interacciones,rondas_complementarias FROM expediente_analisis_contexto WHERE id_analisis=?",(rs,n)->new Object[]{rs.getString(1),rs.getString(2),rs.getInt(3),rs.getInt(4)},runId);
+        List<Object[]> rows=jpa.query("SELECT contexto::text,hashes_documentos_procesados::text,interacciones,rondas_complementarias FROM expediente_analisis_contexto WHERE id_analisis=?",(rs,n)->new Object[]{rs.getString(1),rs.getString(2),rs.getInt(3),rs.getInt(4)},runId);
         if(rows.isEmpty())return new ConversationCheckpoint(null,Map.of());
         JsonNode docs=readJson((String)rows.getFirst()[1]);Map<String,String> hashes=new java.util.LinkedHashMap<>();docs.properties().forEach(p->{if(p.getValue().isTextual())hashes.put(p.getKey(),p.getValue().asText());});
         return new ConversationCheckpoint(readJson((String)rows.getFirst()[0]),Map.copyOf(hashes),(Integer)rows.getFirst()[2],(Integer)rows.getFirst()[3]);
@@ -551,8 +551,8 @@ public class ExpedienteAnalysisService {
 
     private void saveConversationCheckpoint(UUID runId,FolderAnalysisConversation.Checkpoint checkpoint){
         String context=write(checkpoint.state()),processed=write(mapper.valueToTree(checkpoint.processed()));
-        jdbc.update("INSERT INTO expediente_analisis_contexto(id_analisis,estado,contexto,hashes_documentos_procesados,interacciones,rondas_complementarias,documentos_procesados,actualizado_en,checkpoint_actualizado_en,grupo_actual,cuota_espera_hasta,cuota_dimension,cuota_espera_desconocida) VALUES (?,'EN_PROCESO',CAST(? AS jsonb),CAST(? AS jsonb),1,?,?,NOW(),NOW(),'[]'::jsonb,NULL,NULL,FALSE) ON CONFLICT(id_analisis) DO UPDATE SET estado='EN_PROCESO',contexto=EXCLUDED.contexto,hashes_documentos_procesados=EXCLUDED.hashes_documentos_procesados,interacciones=expediente_analisis_contexto.interacciones+1,rondas_complementarias=EXCLUDED.rondas_complementarias,documentos_procesados=GREATEST(expediente_analisis_contexto.documentos_procesados,EXCLUDED.documentos_procesados),actualizado_en=NOW(),checkpoint_actualizado_en=NOW(),grupo_actual='[]'::jsonb,cuota_espera_hasta=NULL,cuota_dimension=NULL,cuota_espera_desconocida=FALSE",runId,context,processed,checkpoint.complementaryRounds(),checkpoint.processed().size());
-        jdbc.update("UPDATE expediente_analisis_interaccion SET estado='VALIDADA',fecha_fin=COALESCE(fecha_fin,NOW()) WHERE id_analisis=? AND estado='RECIBIDA'",runId);
+        jpa.update("INSERT INTO expediente_analisis_contexto(id_analisis,estado,contexto,hashes_documentos_procesados,interacciones,rondas_complementarias,documentos_procesados,actualizado_en,checkpoint_actualizado_en,grupo_actual,cuota_espera_hasta,cuota_dimension,cuota_espera_desconocida) VALUES (?,'EN_PROCESO',CAST(? AS jsonb),CAST(? AS jsonb),1,?,?,NOW(),NOW(),'[]'::jsonb,NULL,NULL,FALSE) ON CONFLICT(id_analisis) DO UPDATE SET estado='EN_PROCESO',contexto=EXCLUDED.contexto,hashes_documentos_procesados=EXCLUDED.hashes_documentos_procesados,interacciones=expediente_analisis_contexto.interacciones+1,rondas_complementarias=EXCLUDED.rondas_complementarias,documentos_procesados=GREATEST(expediente_analisis_contexto.documentos_procesados,EXCLUDED.documentos_procesados),actualizado_en=NOW(),checkpoint_actualizado_en=NOW(),grupo_actual='[]'::jsonb,cuota_espera_hasta=NULL,cuota_dimension=NULL,cuota_espera_desconocida=FALSE",runId,context,processed,checkpoint.complementaryRounds(),checkpoint.processed().size());
+        jpa.update("UPDATE expediente_analisis_interaccion SET estado='VALIDADA',fecha_fin=COALESCE(fecha_fin,NOW()) WHERE id_analisis=? AND estado='RECIBIDA'",runId);
     }
 
     private DocumentAiProvider.AttemptObserver attemptObserver(UUID runId,int analysisAttempt,
@@ -568,33 +568,33 @@ public class ExpedienteAnalysisService {
                 var group=mapper.createArrayNode();String combined=messages.stream().map(DocumentAiProvider.ConversationMessage::content).reduce("",(a,b)->a+"\\n"+b);
                 var matcher=java.util.regex.Pattern.compile("\\[DOCUMENTO driveFileId=([^ ]+) nombre=(.*?) mime=([^ ]+) parte=(\\d+) offsets=(\\d+)-(\\d+) paginas=(\\[[^]]*\\])\\]").matcher(combined);
                 while(matcher.find()){var part=group.addObject();part.put("driveFileId",matcher.group(1));part.put("nombre",matcher.group(2));part.put("parte",Integer.parseInt(matcher.group(4)));part.put("offsetInicio",Integer.parseInt(matcher.group(5)));part.put("offsetFin",Integer.parseInt(matcher.group(6)));part.put("paginas",matcher.group(7));}
-                jdbc.update("UPDATE expediente_analisis_contexto SET cuota_espera_hasta=?,cuota_dimension=?,cuota_espera_desconocida=?,grupo_actual=CAST(? AS jsonb),actualizado_en=NOW() WHERE id_analisis=?",resumeAt==null?null:java.sql.Timestamp.from(resumeAt),dimension,!waitKnown,write(group),runId);
+                jpa.update("UPDATE expediente_analisis_contexto SET cuota_espera_hasta=?,cuota_dimension=?,cuota_espera_desconocida=?,grupo_actual=CAST(? AS jsonb),actualizado_en=NOW() WHERE id_analisis=?",resumeAt==null?null:resumeAt,dimension,!waitKnown,write(group),runId);
             }
-            public void quotaWaitEnded(){jdbc.update("UPDATE expediente_analisis_contexto SET etapa_actual='SOLICITUD_PROVEEDOR',cuota_espera_hasta=NULL,cuota_dimension=NULL,cuota_espera_desconocida=FALSE,actualizado_en=NOW() WHERE id_analisis=?",runId);}
+            public void quotaWaitEnded(){jpa.update("UPDATE expediente_analisis_contexto SET etapa_actual='SOLICITUD_PROVEEDOR',cuota_espera_hasta=NULL,cuota_dimension=NULL,cuota_espera_desconocida=FALSE,actualizado_en=NOW() WHERE id_analisis=?",runId);}
             public long started(int attempt,List<DocumentAiProvider.ConversationMessage> messages){
                 currentProviderAttempt.set(attempt);providerFailureHandled.set(false);logicalRequestStage.set(stage.get());stage.set(AnalysisErrorCatalog.Stage.REGISTRO_INTERACCION);
-                Integer sequence=jdbc.queryForObject("SELECT COALESCE(MAX(secuencia),0)+1 FROM expediente_analisis_interaccion WHERE id_analisis=?",Integer.class,runId);
+                Integer sequence=jpa.queryForObject("SELECT COALESCE(MAX(secuencia),0)+1 FROM expediente_analisis_interaccion WHERE id_analisis=?",Integer.class,runId);
                 String input=messages.stream().map(DocumentAiProvider.ConversationMessage::content).reduce("",(a,b)->a+"\\n"+b);
                 var metadata=mapper.createObjectNode();metadata.put("intento",attempt);metadata.put("mensajes",messages.size());metadata.put("solicitudTokensEstimados",AnalysisContextPlanner.estimateTokens(input));metadata.put("maxCompletionTokensSolicitados",maxCompletionTokens);
                 var parts=metadata.putArray("partes");var pattern=java.util.regex.Pattern.compile("\\[DOCUMENTO driveFileId=([^ ]+) nombre=(.*?) mime=([^ ]+) parte=(\\d+) offsets=(\\d+)-(\\d+) paginas=(\\[[^]]*\\])\\]");
                 var matcher=pattern.matcher(input);while(matcher.find()){var part=parts.addObject();part.put("driveFileId",matcher.group(1));part.put("nombre",matcher.group(2));part.put("mime",matcher.group(3));part.put("parte",Integer.parseInt(matcher.group(4)));part.put("offsetInicio",Integer.parseInt(matcher.group(5)));part.put("offsetFin",Integer.parseInt(matcher.group(6)));part.put("paginas",matcher.group(7));}
-                jdbc.update("INSERT INTO expediente_analisis_interaccion(id_analisis,secuencia,estado,metadatos_entrada,tokens_entrada_estimados,hash_entrada) VALUES (?,?,'PREPARADA',CAST(? AS jsonb),?,?)",
+                jpa.update("INSERT INTO expediente_analisis_interaccion(id_analisis,secuencia,estado,metadatos_entrada,tokens_entrada_estimados,hash_entrada) VALUES (?,?,'PREPARADA',CAST(? AS jsonb),?,?)",
                         runId,sequence,write(metadata),AnalysisContextPlanner.estimateTokens(input),sha256(input));
-                jdbc.update("UPDATE expediente_analisis_contexto SET grupo_actual=CAST(? AS jsonb),cuota_espera_hasta=NULL,cuota_dimension=NULL,cuota_espera_desconocida=FALSE WHERE id_analisis=?",write(metadata.path("partes")),runId);
+                jpa.update("UPDATE expediente_analisis_contexto SET grupo_actual=CAST(? AS jsonb),cuota_espera_hasta=NULL,cuota_dimension=NULL,cuota_espera_desconocida=FALSE WHERE id_analisis=?",write(metadata.path("partes")),runId);
                 currentInteractionSequence.set(sequence);stage.set(AnalysisErrorCatalog.Stage.SOLICITUD_PROVEEDOR);return sequence;
             }
             public void completed(long sequence,JsonNode response){
                 currentInteractionSequence.set(Math.toIntExact(sequence));stage.set(AnalysisErrorCatalog.Stage.VALIDACION_RESPUESTA);
-                jdbc.update("UPDATE expediente_analisis_interaccion SET estado='RECIBIDA',respuesta=CAST(? AS jsonb),fecha_fin=NOW() WHERE id_analisis=? AND secuencia=?",write(response),runId,sequence);
+                jpa.update("UPDATE expediente_analisis_interaccion SET estado='RECIBIDA',respuesta=CAST(? AS jsonb),fecha_fin=NOW() WHERE id_analisis=? AND secuencia=?",write(response),runId,sequence);
             }
             public void completedWithMetadata(long sequence,JsonNode response,JsonNode safeProviderMetadata){
                 completed(sequence,response);
-                jdbc.update("UPDATE expediente_analisis_interaccion SET metadatos_entrada=metadatos_entrada || CAST(? AS jsonb) WHERE id_analisis=? AND secuencia=?",write(safeProviderMetadata),runId,sequence);
+                jpa.update("UPDATE expediente_analisis_interaccion SET metadatos_entrada=metadatos_entrada || CAST(? AS jsonb) WHERE id_analisis=? AND secuencia=?",write(safeProviderMetadata),runId,sequence);
             }
             public void validationOutcome(JsonNode safeValidationMetadata){
                 Integer sequence=currentInteractionSequence.get();if(sequence<=0)return;
                 stage.set(AnalysisErrorCatalog.Stage.PERSISTENCIA);
-                jdbc.update("UPDATE expediente_analisis_interaccion SET metadatos_entrada=metadatos_entrada || CAST(? AS jsonb) WHERE id_analisis=? AND secuencia=?",write(safeValidationMetadata),runId,sequence);
+                jpa.update("UPDATE expediente_analisis_interaccion SET metadatos_entrada=metadatos_entrada || CAST(? AS jsonb) WHERE id_analisis=? AND secuencia=?",write(safeValidationMetadata),runId,sequence);
                 stage.set(AnalysisErrorCatalog.Stage.VALIDACION_RESPUESTA);
             }
             public void validationFailed(RuntimeException error){
@@ -602,7 +602,7 @@ public class ExpedienteAnalysisService {
                 stage.set(AnalysisErrorCatalog.Stage.PERSISTENCIA);
                 var validation=mapper.createObjectNode();var failure=AnalysisErrorCatalog.classify(AnalysisErrorCatalog.Stage.VALIDACION_RESPUESTA,error);
                 validation.put("validationErrorCode",failure.code());validation.put("validationDetail",failure.technicalDetail());
-                jdbc.update("UPDATE expediente_analisis_interaccion SET estado='ERROR',metadatos_entrada=metadatos_entrada || CAST(? AS jsonb),fecha_fin=NOW() WHERE id_analisis=? AND secuencia=? AND estado='RECIBIDA'",write(validation),runId,sequence);
+                jpa.update("UPDATE expediente_analisis_interaccion SET estado='ERROR',metadatos_entrada=metadatos_entrada || CAST(? AS jsonb),fecha_fin=NOW() WHERE id_analisis=? AND secuencia=? AND estado='RECIBIDA'",write(validation),runId,sequence);
                 stage.set(AnalysisErrorCatalog.Stage.VALIDACION_RESPUESTA);
             }
             public void failed(long sequence,RuntimeException error,boolean willRetry){
@@ -621,7 +621,7 @@ public class ExpedienteAnalysisService {
                 if(safeRetryMetadata!=null&&safeRetryMetadata.isObject())metadata.setAll((tools.jackson.databind.node.ObjectNode)safeRetryMetadata);
                 if(error instanceof org.springframework.web.client.RestClientResponseException response){metadata.put("codigoHttp",response.getStatusCode().value());var headers=response.getResponseHeaders();if(headers!=null){for(String header:List.of("Retry-After","x-ratelimit-limit-tokens","x-ratelimit-remaining-tokens","x-ratelimit-reset-tokens")){String value=headers.getFirst(header);if(value!=null&&value.length()<80)metadata.put(header,value);}}
                     String body=response.getResponseBodyAsString();var limit=java.util.regex.Pattern.compile("(?i)limit\\s+(\\d+)").matcher(body);var requested=java.util.regex.Pattern.compile("(?i)requested\\s+(\\d+)").matcher(body);var used=java.util.regex.Pattern.compile("(?i)used\\s+(\\d+)").matcher(body);if(body.toLowerCase(java.util.Locale.ROOT).contains("output tokens per minute")){if(limit.find())metadata.put("otpmLimit",Integer.parseInt(limit.group(1)));if(requested.find())metadata.put("otpmRequested",Integer.parseInt(requested.group(1)));if(used.find())metadata.put("otpmUsed",Integer.parseInt(used.group(1)));}}
-                try {jdbc.update("UPDATE expediente_analisis_interaccion SET estado='ERROR',metadatos_entrada=metadatos_entrada || CAST(? AS jsonb),fecha_fin=NOW() WHERE id_analisis=? AND secuencia=?",write(metadata),runId,sequence);}
+                try {jpa.update("UPDATE expediente_analisis_interaccion SET estado='ERROR',metadatos_entrada=metadatos_entrada || CAST(? AS jsonb),fecha_fin=NOW() WHERE id_analisis=? AND secuencia=?",write(metadata),runId,sequence);}
                 catch(RuntimeException persistenceError){logPersistenceFailure("could not update provider interaction",runId,failure,analysisAttempt,currentProviderAttempt.get(),Math.toIntExact(sequence),persistenceError);}
                 log.error("RF-CON-01 provider request failed; analysisId={}, correlationId={}, stage={}, errorCode={}, httpStatus={}, exceptionType={}, rootCauseType={}, analysisAttempt={}, providerAttempt={}, interactionSequence={}, retryScheduled={}, detail={}",
                         runId,runId,failure.stage(),failure.code(),failure.httpStatus(),failure.exceptionType(),failure.rootCauseType(),analysisAttempt,
@@ -660,12 +660,16 @@ public class ExpedienteAnalysisService {
         var sql=findSqlException(persistenceError);var root=rootCause(persistenceError);
         log.error("RF-CON-01 {}; analysisId={}, correlationId={}, stage={}, originalErrorCode={}, originalHttpStatus={}, originalExceptionType={}, analysisAttempt={}, providerAttempt={}, interactionSequence={}, persistenceExceptionType={}, persistenceRootCauseType={}, sqlState={}, vendorCode={}, persistenceDetail={}",
                 operation,analysisId,analysisId,original.stage(),original.code(),original.httpStatus(),original.exceptionType(),analysisAttempt,providerAttempt,sequence,
-                persistenceError.getClass().getSimpleName(),root==null?null:root.getClass().getSimpleName(),sql==null?null:sql.getSQLState(),sql==null?null:sql.getErrorCode(),
+                persistenceError.getClass().getSimpleName(),root==null?null:root.getClass().getSimpleName(),sql==null?null:sql.sqlState(),sql==null?null:sql.errorCode(),
                 AnalysisErrorCatalog.sanitizedDiagnostic(root));
     }
 
-    private static java.sql.SQLException findSqlException(Throwable error){
-        for(Throwable current=error;current!=null;current=current.getCause())if(current instanceof java.sql.SQLException sql)return sql;
+    private record SqlDiagnostic(String sqlState,int errorCode) {}
+    private static SqlDiagnostic findSqlException(Throwable error){
+        for(Throwable current=error;current!=null;current=current.getCause()){
+            if(current instanceof org.hibernate.JDBCException jdbc)return new SqlDiagnostic(jdbc.getSQLState(),jdbc.getErrorCode());
+            if(current instanceof org.hibernate.exception.ConstraintViolationException constraint)return new SqlDiagnostic(constraint.getSQLState(),constraint.getErrorCode());
+        }
         return null;
     }
 
@@ -695,9 +699,9 @@ public class ExpedienteAnalysisService {
     private void reuseUnchangedSources(Long folderPk, UUID runId, Map<String,String> fileHashes,UUID syncId) {
         for(var reusable:fileHashes.entrySet()){
             String fileId=reusable.getKey(),hash=reusable.getValue();
-            Boolean present=jdbc.queryForObject("SELECT EXISTS(SELECT 1 FROM expediente_propuesta WHERE id_analisis=? AND datos->>'sourceFileId'=?)",Boolean.class,runId,fileId);
+            Boolean present=jpa.queryForObject("SELECT EXISTS(SELECT 1 FROM expediente_propuesta WHERE id_analisis=? AND datos->>'sourceFileId'=?)",Boolean.class,runId,fileId);
             if(Boolean.TRUE.equals(present))continue;
-            List<Object[]> rows=jdbc.query("""
+            List<Object[]> rows=jpa.query("""
                     SELECT p.tipo,p.datos::text,p.tipo_registro_existente,p.id_registro_existente
                     FROM expediente_propuesta p JOIN expediente_analisis a USING(id_analisis)
                     JOIN expediente_documento d ON d.id_expediente=a.id_expediente AND d.drive_file_id=p.datos->>'sourceFileId'
@@ -711,15 +715,15 @@ public class ExpedienteAnalysisService {
                           AND p2.datos->>'sourceTextHash'=? ORDER BY a2.fecha_inicio DESC LIMIT 1)
                     ORDER BY p.id_propuesta
                     """,(rs,n)->new Object[]{rs.getString(1),rs.getString(2),rs.getString(3),(Integer)rs.getObject(4)},folderPk,runId,fileId,hash,hash,syncId,fileId,hash);
-            for(Object[] row:rows)jdbc.update("INSERT INTO expediente_propuesta(id_propuesta,id_analisis,tipo,datos,estado_revision,tipo_registro_existente,id_registro_existente) VALUES (?,?,?,CAST(? AS jsonb),'PENDIENTE',?,?)",
+            for(Object[] row:rows)jpa.update("INSERT INTO expediente_propuesta(id_propuesta,id_analisis,tipo,datos,estado_revision,tipo_registro_existente,id_registro_existente) VALUES (?,?,?,CAST(? AS jsonb),'PENDIENTE',?,?)",
                     UUID.randomUUID(),runId,row[0],row[1],row[2],row[3]);
         }
     }
 
     /** Persist one reviewable proposal per identified process and record every file-to-process association. */
     private void consolidateRun(Long folderPk, UUID runId,UUID syncId,boolean completeCoverage) {
-        jdbc.update("DELETE FROM expediente_propuesta WHERE id_analisis=? AND es_consolidada=TRUE",runId);
-        List<ProcessConsolidator.Source> sources=jdbc.query("""
+        jpa.update("DELETE FROM expediente_propuesta WHERE id_analisis=? AND es_consolidada=TRUE",runId);
+        List<ProcessConsolidator.Source> sources=jpa.query("""
                 SELECT p.id_propuesta::text,p.tipo,p.datos->>'sourceFileId',p.datos->>'sourceFileName',p.datos::text
                 FROM expediente_propuesta p JOIN expediente_analisis a USING(id_analisis)
                 JOIN expediente_documento d ON d.id_expediente=a.id_expediente AND d.drive_file_id=p.datos->>'sourceFileId'
@@ -734,13 +738,13 @@ public class ExpedienteAnalysisService {
                 ORDER BY p.id_propuesta
                 """,(rs,n)->new ProcessConsolidator.Source(rs.getString(1),rs.getString(2),rs.getString(3),rs.getString(4),readJson(rs.getString(5))),runId,syncId,syncId);
         Map<String,String> manualKeys=new java.util.HashMap<>();
-        jdbc.query("SELECT m.drive_file_id,p.clave_proceso FROM expediente_asociacion_manual m JOIN expediente_proceso p ON p.id_proceso=m.id_proceso_destino WHERE m.id_expediente=?",
+        jpa.query("SELECT m.drive_file_id,p.clave_proceso FROM expediente_asociacion_manual m JOIN expediente_proceso p ON p.id_proceso=m.id_proceso_destino WHERE m.id_expediente=?",
                 (rs,n)->{manualKeys.put(rs.getString(1),rs.getString(2));return null;},folderPk);
         ProcessConsolidator consolidator=new ProcessConsolidator(mapper);
         java.util.Set<String> linkedFiles=new java.util.HashSet<>();
         for(ProcessConsolidator.Consolidated proposal:consolidator.consolidate(sources,manualKeys,completeCoverage)){
             var evidence=mapper.createObjectNode();evidence.put("clave",proposal.key());evidence.put("estado",proposal.identificationState());evidence.set("documentos",proposal.data().path("documentosRelacionados"));
-            Long processId=jdbc.queryForObject("""
+            Long processId=jpa.queryForObject("""
                     INSERT INTO expediente_proceso(id_expediente,clave_proceso,tipo_proceso,nombre,estado_identificacion,evidencia_identificacion)
                     VALUES (?,?,?,?,?,CAST(? AS jsonb)) ON CONFLICT(id_expediente,clave_proceso) DO UPDATE
                     SET tipo_proceso=EXCLUDED.tipo_proceso,nombre=EXCLUDED.nombre,estado_identificacion=EXCLUDED.estado_identificacion,
@@ -750,12 +754,12 @@ public class ExpedienteAnalysisService {
             proposal.data().put("idProceso",processId);
             for(String fileId:proposal.fileIds()){
                 linkedFiles.add(fileId);
-                Long docId=jdbc.queryForObject("SELECT id_documento FROM expediente_documento WHERE id_expediente=? AND drive_file_id=?",Long.class,folderPk,fileId);
-                jdbc.update("INSERT INTO expediente_proceso_documento(id_analisis,id_proceso,id_documento,estado_relacion,evidencia,resultado_analisis) VALUES (?,?,?::bigint,?,CAST(? AS jsonb),'PROPUESTAS') ON CONFLICT DO NOTHING",
+                Long docId=jpa.queryForObject("SELECT id_documento FROM expediente_documento WHERE id_expediente=? AND drive_file_id=?",Long.class,folderPk,fileId);
+                jpa.update("INSERT INTO expediente_proceso_documento(id_analisis,id_proceso,id_documento,estado_relacion,evidencia,resultado_analisis) VALUES (?,?,?::bigint,?,CAST(? AS jsonb),'PROPUESTAS') ON CONFLICT DO NOTHING",
                         runId,processId,docId,manualKeys.containsKey(fileId)?"ASOCIACION_MANUAL":"AMBIGUO".equals(proposal.identificationState())?"AMBIGUA":"EVIDENCIA",write(evidence));
             }
             ExistingRecord existing=attachExistingRecord(proposal.data(),proposal.type());
-            jdbc.update("INSERT INTO expediente_propuesta(id_propuesta,id_analisis,tipo,datos,tipo_registro_existente,id_registro_existente,id_proceso,es_consolidada) VALUES (?,?,?,CAST(? AS jsonb),?,?,?,TRUE)",
+            jpa.update("INSERT INTO expediente_propuesta(id_propuesta,id_analisis,tipo,datos,tipo_registro_existente,id_registro_existente,id_proceso,es_consolidada) VALUES (?,?,?,CAST(? AS jsonb),?,?,?,TRUE)",
                     UUID.randomUUID(),runId,proposal.type(),write(proposal.data()),existing==null?null:existing.type(),existing==null?null:existing.id(),processId);
         }
         trackUnproposedDocuments(folderPk,runId,manualKeys,linkedFiles);
@@ -763,14 +767,14 @@ public class ExpedienteAnalysisService {
 
     private void saveAiResultSnapshot(UUID runId){
         var result=mapper.createObjectNode();var proposals=result.putArray("propuestas");
-        jdbc.query("SELECT id_propuesta::text,tipo,id_proceso,datos::text FROM expediente_propuesta WHERE id_analisis=? AND es_consolidada=TRUE ORDER BY tipo,id_proceso,id_propuesta",
+        jpa.query("SELECT id_propuesta::text,tipo,id_proceso,datos::text FROM expediente_propuesta WHERE id_analisis=? AND es_consolidada=TRUE ORDER BY tipo,id_proceso,id_propuesta",
                 (rs,n)->{var row=proposals.addObject();row.put("id",rs.getString(1));row.put("tipo",rs.getString(2));var process=rs.getObject(3);if(process!=null)row.put("idProceso",((Number)process).longValue());row.set("datos",readJson(rs.getString(4)));return null;},runId);
-        jdbc.update("INSERT INTO expediente_analisis_resultado_ia(id_analisis,resultado) VALUES (?,CAST(? AS jsonb)) ON CONFLICT(id_analisis) DO NOTHING",runId,write(result));
+        jpa.update("INSERT INTO expediente_analisis_resultado_ia(id_analisis,resultado) VALUES (?,CAST(? AS jsonb)) ON CONFLICT(id_analisis) DO NOTHING",runId,write(result));
     }
 
     private void trackUnproposedDocuments(Long folderPk,UUID runId,Map<String,String> manualKeys,java.util.Set<String> linkedFiles){
-        List<Object[]> docs=jdbc.query("SELECT d.id_documento,d.drive_file_id,d.nombre,d.estado,d.fecha_analisis_ia,d.mensaje_error,d.texto_truncado FROM expediente_analisis_documento ad JOIN expediente_documento d USING(id_documento) WHERE ad.id_analisis=? AND d.eliminado=FALSE",
-                (rs,n)->new Object[]{rs.getLong(1),rs.getString(2),rs.getString(3),rs.getString(4),rs.getTimestamp(5),rs.getString(6),rs.getBoolean(7)},runId);
+        List<Object[]> docs=jpa.query("SELECT d.id_documento,d.drive_file_id,d.nombre,d.estado,d.fecha_analisis_ia,d.mensaje_error,d.texto_truncado FROM expediente_analisis_documento ad JOIN expediente_documento d USING(id_documento) WHERE ad.id_analisis=? AND d.eliminado=FALSE",
+                (rs,n)->new Object[]{rs.getLong(1),rs.getString(2),rs.getString(3),rs.getString(4),rs.getInstant(5),rs.getString(6),rs.getBoolean(7)},runId);
         for(Object[] doc:docs){
             Long docId=(Long)doc[0];String fileId=(String)doc[1];if(linkedFiles.contains(fileId))continue;
             String state=(String)doc[3];boolean isError=state!=null&&state.startsWith("ERROR")||(String)doc[5]!=null||doc[4]==null||Boolean.TRUE.equals(doc[6]);
@@ -779,31 +783,31 @@ public class ExpedienteAnalysisService {
             String reason=isError?"El documento no pudo procesarse completamente.":"El análisis no generó una propuesta para este documento; requiere revisión y no se descarta automáticamente.";
             Long processId=null;
             if(!isError&&manualKeys.containsKey(fileId)){
-                List<Long> matches=jdbc.query("SELECT id_proceso FROM expediente_proceso WHERE id_expediente=? AND clave_proceso=?",(rs,n)->rs.getLong(1),folderPk,manualKeys.get(fileId));
+                List<Long> matches=jpa.query("SELECT id_proceso FROM expediente_proceso WHERE id_expediente=? AND clave_proceso=?",(rs,n)->rs.getLong(1),folderPk,manualKeys.get(fileId));
                 processId=matches.isEmpty()?null:matches.getFirst();
                 if(processId!=null){relation="ASOCIACION_MANUAL";appendDocumentToConsolidatedProposals(runId,processId,fileId,(String)doc[2]);}
             }
             var evidence=mapper.createObjectNode();evidence.put("motivo",reason);evidence.put("driveFileId",fileId);evidence.put("nombre",safe((String)doc[2]));
-            jdbc.update("INSERT INTO expediente_proceso_documento(id_analisis,id_proceso,id_documento,estado_relacion,evidencia,resultado_analisis) VALUES (?,?,?,?,CAST(? AS jsonb),?) ON CONFLICT DO NOTHING",
+            jpa.update("INSERT INTO expediente_proceso_documento(id_analisis,id_proceso,id_documento,estado_relacion,evidencia,resultado_analisis) VALUES (?,?,?,?,CAST(? AS jsonb),?) ON CONFLICT DO NOTHING",
                     runId,processId,docId,relation,write(evidence),result);
         }
     }
 
     private void appendDocumentToConsolidatedProposals(UUID runId,Long processId,String fileId,String fileName){
         var doc=mapper.createObjectNode();doc.put("driveFileId",fileId);doc.put("nombre",safe(fileName));
-        List<String> rows=jdbc.query("SELECT id_propuesta::text,datos::text FROM expediente_propuesta WHERE id_analisis=? AND id_proceso=? AND es_consolidada=TRUE",
+        List<String> rows=jpa.query("SELECT id_propuesta::text,datos::text FROM expediente_propuesta WHERE id_analisis=? AND id_proceso=? AND es_consolidada=TRUE",
                 (rs,n)->{var data=(tools.jackson.databind.node.ObjectNode)readJson(rs.getString(2));var docs=data.path("documentosRelacionados");if(!docs.isArray()){docs=mapper.createArrayNode();data.set("documentosRelacionados",docs);}boolean exists=false;for(JsonNode item:docs)if(fileId.equals(item.path("driveFileId").asText()))exists=true;if(!exists)((tools.jackson.databind.node.ArrayNode)docs).add(doc);return rs.getString(1)+"\n"+write(data);},runId,processId);
-        for(String row:rows){int split=row.indexOf('\n');jdbc.update("UPDATE expediente_propuesta SET datos=CAST(? AS jsonb) WHERE id_propuesta=?::uuid",row.substring(split+1),row.substring(0,split));}
+        for(String row:rows){int split=row.indexOf('\n');jpa.update("UPDATE expediente_propuesta SET datos=CAST(? AS jsonb) WHERE id_propuesta=?::uuid",row.substring(split+1),row.substring(0,split));}
     }
 
     public List<JsonNode> processes(Integer employeeId,long expeditionId){
         requireExpeditionOwner(employeeId,expeditionId);
-        return jdbc.query("SELECT id_proceso,clave_proceso,tipo_proceso,nombre,estado_identificacion FROM expediente_proceso WHERE id_expediente=? ORDER BY ultima_actualizacion DESC",
+        return jpa.query("SELECT id_proceso,clave_proceso,tipo_proceso,nombre,estado_identificacion FROM expediente_proceso WHERE id_expediente=? ORDER BY ultima_actualizacion DESC",
                 (rs,n)->{var o=mapper.createObjectNode();o.put("id",rs.getLong(1));o.put("clave",rs.getString(2));o.put("tipo",rs.getString(3));o.put("nombre",rs.getString(4));o.put("estado",rs.getString(5));return o;},expeditionId);
     }
     public List<JsonNode> analysisDocuments(Integer employeeId,UUID runId){
         requireRunOwner(employeeId,runId);
-        return jdbc.query("""
+        return jpa.query("""
                 SELECT d.drive_file_id,d.nombre,d.tipo_mime,ad.estado,d.eliminado,
                   CASE WHEN ad.estado NOT IN ('EXTRAIDO','OCR_EXTRAIDO','SIN_CAMBIOS') OR d.texto_truncado THEN d.mensaje_error
                        WHEN EXISTS(SELECT 1 FROM expediente_analisis_error er WHERE er.id_analisis=ad.id_analisis AND er.id_documento=ad.id_documento AND er.codigo_error='AI_DOCUMENT_ANALYSIS_FAILED')
@@ -838,7 +842,7 @@ public class ExpedienteAnalysisService {
       try(var write=maintenanceGate.enterWrite()) {
         requireExpeditionOwner(employeeId,expeditionId);
         if(fileId==null||fileId.isBlank()||fileId.length()>256)throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Identificador de documento no válido.");
-        Boolean fileExists=jdbc.queryForObject("""
+        Boolean fileExists=jpa.queryForObject("""
                 SELECT EXISTS(SELECT 1 FROM expediente_documento d JOIN expediente_licitacion e USING(id_expediente)
                 JOIN expediente_documento_extraccion_version v ON v.id_version=d.id_version_activa AND v.id_documento=d.id_documento
                 WHERE d.id_expediente=? AND d.drive_file_id=? AND e.sincronizacion_completa=TRUE AND e.sincronizacion_incompleta=FALSE
@@ -847,13 +851,13 @@ public class ExpedienteAnalysisService {
                   AND d.tamano_drive_extraido IS NOT DISTINCT FROM d.tamano_drive_actual
                   AND d.modified_time_drive_extraido IS NOT DISTINCT FROM d.modified_time_drive_actual)
                 """,Boolean.class,expeditionId,fileId);
-        Boolean targetExists=jdbc.queryForObject("SELECT EXISTS(SELECT 1 FROM expediente_proceso WHERE id_expediente=? AND id_proceso=? AND estado_identificacion='IDENTIFICADO')",Boolean.class,expeditionId,targetProcessId);
+        Boolean targetExists=jpa.queryForObject("SELECT EXISTS(SELECT 1 FROM expediente_proceso WHERE id_expediente=? AND id_proceso=? AND estado_identificacion='IDENTIFICADO')",Boolean.class,expeditionId,targetProcessId);
         if(!Boolean.TRUE.equals(fileExists)||!Boolean.TRUE.equals(targetExists))throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"El documento o proceso no pertenece al expediente indicado.");
-        jdbc.update("INSERT INTO expediente_asociacion_manual(id_expediente,drive_file_id,id_proceso_destino,id_funcionario_decision) VALUES (?,?,?,?) ON CONFLICT(id_expediente,drive_file_id) DO UPDATE SET id_proceso_destino=EXCLUDED.id_proceso_destino,id_funcionario_decision=EXCLUDED.id_funcionario_decision,fecha_decision=NOW()",expeditionId,fileId,targetProcessId,employeeId);
+        jpa.update("INSERT INTO expediente_asociacion_manual(id_expediente,drive_file_id,id_proceso_destino,id_funcionario_decision) VALUES (?,?,?,?) ON CONFLICT(id_expediente,drive_file_id) DO UPDATE SET id_proceso_destino=EXCLUDED.id_proceso_destino,id_funcionario_decision=EXCLUDED.id_funcionario_decision,fecha_decision=NOW()",expeditionId,fileId,targetProcessId,employeeId);
       }
     }
     private void requireExpeditionOwner(Integer employeeId,long expeditionId){
-        Boolean owns=jdbc.queryForObject("SELECT EXISTS(SELECT 1 FROM expediente_licitacion WHERE id_expediente=? AND id_funcionario_registro=?)",Boolean.class,expeditionId,employeeId);
+        Boolean owns=jpa.queryForObject("SELECT EXISTS(SELECT 1 FROM expediente_licitacion WHERE id_expediente=? AND id_funcionario_registro=?)",Boolean.class,expeditionId,employeeId);
         if(!Boolean.TRUE.equals(owns))throw new ResponseStatusException(HttpStatus.NOT_FOUND,"No existe el expediente para este funcionario.");
     }
 
@@ -864,7 +868,7 @@ public class ExpedienteAnalysisService {
         proposal.put("sourceFileName", safe(source.nombre())); proposal.set("campos",item.path("campos").deepCopy());
         var docs=proposal.putArray("documentosRelacionados");var doc=docs.addObject();doc.put("driveFileId",source.id());doc.put("nombre",safe(source.nombre()));
         ExistingRecord existing=attachExistingRecord(proposal,type);
-        jdbc.update("INSERT INTO expediente_propuesta(id_propuesta,id_analisis,tipo,datos,estado_revision,tipo_registro_existente,id_registro_existente) VALUES (?,?,?,CAST(? AS jsonb),'PENDIENTE',?,?)",
+        jpa.update("INSERT INTO expediente_propuesta(id_propuesta,id_analisis,tipo,datos,estado_revision,tipo_registro_existente,id_registro_existente) VALUES (?,?,?,CAST(? AS jsonb),'PENDIENTE',?,?)",
                 UUID.randomUUID(),runId,type,write(proposal),existing==null?null:existing.type(),existing==null?null:existing.id());
     }
 
@@ -891,7 +895,7 @@ public class ExpedienteAnalysisService {
                 LEFT JOIN licitacion l USING(id_licitacion) LEFT JOIN contrato o ON o.id_contrato=c.id_contrato_origen
                 WHERE c.numero_contrato=?
                 """;
-        List<ExistingRecord> found=jdbc.query(sql,(rs,n)->new ExistingRecord(rs.getInt(1),readJson(rs.getString(2)),tableType),number);
+        List<ExistingRecord> found=jpa.query(sql,(rs,n)->new ExistingRecord(rs.getInt(1),readJson(rs.getString(2)),tableType),number);
         if(found.isEmpty())return null;
         ExistingRecord match=found.getFirst();var changes=proposal.putArray("cambios");
         for(var entry:fields.properties()){
@@ -939,7 +943,7 @@ public class ExpedienteAnalysisService {
             JsonNode before=previous.get(field);JsonNode finalValue=object.get(field);
             if("DESCARTADA".equals(decision)){object.set(field,before==null?mapper.nullNode():before);finalValue=object.get(field);}
             if(finalValue==null)throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Falta el valor revisado para el campo "+field+".");
-            jdbc.update("INSERT INTO expediente_cambio_campo(id_propuesta,tipo_registro,id_registro,campo,valor_anterior,valor_final,decision,evidencia,id_funcionario_decision) VALUES (?,?,?,?,CAST(? AS jsonb),CAST(? AS jsonb),?,CAST(? AS jsonb),?)",
+            jpa.update("INSERT INTO expediente_cambio_campo(id_propuesta,tipo_registro,id_registro,campo,valor_anterior,valor_final,decision,evidencia,id_funcionario_decision) VALUES (?,?,?,?,CAST(? AS jsonb),CAST(? AS jsonb),?,CAST(? AS jsonb),?)",
                     proposalId,existingType,existingId,field,before==null?"null":write(before),write(finalValue),decision,
                     change.path("evidencia").isMissingNode()?"null":write(change.path("evidencia")),reviewer);
         }
@@ -964,7 +968,7 @@ public class ExpedienteAnalysisService {
                 LEFT JOIN licitacion l USING(id_licitacion) LEFT JOIN contrato o ON o.id_contrato=c.id_contrato_origen
                 WHERE c.id_contrato=? FOR UPDATE OF c
                 """;
-        List<JsonNode> values=jdbc.query(sql,(rs,n)->readJson(rs.getString(1)),id);
+        List<JsonNode> values=jpa.query(sql,(rs,n)->readJson(rs.getString(1)),id);
         if(values.isEmpty())throw new ResponseStatusException(HttpStatus.CONFLICT,"El registro confirmado ya no existe; revisa la propuesta antes de continuar.");
         return values.getFirst();
     }
@@ -979,7 +983,7 @@ public class ExpedienteAnalysisService {
         return b.isEmpty()?null:b.toString();
     }
     private static String sha256(String text){try{return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(text.getBytes(StandardCharsets.UTF_8)));}catch(Exception e){throw new IllegalStateException(e);}}
-    private static Instant instant(java.sql.Timestamp timestamp){return timestamp==null?null:timestamp.toInstant();}
+    private static Instant instant(Instant timestamp){return timestamp;}
     private static Long parseLong(String value){try{return value==null?null:Long.valueOf(value);}catch(NumberFormatException e){return null;}}
     private static String safe(String value){return value==null?"(sin nombre)":value.substring(0,Math.min(500,value.length()));}
 
@@ -1006,7 +1010,7 @@ public class ExpedienteAnalysisService {
 
     public AnalysisProgress status(Integer employeeId, UUID runId) {
         requireRunOwner(employeeId,runId);
-        return jdbc.queryForObject("""
+        return jpa.queryForObject("""
                 SELECT a.estado,a.documentos_totales,a.documentos_completados,a.documento_actual,a.documentos_nuevos,a.documentos_modificados,a.documentos_sin_cambios,a.documentos_eliminados,a.documentos_con_error,
                     c.etapa_actual,c.documento_drive_actual,
                     CASE WHEN EXISTS(SELECT 1 FROM expediente_analisis_catalogo_documento m WHERE m.id_analisis=a.id_analisis AND m.enviado_a_groq=TRUE)
@@ -1032,30 +1036,30 @@ public class ExpedienteAnalysisService {
                 """,
                 (rs,n)->new AnalysisProgress(runId,rs.getString(1),rs.getInt(2),rs.getInt(3),rs.getString(4),rs.getInt(5),rs.getInt(6),rs.getInt(7),rs.getInt(8),rs.getInt(9),
                         rs.getString(10),rs.getString(11),rs.getInt(12),rs.getInt(13),rs.getInt(14),rs.getInt(15),rs.getInt(16),rs.getString(17),
-                        instant(rs.getTimestamp(18)),rs.getInt(19),(Integer)rs.getObject(20),rs.getString(21),instant(rs.getTimestamp(22)),rs.getString(23)==null?mapper.createArrayNode():readJson(rs.getString(23)),
-                        instant(rs.getTimestamp(24)),rs.getString(25),rs.getBoolean(26)),runId);
+                        instant(rs.getInstant(18)),rs.getInt(19),(Integer)rs.getObject(20),rs.getString(21),instant(rs.getInstant(22)),rs.getString(23)==null?mapper.createArrayNode():readJson(rs.getString(23)),
+                        instant(rs.getInstant(24)),rs.getString(25),rs.getBoolean(26)),runId);
     }
 
     public List<JsonNode> proposals(Integer employeeId, UUID runId) {
         requireRunOwner(employeeId, runId);
-        return jdbc.query("SELECT id_propuesta::text,tipo,estado_revision,datos::text,datos_revision::text FROM expediente_propuesta WHERE id_analisis=? AND (es_consolidada=TRUE OR id_proceso IS NULL AND NOT EXISTS(SELECT 1 FROM expediente_propuesta c WHERE c.id_analisis=expediente_propuesta.id_analisis AND c.es_consolidada=TRUE)) ORDER BY tipo,id_propuesta",
+        return jpa.query("SELECT id_propuesta::text,tipo,estado_revision,datos::text,datos_revision::text FROM expediente_propuesta WHERE id_analisis=? AND (es_consolidada=TRUE OR id_proceso IS NULL AND NOT EXISTS(SELECT 1 FROM expediente_propuesta c WHERE c.id_analisis=expediente_propuesta.id_analisis AND c.es_consolidada=TRUE)) ORDER BY tipo,id_propuesta",
                 (rs,n)->{var o=mapper.createObjectNode();o.put("id",rs.getString(1));o.put("tipo",rs.getString(2));o.put("estadoRevision",rs.getString(3));o.set("datos",readJson(rs.getString(4)));String reviewed=rs.getString(5);if(reviewed!=null)o.set("datosRevision",readJson(reviewed));return o;},runId);
     }
 
     public JsonNode aiResult(Integer employeeId,UUID runId){
         requireRunOwner(employeeId,runId);
-        List<String> saved=jdbc.query("SELECT resultado::text FROM expediente_analisis_resultado_ia WHERE id_analisis=?",(rs,n)->rs.getString(1),runId);
+        List<String> saved=jpa.query("SELECT resultado::text FROM expediente_analisis_resultado_ia WHERE id_analisis=?",(rs,n)->rs.getString(1),runId);
         var out=mapper.createObjectNode();
         if(!saved.isEmpty()){out.put("estado","INMUTABLE");out.set("resultado",readJson(saved.getFirst()));return out;}
         out.put("estado","HISTORICO_SIN_SNAPSHOT");var result=mapper.createObjectNode();var rows=result.putArray("propuestas");
-        jdbc.query("SELECT id_propuesta::text,tipo,id_proceso,datos::text FROM expediente_propuesta WHERE id_analisis=? AND es_consolidada=TRUE ORDER BY tipo,id_proceso,id_propuesta",
+        jpa.query("SELECT id_propuesta::text,tipo,id_proceso,datos::text FROM expediente_propuesta WHERE id_analisis=? AND es_consolidada=TRUE ORDER BY tipo,id_proceso,id_propuesta",
                 (rs,n)->{var row=rows.addObject();row.put("id",rs.getString(1));row.put("tipo",rs.getString(2));Object process=rs.getObject(3);if(process!=null)row.put("idProceso",((Number)process).longValue());row.set("datos",readJson(rs.getString(4)));return null;},runId);
         out.set("resultado",result);return out;
     }
 
     public JsonNode compareAnalyses(Integer employeeId,UUID olderId,UUID newerId){
         requireRunOwner(employeeId,olderId);requireRunOwner(employeeId,newerId);
-        Boolean sameFolder=jdbc.queryForObject("SELECT (a.id_expediente=b.id_expediente) FROM expediente_analisis a CROSS JOIN expediente_analisis b WHERE a.id_analisis=? AND b.id_analisis=?",Boolean.class,olderId,newerId);
+        Boolean sameFolder=jpa.queryForObject("SELECT (a.id_expediente=b.id_expediente) FROM expediente_analisis a CROSS JOIN expediente_analisis b WHERE a.id_analisis=? AND b.id_analisis=?",Boolean.class,olderId,newerId);
         if(!Boolean.TRUE.equals(sameFolder))throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Los análisis deben pertenecer a la misma carpeta.");
         Map<String,JsonNode> older=snapshotMap(olderId),newer=snapshotMap(newerId);var out=mapper.createObjectNode();out.put("analisisAnterior",olderId.toString());out.put("analisisActual",newerId.toString());
         var added=out.putArray("nuevas");var changed=out.putArray("modificadas");var unchanged=out.putArray("sinCambios");var disappeared=out.putArray("yaNoAparecen");var unmatched=out.putArray("sinIdentidadEstable");
@@ -1065,39 +1069,39 @@ public class ExpedienteAnalysisService {
     }
 
     private Map<String,JsonNode> snapshotMap(UUID runId){
-        List<String> stored=jdbc.query("SELECT resultado::text FROM expediente_analisis_resultado_ia WHERE id_analisis=?",(rs,n)->rs.getString(1),runId);
+        List<String> stored=jpa.query("SELECT resultado::text FROM expediente_analisis_resultado_ia WHERE id_analisis=?",(rs,n)->rs.getString(1),runId);
         JsonNode result;
-        if(!stored.isEmpty())result=readJson(stored.getFirst());else{var array=mapper.createArrayNode();jdbc.query("SELECT id_propuesta::text,tipo,id_proceso,datos::text FROM expediente_propuesta WHERE id_analisis=? AND es_consolidada=TRUE",(rs,n)->{var row=array.addObject();row.put("id",rs.getString(1));row.put("tipo",rs.getString(2));Object process=rs.getObject(3);if(process!=null)row.put("idProceso",((Number)process).longValue());row.set("datos",readJson(rs.getString(4)));return null;},runId);result=mapper.createObjectNode().set("propuestas",array);}
+        if(!stored.isEmpty())result=readJson(stored.getFirst());else{var array=mapper.createArrayNode();jpa.query("SELECT id_propuesta::text,tipo,id_proceso,datos::text FROM expediente_propuesta WHERE id_analisis=? AND es_consolidada=TRUE",(rs,n)->{var row=array.addObject();row.put("id",rs.getString(1));row.put("tipo",rs.getString(2));Object process=rs.getObject(3);if(process!=null)row.put("idProceso",((Number)process).longValue());row.set("datos",readJson(rs.getString(4)));return null;},runId);result=mapper.createObjectNode().set("propuestas",array);}
         Map<String,JsonNode> values=new java.util.LinkedHashMap<>();for(JsonNode proposal:result.path("propuestas")){String key=proposal.path("tipo").asText()+":"+(proposal.path("idProceso").isNumber()?proposal.path("idProceso").asText():"AMB:"+proposal.path("id").asText());values.put(key,proposal.path("datos").deepCopy());}return values;
     }
     private JsonNode objectWithComparison(String key,JsonNode before,JsonNode after){var value=mapper.createObjectNode();value.put("clave",key);value.set("anterior",before);value.set("actual",after);return value;}
 
     public List<JsonNode> changeHistory(Integer employeeId,UUID proposalId){
-        Boolean owns=jdbc.queryForObject("SELECT EXISTS(SELECT 1 FROM expediente_propuesta p JOIN expediente_analisis a USING(id_analisis) JOIN expediente_licitacion e USING(id_expediente) WHERE p.id_propuesta=? AND e.id_funcionario_registro=?)",Boolean.class,proposalId,employeeId);
+        Boolean owns=jpa.queryForObject("SELECT EXISTS(SELECT 1 FROM expediente_propuesta p JOIN expediente_analisis a USING(id_analisis) JOIN expediente_licitacion e USING(id_expediente) WHERE p.id_propuesta=? AND e.id_funcionario_registro=?)",Boolean.class,proposalId,employeeId);
         if(!Boolean.TRUE.equals(owns))throw new ResponseStatusException(HttpStatus.NOT_FOUND,"No existe la propuesta para este funcionario.");
-        return jdbc.query("SELECT tipo_registro,id_registro,campo,valor_anterior::text,valor_final::text,decision,evidencia::text,fecha_decision FROM expediente_cambio_campo WHERE id_propuesta=? ORDER BY fecha_decision,id_cambio",
-                (rs,n)->{var row=mapper.createObjectNode();row.put("tipoRegistro",rs.getString(1));row.put("registroId",rs.getInt(2));row.put("campo",rs.getString(3));row.set("valorAnterior",readJson(rs.getString(4)));row.set("valorFinal",readJson(rs.getString(5)));row.put("decision",rs.getString(6));var ev=rs.getString(7);if(ev!=null)row.set("evidencia",readJson(ev));var date=rs.getTimestamp(8);if(date!=null)row.put("fechaDecision",date.toInstant().toString());return row;},proposalId);
+        return jpa.query("SELECT tipo_registro,id_registro,campo,valor_anterior::text,valor_final::text,decision,evidencia::text,fecha_decision FROM expediente_cambio_campo WHERE id_propuesta=? ORDER BY fecha_decision,id_cambio",
+                (rs,n)->{var row=mapper.createObjectNode();row.put("tipoRegistro",rs.getString(1));row.put("registroId",rs.getInt(2));row.put("campo",rs.getString(3));row.set("valorAnterior",readJson(rs.getString(4)));row.set("valorFinal",readJson(rs.getString(5)));row.put("decision",rs.getString(6));var ev=rs.getString(7);if(ev!=null)row.set("evidencia",readJson(ev));var date=rs.getInstant(8);if(date!=null)row.put("fechaDecision",date.toString());return row;},proposalId);
     }
 
     public JsonNode review(Integer employeeId, UUID proposalId, String action, JsonNode data) {
         if (!List.of("ACEPTADA","CORREGIDA","DESCARTADA").contains(action)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Decisión de revisión no válida.");
-        String current = jdbc.query("SELECT CASE WHEN p.es_consolidada THEN p.estado_revision ELSE NULL END FROM expediente_propuesta p JOIN expediente_analisis a USING(id_analisis) JOIN expediente_licitacion e USING(id_expediente) WHERE p.id_propuesta=? AND e.id_funcionario_registro=?",
+        String current = jpa.query("SELECT CASE WHEN p.es_consolidada THEN p.estado_revision ELSE NULL END FROM expediente_propuesta p JOIN expediente_analisis a USING(id_analisis) JOIN expediente_licitacion e USING(id_expediente) WHERE p.id_propuesta=? AND e.id_funcionario_registro=?",
                 rs->rs.next()?rs.getString(1):null,proposalId,employeeId);
         if(current==null)throw new ResponseStatusException(HttpStatus.NOT_FOUND,"No existe la propuesta para este funcionario.");
         if("CONFIRMADA".equals(current))throw new ResponseStatusException(HttpStatus.CONFLICT,"La propuesta ya fue confirmada.");
         String json=data==null?null:write(data);
-        jdbc.update("UPDATE expediente_propuesta p SET estado_revision=?,datos_revision=COALESCE(CAST(? AS jsonb),p.datos_revision),fecha_revision=NOW(),id_funcionario_revision=? WHERE id_propuesta=?",
+        jpa.update("UPDATE expediente_propuesta p SET estado_revision=?,datos_revision=COALESCE(CAST(? AS jsonb),p.datos_revision),fecha_revision=NOW(),id_funcionario_revision=? WHERE id_propuesta=?",
                 action,json,employeeId,proposalId);
-        return jdbc.queryForObject("SELECT jsonb_build_object('datos',datos,'datosRevision',datos_revision)::text FROM expediente_propuesta WHERE id_propuesta=?",(rs,n)->readJson(rs.getString(1)),proposalId);
+        return jpa.queryForObject("SELECT jsonb_build_object('datos',datos,'datosRevision',datos_revision)::text FROM expediente_propuesta WHERE id_propuesta=?",(rs,n)->readJson(rs.getString(1)),proposalId);
     }
 
     private void requireRunOwner(Integer employeeId, UUID runId) {
-        Boolean exists=jdbc.queryForObject("SELECT EXISTS(SELECT 1 FROM expediente_analisis a JOIN expediente_licitacion e USING(id_expediente) WHERE a.id_analisis=? AND e.id_funcionario_registro=?)",Boolean.class,runId,employeeId);
+        Boolean exists=jpa.queryForObject("SELECT EXISTS(SELECT 1 FROM expediente_analisis a JOIN expediente_licitacion e USING(id_expediente) WHERE a.id_analisis=? AND e.id_funcionario_registro=?)",Boolean.class,runId,employeeId);
         if(!Boolean.TRUE.equals(exists))throw new ResponseStatusException(HttpStatus.NOT_FOUND,"No existe el análisis para este funcionario.");
     }
 
     public List<JsonNode> expedientes(Integer employeeId) {
-        return jdbc.query("""
+        return jpa.query("""
                 SELECT e.id_expediente,e.drive_folder_id,e.url_expediente,e.nombre,e.estado,e.fecha_primera_deteccion,e.ultimo_analisis,e.ultima_sincronizacion,
                   e.sincronizacion_completa,e.sincronizacion_incompleta,
                   (SELECT count(*) FROM expediente_documento d WHERE d.id_expediente=e.id_expediente AND d.estado_sincronizacion='PRESENTE' AND d.eliminado=FALSE) documentos_presentes,
@@ -1109,20 +1113,20 @@ public class ExpedienteAnalysisService {
                 FROM expediente_licitacion e WHERE e.id_funcionario_registro=? ORDER BY e.ultima_sincronizacion DESC NULLS LAST
                 """,(rs,n)->{
                     var o=mapper.createObjectNode();long id=rs.getLong("id_expediente");o.put("id",id);o.put("driveFolderId",rs.getString("drive_folder_id"));o.put("url",rs.getString("url_expediente"));o.put("nombre",rs.getString("nombre"));o.put("estado",rs.getString("estado"));
-                    var first=rs.getTimestamp("fecha_primera_deteccion");if(first!=null)o.put("primeraDeteccion",first.toInstant().toString());var last=rs.getTimestamp("ultimo_analisis");if(last!=null)o.put("ultimoAnalisis",last.toInstant().toString());var sync=rs.getTimestamp("ultima_sincronizacion");if(sync!=null)o.put("ultimaSincronizacion",sync.toInstant().toString());
+                    var first=rs.getInstant("fecha_primera_deteccion");if(first!=null)o.put("primeraDeteccion",first.toString());var last=rs.getInstant("ultimo_analisis");if(last!=null)o.put("ultimoAnalisis",last.toString());var sync=rs.getInstant("ultima_sincronizacion");if(sync!=null)o.put("ultimaSincronizacion",sync.toString());
                     long docs=rs.getLong("documentos_presentes");boolean complete=rs.getBoolean("sincronizacion_completa"),incomplete=rs.getBoolean("sincronizacion_incompleta"),extractError=rs.getBoolean("extraccion_con_error");
                     String extraction=sync==null?"SIN_EXTRAER":!complete?(incomplete&&docs>0?"PARCIAL":"ACTUALIZACION_PENDIENTE"):extractError?"PARCIAL":"COMPLETA";
                     o.put("estadoExtraccion",extraction);o.put("documentosPresentes",docs);
-                    String analysis=rs.getString("ultimo_estado_analisis");if(analysis==null)analysis="SIN_ANALISIS";else if(Boolean.TRUE.equals(rs.getObject("analisis_desactualizado"))||last!=null&&sync!=null&&last.before(sync))analysis="DESACTUALIZADO";else if("COMPLETADO_CON_ERRORES".equals(analysis))analysis="CON_ERRORES";
+                    String analysis=rs.getString("ultimo_estado_analisis");if(analysis==null)analysis="SIN_ANALISIS";else if(Boolean.TRUE.equals(rs.getObject("analisis_desactualizado"))||last!=null&&sync!=null&&last.isBefore(sync))analysis="DESACTUALIZADO";else if("COMPLETADO_CON_ERRORES".equals(analysis))analysis="CON_ERRORES";
                     o.put("estadoAnalisis",analysis);int tenders=rs.getInt("licitaciones_oficiales"),contracts=rs.getInt("contratos_oficiales");o.put("licitacionesOficiales",tenders);o.put("contratosOficiales",contracts);o.put("estadoRegistroOficial",tenders+contracts==0?"SIN_REGISTROS":"REGISTRADO");return o;
                 },employeeId);
     }
 
     public List<JsonNode> history(Integer employeeId, long expedienteId) {
-        Boolean owns=jdbc.queryForObject("SELECT EXISTS(SELECT 1 FROM expediente_licitacion WHERE id_expediente=? AND id_funcionario_registro=?)",Boolean.class,expedienteId,employeeId);
+        Boolean owns=jpa.queryForObject("SELECT EXISTS(SELECT 1 FROM expediente_licitacion WHERE id_expediente=? AND id_funcionario_registro=?)",Boolean.class,expedienteId,employeeId);
         if(!Boolean.TRUE.equals(owns))throw new ResponseStatusException(HttpStatus.NOT_FOUND,"No existe el expediente para este funcionario.");
-        return jdbc.query("SELECT a.id_analisis::text,a.estado,a.proveedor_ia,a.modelo_ia,a.fecha_inicio,a.fecha_fin,a.documentos_nuevos,a.documentos_modificados,a.documentos_sin_cambios,a.documentos_eliminados,(SELECT count(*) FROM expediente_analisis_error er WHERE er.id_analisis=a.id_analisis) FROM expediente_analisis a WHERE a.id_expediente=? ORDER BY a.fecha_inicio DESC",
-                (rs,n)->{var o=mapper.createObjectNode();o.put("id",rs.getString(1));o.put("estado",rs.getString(2));o.put("proveedor",rs.getString(3));o.put("modelo",rs.getString(4));o.put("iniciado",rs.getTimestamp(5).toInstant().toString());var end=rs.getTimestamp(6);if(end!=null)o.put("finalizado",end.toInstant().toString());o.put("nuevos",rs.getInt(7));o.put("modificados",rs.getInt(8));o.put("sinCambios",rs.getInt(9));o.put("eliminados",rs.getInt(10));o.put("errores",rs.getInt(11));return o;},expedienteId);
+        return jpa.query("SELECT a.id_analisis::text,a.estado,a.proveedor_ia,a.modelo_ia,a.fecha_inicio,a.fecha_fin,a.documentos_nuevos,a.documentos_modificados,a.documentos_sin_cambios,a.documentos_eliminados,(SELECT count(*) FROM expediente_analisis_error er WHERE er.id_analisis=a.id_analisis) FROM expediente_analisis a WHERE a.id_expediente=? ORDER BY a.fecha_inicio DESC",
+                (rs,n)->{var o=mapper.createObjectNode();o.put("id",rs.getString(1));o.put("estado",rs.getString(2));o.put("proveedor",rs.getString(3));o.put("modelo",rs.getString(4));o.put("iniciado",rs.getInstant(5).toString());var end=rs.getInstant(6);if(end!=null)o.put("finalizado",end.toString());o.put("nuevos",rs.getInt(7));o.put("modificados",rs.getInt(8));o.put("sinCambios",rs.getInt(9));o.put("eliminados",rs.getInt(10));o.put("errores",rs.getInt(11));return o;},expedienteId);
     }
 
     public List<JsonNode> confirm(Integer employeeId, UUID runId, List<ConfirmItem> items) {
@@ -1132,7 +1136,7 @@ public class ExpedienteAnalysisService {
             List<JsonNode> created=new ArrayList<>();
             for(ConfirmItem item:items){
                 UUID proposalId;try{proposalId=UUID.fromString(item.proposalId());}catch(Exception e){throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Identificador de propuesta inválido.");}
-                var rows=jdbc.query("SELECT p.tipo,p.estado_revision,e.url_expediente,e.id_expediente,p.tipo_registro_existente,p.id_registro_existente,COALESCE(p.datos_revision,p.datos)::text FROM expediente_propuesta p JOIN expediente_analisis a USING(id_analisis) JOIN expediente_licitacion e USING(id_expediente) WHERE p.id_propuesta=? AND p.id_analisis=? AND e.id_funcionario_registro=? AND p.es_consolidada=TRUE FOR UPDATE OF p",
+                var rows=jpa.query("SELECT p.tipo,p.estado_revision,e.url_expediente,e.id_expediente,p.tipo_registro_existente,p.id_registro_existente,COALESCE(p.datos_revision,p.datos)::text FROM expediente_propuesta p JOIN expediente_analisis a USING(id_analisis) JOIN expediente_licitacion e USING(id_expediente) WHERE p.id_propuesta=? AND p.id_analisis=? AND e.id_funcionario_registro=? AND p.es_consolidada=TRUE FOR UPDATE OF p",
                         (rs,n)->new Object[]{rs.getString(1),rs.getString(2),rs.getString(3),rs.getLong(4),rs.getString(5),(Integer)rs.getObject(6),readJson(rs.getString(7))},proposalId,runId,employeeId);
                 if(rows.isEmpty())throw new ResponseStatusException(HttpStatus.NOT_FOUND,"No existe la propuesta para este análisis.");
                 String type=(String)rows.getFirst()[0], review=(String)rows.getFirst()[1], url=(String)rows.getFirst()[2];
@@ -1148,9 +1152,9 @@ public class ExpedienteAnalysisService {
                         if(!proposalData.path("cambios").isArray()||proposalData.path("cambios").isEmpty()){createdId=existingId;}
                         else {createdId=existingId;modulo3.editarLicitacion(existingId,new LicitacionRequest(x.numeroLicitacionId(),x.nombreLicitacion(),x.idEstadoLicitacion(),url,x.fechaPublicacion(),x.fechaCierre(),x.fechaAdjudicacion(),x.fechaResolucionAdjudicacion(),x.numeroResolucionAdjudicacion(),x.presupuestoEstimado(),x.montoAdjudicado()));}
                     }else{
-                        if(Boolean.TRUE.equals(jdbc.queryForObject("SELECT EXISTS(SELECT 1 FROM licitacion WHERE numero_licitacion_id=?)",Boolean.class,x.numeroLicitacionId())))throw new ResponseStatusException(HttpStatus.CONFLICT,"Ya existe una licitación coincidente sin una propuesta de cambio revisada.");
+                        if(Boolean.TRUE.equals(jpa.queryForObject("SELECT EXISTS(SELECT 1 FROM licitacion WHERE numero_licitacion_id=?)",Boolean.class,x.numeroLicitacionId())))throw new ResponseStatusException(HttpStatus.CONFLICT,"Ya existe una licitación coincidente sin una propuesta de cambio revisada.");
                         createdId=modulo3.crearLicitacion(new LicitacionRequest(x.numeroLicitacionId(),x.nombreLicitacion(),x.idEstadoLicitacion(),url,x.fechaPublicacion(),x.fechaCierre(),x.fechaAdjudicacion(),x.fechaResolucionAdjudicacion(),x.numeroResolucionAdjudicacion(),x.presupuestoEstimado(),x.montoAdjudicado())).id();
-                        jdbc.update("UPDATE licitacion SET id_expediente_origen=? WHERE id_licitacion=?",folderPk,createdId);
+                        jpa.update("UPDATE licitacion SET id_expediente_origen=? WHERE id_licitacion=?",folderPk,createdId);
                     }
                 }else{
                     var values=approvedValues(item.contrato(),proposalData,proposalId,existingType,existingId,employeeId);
@@ -1160,12 +1164,12 @@ public class ExpedienteAnalysisService {
                         if(!proposalData.path("cambios").isArray()||proposalData.path("cambios").isEmpty())createdId=existingId;
                         else{createdId=existingId;modulo3.editarContrato(existingId,x);}
                     }else{
-                        if(Boolean.TRUE.equals(jdbc.queryForObject("SELECT EXISTS(SELECT 1 FROM contrato WHERE numero_contrato=?)",Boolean.class,x.numeroContrato())))throw new ResponseStatusException(HttpStatus.CONFLICT,"Ya existe un contrato coincidente sin una propuesta de cambio revisada.");
+                        if(Boolean.TRUE.equals(jpa.queryForObject("SELECT EXISTS(SELECT 1 FROM contrato WHERE numero_contrato=?)",Boolean.class,x.numeroContrato())))throw new ResponseStatusException(HttpStatus.CONFLICT,"Ya existe un contrato coincidente sin una propuesta de cambio revisada.");
                         createdId=modulo3.crearContrato(x).id();
-                        jdbc.update("UPDATE contrato SET id_expediente_origen=?,url_expediente_digital=? WHERE id_contrato=?",folderPk,url,createdId);
+                        jpa.update("UPDATE contrato SET id_expediente_origen=?,url_expediente_digital=? WHERE id_contrato=?",folderPk,url,createdId);
                     }
                 }
-                jdbc.update("UPDATE expediente_propuesta SET estado_revision='CONFIRMADA',id_registro_confirmado=?,fecha_revision=NOW(),id_funcionario_revision=? WHERE id_propuesta=?",createdId,employeeId,proposalId);
+                jpa.update("UPDATE expediente_propuesta SET estado_revision='CONFIRMADA',id_registro_confirmado=?,fecha_revision=NOW(),id_funcionario_revision=? WHERE id_propuesta=?",createdId,employeeId,proposalId);
                 var out=mapper.createObjectNode();out.put("propuestaId",proposalId.toString());out.put("tipo",type);out.put("registroId",createdId);created.add(out);
             }
             return created;
@@ -1177,27 +1181,27 @@ public class ExpedienteAnalysisService {
     private LicitacionRequest licitacionRequest(JsonNode x){
         if(x==null||!x.isObject())return null;
         Integer status=intValue(x,"idEstadoLicitacion");
-        if(status==null){String name=stringValue(x,"estadoLicitacion");if(name!=null)status=jdbc.query("SELECT id_estado_licitacion FROM cat_estado_licitacion WHERE lower(trim(nombre_estado))=lower(trim(?))",rs->rs.next()?rs.getInt(1):null,name);}
+        if(status==null){String name=stringValue(x,"estadoLicitacion");if(name!=null)status=jpa.query("SELECT id_estado_licitacion FROM cat_estado_licitacion WHERE lower(trim(nombre_estado))=lower(trim(?))",rs->rs.next()?rs.getInt(1):null,name);}
         return new LicitacionRequest(stringValue(x,"numeroLicitacionId"),stringValue(x,"nombreLicitacion"),status,
                 stringValue(x,"urlExpedienteDigital"),dateValue(x,"fechaPublicacion"),dateValue(x,"fechaCierre"),dateValue(x,"fechaAdjudicacion"),
                 dateValue(x,"fechaResolucionAdjudicacion"),stringValue(x,"numeroResolucionAdjudicacion"),decimalValue(x,"presupuestoEstimado"),decimalValue(x,"montoAdjudicado"));
     }
     private ContratoRequest contratoRequest(JsonNode x){
         if(x==null||!x.isObject())return null;
-        Integer type=intValue(x,"idTipoContrato");if(type==null){String name=stringValue(x,"tipoContrato");if(name!=null)type=jdbc.query("SELECT id_tipo_contrato FROM cat_tipo_contrato WHERE activo AND lower(trim(nombre_tipo))=lower(trim(?))",rs->rs.next()?rs.getInt(1):null,name);}
+        Integer type=intValue(x,"idTipoContrato");if(type==null){String name=stringValue(x,"tipoContrato");if(name!=null)type=jpa.query("SELECT id_tipo_contrato FROM cat_tipo_contrato WHERE activo AND lower(trim(nombre_tipo))=lower(trim(?))",rs->rs.next()?rs.getInt(1):null,name);}
         Integer provider=intValue(x,"idProveedor");if(provider==null){String rut=stringValue(x,"rutProveedor");String company=stringValue(x,"razonSocialProveedor");
             if(rut!=null&&company!=null&&!company.isBlank())provider=resolveSupplier(rut,company,stringValue(x,"correoProveedor"));}
-        Integer licitation=intValue(x,"idLicitacion");if(licitation==null){String no=stringValue(x,"numeroLicitacionId");if(no!=null&&!no.isBlank())licitation=jdbc.query("SELECT id_licitacion FROM licitacion WHERE numero_licitacion_id=?",rs->rs.next()?rs.getInt(1):null,no);}
-        Integer origin=intValue(x,"idContratoOrigen");if(origin==null){String no=stringValue(x,"numeroContratoOrigen");if(no!=null&&!no.isBlank())origin=jdbc.query("SELECT id_contrato FROM contrato WHERE numero_contrato=?",rs->rs.next()?rs.getInt(1):null,no);}
+        Integer licitation=intValue(x,"idLicitacion");if(licitation==null){String no=stringValue(x,"numeroLicitacionId");if(no!=null&&!no.isBlank())licitation=jpa.query("SELECT id_licitacion FROM licitacion WHERE numero_licitacion_id=?",rs->rs.next()?rs.getInt(1):null,no);}
+        Integer origin=intValue(x,"idContratoOrigen");if(origin==null){String no=stringValue(x,"numeroContratoOrigen");if(no!=null&&!no.isBlank())origin=jpa.query("SELECT id_contrato FROM contrato WHERE numero_contrato=?",rs->rs.next()?rs.getInt(1):null,no);}
         return new ContratoRequest(stringValue(x,"numeroContrato"),stringValue(x,"nombreContrato"),type,provider,decimalValue(x,"montoTotal"),
                 dateValue(x,"fechaInicio"),dateValue(x,"fechaTermino"),licitation,origin,boolValue(x,"permiteRenovacion"),intValue(x,"diasAlertaContrato"),stringValue(x,"estadoContrato"));
     }
     private Integer resolveSupplier(String rut,String company,String email){
         String normalized=rut.replaceAll("[.\\s]","").toUpperCase(java.util.Locale.ROOT);
         if(!validRut(normalized))throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Corrige el RUT del proveedor antes de confirmar.");
-        List<Integer> found=jdbc.query("SELECT id_proveedor FROM proveedor WHERE regexp_replace(upper(btrim(rut_proveedor)), '[.[:space:]]', '', 'g')=?",(rs,n)->rs.getInt(1),normalized);
+        List<Integer> found=jpa.query("SELECT id_proveedor FROM proveedor WHERE regexp_replace(upper(btrim(rut_proveedor)), '[.[:space:]]', '', 'g')=?",(rs,n)->rs.getInt(1),normalized);
         if(!found.isEmpty())return found.getFirst();
-        return jdbc.queryForObject("INSERT INTO proveedor(rut_proveedor,razon_social,contacto_email) VALUES (?,?,?) RETURNING id_proveedor",Integer.class,normalized,company.trim(),email);
+        return jpa.queryForObject("INSERT INTO proveedor(rut_proveedor,razon_social,contacto_email) VALUES (?,?,?) RETURNING id_proveedor",Integer.class,normalized,company.trim(),email);
     }
     private static boolean validRut(String rut){if(rut==null||!rut.matches("[0-9]{7,8}[0-9K]"))return false;int sum=0,mul=2;for(int i=rut.length()-2;i>=0;i--){sum+=(rut.charAt(i)-'0')*mul;mul=mul==7?2:mul+1;}int mod=11-sum%11;char dv=mod==11?'0':mod==10?'K':(char)('0'+mod);return rut.charAt(rut.length()-1)==dv;}
     private static String stringValue(JsonNode x,String key){JsonNode v=x.get(key);return v==null||v.isNull()?null:v.isValueNode()?v.asText():null;}
