@@ -38,6 +38,19 @@ class Modulo3ServiceTest {
         verify(alerts).sincronizar();
     }
 
+    @Test void informaCuandoElIdMercadoPublicoYaEstaRegistrado(){
+        when(repository.existeEstado(2)).thenReturn(true);
+        when(repository.existeNumeroLicitacion("1234-5-LQ26")).thenReturn(true);
+        var request=new LicitacionRequest("1234-5-LQ26","Servicio de prueba",2,null,null,null,null,null,null,null,null);
+        var service=new Modulo3Service(repository,alerts);
+
+        var error=assertThrows(ResponseStatusException.class,()->service.crearLicitacion(request));
+
+        assertEquals(HttpStatus.CONFLICT,error.getStatusCode());
+        assertTrue(error.getReason().contains("Ya existe una licitación"));
+        verify(repository,never()).crearLicitacion(any(),anyInt());
+    }
+
     @Test void rechazaMontosNegativosEnContratoAntesDeInsertar(){
         when(repository.existeTipo(1)).thenReturn(true);when(repository.existeProveedor(2)).thenReturn(true);
         var request=new ContratoRequest("C-1","Contrato prueba",1,2,new BigDecimal("-1"),LocalDate.now(),LocalDate.now().plusDays(2),null,null,false,60,"En Ejecucion");

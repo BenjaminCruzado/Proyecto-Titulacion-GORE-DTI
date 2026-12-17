@@ -53,7 +53,7 @@ public class Modulo3Service {
     }
     @Transactional(readOnly=true) public Licitacion obtenerLicitacion(int id){validarId(id);Licitacion x=repository.obtenerLicitacion(id);if(x==null)throw noEncontrado("Licitación no encontrada.");return x;}
     @Transactional
-    public Licitacion crearLicitacion(LicitacionRequest x){validarLicitacion(x);int actor=ActorActual.idFuncionario();int id=guardar(()->repository.crearLicitacion(limpiar(x),actor));alerts.sincronizar();return exigirLicitacion(id);}
+    public Licitacion crearLicitacion(LicitacionRequest x){validarLicitacion(x);if(repository.existeNumeroLicitacion(x.numeroLicitacionId().trim()))throw new ResponseStatusException(HttpStatus.CONFLICT,"Ya existe una licitación con ese ID de Mercado Público.");int actor=ActorActual.idFuncionario();int id=guardar(()->repository.crearLicitacion(limpiar(x),actor));alerts.sincronizar();return exigirLicitacion(id);}
     @Transactional
     public Licitacion crearLicitacionExpediente(LicitacionRequest x,long expedienteId){validarLicitacion(x);int actor=ActorActual.idFuncionario();int id=guardar(()->repository.crearLicitacion(limpiar(x),actor));repository.asociarLicitacionExpediente(id,expedienteId);alerts.sincronizar();return exigirLicitacion(id);}
     @Transactional

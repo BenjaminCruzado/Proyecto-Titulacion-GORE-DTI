@@ -32,8 +32,7 @@ export class ContratosPageComponent implements OnInit{
   abrirRenovacion(x:Contrato):void{this.editingId.set(null);this.form={...nuevoContrato(),nombreContrato:`Renovación · ${x.nombreContrato}`,idTipoContrato:x.idTipoContrato,idProveedor:x.idProveedor,montoTotal:x.montoTotal,idContratoOrigen:x.id,tipoRelacionOrigen:'RENOVACION',permiteRenovacion:false,diasAlertaContrato:x.diasAlertaContrato};this.validacionActiva.set(false);this.formOpen.set(true);this.error.set('');}
   cancelar():void{this.formOpen.set(false);this.error.set('');this.validacionActiva.set(false);}
   activarValidaciones():void{this.validacionActiva.set(true);}
-  registrarClickGuardar(event:MouseEvent):void{const button=event.currentTarget as HTMLButtonElement;console.info('[M3][Contratos] clic en Guardar', {botonHabilitado:!this.saving()&&this.formValido(),guardando:this.saving(),formAsociado:button.form?.id??null});}
-  registrarSubmit():void{console.info('[M3][Contratos] evento ngSubmit recibido');this.enviar();}
+  registrarSubmit():void{console.info('[M3][Contratos] inicio del flujo de guardado');this.enviar();}
   enviar():void{
     console.info('[M3][Contratos] entrada a enviar()');
     if(this.saving()){console.warn('[M3][Contratos] envío detenido: ya hay una solicitud en curso');return;}

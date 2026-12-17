@@ -3,6 +3,7 @@ package cl.gorearaucania.dti.modules.contrato.service;
 import cl.gorearaucania.dti.modules.contrato.dto.GoogleDriveDtos.ResultadoDocumento;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.node.ObjectNode;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.Instant;
@@ -276,8 +277,11 @@ public class ExpedienteAnalysisService {
             int removed=0;
             // Successful current documents still contribute evidence; partial coverage never creates AUSENTE conclusions.
             currentStage.set(AnalysisErrorCatalog.Stage.CONSOLIDACION);
+            currentDriveFileId.set(null);currentDocumentName.set(null);currentDocumentPk.set(null);
             persistAnalysisStage(runId,"CONSOLIDACION",null);
-            consolidateRun(folderPk,runId,syncId,failed==0&&!selectionPartial.get());
+            consolidateRun(folderPk,runId,syncId,failed==0&&!selectionPartial.get(),
+                    attemptObserver(runId,analysisAttempt,currentStage,currentProviderAttempt,currentInteractionSequence,currentDocumentPk,currentDriveFileId,currentDocumentName,currentProviderFailureHandled),
+                    ()->documentStore.isCurrentSync(employeeId,job.carpetaId(),syncId));
             jpa.update("INSERT INTO expediente_analisis_contexto(id_analisis,estado,etapa_actual,consolidacion_ia_completada) VALUES (?,'VALIDADO','CONSOLIDACION',TRUE) ON CONFLICT(id_analisis) DO UPDATE SET estado='VALIDADO',etapa_actual='CONSOLIDACION',consolidacion_ia_completada=TRUE,actualizado_en=NOW()",runId);
             currentStage.set(AnalysisErrorCatalog.Stage.PERSISTENCIA);
             saveAiResultSnapshot(runId);
@@ -290,6 +294,14 @@ public class ExpedienteAnalysisService {
         } catch (RuntimeException e) {
             boolean quotaPaused=e instanceof QuotaDeferredException;
             var failure=AnalysisErrorCatalog.classify(currentStage.get(),e);
+            if(!quotaPaused&&currentInteractionSequence.get()>0){
+                try {
+                    jpa.update("UPDATE expediente_analisis_interaccion SET estado='ERROR',metadatos_entrada=metadatos_entrada || jsonb_build_object('validacionError',?,'etapa',?),fecha_fin=COALESCE(fecha_fin,NOW()) WHERE id_analisis=? AND secuencia=? AND estado='RECIBIDA'",
+                            failure.code(),String.valueOf(failure.stage()),runId,currentInteractionSequence.get());
+                } catch (RuntimeException interactionPersistenceError) {
+                    logPersistenceFailure("could not persist interaction validation failure",runId,failure,analysisAttempt,currentProviderAttempt.get(),currentInteractionSequence.get(),interactionPersistenceError);
+                }
+            }
             if(!quotaPaused)jpa.update("UPDATE expediente_analisis_catalogo_documento SET estado_catalogo='ERROR',codigo_error_seleccion=?,detalle_error_seleccion=? WHERE id_analisis=? AND estado_catalogo='ENVIADO'",failure.code(),failure.userMessage(),runId);
             String failedFile=currentDriveFileId.get();
             if(failedFile!=null&&quotaPaused)jpa.update("UPDATE expediente_analisis_seleccion_documento SET estado_analisis='PENDIENTE',error_usuario=NULL,fecha_fin_analisis=NULL WHERE id_analisis=? AND drive_file_id=? AND estado_analisis='EN_PROCESO'",runId,failedFile);
@@ -721,8 +733,10 @@ public class ExpedienteAnalysisService {
     }
 
     /** Persist one reviewable proposal per identified process and record every file-to-process association. */
-    private void consolidateRun(Long folderPk, UUID runId,UUID syncId,boolean completeCoverage) {
+    private void consolidateRun(Long folderPk, UUID runId,UUID syncId,boolean completeCoverage,
+            DocumentAiProvider.AttemptObserver observer,java.util.function.BooleanSupplier current) {
         jpa.update("DELETE FROM expediente_propuesta WHERE id_analisis=? AND es_consolidada=TRUE",runId);
+        jpa.update("UPDATE expediente_analisis_contexto SET documento_drive_actual=NULL,etapa_actual='CONSOLIDACION',actualizado_en=NOW() WHERE id_analisis=?",runId);
         List<ProcessConsolidator.Source> sources=jpa.query("""
                 SELECT p.id_propuesta::text,p.tipo,p.datos->>'sourceFileId',p.datos->>'sourceFileName',p.datos::text
                 FROM expediente_propuesta p JOIN expediente_analisis a USING(id_analisis)
@@ -742,7 +756,35 @@ public class ExpedienteAnalysisService {
                 (rs,n)->{manualKeys.put(rs.getString(1),rs.getString(2));return null;},folderPk);
         ProcessConsolidator consolidator=new ProcessConsolidator(mapper);
         java.util.Set<String> linkedFiles=new java.util.HashSet<>();
-        for(ProcessConsolidator.Consolidated proposal:consolidator.consolidate(sources,manualKeys,completeCoverage)){
+        for(ProcessConsolidator.Group group:consolidator.groups(sources,manualKeys)){
+            if(!current.getAsBoolean())throw new IllegalStateException("La sincronización dejó de estar vigente antes de consolidar los hallazgos.");
+            ObjectNode input=mapper.createObjectNode();input.put("tipo",group.type());input.put("coberturaCompleta",completeCoverage);
+            var candidates=input.putArray("hallazgosFuente");
+            for(ProcessConsolidator.Source source:group.sources()){
+                var candidate=candidates.addObject();candidate.put("driveFileId",source.fileId());candidate.put("nombreDocumento",source.fileName());candidate.set("datos",source.data().deepCopy());
+            }
+            JsonNode consolidatedRaw=ai.analyzeStructured(GroqDocumentAiProvider.CONSOLIDATION_SYSTEM,
+                    List.of(new DocumentAiProvider.ConversationMessage("user",write(input))),
+                    DocumentAiProvider.StructuredOutputContract.FOLDER_CONSOLIDATION,observer);
+            if(!current.getAsBoolean())throw new IllegalStateException("La sincronización dejó de estar vigente durante la consolidación de hallazgos.");
+            // Derive status from distinct values while preserving the AI's alternatives and citations.
+            JsonNode consolidated=ConsolidatedFieldStateNormalizer.normalize(consolidatedRaw);
+            validateConsolidatedEvidence(consolidated,group.sources(),completeCoverage,group.type());
+            List<JsonNode> entities=new ArrayList<>();
+            if("LICITACION".equals(group.type())){if(consolidated.path("licitacion").isObject())entities.add(consolidated.path("licitacion"));}
+            else if(consolidated.path("contratos").isArray())consolidated.path("contratos").forEach(entities::add);
+            for(JsonNode entity:entities){
+            var proposalData=mapper.createObjectNode();proposalData.put("tipo",group.type());proposalData.put("claveProceso",group.key());
+            proposalData.put("tipoProceso",group.processType());proposalData.put("estadoIdentificacion",group.identificationState());
+            proposalData.put("identificacion",group.key().substring(group.key().indexOf(':')+1));
+            var docs=proposalData.putArray("documentosRelacionados");
+            for(String fileId:group.fileIds()){
+                ProcessConsolidator.Source source=group.sources().stream().filter(item->item.fileId().equals(fileId)).findFirst().orElse(null);
+                var doc=docs.addObject();doc.put("driveFileId",fileId);doc.put("nombre",source==null?fileId:source.fileName());
+            }
+            proposalData.set("campos",entity.path("campos").deepCopy());var sourceDocs=proposalData.putArray("documentosFuente");docs.forEach(sourceDocs::add);
+            ProcessConsolidator.Consolidated proposal=new ProcessConsolidator.Consolidated(group.key(),group.processType(),group.identificationState(),
+                    consolidatedName(proposalData,group),group.type(),proposalData,group.fileIds());
             var evidence=mapper.createObjectNode();evidence.put("clave",proposal.key());evidence.put("estado",proposal.identificationState());evidence.set("documentos",proposal.data().path("documentosRelacionados"));
             Long processId=jpa.queryForObject("""
                     INSERT INTO expediente_proceso(id_expediente,clave_proceso,tipo_proceso,nombre,estado_identificacion,evidencia_identificacion)
@@ -761,9 +803,52 @@ public class ExpedienteAnalysisService {
             ExistingRecord existing=attachExistingRecord(proposal.data(),proposal.type());
             jpa.update("INSERT INTO expediente_propuesta(id_propuesta,id_analisis,tipo,datos,tipo_registro_existente,id_registro_existente,id_proceso,es_consolidada) VALUES (?,?,?,CAST(? AS jsonb),?,?,?,TRUE)",
                     UUID.randomUUID(),runId,proposal.type(),write(proposal.data()),existing==null?null:existing.type(),existing==null?null:existing.id(),processId);
+            }
         }
         trackUnproposedDocuments(folderPk,runId,manualKeys,linkedFiles);
     }
+
+    private String consolidatedName(JsonNode data,ProcessConsolidator.Group group){
+        String field="LICITACION".equals(group.type())?"nombreLicitacion":"nombreContrato";
+        JsonNode value=data.path("campos").path(field).path("alternativas").path(0).path("valor");
+        return value.isValueNode()?value.asText():"Proceso sin identificar";
+    }
+
+    private void validateConsolidatedEvidence(JsonNode response,List<ProcessConsolidator.Source> sources,boolean completeCoverage,String type){
+        if(response==null||!response.isObject()||!response.path("licitacion").isObject()&&!response.path("licitacion").isNull()||!response.path("contratos").isArray())
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,"La respuesta de consolidación de la IA no tiene el formato requerido.");
+        java.util.Set<String> allowed=new java.util.HashSet<>();
+        for(ProcessConsolidator.Source source:sources)source.data().path("campos").properties().forEach(property->{for(JsonNode alternative:property.getValue().path("alternativas"))
+            for(JsonNode evidence:alternative.path("evidencias"))allowed.add(property.getKey()+"\u001e"+evidenceKey(evidence));});
+        java.util.Set<String> returned=new java.util.HashSet<>();
+        List<JsonNode> entities=new ArrayList<>();if(response.path("licitacion").isObject())entities.add(response.path("licitacion"));response.path("contratos").forEach(entities::add);
+        if("LICITACION".equals(type)&&(!response.path("licitacion").isObject()||!response.path("contratos").isEmpty()))
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,"La IA no devolvió una licitación consolidada con el formato esperado.");
+        if("CONTRATO".equals(type)&&(!response.path("licitacion").isNull()||response.path("contratos").isEmpty()))
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,"La IA no devolvió contratos consolidados con el formato esperado.");
+        java.util.Set<String> allowedFields="LICITACION".equals(type)?java.util.Set.of("nombreLicitacion","numeroLicitacionId","estadoLicitacion","fechaPublicacion","fechaCierre","fechaAdjudicacion","fechaResolucionAdjudicacion","numeroResolucionAdjudicacion","presupuestoEstimado","montoAdjudicado"):
+                java.util.Set.of("numeroContrato","nombreContrato","tipoContrato","rutProveedor","razonSocialProveedor","correoProveedor","fechaInicio","fechaTermino","montoTotal","estadoContrato","numeroLicitacionId","numeroContratoOrigen","permiteRenovacion");
+        for(JsonNode entity:entities){
+            if(!entity.path("campos").isObject())throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,"La IA devolvió una entidad sin campos en la consolidación.");
+            entity.path("campos").properties().forEach(property->{
+                JsonNode field=property.getValue();String state=field.path("estado").asText();JsonNode alternatives=field.path("alternativas");
+                if(!allowedFields.contains(property.getKey()))throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,"La IA devolvió un campo no permitido en la consolidación.");
+                long distinctValues=ConsolidatedFieldStateNormalizer.distinctValueCount(alternatives);
+                if(!java.util.Set.of("IDENTIFICADO","CONTRADICTORIO","AUSENTE").contains(state)||!alternatives.isArray()||("AUSENTE".equals(state)&&(!completeCoverage||!alternatives.isEmpty()))||(!"AUSENTE".equals(state)&&alternatives.isEmpty())
+                        ||("IDENTIFICADO".equals(state)&&distinctValues!=1)||("CONTRADICTORIO".equals(state)&&distinctValues<2))
+                    throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,"La IA devolvió un campo con estado o alternativas inconsistentes.");
+                for(JsonNode alternative:alternatives){if(!alternative.has("valor")||!alternative.path("evidencias").isArray()||alternative.path("evidencias").isEmpty())throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,"La IA devolvió una alternativa sin evidencia.");
+                    for(JsonNode evidence:alternative.path("evidencias"))returned.add(property.getKey()+"\u001e"+evidenceKey(evidence));
+                }
+            });
+        }
+        if(!allowed.equals(returned))throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,"La consolidación de la IA alteró, omitió o inventó evidencia. No se publicaron propuestas consolidadas.");
+        if(completeCoverage){for(JsonNode entity:entities)for(String name:allowedFields)if(!entity.path("campos").has(name))
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,"La IA omitió un campo requerido en una consolidación de cobertura completa.");}
+    }
+
+    private String evidenceKey(JsonNode evidence){return String.join("\u001f",List.of("tipo","driveFileId","nombreDocumento","pagina","ubicacion","fragmento").stream()
+            .map(name->evidence.path(name).isNull()?"null":evidence.path(name).asText(evidence.path(name).toString())).toList());}
 
     private void saveAiResultSnapshot(UUID runId){
         var result=mapper.createObjectNode();var proposals=result.putArray("propuestas");

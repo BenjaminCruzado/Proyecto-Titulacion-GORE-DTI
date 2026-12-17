@@ -31,6 +31,10 @@ class GroqDocumentAiProviderTest {
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("rfcon_incremental")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("\"campos\"")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("\"evidencias\"")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("nunca uses estado AUSENTE")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("denominación tomada literalmente de un título o encabezado")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("cada redacción como alternativa INFERIDA independiente")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Si no hay datos concretos de contratos, devuelve \\\"contratos\\\": [].")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("\"max_completion_tokens\":700")))
                 .andRespond(withSuccess("{\"choices\":[{\"message\":{\"content\":\"{\\\"licitacion\\\":null,\\\"contratos\\\":[]}\"}}]}",MediaType.APPLICATION_JSON));
         var provider=new GroqDocumentAiProvider(mapper,"test-key","qwen/qwen3.8-27b",700,321,builder.build(),1,0,98_304);
@@ -97,11 +101,13 @@ class GroqDocumentAiProviderTest {
         RestClient.Builder builder=RestClient.builder().baseUrl("https://ai.test/v1");MockRestServiceServer server=MockRestServiceServer.bindTo(builder).build();
         server.expect(requestTo("https://ai.test/v1/chat/completions"))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("La respuesta debe ser json válido")))
-                .andExpect(content().string(org.hamcrest.Matchers.containsString("Consolida exclusivamente el estado JSON estructurado")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("etapa final de consolidación")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Nunca fusiones candidatos de nombre solo por similitud semántica")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("\"max_completion_tokens\":4000")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("response_format")))
                 .andRespond(withSuccess("{\"choices\":[{\"message\":{\"content\":\"{\\\"licitacion\\\":null,\\\"contratos\\\":[]}\"}}]}",MediaType.APPLICATION_JSON));
         var provider=new GroqDocumentAiProvider(mapper,"test-key","model-test",2000,builder.build());
-        var result=provider.analyzeStructured(GroqDocumentAiProvider.CONSOLIDATION_SYSTEM,List.of(new DocumentAiProvider.ConversationMessage("assistant","{\\\"licitacion\\\":null,\\\"contratos\\\":[]}")),DocumentAiProvider.AttemptObserver.noop());
+        var result=provider.analyzeStructured(GroqDocumentAiProvider.CONSOLIDATION_SYSTEM,List.of(new DocumentAiProvider.ConversationMessage("assistant","{\\\"licitacion\\\":null,\\\"contratos\\\":[]}")),DocumentAiProvider.StructuredOutputContract.FOLDER_CONSOLIDATION,DocumentAiProvider.AttemptObserver.noop());
         assertTrue(result.path("contratos").isArray());server.verify();
     }
 
@@ -165,6 +171,17 @@ class GroqDocumentAiProviderTest {
         assertEquals(600,retryMetadata.get().path("requestedTokens").asInt());assertEquals(3000,retryMetadata.get().path("retryDelayMillis").asLong());server.verify();
     }
 
+    @Test void itpmWaitIgnoresTheUnrelatedDailyRequestsResetHeader(){
+        RestClient.Builder builder=RestClient.builder().baseUrl("https://ai.test/v1");MockRestServiceServer server=MockRestServiceServer.bindTo(builder).build();
+        server.expect(requestTo("https://ai.test/v1/chat/completions")).andRespond(withStatus(org.springframework.http.HttpStatus.TOO_MANY_REQUESTS)
+                .header("Retry-After","0").header("x-ratelimit-reset-tokens","5s").header("x-ratelimit-reset-requests","1h54m26s")
+                .contentType(MediaType.APPLICATION_JSON).body("{\"error\":{\"message\":\"Input tokens per minute (ITPM): Limit 7000, Used 6800, Requested 600\"}}"));
+        server.expect(requestTo("https://ai.test/v1/chat/completions")).andRespond(withSuccess("{\"choices\":[{\"message\":{\"content\":\"{\\\"licitacion\\\":null,\\\"contratos\\\":[]}\"}}]}",MediaType.APPLICATION_JSON));
+        var waits=new java.util.ArrayList<Long>();var provider=new GroqDocumentAiProvider(mapper,"test-key","model-test",700,700,builder.build(),2,100,98_304,5500,10_000,500,waits::add,()->0);
+        assertTrue(provider.analyzeConversation(List.of(new DocumentAiProvider.ConversationMessage("user","fixture"))).path("contratos").isArray());
+        assertEquals(List.of(5500L),waits);server.verify();
+    }
+
     @Test void tpd429BeyondAutomaticWaitPausesWithoutRetryOrInventedSleep(){
         RestClient.Builder builder=RestClient.builder().baseUrl("https://ai.test/v1");MockRestServiceServer server=MockRestServiceServer.bindTo(builder).build();
         server.expect(requestTo("https://ai.test/v1/chat/completions")).andRespond(withStatus(org.springframework.http.HttpStatus.TOO_MANY_REQUESTS)
@@ -182,7 +199,7 @@ class GroqDocumentAiProviderTest {
     @Test void tpdHeaderResetLongerThanOneHourIsPreservedWithoutSleeping(){
         RestClient.Builder builder=RestClient.builder().baseUrl("https://ai.test/v1");MockRestServiceServer server=MockRestServiceServer.bindTo(builder).build();
         server.expect(requestTo("https://ai.test/v1/chat/completions")).andRespond(withStatus(org.springframework.http.HttpStatus.TOO_MANY_REQUESTS)
-                .header("x-ratelimit-reset-tokens","23h59m59.5s").contentType(MediaType.APPLICATION_JSON)
+                .header("Retry-After","86399.5").contentType(MediaType.APPLICATION_JSON)
                 .body("{\"error\":{\"message\":\"Tokens per day (TPD): Limit 200000, Used 198803, Requested 2418\"}}"));
         var provider=new GroqDocumentAiProvider(mapper,"test-key","qwen/qwen3.8-27b",700,700,builder.build(),3,100,98_304,5500,60_000,500,wait->{fail("a provider reset beyond the automatic wait must pause");},()->0);
         Instant before=Instant.now();var error=assertThrows(QuotaDeferredException.class,()->provider.analyzeConversation(List.of(new DocumentAiProvider.ConversationMessage("user","fixture"))));Instant after=Instant.now();

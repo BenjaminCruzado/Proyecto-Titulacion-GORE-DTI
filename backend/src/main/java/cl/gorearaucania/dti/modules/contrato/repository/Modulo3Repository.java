@@ -71,6 +71,11 @@ public class Modulo3Repository {
     public boolean existeEstado(Integer id) { return id != null && estados.existsById(id); }
 
     @Transactional(readOnly = true)
+    public boolean existeNumeroLicitacion(String numero) {
+        return numero != null && licitaciones.existsByNumeroLicitacionId(numero);
+    }
+
+    @Transactional(readOnly = true)
     public boolean existeTipo(Integer id) {
         return id != null && tiposContrato.findById(id).map(CatTipoContratoEntity::isActivo).orElse(false);
     }

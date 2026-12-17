@@ -31,6 +31,7 @@ public class SupportTicketManagementController {
     @GetMapping("/{id}/notifications") public List<Notification> notifications(@PathVariable long id){return service.notifications(id);}
     @GetMapping("/{id}/historical-events") public List<HistoricalEvent> historicalEvents(@PathVariable long id){return service.historicalEvents(id);}
     @GetMapping("/{id}/channels") public List<CommunicationChannel> channels(@PathVariable long id){return service.channels(id);}
+    @GetMapping("/{id}/original-message") public GmailChannelMessage originalMessage(@PathVariable long id){return service.originalMessage(id);}
     @GetMapping("/{id}/channels/{channel}/messages") public Page<GmailChannelMessage> channelMessages(@PathVariable long id,@PathVariable String channel,
             @org.springframework.web.bind.annotation.RequestParam(defaultValue="0") int page,@org.springframework.web.bind.annotation.RequestParam(defaultValue="20") int size){return service.channelMessages(id,channel,page,size);}
     @PostMapping("/{id}/notifications/{notificationId}/reconcile") @PreAuthorize("hasAnyRole('PersonalDTI','JefeDTI')") public ChannelRecoveryResult reconcileNotification(@PathVariable long id,@PathVariable long notificationId,@Valid @RequestBody ChannelRecoveryRequest request){return channelRecovery.recoverNotification(id,notificationId,request);}

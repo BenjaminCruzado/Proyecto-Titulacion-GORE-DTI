@@ -20,6 +20,10 @@ describe('SupportTicketApiService',()=>{
   it('consulta el detalle del ticket',()=>{
     api.detail(42).subscribe();http.expectOne('/api/support/tickets/42').flush({});
   });
+  it('consulta únicamente el correo original asociado al ticket',()=>{
+    api.originalMessage(42).subscribe();const request=http.expectOne('/api/support/tickets/42/original-message');
+    expect(request.request.method).toBe('GET');request.flush({idMensaje:1,body:'Solicitud original',direction:'ENTRANTE'});
+  });
   it('consulta canales y mensajes por canal sin mezclar las conversaciones',()=>{
     api.communicationChannels(42).subscribe();http.expectOne('/api/support/tickets/42/channels').flush([{channel:'NORMAL'},{channel:'INTERNO'}]);
     api.channelMessages(42,'INTERNO').subscribe();const request=http.expectOne(r=>r.url==='/api/support/tickets/42/channels/INTERNO/messages'&&r.params.get('size')==='20');expect(request.request.method).toBe('GET');request.flush({contenido:[],pagina:0,tamano:20,totalElementos:0,totalPaginas:0});

@@ -36,7 +36,7 @@ public interface DocumentAiProvider {
         return analyzeStructured(systemPrompt,messages,observer);
     }
 
-    enum StructuredOutputContract { JSON_OBJECT, FOLDER_INCREMENTAL, SELECTION_CATALOG }
+    enum StructuredOutputContract { JSON_OBJECT, FOLDER_INCREMENTAL, FOLDER_CONSOLIDATION, SELECTION_CATALOG }
 
     interface AttemptObserver {
         long started(int attempt,List<ConversationMessage> messages);

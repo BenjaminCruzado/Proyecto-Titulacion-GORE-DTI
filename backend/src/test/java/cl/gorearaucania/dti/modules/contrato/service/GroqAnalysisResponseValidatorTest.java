@@ -23,6 +23,21 @@ class GroqAnalysisResponseValidatorTest {
         assertEquals("file-1",field.path("alternativas").get(0).path("evidencias").get(0).path("driveFileId").asText());
     }
 
+    @Test void statusIsDerivedFromOneDistinctValueRatherThanTheModelsContradictoryLabel(){
+        JsonNode output=validate(response("CONTRADICTORIO", "\"evidencias\":["+evidence("file-1","Bases.pdf",1,"Nombre contractual exacto")+"]"));
+        JsonNode field=output.path("licitacion").path("campos").path("nombreLicitacion");
+        assertEquals("IDENTIFICADO",field.path("estado").asText());
+        assertEquals(1,field.path("alternativas").size());
+    }
+
+    @Test void multipleDifferentCandidatesBecomeContradictoryEvenIfTheModelLabelsThemIdentified(){
+        var input=incrementalResponse("IDENTIFICADO", "\"evidencias\":["+evidence("file-1","Bases.pdf",1,"Nombre contractual exacto")+"]");
+        var alternatives=(tools.jackson.databind.node.ArrayNode)input.path("licitacion").path("campos").path("nombreLicitacion").path("alternativas");
+        var second=mapper.createObjectNode();second.put("valor","Otra denominación");second.set("evidencias",mapper.readTree("["+evidence("file-1","Bases.pdf",1,"Nombre contractual exacto")+"]"));alternatives.add(second);
+        JsonNode output=validator.validateIncremental(input,java.util.Map.of("file-1",document()),java.util.Map.of("file-1","Nombre contractual exacto"));
+        assertEquals("CONTRADICTORIO",output.path("licitacion").path("campos").path("nombreLicitacion").path("estado").asText());
+    }
+
     @Test void alternativeWithoutValidEvidenceBecomesAbsent(){
         JsonNode output=validate(response("IDENTIFICADO", "\"evidencias\":["+evidence("file-1","Bases.pdf",3,"Nombre contractual exacto")+"]"));
         JsonNode field=output.path("licitacion").path("campos").path("nombreLicitacion");

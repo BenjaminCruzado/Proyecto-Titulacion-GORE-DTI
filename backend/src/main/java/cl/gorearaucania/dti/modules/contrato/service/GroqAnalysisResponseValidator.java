@@ -97,22 +97,23 @@ final class GroqAnalysisResponseValidator {
         if(!field.has("estado")||!field.has("alternativas"))invalid(path,"estado y alternativas son obligatorios");
         for(var p:field.properties())if(!Set.of("estado","alternativas").contains(p.getKey()))invalid(path+".propiedad_no_permitida","propiedad no permitida");
         if(!alternatives.isArray()||alternatives.isEmpty())invalid(path+".alternativas","se requiere al menos una alternativa");
-        Map<String,ObjectNode> grouped=new LinkedHashMap<>();int ai=0;
+        List<ObjectNode> validatedAlternatives=new ArrayList<>();int ai=0;
         for(JsonNode alternative:alternatives){String ap=path+".alternativas["+ai+"]";if(!alternative.isObject()||!alternative.has("valor")||!alternative.path("evidencias").isArray())invalid(ap,"alternativa inválida");
             for(var p:alternative.properties())if(!Set.of("valor","evidencias").contains(p.getKey()))invalid(ap+".propiedad_no_permitida","propiedad no permitida");
-            JsonNode value=alternative.path("valor");if(!validValue(name,value))invalid(ap+".valor","tipo o valor inválido");String key=value.isTextual()?value.asText().trim():value.toString();
-            ObjectNode target=grouped.computeIfAbsent(key,k->{ObjectNode n=mapper.createObjectNode();n.set("valor",value.deepCopy());n.putArray("evidencias");return n;});ArrayNode evidenceOut=(ArrayNode)target.path("evidencias");int ei=0;
+            JsonNode value=alternative.path("valor");if(!validValue(name,value))invalid(ap+".valor","tipo o valor inválido");
+            ObjectNode target=mapper.createObjectNode();target.set("valor",value.deepCopy());ArrayNode evidenceOut=target.putArray("evidencias");int ei=0;
             for(JsonNode evidence:alternative.path("evidencias")){String ep=ap+".evidencias["+ei+"]";String rejection=evidenceRejection(evidence,sources,submitted);
                 if(rejection!=null){rejected.add(ep+":"+rejection);ei++;continue;}
                 if("permiteRenovacion".equals(name)&&!"EXPLICITA".equals(evidence.path("tipo").asText())){rejected.add(ep+":RENOVACION_REQUIERE_EVIDENCIA_EXPLICITA");ei++;continue;}
-                ObjectNode valid=cleanEvidence(evidence);if(!hasExactEvidence(evidenceOut,valid))evidenceOut.add(valid);ei++;
+                ObjectNode valid=cleanEvidence(evidence);evidenceOut.add(valid);ei++;
             }ai++;
+            if(!evidenceOut.isEmpty())validatedAlternatives.add(target);
         }
-        ObjectNode out=mapper.createObjectNode();ArrayNode kept=out.putArray("alternativas");grouped.values().stream().filter(a->!a.path("evidencias").isEmpty()).forEach(kept::add);
+        ObjectNode out=mapper.createObjectNode();ArrayNode kept=out.putArray("alternativas");validatedAlternatives.forEach(kept::add);
         if(kept.isEmpty())return out;
-        if("IDENTIFICADO".equals(state)&&grouped.size()>1)invalid(path+".estado","IDENTIFICADO admite un único valor distinto");
-        if("CONTRADICTORIO".equals(state)&&grouped.size()<2)invalid(path+".estado","CONTRADICTORIO requiere valores distintos");
-        out.put("estado",kept.size()==1?"IDENTIFICADO":"CONTRADICTORIO");return out;
+        long distinct=validatedAlternatives.stream().map(a->a.path("valor").toString()).distinct().count();
+        // Provider labels can be inconsistent. The validated distinct values are authoritative.
+        out.put("estado",distinct==1?"IDENTIFICADO":"CONTRADICTORIO");return out;
     }
 
     private int countEvidence(JsonNode response){int count=0;for(JsonNode entity:List.of(response.path("licitacion")))count+=countEvidenceInEntity(entity);for(JsonNode entity:response.path("contratos"))count+=countEvidenceInEntity(entity);return count;}
@@ -178,9 +179,6 @@ final class GroqAnalysisResponseValidator {
                 if (valid != null && !hasExactEvidence(evidenceOut,valid)) evidenceOut.add(valid);
             }
         }
-        if ("IDENTIFICADO".equals(suppliedState) && alternatives.size() != 1) invalid();
-        if ("CONTRADICTORIO".equals(suppliedState) && alternatives.size() < 2) invalid();
-
         ObjectNode out = mapper.createObjectNode(); ArrayNode kept = out.putArray("alternativas");
         for (ObjectNode alternative : byValue.values()) if (!alternative.path("evidencias").isEmpty()) kept.add(alternative);
         out.put("estado", kept.isEmpty() ? "AUSENTE" : kept.size() == 1 ? "IDENTIFICADO" : "CONTRADICTORIO");

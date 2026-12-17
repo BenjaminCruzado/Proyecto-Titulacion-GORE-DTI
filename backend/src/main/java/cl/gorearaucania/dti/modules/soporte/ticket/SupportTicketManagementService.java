@@ -33,6 +33,7 @@ public class SupportTicketManagementService {
     public List<Notification> notifications(long id){ticket(id);return repo.notifications(id);}
     public List<HistoricalEvent> historicalEvents(long id){ticket(id);return repo.historicalEvents(id);}
     public List<CommunicationChannel> channels(long id){ticket(id);return repo.communicationChannels(id);}
+    public GmailChannelMessage originalMessage(long id){ticket(id);return repo.originalIncomingMessage(id);}
     public Page<TimelineItem> timeline(long id,int page,int size) {
         ticket(id);
         if(page<0||size!=20)throw bad("La cronología utiliza páginas de 20 elementos.");

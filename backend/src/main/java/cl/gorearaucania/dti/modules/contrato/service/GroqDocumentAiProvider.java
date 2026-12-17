@@ -38,7 +38,7 @@ public class GroqDocumentAiProvider implements DocumentAiProvider {
         La licitacion, cuando exista, y cada contrato tienen \"campos\". Cada campo contiene \"estado\": IDENTIFICADO|CONTRADICTORIO|AUSENTE y \"alternativas\":[].
         Cada alternativa tiene \"valor\" y \"evidencias\":[]. Cada evidencia contiene \"tipo\": EXPLICITA|INFERIDA, \"driveFileId\", \"nombreDocumento\", \"pagina\": integer|null, \"ubicacion\": string|null y \"fragmento\" textual exacto.
         Esta llamada recibe un único documento y fragmento. Todas las evidencias de la respuesta deben pertenecer exclusivamente a ese documento: usa exactamente su Drive ID y nombre proporcionados. No cites otros documentos. La consolidación del backend reunirá evidencia de distintas llamadas/documentos.
-        Agrupa en una alternativa las evidencias que respalden exactamente el mismo valor. Usa varias alternativas solo si hay valores diferentes respaldados; si no hay información suficiente, usa estado AUSENTE y alternativas vacías. Estados: IDENTIFICADO para un valor, CONTRADICTORIO para dos o más valores distintos, AUSENTE para ninguno.
+        Devuelve hallazgos del fragmento sin consolidarlos semánticamente. Conserva cada propuesta de valor y sus evidencias en alternativas separadas, aunque el texto del fragmento repita el mismo valor. La unión de valores equivalentes y la combinación de evidencias se realiza en una etapa final posterior a todos los documentos. Usa estado IDENTIFICADO si las propuestas apuntan a un mismo valor, o CONTRADICTORIO si expresan valores distintos; no marques AUSENTE en la extracción incremental.
         Incluye todos los campos definidos, incluso los ausentes. Incluye solo datos respaldados. Nunca inventes valores, citas, páginas, RUT, estados ni relaciones. Marca evidencia INFERIDA solo si la deducción es necesaria y explícala en ubicacion. No deduzcas estado desierto por fechas vencidas. Puede existir una licitación y varios contratos en el documento. Extrae RUT textual sin corregirlo.
         Campos de licitación: nombreLicitacion, numeroLicitacionId, estadoLicitacion, fechaPublicacion, fechaCierre, fechaAdjudicacion, fechaResolucionAdjudicacion, numeroResolucionAdjudicacion, presupuestoEstimado, montoAdjudicado.
         Campos de contrato: numeroContrato, nombreContrato, tipoContrato, rutProveedor, razonSocialProveedor, correoProveedor, fechaInicio, fechaTermino, montoTotal, estadoContrato, numeroLicitacionId, numeroContratoOrigen, permiteRenovacion.
@@ -48,24 +48,30 @@ public class GroqDocumentAiProvider implements DocumentAiProvider {
         Eres un extractor documental conservador para expedientes de contratación pública de Chile.
         Analizas un único documento y fragmento seleccionado por turno. El backend mantiene el estado acumulado; no lo reconstruyas ni lo devuelvas.
         Devuelve exclusivamente JSON válido con esta forma incremental: {"licitacion": objeto|null, "contratos":[]}. La respuesta debe estar en formato JSON.
-        En cada entidad, la única propiedad es "campos"; nunca pongas campos funcionales directamente dentro de licitacion o contratos. "campos" contiene solo hallazgos respaldados en este turno. No incluyas campos AUSENTE ni valores de turnos anteriores.
-        Cada campo incluido contiene "estado": IDENTIFICADO o CONTRADICTORIO y "alternativas". Cada alternativa contiene "valor" y "evidencias".
+        REGLAS OBLIGATORIAS DE SALIDA INCREMENTAL: incluye un campo solo si el fragmento de este turno aporta evidencia. Si no hay evidencia, omite el campo por completo: nunca uses estado AUSENTE, null, alternativas vacías ni "no encontrado". Cada campo incluido debe usar exactamente estado IDENTIFICADO cuando todas sus propuestas respaldadas contienen un único valor único, o CONTRADICTORIO cuando hay dos o más valores únicos distintos respaldados. Varias citas del mismo valor siguen siendo un único valor. Contiene al menos una alternativa con valor y evidencia. La única propiedad de cada entidad es "campos". Omite entidades sin campos respaldados. No confundas requisitos, ejemplos o etapas futuras descritas en unas bases con datos reales de un contrato adjudicado. Si no hay datos concretos de contratos, devuelve "contratos": []. Devuelve solo evidencia nueva de este turno.
         Cada evidencia contiene "tipo": EXPLICITA|INFERIDA, "driveFileId", "nombreDocumento", "pagina": integer|null, "ubicacion": string|null y "fragmento" textual exacto. Todas las evidencias de este turno deben pertenecer al documento y fragmento actualmente entregado. No cites otros documentos.
         "licitacion" será null si este fragmento no aporta hallazgos de licitación. "contratos" contendrá únicamente contratos con al menos un campo respaldado en este fragmento.
-        El contexto previo, si se incluye, sirve solo para reconocer identidades; no repitas sus valores ni evidencias. Si el fragmento aporta evidencia complementaria para una entidad conocida, devuelve únicamente los campos nuevos o las alternativas/evidencias nuevas sustentadas aquí.
-        Agrupa en una alternativa valores equivalentes encontrados en el fragmento. Usa alternativas diferentes solo para valores distintos respaldados. No inventes valores, citas, páginas, RUT, estados ni relaciones. No deduzcas que un proceso es el mismo solo por compartir proveedor, servicio o unidad.
+        No se incluye contexto previo. Devuelve todos los hallazgos respaldados por este fragmento, sin incorporar resultados anteriores. Conserva cada hallazgo y su evidencia de este turno. La unión de valores equivalentes y la combinación de evidencias se realiza después de procesar todos los fragmentos y documentos. Usa IDENTIFICADO cuando todas las evidencias apuntan al mismo valor único, aunque existan varias citas. Usa CONTRADICTORIO solo si hay dos o más valores únicos distintos. Omite campos sin evidencia. No inventes valores, citas, páginas, RUT, estados ni relaciones. No deduzcas que un proceso es el mismo solo por compartir proveedor, servicio o unidad.
+        Regla especial para nombreLicitacion: si el documento identifica explícitamente el nombre del proceso, usa ese texto como evidencia EXPLICITA. Si no lo etiqueta así, puedes proponer como INFERIDA una denominación tomada literalmente de un título o encabezado que describa claramente el servicio o proyecto licitado. No uses como nombre una frase suelta del cuerpo, un objetivo, un ejemplo o un requisito. No reescribas ni combines títulos para inventar una denominación oficial. Si hay títulos distintos que podrían nombrar el proceso, devuelve cada redacción como alternativa INFERIDA independiente, con su fragmento exacto y una ubicación que explique que es un título candidato pendiente de confirmación. La falta de un ID de Mercado Público no impide proponer estos candidatos.
         Campos de licitación: nombreLicitacion, numeroLicitacionId, estadoLicitacion, fechaPublicacion, fechaCierre, fechaAdjudicacion, fechaResolucionAdjudicacion, numeroResolucionAdjudicacion, presupuestoEstimado, montoAdjudicado.
         Campos de contrato: numeroContrato, nombreContrato, tipoContrato, rutProveedor, razonSocialProveedor, correoProveedor, fechaInicio, fechaTermino, montoTotal, estadoContrato, numeroLicitacionId, numeroContratoOrigen, permiteRenovacion.
         Usa fechas ISO YYYY-MM-DD y montos numéricos no negativos con hasta dos decimales cuando moneda y unidad estén claras; si no, conserva el texto original. permiteRenovacion debe ser booleano y solo incluirse con evidencia EXPLICITA.
         Ejemplo válido: {"licitacion":{"campos":{"nombreLicitacion":{"estado":"IDENTIFICADO","alternativas":[{"valor":"Servicio X","evidencias":[{"tipo":"EXPLICITA","driveFileId":"id actual","nombreDocumento":"Bases.pdf","pagina":1,"ubicacion":null,"fragmento":"Servicio X"}]}]}}},"contratos":[]}.
-        Ejemplo inválido: {"licitacion":{"nombreLicitacion":{"estado":"IDENTIFICADO","alternativas":[]}},"contratos":[]} porque nombreLicitacion está fuera de campos.
+        Ejemplo válido cuando no hay datos concretos de contratos: {"licitacion":null,"contratos":[]}.
+        Ejemplo inválido: {"contratos":[{"campos":{"nombreContrato":{"estado":"AUSENTE","alternativas":[]}}}],"licitacion":null}; omite campos y entidades sin evidencia.
+        Ejemplo inválido: {"licitacion":{"nombreLicitacion":{"estado":"IDENTIFICADO","alternativas":[]}},"contratos":[]} porque nombreLicitacion está fuera de campos y no tiene evidencia.
         """;
 
     static final String SELECTION_SYSTEM = """
         Clasifica de manera conservadora los documentos de un expediente de contratación pública de Chile usando únicamente el catálogo de metadatos recibido. No se te entrega contenido documental. Devuelve exclusivamente {"documentos":[{"driveFileId":"id exacto","clasificacion":"SELECCIONADO|POSPUESTO|RELEVANCIA_DESCONOCIDA","motivo":"explicación breve"}]}. Incluye exactamente una clasificación por cada Drive ID del catálogo, sin IDs adicionales ni duplicados. Selecciona documentos que probablemente aporten evidencia directa o complementaria para licitaciones, contratos, proveedores, fechas, montos, resoluciones, bases, anexos u órdenes de compra. POSPUESTO expresa baja prioridad provisional basada en metadatos; usa RELEVANCIA_DESCONOCIDA si no puedes decidir. No declares irrelevancia por el nombre solamente. No inventes contenido ni conclusiones sobre campos ausentes.
         """;
     static final String CONSOLIDATION_SYSTEM = """
-        Consolida exclusivamente el estado JSON estructurado de RF-CON-01 recibido; no recibirás documentos originales y no debes solicitar contenido adicional ni inventar valores o evidencias. Devuelve {"licitacion": objeto|null,"contratos":[]} manteniendo el contrato de campos, alternativas y evidencias. Une alternativas solo cuando el valor sea equivalente; conserva todas las evidencias independientes con sus IDs, nombres, páginas, ubicaciones, fragmentos y tipos. Mantén valores distintos como alternativas contradictorias; no uses mayoría ni sobrescribas evidencia. No elimines contratos distintos y no conviertas cobertura parcial en AUSENTE.
+        Eres la etapa final de consolidación de hallazgos de RF-CON-01. Recibirás todas las propuestas encontradas en todos los fragmentos y documentos de un proceso, incluyendo el valor y las evidencias originales de cada propuesta. No recibes los documentos originales y no debes inventar valores, documentos, citas ni campos.
+        Devuelve exclusivamente {"licitacion": objeto|null,"contratos":[]} con el mismo formato campos/estado/alternativas/evidencias. Para los campos distintos de nombreLicitacion, une alternativas cuyo significado y valor sean equivalentes, preservando todas las evidencias de origen sin alterarlas; conserva valores realmente distintos como alternativas separadas. Para nombreLicitacion, combina evidencias cuando el texto candidato sea idéntico, pero conserva como alternativas independientes las redacciones diferentes respaldadas por evidencia INFERIDA, aunque parezcan referirse al mismo proyecto. No redactes un nombre nuevo ni elijas cuál es oficial. Nunca fusiones candidatos de nombre solo por similitud semántica. No uses mayoría para elegir ni sobrescribas hallazgos.
+        Asigna IDENTIFICADO si queda un solo valor único respaldado, incluso si tiene varias evidencias. Asigna CONTRADICTORIO únicamente cuando quedan dos o más valores únicos distintos. En nombreLicitacion, las denominaciones inferidas con redacciones diferentes cuentan como valores distintos y deben quedar visibles para revisión manual.
+        Cada evidencia de entrada debe conservarse exactamente una vez en la salida consolidada correspondiente. No fabriques ni parafrasees evidencias. No fusiones contratos distintos. Si la cobertura indicada es completa, devuelve todos los campos esperados de esa entidad y marca AUSENTE únicamente los que no tienen hallazgos; si la cobertura es parcial, omite campos sin hallazgos y nunca los marques AUSENTE.
+        Campos de licitación: nombreLicitacion, numeroLicitacionId, estadoLicitacion, fechaPublicacion, fechaCierre, fechaAdjudicacion, fechaResolucionAdjudicacion, numeroResolucionAdjudicacion, presupuestoEstimado, montoAdjudicado.
+        Campos de contrato: numeroContrato, nombreContrato, tipoContrato, rutProveedor, razonSocialProveedor, correoProveedor, fechaInicio, fechaTermino, montoTotal, estadoContrato, numeroLicitacionId, numeroContratoOrigen, permiteRenovacion.
         """;
 
     private final RestClient client;
@@ -181,7 +187,8 @@ public class GroqDocumentAiProvider implements DocumentAiProvider {
         messages.add(Map.of("role","system","content",JSON_OUTPUT_INSTRUCTION+"\n"+systemPrompt));
         for (ConversationMessage message : conversation) messages.add(Map.of("role",message.role(),"content",message.content()));
         RuntimeException last=null;
-        int requestMaxCompletionTokens=contract==StructuredOutputContract.SELECTION_CATALOG?selectionMaxCompletionTokens:maxCompletionTokens;
+        int requestMaxCompletionTokens=contract==StructuredOutputContract.SELECTION_CATALOG?selectionMaxCompletionTokens:
+                contract==StructuredOutputContract.FOLDER_CONSOLIDATION?Math.max(maxCompletionTokens,4000):maxCompletionTokens;
         int estimatedInputTokens=estimateMessageTokens(messages);
         long automaticWaitUsed=0;
         for(int attempt=1;attempt<=maxAttempts;attempt++){
@@ -277,12 +284,13 @@ public class GroqDocumentAiProvider implements DocumentAiProvider {
         Map<String,Object> string=Map.of("type","string");
         Map<String,Object> evidence=Map.of("type","object","properties",Map.of("tipo",Map.of("type","string","enum",List.of("EXPLICITA","INFERIDA")),"driveFileId",string,"nombreDocumento",string,"pagina",Map.of("type",List.of("integer","null")),"ubicacion",Map.of("type",List.of("string","null")),"fragmento",string),"required",List.of("tipo","driveFileId","nombreDocumento","pagina","ubicacion","fragmento"),"additionalProperties",false);
         Map<String,Object> alternative=Map.of("type","object","properties",Map.of("valor",Map.of(),"evidencias",Map.of("type","array","items",evidence)),"required",List.of("valor","evidencias"),"additionalProperties",false);
-        Map<String,Object> field=Map.of("type","object","properties",Map.of("estado",Map.of("type","string","enum",List.of("IDENTIFICADO","CONTRADICTORIO")),"alternativas",Map.of("type","array","items",alternative)),"required",List.of("estado","alternativas"),"additionalProperties",false);
+        List<String> states=contract==StructuredOutputContract.FOLDER_CONSOLIDATION?List.of("IDENTIFICADO","CONTRADICTORIO","AUSENTE"):List.of("IDENTIFICADO","CONTRADICTORIO");
+        Map<String,Object> field=Map.of("type","object","properties",Map.of("estado",Map.of("type","string","enum",states),"alternativas",Map.of("type","array","items",alternative)),"required",List.of("estado","alternativas"),"additionalProperties",false);
         Map<String,Object> entity=Map.of("type","object","properties",Map.of("campos",Map.of("type","object","additionalProperties",field)),"required",List.of("campos"),"additionalProperties",false);
         Map<String,Object> schema=contract==StructuredOutputContract.SELECTION_CATALOG
                 ?Map.of("type","object","properties",Map.of("documentos",Map.of("type","array","items",Map.of("type","object","properties",Map.of("driveFileId",string,"clasificacion",Map.of("type","string","enum",List.of("SELECCIONADO","POSPUESTO","RELEVANCIA_DESCONOCIDA")),"motivo",string),"required",List.of("driveFileId","clasificacion","motivo"),"additionalProperties",false))),"required",List.of("documentos"),"additionalProperties",false)
                 :Map.of("type","object","properties",Map.of("licitacion",Map.of("anyOf",List.of(entity,Map.of("type","null"))),"contratos",Map.of("type","array","items",entity)),"required",List.of("licitacion","contratos"),"additionalProperties",false);
-        return Map.of("type","json_schema","json_schema",Map.of("name",contract==StructuredOutputContract.SELECTION_CATALOG?"rfcon_selection":"rfcon_incremental","strict",false,"schema",schema));
+        return Map.of("type","json_schema","json_schema",Map.of("name",contract==StructuredOutputContract.SELECTION_CATALOG?"rfcon_selection":contract==StructuredOutputContract.FOLDER_CONSOLIDATION?"rfcon_consolidation":"rfcon_incremental","strict",false,"schema",schema));
     }
 
     private boolean isMalformedResponse(RuntimeException error){
@@ -342,7 +350,14 @@ public class GroqDocumentAiProvider implements DocumentAiProvider {
         for(Throwable current=error;current!=null;current=current.getCause())if(current instanceof org.springframework.web.client.RestClientResponseException response){
             long wait=-1;String value=response.getResponseHeaders()==null?null:response.getResponseHeaders().getFirst(HttpHeaders.RETRY_AFTER);
             if(value!=null){long parsed=durationMillis(value,"s");if(parsed<0)try{parsed=Math.max(0,Duration.between(Instant.now(),java.time.ZonedDateTime.parse(value,java.time.format.DateTimeFormatter.RFC_1123_DATE_TIME).toInstant()).toMillis());}catch(Exception ignored){}wait=Math.max(wait,parsed);}
-            HttpHeaders headers=response.getResponseHeaders();if(headers!=null){for(String header:List.of("x-ratelimit-reset-tokens","x-ratelimit-reset-requests")){long reset=parseReset(headers.getFirst(header));if(reset>=0)wait=Math.max(wait,reset);}}
+            HttpHeaders headers=response.getResponseHeaders();
+            // Groq's reset-requests header is RPD (daily requests), never ITPM/OTPM.
+            // Only use reset-tokens for token limits, and do not let an unrelated
+            // daily request window turn a per-minute token pause into hours.
+            if(headers!=null&&usesTokenWindow(response.getResponseBodyAsString())){
+                long reset=parseReset(headers.getFirst("x-ratelimit-reset-tokens"));
+                if(reset>=0)wait=Math.max(wait,reset);
+            }
             long bodyWait=parseWaitFromBody(response.getResponseBodyAsString());if(bodyWait>=0)wait=Math.max(wait,bodyWait);
             return wait;
         }return -1;
@@ -350,6 +365,10 @@ public class GroqDocumentAiProvider implements DocumentAiProvider {
     private long parseWaitFromBody(String body){
         java.util.regex.Matcher phrase=java.util.regex.Pattern.compile("(?i)(?:try again in|retry in)\\s+((?:[0-9]+(?:\\.[0-9]+)?\\s*(?:ms|d|h|m|s)\\s*)+)").matcher(body);
         return phrase.find()?parseDurationSequence(phrase.group(1)):-1;
+    }
+    private boolean usesTokenWindow(String body){
+        String type=rateLimitType(body);
+        return type.equals("ITPM")||type.equals("OTPM")||type.equals("TPM");
     }
     private long parseReset(String value){if(value==null||value.isBlank())return -1;return parseDurationSequence(value.trim());}
     private long parseDurationSequence(String expression){

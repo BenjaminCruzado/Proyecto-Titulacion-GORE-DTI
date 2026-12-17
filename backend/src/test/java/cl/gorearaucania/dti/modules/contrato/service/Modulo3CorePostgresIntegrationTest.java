@@ -2,6 +2,10 @@ package cl.gorearaucania.dti.modules.contrato.service;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mockStatic;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import cl.gorearaucania.dti.modules.contrato.dto.Modulo3Dtos.Contrato;
 import cl.gorearaucania.dti.modules.contrato.dto.Modulo3Dtos.ContratoRequest;
@@ -9,6 +13,7 @@ import cl.gorearaucania.dti.modules.contrato.dto.Modulo3Dtos.ConfiguracionAlerta
 import cl.gorearaucania.dti.modules.contrato.dto.Modulo3Dtos.GarantiaRequest;
 import cl.gorearaucania.dti.modules.contrato.dto.Modulo3Dtos.LicitacionRequest;
 import cl.gorearaucania.dti.modules.contrato.dto.Modulo3Dtos.ProveedorRequest;
+import cl.gorearaucania.dti.modules.contrato.controller.Modulo3Controller;
 import cl.gorearaucania.dti.modules.contrato.repository.Modulo3AlertRepository;
 import cl.gorearaucania.dti.modules.contrato.repository.Modulo3Repository;
 import cl.gorearaucania.dti.modules.contrato.repository.JpaNativeQueryExecutor;
@@ -34,6 +39,9 @@ import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
@@ -134,6 +142,39 @@ class Modulo3CorePostgresIntegrationTest {
                     () -> service.crearLicitacion(licitacion(first.numeroLicitacionId(), "Duplicada", null)));
             assertEquals(409, duplicate.getStatusCode().value());
             assertTrue(repository.existeLicitacion(second.id()));
+        }
+    }
+
+    @Test
+    void httpPostFromFrontendPayloadCreatesLicitacionAndPersistsItInPostgres() throws Exception {
+        String number = "E2E-" + UUID.randomUUID();
+        String body = """
+                {"numeroLicitacionId":"%s","nombreLicitacion":"Servicio de integración frontend backend",
+                 "idEstadoLicitacion":%d,"urlExpedienteDigital":null,"fechaPublicacion":null,"fechaCierre":null,
+                 "fechaAdjudicacion":null,"fechaResolucionAdjudicacion":null,"numeroResolucionAdjudicacion":null,
+                 "presupuestoEstimado":null,"montoAdjudicado":null}
+                """.formatted(number, stateId);
+        MockMvc mvc = MockMvcBuilders.standaloneSetup(new Modulo3Controller(service)).build();
+
+        try (MockedStatic<ActorActual> currentActor = actor(actorId)) {
+            var response = mvc.perform(post("/api/licitaciones")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(body))
+                    .andExpect(status().isCreated())
+                    .andExpect(jsonPath("$.numeroLicitacionId").value(number))
+                    .andExpect(jsonPath("$.nombreLicitacion").value("Servicio de integración frontend backend"))
+                    .andReturn();
+
+            int createdId = tools.jackson.databind.json.JsonMapper.builder().build()
+                    .readTree(response.getResponse().getContentAsString()).path("id").asInt();
+            assertTrue(createdId > 0);
+            assertEquals(1, jdbc.queryForObject(
+                    "SELECT COUNT(*) FROM public.licitacion WHERE id_licitacion=? AND numero_licitacion_id=?",
+                    Integer.class, createdId, number));
+            mvc.perform(get("/api/licitaciones/{id}", createdId))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.id").value(createdId))
+                    .andExpect(jsonPath("$.numeroLicitacionId").value(number));
         }
     }
 

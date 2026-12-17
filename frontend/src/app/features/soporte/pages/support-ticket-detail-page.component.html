@@ -4,6 +4,21 @@
   @else if(error()){<section class="error-panel" role="alert"><p>{{error()}}</p><button type="button" (click)="retry()">Intentar nuevamente</button></section>}
   @else if(ticket(); as item){
     <header class="page-header"><div class="ticket-header-main"><div><p class="eyebrow">Detalle del ticket</p><h1>{{item.codigoTicket}}</h1><p class="ticket-subject">{{item.asunto || '(Sin asunto)'}}</p></div><span class="status-badge" [attr.data-state]="item.estadoTicket">{{item.estadoTicket}}</span></div><section class="ticket-header-meta" aria-label="Datos del ticket"><div><span>Solicitante</span><strong>@if(item.funcionarioSolicitante;as requester){<a class="requester-link" [routerLink]="['/funcionarios',requester.idFuncionario]">{{item.emailRemitente}}</a>}@else{ {{item.emailRemitente}} }</strong></div><div><span>Fecha de envío</span><strong>{{item.fechaEnvioCorreo ? (item.fechaEnvioCorreo | date:'dd-MM-yyyy HH:mm') : 'No disponible'}}</strong></div><div><span>Prioridad</span><strong>{{item.prioridad || 'Sin prioridad'}}</strong></div><div><span>Comunicación</span><strong>{{item.modoComunicacion==='INTERNO'?'Interno':'Normal'}}</strong></div><div><span>Técnico responsable</span><strong>{{item.tecnicoResponsable || 'Sin asignar'}}</strong></div><div class="ticket-category-meta"><span>Categoría</span>@if(canManage()){<span class="category-select-wrap"><select aria-label="Categoría del ticket" [value]="selectedCategory()" (change)="saveCategory($any($event.target).value)" [disabled]="busy()"><option value="">Sin categoría</option>@for(category of categories();track category.id){<option [value]="category.id" [selected]="isCategorySelected(category.id)">{{category.name}}</option>}</select><span class="material-symbols-outlined" aria-hidden="true">arrow_drop_down</span></span>}@else{<strong>{{item.categoria||'Sin categoría'}}</strong>}</div></section></header>
+    <section class="management-panel original-email-panel" aria-labelledby="original-email-title">
+      <header class="section-heading original-email-heading">
+        <div><p class="eyebrow">Mensaje recibido</p><h2 id="original-email-title">Correo original de la solicitud</h2></div>
+        <div class="original-email-links">
+          @if(internalEmailGmailUrl();as internalGmailUrl){<a class="secondary-action original-email-gmail-link" [href]="internalGmailUrl" target="_blank" rel="noopener noreferrer"><span class="material-symbols-outlined" aria-hidden="true">open_in_new</span>Abrir conversación interna</a>}
+          @if(originalEmailGmailUrl();as gmailUrl){<a class="secondary-action original-email-gmail-link" [href]="gmailUrl" target="_blank" rel="noopener noreferrer"><span class="material-symbols-outlined" aria-hidden="true">open_in_new</span>Abrir conversación normal</a>}
+        </div>
+      </header>
+      @if(originalEmailLoading()){<p class="empty-inline" role="status">Cargando el correo original…</p>}
+      @else if(originalEmailError()){<p class="empty-inline" role="status">{{originalEmailError()}}</p>}
+      @else if(originalEmail();as original){
+        <div class="original-email-body" aria-label="Cuerpo del primer correo">{{originalEmailBody()}}</div>
+      }@else{<p class="empty-inline">No se encontró el correo original de la solicitud.</p>}
+    </section>
+
     @if(notice()){<p class="notice" role="status">{{notice()}}</p>}
     @if(actionError()){<p class="action-error" role="alert">{{actionError()}}</p>}
     @if(catalogWarning()){<p class="catalog-warning" role="status">{{catalogWarning()}}</p>}
@@ -11,7 +26,10 @@
     <div class="action-comment-grid"><section class="state-panel" aria-labelledby="state-title"><header class="section-heading"><div><h2 id="state-title">@if(item.estadoTicket==='Nuevo'&&canTransition('Descartado')){Descartar ticket}@else{Solución aplicada}</h2>@if(item.estadoTicket==='Nuevo'&&(!item.prioridad||!item.idFuncionarioTecnico)){<p class="state-hint discard-hint">Para iniciar, guarda una prioridad y asigna un técnico.</p>}</div></header>
       @if(item.estadoTicket==='Resuelto'&&latestInternalComment();as comment){<article class="latest-internal-comment solution-latest-comment"><header><strong>{{comment.actor}}</strong><time>{{comment.createdAt|date:'dd-MM-yyyy HH:mm'}}</time></header><p>{{comment.comment}}</p></article>}
       @if(!transitionTarget()){
-        @if(item.estadoTicket==='En Progreso'){<div class="solution-form"><div class="field"><textarea aria-label="Solución obligatoria" rows="4" [value]="solution()" (input)="solution.set($any($event.target).value)" maxlength="10000"></textarea></div><div class="form-actions"><button class="primary-action resolve-action" type="button" (click)="beginResolution()" [disabled]="busy()||!solution().trim()">{{busy()?'Guardando…':'Resolver ticket'}}</button></div></div>}@else{<div class="state-actions">
+        @if(item.estadoTicket==='En Progreso'){
+          @if(!showSolutionForm()){<div class="state-actions"><button class="primary-action detail-action-button resolve-action" type="button" (click)="openSolutionForm()" [disabled]="busy()">Resolver ticket</button></div>}
+          @else{<div class="solution-form"><label class="field"><span>Indica la solución aplicada</span><textarea aria-label="Indica la solución aplicada" rows="4" [value]="solution()" (input)="solution.set($any($event.target).value)" maxlength="10000"></textarea></label><div class="form-actions"><button class="secondary-action detail-action-button" type="button" (click)="cancelSolutionForm()" [disabled]="busy()">Cancelar</button><button class="primary-action detail-action-button resolve-action" type="button" (click)="beginResolution()" [disabled]="busy()||!solution().trim()">{{busy()?'Guardando…':'Confirmar resolución'}}</button></div></div>}
+        }@else{<div class="state-actions">
           @if(canTransition('En Progreso')&&item.estadoTicket==='Resuelto'){<button class="primary-action detail-action-button" type="button" (click)="beginTransition('En Progreso')">Reabrir ticket</button>}
           @if(canTransition('Descartado')){<button class="danger-action detail-action-button" type="button" (click)="beginTransition('Descartado')">Descartar ticket</button>}
           @if(canTransition('Nuevo')){<button class="secondary-action" type="button" (click)="beginTransition('Nuevo')">Recuperar ticket</button>}

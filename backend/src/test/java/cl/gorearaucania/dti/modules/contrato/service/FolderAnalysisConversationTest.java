@@ -21,20 +21,27 @@ class FolderAnalysisConversationTest {
         assertTrue(provider.calls.getFirst().getLast().content().contains("texto breve"));
     }
 
-    @Test void incrementalFindingsMergeEquivalentValuesAndKeepIndependentEvidenceWithoutResendingAccumulatedJson(){
+    @Test void initializesRawFindingsWhenPersistedContextStartsAsEmptyObject(){
+        String finding="{\"licitacion\":null,\"contratos\":[{\"campos\":{\"numeroContrato\":{\"estado\":\"IDENTIFICADO\",\"alternativas\":[{\"valor\":\"C-1\",\"evidencias\":[{\"tipo\":\"EXPLICITA\",\"driveFileId\":\"a\",\"nombreDocumento\":\"Contrato.pdf\",\"pagina\":null,\"ubicacion\":null,\"fragmento\":\"C-1\"}]}]}}}] }";
+        var document=doc("a","Contrato.pdf","C-1",List.of());var provider=new FakeProvider(json(finding));
+        var result=conversation(131072,provider).analyze(List.of(document),Map.of("a",document),Map.of("a","hash"),json("{}"),Map.of(),0,0,provider,ignored->{},()->true);
+        assertEquals(1,result.response().path("contratos").size());
+    }
+
+    @Test void incrementalFindingsRemainSeparateAndPriorFindingsAreNotResent(){
         String first="{\"licitacion\":{\"campos\":{\"nombreLicitacion\":{\"estado\":\"IDENTIFICADO\",\"alternativas\":[{\"valor\":\"Servicio gestor documental\",\"evidencias\":[{\"tipo\":\"EXPLICITA\",\"driveFileId\":\"a\",\"nombreDocumento\":\"Bases.pdf\",\"pagina\":null,\"ubicacion\":null,\"fragmento\":\"nombre de bases\"}]}]}}},\"contratos\":[]}";
         String second="{\"licitacion\":{\"campos\":{\"nombreLicitacion\":{\"estado\":\"IDENTIFICADO\",\"alternativas\":[{\"valor\":\"Servicio gestor documental\",\"evidencias\":[{\"tipo\":\"INFERIDA\",\"driveFileId\":\"b\",\"nombreDocumento\":\"Anexo.pdf\",\"pagina\":2,\"ubicacion\":\"Anexo 1\",\"fragmento\":\"servicio de gestor documental\"}]}]}}},\"contratos\":[]}";
         var a=doc("a","Bases.pdf","nombre de bases",List.of());var b=doc("b","Anexo.pdf","servicio de gestor documental",List.of(new ReferenciaPagina(2,"servicio de gestor documental","PDF","EXTRAIDO",null)));
         var provider=new FakeProvider(json(first),json(second));var checkpoints=new ArrayList<FolderAnalysisConversation.Checkpoint>();
         var result=new FolderAnalysisConversation(mapper,131072,700,100,1).analyze(List.of(a,b),Map.of("a",a,"b",b),Map.of("a","ha","b","hb"),null,Map.of(),0,0,provider,checkpoints::add,()->true);
         JsonNode field=result.response().path("licitacion").path("campos").path("nombreLicitacion");
-        assertEquals("IDENTIFICADO",field.path("estado").asText());assertEquals(1,field.path("alternativas").size());assertEquals(2,field.path("alternativas").get(0).path("evidencias").size());
+        assertEquals("CONTRADICTORIO",field.path("estado").asText());assertEquals(2,field.path("alternativas").size());assertEquals(1,field.path("alternativas").get(0).path("evidencias").size());
         assertEquals("a",field.path("alternativas").get(0).path("evidencias").get(0).path("driveFileId").asText());
-        assertEquals("INFERIDA",field.path("alternativas").get(0).path("evidencias").get(1).path("tipo").asText());
+        assertEquals("INFERIDA",field.path("alternativas").get(1).path("evidencias").get(0).path("tipo").asText());
         String secondRequest=provider.calls.get(1).stream().map(DocumentAiProvider.ConversationMessage::content).reduce("",String::concat);
         assertTrue(secondRequest.contains("BETA_TEXT")||secondRequest.contains("servicio de gestor documental"));
         assertFalse(secondRequest.contains("nombre de bases"));assertFalse(secondRequest.contains("driveFileId\\\":\\\"a"));
-        assertEquals(2,checkpoints.size());assertEquals(2,checkpoints.getLast().state().path("licitacion").path("campos").path("nombreLicitacion").path("alternativas").get(0).path("evidencias").size());
+        assertEquals(2,checkpoints.size());assertEquals(2,checkpoints.getLast().state().path("licitacion").path("campos").path("nombreLicitacion").path("alternativas").size());
     }
 
     @Test void schemaInvalidResponseIsRejectedWithoutCheckpointOrMergeAndNotSplit(){
@@ -83,13 +90,13 @@ class FolderAnalysisConversationTest {
         assertTrue(calls.stream().allMatch(call->call.length()<20_000),"each request must contain only one bounded fragment, never all earlier document fragments");
     }
 
-    @Test void sourceTextValidationBufferStopsAtConfiguredLimitWithoutTruncating(){
+    @Test void separateFragmentsHaveIndependentSourceTextBudgets(){
         var first=doc("a","a.txt","A".repeat(160),List.of());var second=doc("b","b.txt","B".repeat(160),List.of());var calls=new java.util.concurrent.atomic.AtomicInteger();
         DocumentAiProvider provider=new DocumentAiProvider(){public String providerId(){return "fixture";}public String modelId(){return "fixture";}public JsonNode analyze(String id,String name,String mime,String text){throw new AssertionError();}
             public JsonNode analyzeStructured(String system,List<ConversationMessage> messages,StructuredOutputContract contract,AttemptObserver observer){calls.incrementAndGet();return json("{\"licitacion\":null,\"contratos\":[]}");}};
         var conversation=new FolderAnalysisConversation(mapper,131072,500,100,2,0,8000,5500,256,100_000,DocumentAiProvider.AttemptObserver.noop(),ignored->{});
-        var error=assertThrows(AnalysisErrorCatalog.AccumulatedSourceTextLimitException.class,()->conversation.analyze(List.of(first,second),Map.of("a",first,"b",second),Map.of(),null,Map.of(),0,0,provider,ignored->{},()->true));
-        assertEquals(256,error.maximum);assertEquals(0,calls.get());assertEquals("ANALYSIS_SOURCE_TEXT_LIMIT_REACHED",AnalysisErrorCatalog.classify(AnalysisErrorCatalog.Stage.PREPARACION_SOLICITUD,error).code());
+        var result=conversation.analyze(List.of(first,second),Map.of("a",first,"b",second),Map.of(),null,Map.of(),0,0,provider,ignored->{},()->true);
+        assertEquals(2,calls.get());assertTrue(result.failedDocuments().isEmpty());
     }
 
     @Test void accumulatedResultLimitKeepsPriorCheckpointAndDoesNotSilentlyDropFindings(){
@@ -101,7 +108,7 @@ class FolderAnalysisConversationTest {
         var error=assertThrows(AnalysisErrorCatalog.AccumulatedResultLimitException.class,()->conversation.analyze(List.of(first,second),Map.of("a",first,"b",second),Map.of(),null,Map.of(),0,0,provider,checkpoints::add,()->true));
         assertEquals(1,checkpoints.size());assertEquals("Servicio A",checkpoints.getFirst().state().path("licitacion").path("campos").path("nombreLicitacion").path("alternativas").get(0).path("valor").asText());
         var pendingField=checkpoints.getFirst().state().path("licitacion").path("campos").path("numeroLicitacionId");
-        assertEquals("AUSENTE",pendingField.path("estado").asText());assertTrue(pendingField.path("alternativas").isEmpty());
+        assertTrue(pendingField.isMissingNode());
         assertEquals("ANALYSIS_RESULT_LIMIT_REACHED",AnalysisErrorCatalog.classify(AnalysisErrorCatalog.Stage.CHECKPOINT,error).code());
     }
 
@@ -128,7 +135,7 @@ class FolderAnalysisConversationTest {
         assertEquals(0,result.apiCalls());assertEquals(checkpoint,result.response());assertTrue(result.failedDocuments().isEmpty());
     }
 
-    @Test void provider413SplitsGroupAndPersistsEachSuccessfulChildCheckpoint(){
+    @Test void eachDocumentIsSentInItsOwnRequestAndCheckpoint(){
         var a=doc("a","a.txt","ALPHA_TEXT",List.of());var b=doc("b","b.txt","BETA_TEXT",List.of());
         var checkpoints=new ArrayList<FolderAnalysisConversation.Checkpoint>();
         DocumentAiProvider provider=new DocumentAiProvider(){int calls;
@@ -137,17 +144,17 @@ class FolderAnalysisConversationTest {
         };
         var result=new FolderAnalysisConversation(mapper,131072,500,100,10,0,8000,DocumentAiProvider.AttemptObserver.noop(),ignored->{}).analyze(
                 List.of(a,b),Map.of("a",a,"b",b),Map.of("a","hash-a","b","hash-b"),null,Map.of(),0,0,provider,checkpoints::add,()->true);
-        assertEquals(3,result.apiCalls());assertTrue(result.failedDocuments().isEmpty());assertEquals(2,checkpoints.size());
+        assertEquals(2,result.apiCalls());assertTrue(result.failedDocuments().isEmpty());assertEquals(2,checkpoints.size());
         assertTrue(checkpoints.getLast().processed().containsKey("a#0-10"));assertTrue(checkpoints.getLast().processed().containsKey("b#0-9"));
     }
 
     @Test void malformedSingleDocumentPartIsSplitWithoutLosingSourceCoverage(){
-        String source="0123456789".repeat(400);var document=doc("a","long.txt",source,List.of());var seen=new ArrayList<String>();
+        String source=java.util.stream.IntStream.range(0,1200).mapToObj(i->String.format("%04d",i)).collect(java.util.stream.Collectors.joining());var document=doc("a","long.txt",source,List.of());var seen=new ArrayList<String>();
         DocumentAiProvider provider=new DocumentAiProvider(){public String providerId(){return "fixture";}public String modelId(){return "fixture";}public JsonNode analyze(String id,String name,String mime,String text){throw new AssertionError();}
-            public JsonNode analyzeConversation(List<ConversationMessage> messages){String message=messages.getLast().content();int start=message.indexOf("\n",message.indexOf("offsets="));String body=message.substring(start+1);seen.add(body);if(body.length()>2500)throw new IllegalArgumentException("invalid folder response");return json("{\"licitacion\":null,\"contratos\":[]}");}};
+            public JsonNode analyzeConversation(List<ConversationMessage> messages){String message=messages.getLast().content();int start=message.indexOf("\n",message.indexOf("offsets="));String body=message.substring(start+1);seen.add(body);if(body.length()>1500)throw new IllegalArgumentException("invalid folder response");return json("{\"licitacion\":null,\"contratos\":[]}");}};
         var result=new FolderAnalysisConversation(mapper,131072,500,100,10,80,8000,DocumentAiProvider.AttemptObserver.noop(),ignored->{}).analyze(
                 List.of(document),Map.of("a",document),Map.of("a","hash"),null,Map.of(),0,0,provider,ignored->{},()->true);
-        assertTrue(result.failedDocuments().isEmpty());assertTrue(result.apiCalls()>1);assertTrue(seen.stream().anyMatch(s->s.length()>2500));
+        assertTrue(result.failedDocuments().isEmpty());assertTrue(result.apiCalls()>1);assertTrue(seen.stream().anyMatch(s->s.length()>1500));
         boolean[] covered=new boolean[source.length()];for(String fragment:seen){int at=source.indexOf(fragment);if(at>=0)for(int i=at;i<at+fragment.length();i++)covered[i]=true;}for(boolean value:covered)assertTrue(value);
     }
 

@@ -52,6 +52,15 @@ class ProcessConsolidatorTest {
         assertEquals("nombreLicitacion=Servicio TI",field.path("alternativas").get(0).path("evidencias").get(1).path("fragmento").asText());
     }
 
+    @Test void groupingKeepsAllRawCandidatesForTheFinalAiConsolidation(){
+        var first=source("p1","LICITACION","bases","Bases.pdf","numeroLicitacionId","111-1","nombreLicitacion","Servicio TI");
+        var second=source("p2","LICITACION","resolution","Resolucion.pdf","numeroLicitacionId","111-1","nombreLicitacion","Servicio TI");
+        var groups=consolidator.groups(List.of(first,second),java.util.Map.of());
+        assertEquals(1,groups.size());assertEquals(2,groups.getFirst().sources().size());
+        assertEquals(2,groups.getFirst().sources().stream().map(s->s.data().path("campos").path("nombreLicitacion").path("alternativas").size()).mapToInt(Integer::intValue).sum());
+        assertEquals(2,groups.getFirst().fileIds().size());
+    }
+
     @Test void differentValuesKeepTheirOwnEvidence() {
         var result=consolidator.consolidate(List.of(
                 source("p1","LICITACION","a","A.pdf","numeroLicitacionId","111-1","nombreLicitacion","Nombre A"),

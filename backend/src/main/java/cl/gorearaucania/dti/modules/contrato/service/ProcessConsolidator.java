@@ -52,6 +52,21 @@ public final class ProcessConsolidator {
         return result;
     }
 
+    /** Groups source proposals by conservative process identifiers without merging any field findings. */
+    public List<Group> groups(List<Source> sources,Map<String,String> manualProcessKeys){
+        Map<String,List<Source>> byProcess=new LinkedHashMap<>();
+        for(Source source:sources)byProcess.computeIfAbsent(manualProcessKeys.getOrDefault(source.fileId(),processKey(source)),ignored->new ArrayList<>()).add(source);
+        List<Group> result=new ArrayList<>();
+        for(var entry:byProcess.entrySet()){
+            List<Source> processSources=entry.getValue();String processType=processSources.stream().map(Source::type).distinct().count()>1?"MIXTO":processSources.getFirst().type();
+            String state=entry.getKey().startsWith("AMB:")?"AMBIGUO":"IDENTIFICADO";
+            List<String> fileIds=processSources.stream().map(Source::fileId).distinct().toList();
+            for(String type:processSources.stream().map(Source::type).distinct().toList())
+                result.add(new Group(entry.getKey(),processType,state,type,processSources.stream().filter(s->s.type().equals(type)).toList(),fileIds));
+        }
+        return List.copyOf(result);
+    }
+
     private ObjectNode citation(Source source, JsonNode field) {
         ObjectNode out=mapper.createObjectNode();ArrayNode kept=out.putArray("alternativas");
         if(field.path("alternativas").isArray())for(JsonNode alternative:field.path("alternativas")){
@@ -98,12 +113,14 @@ public final class ProcessConsolidator {
         String token=source.proposalId().replace("-","");if(token.length()>12)token=token.substring(0,12);
         return "AMB:"+source.type()+":"+source.fileId()+":"+token;
     }
-    private static String value(JsonNode fields,String name){JsonNode field=fields.path(name);if(!"IDENTIFICADO".equals(field.path("estado").asText())||field.path("alternativas").size()!=1)return null;JsonNode alternative=field.path("alternativas").get(0);JsonNode v=alternative.path("valor");
-        boolean explicit=false;for(JsonNode evidence:alternative.path("evidencias"))if("EXPLICITA".equals(evidence.path("tipo").asText())&&!evidence.path("fragmento").asText("").isBlank())explicit=true;
-        if(!explicit||(!v.isTextual()&&!v.isNumber()))return null;String x=v.asText().trim();return x.isBlank()?null:x;}
+    private static String value(JsonNode fields,String name){JsonNode field=fields.path(name);JsonNode alternatives=field.path("alternativas");if(!alternatives.isArray()||alternatives.isEmpty())return null;String selected=null;
+        for(JsonNode alternative:alternatives){JsonNode v=alternative.path("valor");boolean explicit=false;for(JsonNode evidence:alternative.path("evidencias"))if("EXPLICITA".equals(evidence.path("tipo").asText())&&!evidence.path("fragmento").asText("").isBlank())explicit=true;
+            if(!explicit||(!v.isTextual()&&!v.isNumber()))return null;String x=v.asText().trim();if(x.isBlank())return null;if(selected!=null&&!normalizeId(selected).equals(normalizeId(x)))return null;selected=x;}
+        return selected;}
     private static String normalizeId(String id){return Normalizer.normalize(id,Normalizer.Form.NFD).replaceAll("\\p{M}","").toUpperCase(Locale.ROOT).replaceAll("[^A-Z0-9]","");}
     private static String normalizeValue(JsonNode v){return v.isTextual()?v.asText().trim().toLowerCase(Locale.ROOT):v.toString();}
     private static String bestName(List<Source> sources){for(Source s:sources){String n=value(s.data().path("campos"),"nombreLicitacion");if(n==null)n=value(s.data().path("campos"),"nombreContrato");if(n!=null)return n;}return "Proceso sin identificar";}
     public record Source(String proposalId,String type,String fileId,String fileName,JsonNode data){}
+    public record Group(String key,String processType,String identificationState,String type,List<Source> sources,List<String> fileIds){}
     public record Consolidated(String key,String processType,String identificationState,String name,String type,ObjectNode data,List<String> fileIds){}
 }

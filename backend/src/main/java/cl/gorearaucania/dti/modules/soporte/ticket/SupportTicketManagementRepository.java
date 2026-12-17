@@ -184,6 +184,19 @@ public class SupportTicketManagementRepository {
                 LIMIT ? OFFSET ?
                 """,(rs,n)->new GmailChannelMessage(rs.getLong(1),rs.getString(2),rs.getString(3),rs.getString(4),rs.getString(5),rs.getString(6),rs.getString(7),instant(rs,8),rs.getString(9)),ticketId,channel,size,page*size);
     }
+    public GmailChannelMessage originalIncomingMessage(long ticketId) {
+        return jpa.query("""
+                SELECT m.id_mensaje,m.gmail_message_id,COALESCE(m.remitente_original,m.remitente_exterior),
+                       m.destinatarios_to,m.destinatarios_cc,m.asunto,m.cuerpo,m.fecha_envio_original,m.direccion
+                FROM public.ticket_mensaje m
+                JOIN public.ticket_conversacion_correo c USING(id_conversacion)
+                WHERE c.id_ticket=? AND c.estado='ASOCIADA' AND m.direccion='ENTRANTE' AND m.estado='PROCESADO'
+                ORDER BY COALESCE(m.fecha_envio_original,m.fecha_recepcion,m.fecha_captura),m.id_mensaje
+                LIMIT 1
+                """,(rs,n)->new GmailChannelMessage(rs.getLong(1),rs.getString(2),rs.getString(3),rs.getString(4),
+                rs.getString(5),rs.getString(6),rs.getString(7),instant(rs,8),rs.getString(9)),ticketId)
+                .stream().findFirst().orElse(null);
+    }
     public int channelMessageCount(long ticketId,String channel) {
         return jpa.queryForObject("SELECT count(*) FROM public.ticket_mensaje m JOIN public.ticket_conversacion_correo c USING(id_conversacion) JOIN public.ticket_canal_comunicacion ch ON ch.id_canal=c.id_canal WHERE ch.id_ticket=? AND ch.canal=? AND m.estado='PROCESADO'",Integer.class,ticketId,channel);
     }

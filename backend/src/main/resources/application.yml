@@ -79,10 +79,10 @@ ai:
     max-request-bytes: ${GROQ_MAX_REQUEST_BYTES:98304}
     quota:
       itpm-limit: ${GROQ_ITPM_LIMIT:7000}
-      otpm-limit: ${GROQ_OTPM_LIMIT:1000}
+      otpm-limit: ${GROQ_OTPM_LIMIT:5000}
       tpd-limit: ${GROQ_TPD_LIMIT:200000}
       itpm-safety-margin: ${GROQ_ITPM_SAFETY_MARGIN:700}
-      otpm-safety-margin: ${GROQ_OTPM_SAFETY_MARGIN:100}
+      otpm-safety-margin: ${GROQ_OTPM_SAFETY_MARGIN:500}
       tpd-safety-margin: ${GROQ_TPD_SAFETY_MARGIN:20000}
 
 rfcon01:

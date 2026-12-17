@@ -21,6 +21,7 @@ export class SupportTicketApiService {
   }
   detail(id:number):Observable<SupportTicketDetail>{return this.http.get<SupportTicketDetail>(`${this.base}/${id}`);}
   communicationChannels(id:number):Observable<SupportTicketCommunicationChannel[]>{return this.http.get<SupportTicketCommunicationChannel[]>(`${this.base}/${id}/channels`);}
+  originalMessage(id:number):Observable<SupportTicketGmailChannelMessage|null>{return this.http.get<SupportTicketGmailChannelMessage|null>(`${this.base}/${id}/original-message`);}
   timeline(id:number,page=0,size=20):Observable<Page<SupportTicketTimelineItem>> {
     return this.http.get<Page<SupportTicketTimelineItem>>(`${this.base}/${id}/timeline`,{params:new HttpParams().set('page',page).set('size',size)});
   }

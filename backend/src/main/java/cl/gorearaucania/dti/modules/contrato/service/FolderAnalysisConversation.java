@@ -12,7 +12,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.node.ObjectNode;
 
-/** Stateless orchestration for bounded calls; compact structured state crosses group boundaries. */
+/** Stateless orchestration for bounded fragment calls; raw findings are accumulated only for persistence. */
 final class FolderAnalysisConversation {
     static final int MAX_COMPLEMENTARY_ROUNDS=2;
     static final int DEFAULT_MAX_REQUEST_INPUT_TOKENS=5500;
@@ -70,8 +70,11 @@ final class FolderAnalysisConversation {
             return new Result(initialContext==null?empty():initialContext,0,Map.of());
         }
         stageObserver.accept(AnalysisErrorCatalog.Stage.PLANIFICACION_FRAGMENTOS);
-        String initialCompactContext=write(merger.compactContext(initialContext==null?empty():initialContext));
-        List<List<AnalysisContextPlanner.DocumentPart>> plannedGroups=planner.groups(parts,initialCompactContext);
+        // Every provider request is independent. Prior findings stay in the checkpoint only and
+        // are never added to the prompt for a later fragment.
+        String initialCompactContext="{}";
+        List<List<AnalysisContextPlanner.DocumentPart>> plannedGroups=planner.groups(parts,initialCompactContext).stream()
+                .flatMap(group->group.stream().map(List::of)).toList();
         List<AnalysisContextPlanner.DocumentPart> planned=plannedGroups.stream().flatMap(List::stream).toList();
         List<List<AnalysisContextPlanner.DocumentPart>> groups=new ArrayList<>();
         for(List<AnalysisContextPlanner.DocumentPart> group:plannedGroups){
@@ -89,9 +92,9 @@ final class FolderAnalysisConversation {
         groupLoop: while(!queue.isEmpty()){
             List<AnalysisContextPlanner.DocumentPart> group=queue.removeFirst();
             int groupTokens=group.stream().mapToInt(part->AnalysisContextPlanner.estimateTokens(part.text())).sum();
-            String compactContext=write(merger.compactContext(state));
-            int fixedRequestTokens=AnalysisContextPlanner.estimateTokens(GroqDocumentAiProvider.FOLDER_SYSTEM)+AnalysisContextPlanner.estimateTokens(compactContext)+REQUEST_FIXED_TOKEN_MARGIN;
-            int contentBudget=Math.min(Math.min(contextTokens-outputTokens-1800-Math.max(safetyTokens,AnalysisContextPlanner.estimateTokens(compactContext)),
+            String compactContext="{}";
+            int fixedRequestTokens=AnalysisContextPlanner.estimateTokens(GroqDocumentAiProvider.FOLDER_SYSTEM)+REQUEST_FIXED_TOKEN_MARGIN;
+            int contentBudget=Math.min(Math.min(contextTokens-outputTokens-1800-safetyTokens,
                     maxContentBudget()),maxRequestInputTokens-fixedRequestTokens);
             if(contentBudget<256)throw new AnalysisErrorCatalog.RequestInputTokensExceededException(fixedRequestTokens+256,maxRequestInputTokens);
             if(groupTokens>contentBudget){prepend(queue,splitGroup(group));continue;}
@@ -110,8 +113,7 @@ final class FolderAnalysisConversation {
             Map<String,String> groupSubmitted=new LinkedHashMap<>();submittedBuilders.forEach((id,text)->groupSubmitted.put(id,text.toString()));
             stageObserver.accept(AnalysisErrorCatalog.Stage.PREPARACION_SOLICITUD);
             List<DocumentAiProvider.ConversationMessage> messages=new ArrayList<>();
-            messages.add(new DocumentAiProvider.ConversationMessage("assistant",compactContext));
-            messages.add(new DocumentAiProvider.ConversationMessage("user","Analiza únicamente el documento y fragmento siguiente. Devuelve solo hallazgos incrementales respaldados; omite campos sin evidencia y no devuelvas el estado acumulado. No marques AUSENTE por falta de evidencia en este fragmento. No repitas valores ni evidencias previos, salvo que este fragmento aporte evidencia nueva para ellos.\n"+newGroup));
+            messages.add(new DocumentAiProvider.ConversationMessage("user","Analiza únicamente el documento y fragmento actual. Esta llamada es independiente y no contiene resultados de otros fragmentos. Devuelve todos los hallazgos respaldados en este fragmento junto con su evidencia. Omite campos sin evidencia. No marques AUSENTE.\n"+newGroup));
             if(!current.getAsBoolean())throw new IllegalStateException("El manifiesto cambió antes de enviar el grupo a Groq.");
             stageObserver.accept(AnalysisErrorCatalog.Stage.CONFIGURACION_PROVEEDOR);
             JsonNode answer;

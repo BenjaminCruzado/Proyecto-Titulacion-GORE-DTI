@@ -6,7 +6,7 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/auth/auth.service';
 import { Observable } from 'rxjs';
 import { SupportTicketApiService } from '../services/support-ticket-api.service';
-import { SupportCategory, SupportPriority, SupportTechnician, SupportTicketAudit, SupportTicketDetail, SupportTicketHistoricalEvent, SupportTicketNotification } from '../models/support-ticket.model';
+import { SupportCategory, SupportPriority, SupportTechnician, SupportTicketAudit, SupportTicketDetail, SupportTicketGmailChannelMessage, SupportTicketHistoricalEvent, SupportTicketNotification } from '../models/support-ticket.model';
 
 @Component({selector:'app-support-ticket-detail-page',standalone:true,imports:[CommonModule,DatePipe,FormsModule,RouterLink],templateUrl:'./support-ticket-detail-page.component.html',styleUrl:'./support-ticket-detail-page.component.scss'})
 export class SupportTicketDetailPageComponent implements OnInit {
@@ -15,6 +15,11 @@ export class SupportTicketDetailPageComponent implements OnInit {
   private readonly auth=inject(AuthService,{optional:true});
   canManage():boolean{const role=this.auth?.usuario()?.rol;return !role||role==='PersonalDTI'||role==='JefeDTI';}
   readonly ticket=signal<SupportTicketDetail|null>(null);
+  readonly originalEmail=signal<SupportTicketGmailChannelMessage|null>(null);
+  readonly originalEmailThreadId=signal<string|null>(null);
+  readonly internalEmailThreadId=signal<string|null>(null);
+  readonly originalEmailLoading=signal(false);
+  readonly originalEmailError=signal('');
   readonly categories=signal<SupportCategory[]>([]);
   readonly priorities=signal<SupportPriority[]>([]);
   readonly technicians=signal<SupportTechnician[]>([]);
@@ -39,6 +44,7 @@ export class SupportTicketDetailPageComponent implements OnInit {
   readonly actionHistoryLoading=signal(false);
   readonly actionHistoryError=signal('');
   readonly showResolutionNotificationModal=signal(false);
+  readonly showSolutionForm=signal(false);
   readonly showReopenModal=signal(false);
   readonly notifications=signal<SupportTicketNotification[]>([]);
   readonly orderedNotifications=computed(()=>this.notifications().slice().sort((a,b)=>Date.parse(b.createdAt)-Date.parse(a.createdAt)||b.id-a.id));
@@ -70,13 +76,43 @@ export class SupportTicketDetailPageComponent implements OnInit {
     this.ticketId.set(id);this.load();
   }
   load():void {
+    this.showSolutionForm.set(false);
     this.error.set('');
     this.loading.set(true);this.api.detail(this.ticketId()).subscribe({next:ticket=>{
       this.ticket.set(ticket);this.selectedCategory.set(ticket.idCategoria==null?'':String(ticket.idCategoria));
       this.selectedPriority.set(String(ticket.prioridad??''));this.selectedTechnician.set(ticket.idFuncionarioTecnico==null?'':String(ticket.idFuncionarioTecnico));
       this.communicationMode.set(ticket.modoComunicacion??'NORMAL');
-      this.solution.set(ticket.estadoTicket==='En Progreso'?'':ticket.solucion??'');this.loading.set(false);this.loadManagement();
+      this.solution.set(ticket.estadoTicket==='En Progreso'?'':ticket.solucion??'');this.loading.set(false);this.loadOriginalEmail(ticket);this.loadManagement();
     },error:(error:unknown)=>{this.loading.set(false);this.error.set(error instanceof HttpErrorResponse&&error.status===404?'El ticket solicitado no existe o ya no está disponible.':'No fue posible cargar el detalle del ticket. Comprueba tu sesión y que la API esté disponible.');}});
+  }
+  private loadOriginalEmail(ticket:SupportTicketDetail):void {
+    this.originalEmail.set(null);this.originalEmailError.set('');this.originalEmailLoading.set(true);
+    const fallbackThread=ticket.conversaciones.find(conversation=>!!conversation.gmailThreadId)?.gmailThreadId??null;
+    this.api.communicationChannels(ticket.idTicket).subscribe({next:channels=>{
+      const normal=channels.find(channel=>channel.channel==='NORMAL');
+      const internal=channels.find(channel=>channel.channel==='INTERNO');
+      this.originalEmailThreadId.set(normal?.gmailThreadId??fallbackThread);
+      this.internalEmailThreadId.set(internal?.gmailThreadId??null);
+    },error:()=>this.originalEmailThreadId.set(fallbackThread)});
+    this.api.originalMessage(ticket.idTicket).subscribe({next:message=>{
+      this.originalEmail.set(message);this.originalEmailLoading.set(false);
+    },error:()=>{this.originalEmailError.set('No se pudo cargar el correo original.');this.originalEmailLoading.set(false);}});
+  }
+  originalEmailGmailUrl():string|null {
+    const threadId=this.originalEmailThreadId();
+    return threadId?`https://mail.google.com/mail/u/0/#all/${encodeURIComponent(threadId)}`:null;
+  }
+  originalEmailBody():string {
+    const body=this.originalEmail()?.body??'';
+    const signatureStart=body.search(/^[ \t]*--[ \t]*$/m);
+    const visible=signatureStart<0?body:body.slice(0,signatureStart);
+    const paragraphs=visible.replace(/\r\n?/g,'\n').split(/\n[ \t]*\n+/);
+    const flowed=paragraphs.map(paragraph=>paragraph.replace(/[ \t]*\n[ \t]*/g,' ').replace(/[ \t]{2,}/g,' ').trim()).filter(Boolean).join('\n\n');
+    return flowed||'El correo no contiene texto disponible.';
+  }
+  internalEmailGmailUrl():string|null {
+    const threadId=this.internalEmailThreadId();
+    return threadId?`https://mail.google.com/mail/u/0/#all/${encodeURIComponent(threadId)}`:null;
   }
   private loadManagement():void {
     this.api.categories().subscribe({next:v=>this.categories.set(v),error:()=>this.catalogWarning.set('No se pudieron cargar las categorías.')});
@@ -87,6 +123,8 @@ export class SupportTicketDetailPageComponent implements OnInit {
     this.api.historicalEvents(this.ticketId()).subscribe({next:v=>this.historicalEvents.set(v),error:()=>this.actionError.set('No se pudo consultar el historial pendiente de informar.')});
   }
   retry():void{this.load();}
+  openSolutionForm():void{if(this.ticket()?.estadoTicket==='En Progreso'&&!this.busy()){this.solution.set('');this.showSolutionForm.set(true);}}
+  cancelSolutionForm():void{if(!this.busy()){this.solution.set('');this.showSolutionForm.set(false);}}
   isCategorySelected(id:number):boolean{return id===Number(this.selectedCategory());}
   saveCategory(value:string):void{
     const ticket=this.ticket();if(!ticket||this.busy())return;const next=value?Number(value):null;

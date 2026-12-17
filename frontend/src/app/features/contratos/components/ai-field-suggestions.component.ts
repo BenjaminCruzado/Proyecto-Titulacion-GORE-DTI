@@ -33,6 +33,9 @@ export interface AiEvidence {
               <span>{{ suggestion.processName }} · {{ suggestion.fieldState }}</span>
               <span>{{ suggestion.identificationState }}</span>
             </div>
+            @if (hasInferredEvidence(suggestion)) {
+              <p class="ai-inference-note">Incluye una propuesta inferida. Revísala antes de usarla como dato oficial.</p>
+            }
             <p class="ai-suggestion-value">{{ suggestion.value | json }}</p>
             @for (evidence of suggestion.evidences; track $index) {
               <div class="ai-evidence">
@@ -56,6 +59,7 @@ export interface AiEvidence {
     .ai-suggestion{padding:.55rem 0;border-top:1px solid var(--border,#d8dee5)}
     .ai-suggestion:first-of-type{border-top:0}
     .ai-suggestion-heading{display:flex;justify-content:space-between;gap:.75rem;font-size:.78rem;font-weight:600}
+    .ai-inference-note{margin:.35rem 0;padding:.35rem .5rem;border-radius:.3rem;background:#fff4d6;color:#704d00;font-size:.78rem}
     .ai-suggestion-value{margin:.25rem 0;overflow-wrap:anywhere}
     .ai-evidence{display:flex;flex-wrap:wrap;gap:.25rem .6rem;margin:.35rem 0;font-size:.78rem}
     .ai-evidence blockquote{flex-basis:100%;margin:.2rem 0;padding:.35rem .6rem;border-left:2px solid var(--border,#cbd3dc);font-style:italic}
@@ -65,4 +69,8 @@ export class AiFieldSuggestionsComponent {
   @Input() suggestions: AiFieldSuggestion[] = [];
   @Input() editable = false;
   @Output() use = new EventEmitter<AiFieldSuggestion>();
+
+  hasInferredEvidence(suggestion: AiFieldSuggestion): boolean {
+    return suggestion.evidences.some(evidence => evidence.tipo === 'INFERIDA');
+  }
 }
