@@ -6,14 +6,14 @@ Esta carpeta reúne ocho capturas del sistema en Chrome DevTools, distribuidas e
 
 | Vista | Ancho × alto configurado en DevTools | Archivo |
 |---|---:|---|
-| Stock operativo | 768 × 642 px | `C1-adaptacion/stock-768x642.png` |
-| Stock operativo | 1024 × 706 px | `C1-adaptacion/stock-1024x706.png` |
-| Stock operativo | 1366 × 945 px | `C1-adaptacion/stock-1366x945.png` |
-| Stock operativo | 1920 × 1311 px | `C1-adaptacion/stock-1920x1311.png` |
-| Directorio de funcionarios | 768 × 642 px | `C2-desplazamiento-tablas/directorio-768x642.png` |
-| Directorio de funcionarios | 1024 × 706 px | `C2-desplazamiento-tablas/directorio-1024x706.png` |
-| Directorio de funcionarios | 1366 × 945 px | `C2-desplazamiento-tablas/directorio-1366x945.png` |
-| Directorio de funcionarios | 1920 × 1311 px | `C2-desplazamiento-tablas/directorio-1920x1311.png` |
+| Stock operativo | 768 × 642 px | [`stock-768x642.png`](C1-adaptacion/stock-768x642.png) |
+| Stock operativo | 1024 × 706 px | [`stock-1024x706.png`](C1-adaptacion/stock-1024x706.png) |
+| Stock operativo | 1366 × 945 px | [`stock-1366x945.png`](C1-adaptacion/stock-1366x945.png) |
+| Stock operativo | 1920 × 1311 px | [`stock-1920x1311.png`](C1-adaptacion/stock-1920x1311.png) |
+| Directorio de funcionarios | 768 × 642 px | [`directorio-768x642.png`](C2-desplazamiento-tablas/directorio-768x642.png) |
+| Directorio de funcionarios | 1024 × 706 px | [`directorio-1024x706.png`](C2-desplazamiento-tablas/directorio-1024x706.png) |
+| Directorio de funcionarios | 1366 × 945 px | [`directorio-1366x945.png`](C2-desplazamiento-tablas/directorio-1366x945.png) |
+| Directorio de funcionarios | 1920 × 1311 px | [`directorio-1920x1311.png`](C2-desplazamiento-tablas/directorio-1920x1311.png) |
 
 ## Interpretación y comportamiento de desplazamiento
 

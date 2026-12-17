@@ -23,10 +23,10 @@ El conjunto de prueba contiene 120 activos ficticios y usa paginación de 20 ele
 
 ## Evidencia
 
-- `C1-consulta-stock/README.md` describe la evidencia del criterio de consulta.
-- `C2-busqueda-filtrada/README.md` describe la evidencia del criterio de búsqueda y filtrado.
-- `resultados/mediciones-rnf03.csv` conserva las 60 mediciones individuales y los resúmenes calculados.
-- `resultados/reporte-junit.txt` y `resultados/reporte-junit.xml` son los reportes de ejecución de Maven Surefire.
+- [`C1-consulta-stock/README.md`](C1-consulta-stock/README.md) describe la evidencia del criterio de consulta.
+- [`C2-busqueda-filtrada/README.md`](C2-busqueda-filtrada/README.md) describe la evidencia del criterio de búsqueda y filtrado.
+- [`resultados/mediciones-rnf03.csv`](resultados/mediciones-rnf03.csv) conserva las 60 mediciones individuales y los resúmenes calculados.
+- [`resultados/reporte-junit.txt`](resultados/reporte-junit.txt) y [`resultados/reporte-junit.xml`](resultados/reporte-junit.xml) son los reportes de ejecución de Maven Surefire.
 - El XML conserva la salida de prueba, con la contraseña temporal generada automáticamente por Spring ocultada.
 
 ## Alcance y limitaciones

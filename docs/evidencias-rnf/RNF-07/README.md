@@ -16,9 +16,9 @@ Desde la raíz del repositorio, con Docker disponible:
 mvn -f backend/pom.xml "-Dtest=IntegridadDatosPostgresIntegrationTest" test
 ```
 
-Las pruebas usan las tablas `unidad_organizacional` y `funcionario` y verifican las restricciones y la persistencia implementadas por el esquema. Los reportes JUnit se guardan dentro de cada carpeta de criterio. La salida completa de Maven se conserva en `C3-persistencia/ejecucion-rnf07.txt`.
+Las pruebas usan las tablas `unidad_organizacional` y `funcionario` y verifican las restricciones y la persistencia implementadas por el esquema. Los reportes JUnit se guardan dentro de cada carpeta de criterio. La salida completa de Maven se conserva en [`C3-persistencia/ejecucion-rnf07.txt`](C3-persistencia/ejecucion-rnf07.txt).
 
-La ejecución adjunta terminó el 16-12-2026 en la rama `prototipo6`, sobre el commit base `4ac5ecd3e49bc749754047e2c95b48358c686013`, usando OpenJDK 21.0.13.0.2 y PostgreSQL 16.16 en Testcontainers. Resultado: **3 pruebas ejecutadas, 0 fallidas, 0 errores y 0 omitidas**. La nueva clase de prueba y los archivos de evidencia están en el árbol de trabajo y todavía deben incluirse en un commit para compartirlos en GitHub.
+La ejecución registrada el 16-12-2026 en la rama `prototipo6`, sobre el commit `4ac5ecd3e49bc749754047e2c95b48358c686013`, usó OpenJDK 21.0.13.0.2 y PostgreSQL 16.16 en Testcontainers. Resultado: **3 pruebas ejecutadas, 0 fallidas, 0 errores y 0 omitidas**. Los resultados y reportes por criterio se pueden abrir desde los enlaces de la tabla.
 
 Esta evidencia corresponde a las tablas y relaciones probadas. No afirma que se hayan ejercitado individualmente todas las tablas de la base de datos.
 
