@@ -205,7 +205,7 @@ describe('AccesosSolicitudComponent: perfiles de plataformas', () => {
     expect(ley.perfiles).toHaveLength(2);
     expect(fixture.componentInstance.perfilesVisibles(ley).map((item) => item.asignacionDirecta ?? false))
       .toEqual([false, false]);
-    expect(fixture.nativeElement.textContent).toContain('Solicitado por funcionario');
+    expect(fixture.nativeElement.textContent).toContain('Ley de Lobby');
 
     fixture.componentInstance.alternarCatalogoGrupo('Otras plataformas institucionales');
     await fixture.whenStable();
@@ -218,7 +218,7 @@ describe('AccesosSolicitudComponent: perfiles de plataformas', () => {
     expect(ley.perfiles.filter((item) => !item.asignacionDirecta)).toHaveLength(2);
     expect(ley.perfiles.filter((item) => item.asignacionDirecta).map((item) => item.perfil))
       .toEqual(['Sujeto pasivo', 'Administrador']);
-    expect(fixture.nativeElement.textContent).toContain('Disponible para DTI');
+    expect(fixture.nativeElement.textContent).toContain('Recursos adicionales del catálogo (asignación directa DTI)');
 
     const perfilDirecto = ley.perfiles.find((item) => item.perfil === 'Sujeto pasivo')!;
     fixture.componentInstance.cambiarDecision(perfilDirecto.key, 'HABILITAR');
@@ -441,7 +441,7 @@ describe('AccesosSolicitudComponent: perfiles de plataformas', () => {
     const recurso = fixture.componentInstance.gruposPreparacion().flatMap((g) => g.recursos)[0];
     expect(recurso.permisoSolicitado).toBe('LECTURA');
     expect(recurso.permisoPreparado).toBe('LECTURA');
-    expect(fixture.nativeElement.textContent).toContain('Permiso solicitadoLECTURA');
+    expect(fixture.nativeElement.textContent).toContain('Solicitado: LECTURA');
     expect([...fixture.nativeElement.querySelectorAll('button')]
       .some((elemento: HTMLButtonElement) => elemento.getAttribute('aria-label')?.includes('Permiso final para carpeta'))).toBe(false);
 
@@ -456,7 +456,7 @@ describe('AccesosSolicitudComponent: perfiles de plataformas', () => {
     await fixture.whenStable();
     fixture.detectChanges();
     expect(fixture.nativeElement.querySelector('[aria-label="Permiso final para carpeta Carpeta de prueba"]')).not.toBeNull();
-    expect(fixture.nativeElement.querySelector('.permission-options button.active')?.textContent?.trim()).toBe('Lectura y escritura');
+    expect(fixture.nativeElement.querySelector('.permission-options button.active')?.textContent?.trim()).toBe('Solo lectura');
     fixture.componentInstance.cambiarDecision('carpetas:0', 'HABILITAR');
     expect(fixture.componentInstance.exportarPreparacion().carpetas[0].decision).toBe('PENDIENTE');
     fixture.destroy();

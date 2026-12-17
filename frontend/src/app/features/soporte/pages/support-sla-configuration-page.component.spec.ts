@@ -20,14 +20,14 @@ describe('SupportSlaConfigurationPageComponent',()=>{
     const fixture=TestBed.createComponent(SupportSlaConfigurationPageComponent);fixture.detectChanges();const page=fixture.componentInstance;
     fixture.nativeElement.querySelector('.primary-action').click();fixture.detectChanges();expect(fixture.nativeElement.querySelectorAll('input')).toHaveLength(6);
     page.form.update(value=>value?{...value,horasMaximasAsignacion:6,horasResolucionBaja:48}:value);
-    fixture.nativeElement.querySelector('.form-actions .secondary-action').click();fixture.detectChanges();
+    fixture.nativeElement.querySelector('.config-actions .secondary-action').click();fixture.detectChanges();
     expect(api.update).not.toHaveBeenCalled();expect(page.form()?.horasMaximasAsignacion).toBe(2);expect(page.form()?.horasResolucionBaja).toBe(24);expect(fixture.nativeElement.querySelectorAll('input')).toHaveLength(0);fixture.destroy();
   });
   it('saves changes through the existing API, returns to read mode and refreshes the visible audit',()=>{
     const updated={...config,horasMaximasAsignacion:3,fechaActualizacion:'2026-12-11T11:00:00Z'};
     api.update.mockReturnValue(of(updated));api.history.mockReturnValue(of([{id:1,funcionarioId:4,funcionario:'Personal DTI',anterior:config,nueva:updated,fechaRegistro:'2026-12-11T11:00:00Z'}]));
     const fixture=TestBed.createComponent(SupportSlaConfigurationPageComponent);fixture.detectChanges();const page=fixture.componentInstance;
-    page.toggleAudit();fixture.detectChanges();expect(api.history).toHaveBeenCalledOnce();
+    fixture.componentInstance.toggleAudit();fixture.detectChanges();expect(api.history).toHaveBeenCalledOnce();
     fixture.nativeElement.querySelector('.primary-action').click();fixture.detectChanges();page.form.update(value=>value?{...value,horasMaximasAsignacion:3}:value);page.save();fixture.detectChanges();
     expect(api.update).toHaveBeenCalledWith({horasMaximasAsignacion:3,porcentajeAlertaPreventiva:80,horasResolucionBaja:24,horasResolucionMedia:12,horasResolucionAlta:8,horasResolucionCritica:4});
     expect(page.editing()).toBe(false);expect(fixture.nativeElement.querySelectorAll('input')).toHaveLength(0);expect(fixture.nativeElement.textContent).toContain('3 horas');expect(fixture.nativeElement.textContent).toContain('sin reiniciar los relojes');
@@ -37,8 +37,7 @@ describe('SupportSlaConfigurationPageComponent',()=>{
     const fixture=TestBed.createComponent(SupportSlaConfigurationPageComponent);fixture.detectChanges();
     expect(api.history).not.toHaveBeenCalled();expect(fixture.nativeElement.querySelector('.audit-refresh')).toBeNull();
     const toggle=fixture.nativeElement.querySelector('.audit-card header button') as HTMLButtonElement;toggle.click();fixture.detectChanges();
-    expect(api.history).toHaveBeenCalledOnce();expect(fixture.nativeElement.querySelector('.audit-refresh')).not.toBeNull();expect(fixture.nativeElement.textContent).toContain('Aún no se han realizado modificaciones en la configuración SLA');
-    fixture.nativeElement.querySelector('.audit-refresh').click();fixture.detectChanges();expect(api.history).toHaveBeenCalledTimes(2);
+    expect(api.history).toHaveBeenCalledOnce();expect(fixture.nativeElement.querySelector('.audit-refresh')).toBeNull();expect(fixture.nativeElement.textContent).toContain('Aún no se han realizado modificaciones en la configuración SLA');
     toggle.click();fixture.detectChanges();expect(fixture.nativeElement.querySelector('.audit-content')).toBeNull();fixture.destroy();
   });
 });

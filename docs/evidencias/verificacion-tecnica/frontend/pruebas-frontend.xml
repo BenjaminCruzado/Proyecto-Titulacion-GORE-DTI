@@ -1,0 +1,805 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<testsuites name="vitest tests" tests="312" failures="0" errors="0" time="15.4454513">
+    <testsuite name="src/app/core/auth/auth.guards.spec.ts" timestamp="2026-12-17T04:16:27.941Z" hostname="Benja" tests="5" failures="0" errors="0" skipped="0" time="0.0171128">
+        <testcase classname="src/app/core/auth/auth.guards.spec.ts" name="asset access guards &gt; permite que PersonalDTI, JefeDTI y Practicante consulten activos e historial" time="0.0035843">
+        </testcase>
+        <testcase classname="src/app/core/auth/auth.guards.spec.ts" name="asset access guards &gt; permite que JefeDTI acceda a rutas administrativas y reserva el acceso a otros roles DTI" time="0.0044236">
+        </testcase>
+        <testcase classname="src/app/core/auth/auth.guards.spec.ts" name="asset access guards &gt; permite que PersonalDTI y JefeDTI accedan a Mesa de Soporte" time="0.0029521">
+        </testcase>
+        <testcase classname="src/app/core/auth/auth.guards.spec.ts" name="asset access guards &gt; permite Practicante al guard de solo lectura y mantiene fuera la configuración SLA" time="0.0029505">
+        </testcase>
+        <testcase classname="src/app/core/auth/auth.guards.spec.ts" name="asset access guards &gt; permite a los tres roles DTI acceder al módulo de inducción" time="0.0025609">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/app/core/auth/auth.service.spec.ts" timestamp="2026-12-17T04:16:27.945Z" hostname="Benja" tests="5" failures="0" errors="0" skipped="0" time="0.0610415">
+        <testcase classname="src/app/core/auth/auth.service.spec.ts" name="AuthService &gt; consulta /me y conserva el rol entregado por backend" time="0.0143063">
+        </testcase>
+        <testcase classname="src/app/core/auth/auth.service.spec.ts" name="AuthService &gt; obtiene CSRF antes de iniciar sesión y envía correo, no RUT" time="0.033047">
+        </testcase>
+        <testcase classname="src/app/core/auth/auth.service.spec.ts" name="AuthService &gt; solicita código sin exponer si la cuenta existe en el contrato de interfaz" time="0.0044016">
+        </testcase>
+        <testcase classname="src/app/core/auth/auth.service.spec.ts" name="AuthService &gt; verifica el código antes de permitir que la pantalla establezca la clave" time="0.0045131">
+        </testcase>
+        <testcase classname="src/app/core/auth/auth.service.spec.ts" name="AuthService &gt; envía correo, contraseña y confirmación al flujo local de creación inicial" time="0.0042744">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/app/core/auth/initial-password-page.component.spec.ts" timestamp="2026-12-17T04:16:27.946Z" hostname="Benja" tests="2" failures="0" errors="0" skipped="0" time="0.0624343">
+        <testcase classname="src/app/core/auth/initial-password-page.component.spec.ts" name="InitialPasswordPageComponent: creación local &gt; muestra correo, contraseña y confirmación sin pedir ni verificar códigos" time="0.0464251">
+        </testcase>
+        <testcase classname="src/app/core/auth/initial-password-page.component.spec.ts" name="InitialPasswordPageComponent: creación local &gt; impide enviar contraseñas que no coinciden y envía los valores confirmados" time="0.0155854">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/app/shared/pipes/rut-format.pipe.spec.ts" timestamp="2026-12-17T04:16:27.947Z" hostname="Benja" tests="3" failures="0" errors="0" skipped="0" time="0.0013937">
+        <testcase classname="src/app/shared/pipes/rut-format.pipe.spec.ts" name="RutFormatPipe &gt; agrega puntos al RUT sin formato" time="0.0006799">
+        </testcase>
+        <testcase classname="src/app/shared/pipes/rut-format.pipe.spec.ts" name="RutFormatPipe &gt; conserva el dígito K y no duplica puntos" time="0.0002553">
+        </testcase>
+        <testcase classname="src/app/shared/pipes/rut-format.pipe.spec.ts" name="RutFormatPipe &gt; no modifica valores incompletos o malformados" time="0.0002112">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/app/shared/utils/acceso-order.util.spec.ts" timestamp="2026-12-17T04:16:27.948Z" hostname="Benja" tests="2" failures="0" errors="0" skipped="0" time="0.0013003">
+        <testcase classname="src/app/shared/utils/acceso-order.util.spec.ts" name="acceso-order.util &gt; aplica el orden fijo de grupos y conserva el orden de los desconocidos" time="0.0005947">
+        </testcase>
+        <testcase classname="src/app/shared/utils/acceso-order.util.spec.ts" name="acceso-order.util &gt; ordena por posición de catálogo y deja coincidencias ausentes en su orden original" time="0.0004597">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/app/features/activos/components/asignacion-dialog.component.spec.ts" timestamp="2026-12-17T04:16:27.949Z" hostname="Benja" tests="6" failures="0" errors="0" skipped="0" time="0.2803884">
+        <testcase classname="src/app/features/activos/components/asignacion-dialog.component.spec.ts" name="AsignacionDialogComponent &gt; asigna un activo Principal disponible al funcionario seleccionado" time="0.085673">
+        </testcase>
+        <testcase classname="src/app/features/activos/components/asignacion-dialog.component.spec.ts" name="AsignacionDialogComponent &gt; asigna un activo Accesorio disponible al funcionario seleccionado" time="0.0262418">
+        </testcase>
+        <testcase classname="src/app/features/activos/components/asignacion-dialog.component.spec.ts" name="AsignacionDialogComponent &gt; solo mantiene funcionarios Activos en los resultados de selección" time="0.0382981">
+        </testcase>
+        <testcase classname="src/app/features/activos/components/asignacion-dialog.component.spec.ts" name="AsignacionDialogComponent &gt; no envía la devolución si falta el motivo" time="0.0242688">
+        </testcase>
+        <testcase classname="src/app/features/activos/components/asignacion-dialog.component.spec.ts" name="AsignacionDialogComponent &gt; devuelve a stock con motivo libre y destino explícito" time="0.0413476">
+        </testcase>
+        <testcase classname="src/app/features/activos/components/asignacion-dialog.component.spec.ts" name="AsignacionDialogComponent &gt; dirige el envío a Bodega DTI al formulario de ingreso existente, sin llamar una devolución paralela" time="0.0640379">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/app/features/activos/components/solicitud-correccion-dialog.component.spec.ts" timestamp="2026-12-17T04:16:27.950Z" hostname="Benja" tests="3" failures="0" errors="0" skipped="0" time="0.0608054">
+        <testcase classname="src/app/features/activos/components/solicitud-correccion-dialog.component.spec.ts" name="SolicitudCorreccionDialogComponent &gt; envía motivo libre y el id de asignación para un accesorio" time="0.0296833">
+        </testcase>
+        <testcase classname="src/app/features/activos/components/solicitud-correccion-dialog.component.spec.ts" name="SolicitudCorreccionDialogComponent &gt; no envía la solicitud si el motivo está vacío" time="0.0159049">
+        </testcase>
+        <testcase classname="src/app/features/activos/components/solicitud-correccion-dialog.component.spec.ts" name="SolicitudCorreccionDialogComponent &gt; muestra el conflicto de asignación pendiente que devuelve el backend" time="0.0146119">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/app/features/activos/pages/activo-historial-page.component.spec.ts" timestamp="2026-12-17T04:16:27.951Z" hostname="Benja" tests="2" failures="0" errors="0" skipped="0" time="0.0678243">
+        <testcase classname="src/app/features/activos/pages/activo-historial-page.component.spec.ts" name="ActivoHistorialPageComponent &gt; muestra el historial de movimientos del activo y solicita esa vista separada" time="0.0546633">
+        </testcase>
+        <testcase classname="src/app/features/activos/pages/activo-historial-page.component.spec.ts" name="ActivoHistorialPageComponent &gt; renderiza los cambios y el comentario técnicos en la vista general" time="0.0126307">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/app/features/activos/pages/activos-page.component.spec.ts" timestamp="2026-12-17T04:16:27.952Z" hostname="Benja" tests="42" failures="0" errors="0" skipped="0" time="2.7614284">
+        <testcase classname="src/app/features/activos/pages/activos-page.component.spec.ts" name="ActivosPageComponent formulario RF-ACT-02 &gt; oculta interfaces al cambiar la categoría a Accesorio y muestra ayuda de valor personalizado" time="0.4091213">
+        </testcase>
+        <testcase classname="src/app/features/activos/pages/activos-page.component.spec.ts" name="ActivosPageComponent formulario RF-ACT-02 &gt; prefija la categoría del tipo seleccionado, pero guarda la elección individual del activo" time="0.0427068">
+        </testcase>
+        <testcase classname="src/app/features/activos/pages/activos-page.component.spec.ts" name="ActivosPageComponent formulario RF-ACT-02 &gt; crea el tipo personalizado y lo deja seleccionado en el formulario" time="0.0623477">
+        </testcase>
+        <testcase classname="src/app/features/activos/pages/activos-page.component.spec.ts" name="ActivosPageComponent formulario RF-ACT-02 &gt; confirma una opción de marca, la selecciona y la agrega localmente" time="0.0185316">
+        </testcase>
+        <testcase classname="src/app/features/activos/pages/activos-page.component.spec.ts" name="ActivosPageComponent formulario RF-ACT-02 &gt; confirma una opción de modelo, la selecciona y la agrega localmente" time="0.0245638">
+        </testcase>
+        <testcase classname="src/app/features/activos/pages/activos-page.component.spec.ts" name="ActivosPageComponent formulario RF-ACT-02 &gt; confirma una opción de memoriaRamGb, la selecciona y la agrega localmente" time="0.0318486">
+        </testcase>
+        <testcase classname="src/app/features/activos/pages/activos-page.component.spec.ts" name="ActivosPageComponent formulario RF-ACT-02 &gt; confirma una opción de almacenamientoDisco, la selecciona y la agrega localmente" time="0.0165906">
+        </testcase>
+        <testcase classname="src/app/features/activos/pages/activos-page.component.spec.ts" name="ActivosPageComponent formulario RF-ACT-02 &gt; confirma una opción de sistemaOperativo, la selecciona y la agrega localmente" time="0.0185887">
+        </testcase>
+        <testcase classname="src/app/features/activos/pages/activos-page.component.spec.ts" name="ActivosPageComponent formulario RF-ACT-02 &gt; confirma una opción de versionSo, la selecciona y la agrega localmente" time="0.0178412">
+        </testcase>
+        <testcase classname="src/app/features/activos/pages/activos-page.component.spec.ts" name="ActivosPageComponent formulario RF-ACT-02 &gt; confirma una opción de antivirus, la selecciona y la agrega localmente" time="0.0181492">
+        </testcase>
+        <testcase classname="src/app/features/activos/pages/activos-page.component.spec.ts" name="ActivosPageComponent formulario RF-ACT-02 &gt; cancelar la opción de marca conserva la selección y no incorpora el borrador" time="0.0123313">
+        </testcase>
+        <testcase classname="src/app/features/activos/pages/activos-page.component.spec.ts" name="ActivosPageComponent formulario RF-ACT-02 &gt; cancelar la opción de modelo conserva la selección y no incorpora el borrador" time="0.0115114">
+        </testcase>
+        <testcase classname="src/app/features/activos/pages/activos-page.component.spec.ts" name="ActivosPageComponent formulario RF-ACT-02 &gt; cancelar la opción de memoriaRamGb conserva la selección y no incorpora el borrador" time="0.0132034">
+        </testcase>
+        <testcase classname="src/app/features/activos/pages/activos-page.component.spec.ts" name="ActivosPageComponent formulario RF-ACT-02 &gt; cancelar la opción de almacenamientoDisco conserva la selección y no incorpora el borrador" time="0.0091511">
+        </testcase>
+        <testcase classname="src/app/features/activos/pages/activos-page.component.spec.ts" name="ActivosPageComponent formulario RF-ACT-02 &gt; cancelar la opción de sistemaOperativo conserva la selección y no incorpora el borrador" time="0.008443">
+        </testcase>
+        <testcase classname="src/app/features/activos/pages/activos-page.component.spec.ts" name="ActivosPageComponent formulario RF-ACT-02 &gt; cancelar la opción de versionSo conserva la selección y no incorpora el borrador" time="0.0260764">
+        </testcase>
+        <testcase classname="src/app/features/activos/pages/activos-page.component.spec.ts" name="ActivosPageComponent formulario RF-ACT-02 &gt; cancelar la opción de antivirus conserva la selección y no incorpora el borrador" time="0.0121585">
+        </testcase>
+        <testcase classname="src/app/features/activos/pages/activos-page.component.spec.ts" name="ActivosPageComponent formulario RF-ACT-02 &gt; reutiliza valores existentes ignorando mayúsculas en vez de duplicarlos" time="0.0114769">
+        </testcase>
+        <testcase classname="src/app/features/activos/pages/activos-page.component.spec.ts" name="ActivosPageComponent formulario RF-ACT-02 &gt; exige confirmar o cancelar el panel antes de guardar el activo" time="0.0174895">
+        </testcase>
+        <testcase classname="src/app/features/activos/pages/activos-page.component.spec.ts" name="ActivosPageComponent formulario RF-ACT-02 &gt; procesador: confirma al catálogo existente y queda seleccionado" time="0.0328441">
+        </testcase>
+        <testcase classname="src/app/features/activos/pages/activos-page.component.spec.ts" name="ActivosPageComponent formulario RF-ACT-02 &gt; cancelar procesador o tipo no llama al backend y conserva la selección previa" time="0.0131407">
+        </testcase>
+        <testcase classname="src/app/features/activos/pages/activos-page.component.spec.ts" name="ActivosPageComponent formulario RF-ACT-02 &gt; guarda un valor personalizado y recarga las opciones para futuros registros" time="0.0264942">
+        </testcase>
+        <testcase classname="src/app/features/activos/pages/activos-page.component.spec.ts" name="ActivosPageComponent formulario RF-ACT-02 &gt; edición: confirma opción personalizada de marca y la conserva seleccionada" time="0.0217435">
+        </testcase>
+        <testcase classname="src/app/features/activos/pages/activos-page.component.spec.ts" name="ActivosPageComponent formulario RF-ACT-02 &gt; edición: confirma opción personalizada de modelo y la conserva seleccionada" time="0.0263768">
+        </testcase>
+        <testcase classname="src/app/features/activos/pages/activos-page.component.spec.ts" name="ActivosPageComponent formulario RF-ACT-02 &gt; edición: confirma opción personalizada de memoriaRamGb y la conserva seleccionada" time="0.0144303">
+        </testcase>
+        <testcase classname="src/app/features/activos/pages/activos-page.component.spec.ts" name="ActivosPageComponent formulario RF-ACT-02 &gt; edición: confirma opción personalizada de almacenamientoDisco y la conserva seleccionada" time="0.0083056">
+        </testcase>
+        <testcase classname="src/app/features/activos/pages/activos-page.component.spec.ts" name="ActivosPageComponent formulario RF-ACT-02 &gt; edición: confirma opción personalizada de sistemaOperativo y la conserva seleccionada" time="0.0098515">
+        </testcase>
+        <testcase classname="src/app/features/activos/pages/activos-page.component.spec.ts" name="ActivosPageComponent formulario RF-ACT-02 &gt; edición: confirma opción personalizada de versionSo y la conserva seleccionada" time="0.0073702">
+        </testcase>
+        <testcase classname="src/app/features/activos/pages/activos-page.component.spec.ts" name="ActivosPageComponent formulario RF-ACT-02 &gt; edición: confirma opción personalizada de antivirus y la conserva seleccionada" time="0.0095237">
+        </testcase>
+        <testcase classname="src/app/features/activos/pages/activos-page.component.spec.ts" name="ActivosPageComponent formulario RF-ACT-02 &gt; edición: cancelar opción de marca conserva el valor anterior" time="0.0096952">
+        </testcase>
+        <testcase classname="src/app/features/activos/pages/activos-page.component.spec.ts" name="ActivosPageComponent formulario RF-ACT-02 &gt; edición: cancelar opción de modelo conserva el valor anterior" time="0.0120679">
+        </testcase>
+        <testcase classname="src/app/features/activos/pages/activos-page.component.spec.ts" name="ActivosPageComponent formulario RF-ACT-02 &gt; edición: cancelar opción de memoriaRamGb conserva el valor anterior" time="0.0092145">
+        </testcase>
+        <testcase classname="src/app/features/activos/pages/activos-page.component.spec.ts" name="ActivosPageComponent formulario RF-ACT-02 &gt; edición: cancelar opción de almacenamientoDisco conserva el valor anterior" time="0.0076318">
+        </testcase>
+        <testcase classname="src/app/features/activos/pages/activos-page.component.spec.ts" name="ActivosPageComponent formulario RF-ACT-02 &gt; edición: cancelar opción de sistemaOperativo conserva el valor anterior" time="0.0086116">
+        </testcase>
+        <testcase classname="src/app/features/activos/pages/activos-page.component.spec.ts" name="ActivosPageComponent formulario RF-ACT-02 &gt; edición: cancelar opción de versionSo conserva el valor anterior" time="0.0084925">
+        </testcase>
+        <testcase classname="src/app/features/activos/pages/activos-page.component.spec.ts" name="ActivosPageComponent formulario RF-ACT-02 &gt; edición: cancelar opción de antivirus conserva el valor anterior" time="0.0083293">
+        </testcase>
+        <testcase classname="src/app/features/activos/pages/activos-page.component.spec.ts" name="ActivosPageComponent formulario RF-ACT-02 &gt; edición: agrega procesador existente por el endpoint de catálogo y cancelar no genera solicitud" time="0.0081209">
+        </testcase>
+        <testcase classname="src/app/features/activos/pages/activos-page.component.spec.ts" name="ActivosPageComponent formulario RF-ACT-02 &gt; edición: crea tipo permitido y lo selecciona; oculta el cambio de tipo en activo asignado" time="0.0430248">
+        </testcase>
+        <testcase classname="src/app/features/activos/pages/activos-page.component.spec.ts" name="ActivosPageComponent formulario RF-ACT-02 &gt; edición: persiste opciones confirmadas y envía el comentario para el historial técnico" time="0.4110564">
+        </testcase>
+        <testcase classname="src/app/features/activos/pages/activos-page.component.spec.ts" name="ActivosPageComponent formulario RF-ACT-02 &gt; edición: mantiene visible la opción personalizada y el valor actual aunque difieran solo en mayúsculas" time="0.010086">
+        </testcase>
+        <testcase classname="src/app/features/activos/pages/activos-page.component.spec.ts" name="ActivosPageComponent formulario RF-ACT-02 &gt; bloquea alta mientras verifica o si la serie ya existe, y habilita al quedar disponible tras cambiar marca" time="0.8548425">
+        </testcase>
+        <testcase classname="src/app/features/activos/pages/activos-page.component.spec.ts" name="ActivosPageComponent formulario RF-ACT-02 &gt; consulta la serie del activo al editar excluyendo su propio ID y omite la consulta para serie vacía" time="0.4137137">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/app/features/activos/pages/computador-detail-page.component.spec.ts" timestamp="2026-12-17T04:16:27.961Z" hostname="Benja" tests="1" failures="0" errors="0" skipped="0" time="0.0244542">
+        <testcase classname="src/app/features/activos/pages/computador-detail-page.component.spec.ts" name="ComputadorDetailPageComponent &gt; muestra detalle técnico y hoja de vida en períodos" time="0.0240966">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/app/features/activos/pages/correcciones-asignacion-page.component.spec.ts" timestamp="2026-12-17T04:16:27.962Z" hostname="Benja" tests="4" failures="0" errors="0" skipped="0" time="0.1439253">
+        <testcase classname="src/app/features/activos/pages/correcciones-asignacion-page.component.spec.ts" name="CorreccionesAsignacionPageComponent &gt; impide mostrar acciones al solicitante y deja la solicitud pendiente" time="0.0550178">
+        </testcase>
+        <testcase classname="src/app/features/activos/pages/correcciones-asignacion-page.component.spec.ts" name="CorreccionesAsignacionPageComponent &gt; permite a Practicante DTI consultar sin acciones de escritura" time="0.0210815">
+        </testcase>
+        <testcase classname="src/app/features/activos/pages/correcciones-asignacion-page.component.spec.ts" name="CorreccionesAsignacionPageComponent &gt; permite a otro funcionario DTI aprobar y refresca la bandeja" time="0.0367718">
+        </testcase>
+        <testcase classname="src/app/features/activos/pages/correcciones-asignacion-page.component.spec.ts" name="CorreccionesAsignacionPageComponent &gt; exige motivo libre de rechazo antes de confirmar" time="0.0305349">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/app/features/activos/pages/metricas-inventario-page.component.spec.ts" timestamp="2026-12-17T04:16:27.964Z" hostname="Benja" tests="3" failures="0" errors="0" skipped="0" time="0.035336">
+        <testcase classname="src/app/features/activos/pages/metricas-inventario-page.component.spec.ts" name="MetricasInventarioPageComponent &gt; uses donuts for small comparisons and bars for one or many categories" time="0.0259723">
+        </testcase>
+        <testcase classname="src/app/features/activos/pages/metricas-inventario-page.component.spec.ts" name="MetricasInventarioPageComponent &gt; sorts stock categories and types by received quantity" time="0.0046243">
+        </testcase>
+        <testcase classname="src/app/features/activos/pages/metricas-inventario-page.component.spec.ts" name="MetricasInventarioPageComponent &gt; discovers every warehouse, category, type and brand from metric dimensions" time="0.0043584">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/app/features/activos/pages/parque-computacional-page.component.spec.ts" timestamp="2026-12-17T04:16:27.965Z" hostname="Benja" tests="1" failures="0" errors="0" skipped="0" time="0.0370517">
+        <testcase classname="src/app/features/activos/pages/parque-computacional-page.component.spec.ts" name="ParqueComputacionalPageComponent &gt; consulta solo computadores y presenta los datos del equipo y custodio" time="0.0366042">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/app/features/activos/services/activo-api.service.spec.ts" timestamp="2026-12-17T04:16:27.966Z" hostname="Benja" tests="8" failures="0" errors="0" skipped="0" time="0.0278391">
+        <testcase classname="src/app/features/activos/services/activo-api.service.spec.ts" name="ActivoApiService RF-ACT-02 &gt; solicita el stock con filtros dinámicos" time="0.0037841">
+        </testcase>
+        <testcase classname="src/app/features/activos/services/activo-api.service.spec.ts" name="ActivoApiService RF-ACT-02 &gt; carga catálogos y opciones existentes desde el endpoint actual" time="0.0040587">
+        </testcase>
+        <testcase classname="src/app/features/activos/services/activo-api.service.spec.ts" name="ActivoApiService RF-ACT-02 &gt; crea tipos con una categoría predeterminada obligatoria" time="0.0037454">
+        </testcase>
+        <testcase classname="src/app/features/activos/services/activo-api.service.spec.ts" name="ActivoApiService RF-ACT-02 &gt; crea procesadores reutilizando el catálogo existente" time="0.0035898">
+        </testcase>
+        <testcase classname="src/app/features/activos/services/activo-api.service.spec.ts" name="ActivoApiService RF-ACT-02 &gt; usa PUT para editar y envía interfaces completas más comentario" time="0.0036438">
+        </testcase>
+        <testcase classname="src/app/features/activos/services/activo-api.service.spec.ts" name="ActivoApiService RF-ACT-02 &gt; consulta disponibilidad de serie por marca y excluye el activo editado" time="0.0031528">
+        </testcase>
+        <testcase classname="src/app/features/activos/services/activo-api.service.spec.ts" name="ActivoApiService RF-ACT-02 &gt; usa la corrección controlada para activos asignados" time="0.0029639">
+        </testcase>
+        <testcase classname="src/app/features/activos/services/activo-api.service.spec.ts" name="ActivoApiService RF-ACT-02 &gt; separa la consulta de modificaciones técnicas en historial" time="0.0021579">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/app/features/bodega/components/operacion-bodega-dialog.component.spec.ts" timestamp="2026-12-17T04:16:27.968Z" hostname="Benja" tests="7" failures="0" errors="0" skipped="0" time="0.7947144">
+        <testcase classname="src/app/features/bodega/components/operacion-bodega-dialog.component.spec.ts" name="OperacionBodegaDialogComponent &gt; envía la salida a stock al confirmar el formulario" time="0.2110873">
+        </testcase>
+        <testcase classname="src/app/features/bodega/components/operacion-bodega-dialog.component.spec.ts" name="OperacionBodegaDialogComponent &gt; envía los antecedentes administrativos completos de baja sin archivos" time="0.0762731">
+        </testcase>
+        <testcase classname="src/app/features/bodega/components/operacion-bodega-dialog.component.spec.ts" name="OperacionBodegaDialogComponent &gt; registra el ingreso y cierra la asignación vigente del activo seleccionado" time="0.0596537">
+        </testcase>
+        <testcase classname="src/app/features/bodega/components/operacion-bodega-dialog.component.spec.ts" name="OperacionBodegaDialogComponent &gt; impide seleccionar un candidato cuyo estado no coincide con su asignación" time="0.0301471">
+        </testcase>
+        <testcase classname="src/app/features/bodega/components/operacion-bodega-dialog.component.spec.ts" name="OperacionBodegaDialogComponent &gt; termina la carga y muestra un mensaje entendible si falla el ingreso" time="0.0375065">
+        </testcase>
+        <testcase classname="src/app/features/bodega/components/operacion-bodega-dialog.component.spec.ts" name="OperacionBodegaDialogComponent &gt; precarga y bloquea el activo originado desde Stock y confirma exactamente ese ID" time="0.3285277">
+        </testcase>
+        <testcase classname="src/app/features/bodega/components/operacion-bodega-dialog.component.spec.ts" name="OperacionBodegaDialogComponent &gt; mantiene habilitada la búsqueda al registrar un ingreso directamente desde Bodega" time="0.0448105">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/app/features/contratos/components/ai-field-suggestions.component.spec.ts" timestamp="2026-12-17T04:16:27.970Z" hostname="Benja" tests="2" failures="0" errors="0" skipped="0" time="0.0210957">
+        <testcase classname="src/app/features/contratos/components/ai-field-suggestions.component.spec.ts" name="AiFieldSuggestionsComponent &gt; muestra todas las alternativas con evidencia y emite solo la seleccionada" time="0.0156297">
+        </testcase>
+        <testcase classname="src/app/features/contratos/components/ai-field-suggestions.component.spec.ts" name="AiFieldSuggestionsComponent &gt; no muestra bloques vacíos y deshabilita selección cuando el formulario está bloqueado" time="0.005152">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/app/features/bodega/services/bodega-api.service.spec.ts" timestamp="2026-12-17T04:16:27.970Z" hostname="Benja" tests="3" failures="0" errors="0" skipped="0" time="0.0071596">
+        <testcase classname="src/app/features/bodega/services/bodega-api.service.spec.ts" name="BodegaApiService &gt; envía filtros de ubicación, categoría, estado y búsqueda al listado" time="0.0026618">
+        </testcase>
+        <testcase classname="src/app/features/bodega/services/bodega-api.service.spec.ts" name="BodegaApiService &gt; envía la baja como JSON sin carga documental" time="0.0022446">
+        </testcase>
+        <testcase classname="src/app/features/bodega/services/bodega-api.service.spec.ts" name="BodegaApiService &gt; usa el endpoint dedicado para la salida explícita a stock" time="0.0019264">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/app/features/contratos/pages/expediente-review-page.component.spec.ts" timestamp="2026-12-17T04:16:27.972Z" hostname="Benja" tests="3" failures="0" errors="0" skipped="0" time="0.1603133">
+        <testcase classname="src/app/features/contratos/pages/expediente-review-page.component.spec.ts" name="ExpedienteReviewPageComponent &gt; muestra los estados por separado y adquiere el bloqueo antes de habilitar la edición" time="0.1174785">
+        </testcase>
+        <testcase classname="src/app/features/contratos/pages/expediente-review-page.component.spec.ts" name="ExpedienteReviewPageComponent &gt; presenta alternativas por campo y mantiene separada la sugerencia del valor editado" time="0.0217055">
+        </testcase>
+        <testcase classname="src/app/features/contratos/pages/expediente-review-page.component.spec.ts" name="ExpedienteReviewPageComponent &gt; agrega contratos de IA bajo demanda y permite contratos manuales adicionales" time="0.0206601">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/app/features/contratos/pages/google-drive-page.component.spec.ts" timestamp="2026-12-17T04:16:27.973Z" hostname="Benja" tests="23" failures="0" errors="0" skipped="0" time="0.9123865">
+        <testcase classname="src/app/features/contratos/pages/google-drive-page.component.spec.ts" name="GoogleDrivePageComponent &gt; muestra el estado no conectado y permite iniciar el redirect de página completa" time="0.1895904">
+        </testcase>
+        <testcase classname="src/app/features/contratos/pages/google-drive-page.component.spec.ts" name="GoogleDrivePageComponent &gt; exige dos confirmaciones antes de solicitar el restablecimiento y explica la conservación de registros oficiales" time="0.0538802">
+        </testcase>
+        <testcase classname="src/app/features/contratos/pages/google-drive-page.component.spec.ts" name="GoogleDrivePageComponent &gt; muestra carpetas reales y mantiene una única selección reemplazable validada por backend" time="0.0417721">
+        </testcase>
+        <testcase classname="src/app/features/contratos/pages/google-drive-page.component.spec.ts" name="GoogleDrivePageComponent &gt; consulta páginas sucesivas y agrega sus elementos sin reemplazar los ya visibles" time="0.0189193">
+        </testcase>
+        <testcase classname="src/app/features/contratos/pages/google-drive-page.component.spec.ts" name="GoogleDrivePageComponent &gt; abre carpetas con navegación explícita y permite volver con migas de pan" time="0.040389">
+        </testcase>
+        <testcase classname="src/app/features/contratos/pages/google-drive-page.component.spec.ts" name="GoogleDrivePageComponent &gt; muestra accesos directos como elementos sin navegación automática y conserva MIME desconocidos" time="0.0250952">
+        </testcase>
+        <testcase classname="src/app/features/contratos/pages/google-drive-page.component.spec.ts" name="GoogleDrivePageComponent &gt; inicia un trabajo con solo el ID y recupera el texto persistido cuando se selecciona el documento" time="0.0756324">
+        </testcase>
+        <testcase classname="src/app/features/contratos/pages/google-drive-page.component.spec.ts" name="GoogleDrivePageComponent &gt; pagina las páginas guardadas sin depender del contenido temporal del trabajo" time="0.0535555">
+        </testcase>
+        <testcase classname="src/app/features/contratos/pages/google-drive-page.component.spec.ts" name="GoogleDrivePageComponent &gt; explica cuando el documento no tiene extracción persistida" time="0.0571044">
+        </testcase>
+        <testcase classname="src/app/features/contratos/pages/google-drive-page.component.spec.ts" name="GoogleDrivePageComponent &gt; muestra un error visible si falla la recuperación persistida" time="0.0387222">
+        </testcase>
+        <testcase classname="src/app/features/contratos/pages/google-drive-page.component.spec.ts" name="GoogleDrivePageComponent &gt; muestra el resumen histórico de una ejecución COMPLETADO y deriva el registro al formulario" time="0.0350218">
+        </testcase>
+        <testcase classname="src/app/features/contratos/pages/google-drive-page.component.spec.ts" name="GoogleDrivePageComponent &gt; muestra el resumen histórico de una ejecución SIN_CAMBIOS y deriva el registro al formulario" time="0.0207516">
+        </testcase>
+        <testcase classname="src/app/features/contratos/pages/google-drive-page.component.spec.ts" name="GoogleDrivePageComponent &gt; permite abrir el formulario manual aunque no existan análisis ni propuestas" time="0.0359941">
+        </testcase>
+        <testcase classname="src/app/features/contratos/pages/google-drive-page.component.spec.ts" name="GoogleDrivePageComponent &gt; muestra etapa, fecha, documento y detalle técnico saneado del error histórico" time="0.023323">
+        </testcase>
+        <testcase classname="src/app/features/contratos/pages/google-drive-page.component.spec.ts" name="GoogleDrivePageComponent &gt; presenta un error global sin atribuirlo como fallo individual a cada documento" time="0.018238">
+        </testcase>
+        <testcase classname="src/app/features/contratos/pages/google-drive-page.component.spec.ts" name="GoogleDrivePageComponent &gt; refresca el historial persistente al finalizar el seguimiento de un reintento" time="0.014736">
+        </testcase>
+        <testcase classname="src/app/features/contratos/pages/google-drive-page.component.spec.ts" name="GoogleDrivePageComponent &gt; mantiene el inicio y seguimiento del análisis iniciado desde un trabajo nuevo" time="0.0147963">
+        </testcase>
+        <testcase classname="src/app/features/contratos/pages/google-drive-page.component.spec.ts" name="GoogleDrivePageComponent &gt; muestra cobertura y clasificación inicial de documentos en el historial de análisis" time="0.0207863">
+        </testcase>
+        <testcase classname="src/app/features/contratos/pages/google-drive-page.component.spec.ts" name="GoogleDrivePageComponent &gt; distingue documentos encontrados, utilizables, enviados al catálogo y excluidos" time="0.0261855">
+        </testcase>
+        <testcase classname="src/app/features/contratos/pages/google-drive-page.component.spec.ts" name="GoogleDrivePageComponent &gt; no presenta cobertura completa cuando falla o sigue pendiente la selección inicial" time="0.014403">
+        </testcase>
+        <testcase classname="src/app/features/contratos/pages/google-drive-page.component.spec.ts" name="GoogleDrivePageComponent &gt; ignora una respuesta atrasada del manifiesto de otra ejecución" time="0.035814">
+        </testcase>
+        <testcase classname="src/app/features/contratos/pages/google-drive-page.component.spec.ts" name="GoogleDrivePageComponent &gt; rechaza un manifiesto cuyo analysisId no coincide con la ejecución seleccionada" time="0.0196033">
+        </testcase>
+        <testcase classname="src/app/features/contratos/pages/google-drive-page.component.spec.ts" name="GoogleDrivePageComponent &gt; muestra por separado progreso de documentos, grupo, checkpoint, interacción y pausa de cuota" time="0.0346317">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/app/features/contratos/pages/modulo3-forms.component.spec.ts" timestamp="2026-12-17T04:16:27.978Z" hostname="Benja" tests="7" failures="0" errors="0" skipped="0" time="0.8706039">
+        <testcase classname="src/app/features/contratos/pages/modulo3-forms.component.spec.ts" name="Formularios de licitaciones y contratos &gt; no envía una licitación incompleta y muestra sus errores después de interactuar" time="0.3297609">
+        </testcase>
+        <testcase classname="src/app/features/contratos/pages/modulo3-forms.component.spec.ts" name="Formularios de licitaciones y contratos &gt; el submit activado por el botón envía una licitación válida y recarga la lista" time="0.1277434">
+            <system-out>
+[M3][Licitaciones] evento ngSubmit recibido
+[M3][Licitaciones] entrada a enviar()
+[M3][Licitaciones] resultado de validación {
+  valido: true,
+  idMercadoPublico: true,
+  nombre: true,
+  estado: true,
+  url: true,
+  fechas: true,
+  montos: true
+}
+[M3][Licitaciones] invocando servicio HTTP { metodo: &apos;POST&apos;, endpoint: &apos;/api/licitaciones&apos; }
+[M3][Licitaciones] respuesta HTTP exitosa
+
+            </system-out>
+        </testcase>
+        <testcase classname="src/app/features/contratos/pages/modulo3-forms.component.spec.ts" name="Formularios de licitaciones y contratos &gt; detecta URL inválida y fechas incompatibles sin enviar la licitación" time="0.0713331">
+        </testcase>
+        <testcase classname="src/app/features/contratos/pages/modulo3-forms.component.spec.ts" name="Formularios de licitaciones y contratos &gt; conserva los datos y muestra el error devuelto por el backend al guardar la licitación" time="0.0723241">
+            <system-out>
+[M3][Licitaciones] evento ngSubmit recibido
+[M3][Licitaciones] entrada a enviar()
+[M3][Licitaciones] resultado de validación {
+  valido: true,
+  idMercadoPublico: true,
+  nombre: true,
+  estado: true,
+  url: true,
+  fechas: true,
+  montos: true
+}
+[M3][Licitaciones] invocando servicio HTTP { metodo: &apos;POST&apos;, endpoint: &apos;/api/licitaciones&apos; }
+
+            </system-out>
+            <system-err>
+[M3][Licitaciones] error HTTP { status: undefined, mensaje: &apos;El ID Mercado Público ya existe.&apos; }
+
+            </system-err>
+        </testcase>
+        <testcase classname="src/app/features/contratos/pages/modulo3-forms.component.spec.ts" name="Formularios de licitaciones y contratos &gt; no envía un contrato incompleto y señala los campos requeridos" time="0.1401422">
+        </testcase>
+        <testcase classname="src/app/features/contratos/pages/modulo3-forms.component.spec.ts" name="Formularios de licitaciones y contratos &gt; el submit activado por el botón envía un contrato válido y recarga la lista" time="0.0527916">
+            <system-out>
+[M3][Contratos] evento ngSubmit recibido
+[M3][Contratos] entrada a enviar()
+[M3][Contratos] resultado de validación {
+  valido: true,
+  numeroContrato: true,
+  nombre: true,
+  tipo: true,
+  proveedor: true,
+  estado: true,
+  fechas: true,
+  monto: true,
+  diasAlerta: true
+}
+[M3][Contratos] invocando servicio HTTP { metodo: &apos;POST&apos;, endpoint: &apos;/api/contratos&apos; }
+[M3][Contratos] respuesta HTTP exitosa
+
+            </system-out>
+        </testcase>
+        <testcase classname="src/app/features/contratos/pages/modulo3-forms.component.spec.ts" name="Formularios de licitaciones y contratos &gt; valida montos y fechas del contrato, y conserva datos ante error del backend" time="0.0728747">
+            <system-out>
+[M3][Contratos] evento ngSubmit recibido
+[M3][Contratos] entrada a enviar()
+[M3][Contratos] resultado de validación {
+  valido: true,
+  numeroContrato: true,
+  nombre: true,
+  tipo: true,
+  proveedor: true,
+  estado: true,
+  fechas: true,
+  monto: true,
+  diasAlerta: true
+}
+[M3][Contratos] invocando servicio HTTP { metodo: &apos;POST&apos;, endpoint: &apos;/api/contratos&apos; }
+
+            </system-out>
+            <system-err>
+[M3][Contratos] error HTTP { status: undefined, mensaje: &apos;El número de contrato ya existe.&apos; }
+
+            </system-err>
+        </testcase>
+    </testsuite>
+    <testsuite name="src/app/features/contratos/services/google-drive-api.service.spec.ts" timestamp="2026-12-17T04:16:27.981Z" hostname="Benja" tests="1" failures="0" errors="0" skipped="0" time="0.0077351">
+        <testcase classname="src/app/features/contratos/services/google-drive-api.service.spec.ts" name="GoogleDriveApiService extraction detail &gt; requests a bounded persisted page for the selected Drive document" time="0.0074574">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/app/features/contratos/services/modulo3-api.service.spec.ts" timestamp="2026-12-17T04:16:27.982Z" hostname="Benja" tests="5" failures="0" errors="0" skipped="0" time="0.0338245">
+        <testcase classname="src/app/features/contratos/services/modulo3-api.service.spec.ts" name="Modulo3ApiService &gt; consulta licitaciones con filtros y paginación" time="0.0077252">
+        </testcase>
+        <testcase classname="src/app/features/contratos/services/modulo3-api.service.spec.ts" name="Modulo3ApiService &gt; crea contrato por el endpoint persistente del módulo" time="0.0155096">
+            <system-out>
+[M3 API] POST /api/contratos
+
+            </system-out>
+        </testcase>
+        <testcase classname="src/app/features/contratos/services/modulo3-api.service.spec.ts" name="Modulo3ApiService &gt; crea licitación por POST a /api/licitaciones" time="0.0043987">
+            <system-out>
+[M3 API] POST /api/licitaciones
+
+            </system-out>
+        </testcase>
+        <testcase classname="src/app/features/contratos/services/modulo3-api.service.spec.ts" name="Modulo3ApiService &gt; administra garantías bajo el contrato correspondiente" time="0.002379">
+        </testcase>
+        <testcase classname="src/app/features/contratos/services/modulo3-api.service.spec.ts" name="Modulo3ApiService &gt; actualiza configuración de alertas con el umbral elegido" time="0.0034872">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/app/features/funcionarios/services/funcionario-api.service.spec.ts" timestamp="2026-12-17T04:16:27.983Z" hostname="Benja" tests="1" failures="0" errors="0" skipped="0" time="0.0049504">
+        <testcase classname="src/app/features/funcionarios/services/funcionario-api.service.spec.ts" name="FuncionarioApiService: historial de tickets del solicitante &gt; consulta el historial paginado de tickets asociados al funcionario" time="0.004662">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/app/features/funcionarios/pages/accesos-historial-page.component.spec.ts" timestamp="2026-12-17T04:16:27.984Z" hostname="Benja" tests="3" failures="0" errors="0" skipped="0" time="0.0621486">
+        <testcase classname="src/app/features/funcionarios/pages/accesos-historial-page.component.spec.ts" name="AccesosHistorialPageComponent &gt; muestra cambios de estado y perfiles del mismo evento con el sistema" time="0.0379325">
+        </testcase>
+        <testcase classname="src/app/features/funcionarios/pages/accesos-historial-page.component.spec.ts" name="AccesosHistorialPageComponent &gt; mantiene legibles eventos antiguos que no traen cambios de perfiles" time="0.0131661">
+        </testcase>
+        <testcase classname="src/app/features/funcionarios/pages/accesos-historial-page.component.spec.ts" name="AccesosHistorialPageComponent &gt; muestra los permisos de carpeta anterior y nuevo dentro del evento directo" time="0.0101207">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/app/features/funcionarios/pages/equipamiento-asignado.component.spec.ts" timestamp="2026-12-17T04:16:27.985Z" hostname="Benja" tests="5" failures="0" errors="0" skipped="0" time="0.4797895">
+        <testcase classname="src/app/features/funcionarios/pages/equipamiento-asignado.component.spec.ts" name="EquipamientoAsignadoComponent &gt; muestra guion cuando la observación es nula, vacía o solo espacios" time="0.2227606">
+        </testcase>
+        <testcase classname="src/app/features/funcionarios/pages/equipamiento-asignado.component.spec.ts" name="EquipamientoAsignadoComponent &gt; mantiene el contenido de la observación cuando existe" time="0.0333642">
+        </testcase>
+        <testcase classname="src/app/features/funcionarios/pages/equipamiento-asignado.component.spec.ts" name="EquipamientoAsignadoComponent &gt; reserva la consulta del historial de activos a PersonalDTI" time="0.0164088">
+        </testcase>
+        <testcase classname="src/app/features/funcionarios/pages/equipamiento-asignado.component.spec.ts" name="EquipamientoAsignadoComponent &gt; muestra la marca, familia y modelo específico cuando están disponibles" time="0.1690609">
+        </testcase>
+        <testcase classname="src/app/features/funcionarios/pages/equipamiento-asignado.component.spec.ts" name="EquipamientoAsignadoComponent &gt; omite la línea de modelo específico cuando es null y conserva la familia" time="0.0335232">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/app/features/funcionarios/pages/funcionario-detail-page.component.spec.ts" timestamp="2026-12-17T04:16:27.986Z" hostname="Benja" tests="12" failures="0" errors="0" skipped="0" time="0.2066617">
+        <testcase classname="src/app/features/funcionarios/pages/funcionario-detail-page.component.spec.ts" name="FuncionarioDetailPageComponent: lectura de accesos &gt; conserva todos los grupos, subgrupos, perfiles, permisos y estados recibidos" time="0.137516">
+        </testcase>
+        <testcase classname="src/app/features/funcionarios/pages/funcionario-detail-page.component.spec.ts" name="FuncionarioDetailPageComponent: presentación de ubicación &gt; muestra Oficina de Partes y evita duplicar el prefijo en datos históricos" time="0.0007225">
+        </testcase>
+        <testcase classname="src/app/features/funcionarios/pages/funcionario-detail-page.component.spec.ts" name="FuncionarioDetailPageComponent: presentación de ubicación &gt; permite a PersonalDTI y JefeDTI gestionar accesos e historiales" time="0.0005436">
+        </testcase>
+        <testcase classname="src/app/features/funcionarios/pages/funcionario-detail-page.component.spec.ts" name="FuncionarioDetailPageComponent: historial de tickets &gt; carga metadatos paginados y permite navegar al detalle sin reemplazar las otras pestañas" time="0.0360084">
+        </testcase>
+        <testcase classname="src/app/features/funcionarios/pages/funcionario-detail-page.component.spec.ts" name="FuncionarioDetailPageComponent: historial de tickets &gt; muestra estado vacío y oculta la pestaña para roles sin acceso a tickets" time="0.026176">
+        </testcase>
+        <testcase classname="src/app/features/funcionarios/pages/funcionario-detail-page.component.spec.ts" name="FuncionarioDetailPageComponent: edición de permisos de carpeta &gt; identifica carpetas por el DTO y mantiene borradores asociados al idSistema" time="0.0008791">
+        </testcase>
+        <testcase classname="src/app/features/funcionarios/pages/funcionario-detail-page.component.spec.ts" name="FuncionarioDetailPageComponent: edición de permisos de carpeta &gt; registra únicamente el permiso que cambia y permite volver a su valor original" time="0.0011496">
+        </testcase>
+        <testcase classname="src/app/features/funcionarios/pages/funcionario-detail-page.component.spec.ts" name="FuncionarioDetailPageComponent: edición de permisos de carpeta &gt; habilitar carpeta deshabilitada muestra selector con LECTURA y permite escoger lectura y escritura" time="0.000651">
+        </testcase>
+        <testcase classname="src/app/features/funcionarios/pages/funcionario-detail-page.component.spec.ts" name="FuncionarioDetailPageComponent: edición de permisos de carpeta &gt; muestra selector y permite escoger permiso para una carpeta del DTO sin idAcceso" time="0.0006908">
+        </testcase>
+        <testcase classname="src/app/features/funcionarios/pages/funcionario-detail-page.component.spec.ts" name="FuncionarioDetailPageComponent: edición de permisos de carpeta &gt; oculta el selector y no conserva un permiso pendiente al volver a deshabilitar antes de guardar" time="0.0003622">
+        </testcase>
+        <testcase classname="src/app/features/funcionarios/pages/funcionario-detail-page.component.spec.ts" name="FuncionarioDetailPageComponent: edición de permisos de carpeta &gt; al revertir el estado original habilitado conserva el permiso existente" time="0.0002887">
+        </testcase>
+        <testcase classname="src/app/features/funcionarios/pages/funcionario-detail-page.component.spec.ts" name="FuncionarioDetailPageComponent: edición de permisos de carpeta &gt; bloquea permiso inválido y en lectura muestra solamente carpetas habilitadas" time="0.0007955">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/app/features/funcionarios/pages/funcionarios-page.component.spec.ts" timestamp="2026-12-17T04:16:27.989Z" hostname="Benja" tests="6" failures="0" errors="0" skipped="0" time="0.4487726">
+        <testcase classname="src/app/features/funcionarios/pages/funcionarios-page.component.spec.ts" name="FuncionariosPageComponent: presentación de piso &gt; muestra Oficina de Partes, pisos canónicos y compatibilidad con Piso N histórico" time="0.2137426">
+        </testcase>
+        <testcase classname="src/app/features/funcionarios/pages/funcionarios-page.component.spec.ts" name="FuncionariosPageComponent: presentación de piso &gt; inicia sin filtros y Limpiar filtros restaura la consulta completa" time="0.0821368">
+        </testcase>
+        <testcase classname="src/app/features/funcionarios/pages/funcionarios-page.component.spec.ts" name="FuncionariosPageComponent: presentación de piso &gt; mantiene disponible el directorio para el rol Practicante" time="0.0305667">
+        </testcase>
+        <testcase classname="src/app/features/funcionarios/pages/funcionarios-page.component.spec.ts" name="FuncionariosPageComponent: presentación de piso &gt; recorre cualquier cantidad de niveles y filtra por el ID de la unidad elegida" time="0.066543">
+        </testcase>
+        <testcase classname="src/app/features/funcionarios/pages/funcionarios-page.component.spec.ts" name="FuncionariosPageComponent: presentación de piso &gt; no carga ni muestra niveles dependientes para la categoría Otros" time="0.0273594">
+        </testcase>
+        <testcase classname="src/app/features/funcionarios/pages/funcionarios-page.component.spec.ts" name="FuncionariosPageComponent: presentación de piso &gt; usa Unidad de Control como raíz seleccionada y muestra sus hijas sin repetir el selector raíz" time="0.0252583">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/app/features/induccion/pages/induccion-page.component.spec.ts" timestamp="2026-12-17T04:16:27.991Z" hostname="Benja" tests="6" failures="0" errors="0" skipped="0" time="0.2837922">
+        <testcase classname="src/app/features/induccion/pages/induccion-page.component.spec.ts" name="InduccionPageComponent &gt; starts administrators in the practitioner presentation with published fichas only" time="0.1272221">
+        </testcase>
+        <testcase classname="src/app/features/induccion/pages/induccion-page.component.spec.ts" name="InduccionPageComponent &gt; switches to administration and back to the published read view" time="0.0388149">
+        </testcase>
+        <testcase classname="src/app/features/induccion/pages/induccion-page.component.spec.ts" name="InduccionPageComponent &gt; keeps practitioners in read-only mode without an administration button" time="0.0215848">
+        </testcase>
+        <testcase classname="src/app/features/induccion/pages/induccion-page.component.spec.ts" name="InduccionPageComponent &gt; selects multiple categories, creates one from the selector, and allows removing individual selections" time="0.0393172">
+        </testcase>
+        <testcase classname="src/app/features/induccion/pages/induccion-page.component.spec.ts" name="InduccionPageComponent &gt; allows saving a ficha without any category" time="0.0306411">
+        </testcase>
+        <testcase classname="src/app/features/induccion/pages/induccion-page.component.spec.ts" name="InduccionPageComponent &gt; filters the category deletion review list by ficha title and preserved categories" time="0.0254258">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/app/features/induccion/services/induccion-api.service.spec.ts" timestamp="2026-12-17T04:16:27.992Z" hostname="Benja" tests="2" failures="0" errors="0" skipped="0" time="0.0191325">
+        <testcase classname="src/app/features/induccion/services/induccion-api.service.spec.ts" name="InduccionApiService &gt; uses one category or the unclassified filter and does not combine them" time="0.0066006">
+        </testcase>
+        <testcase classname="src/app/features/induccion/services/induccion-api.service.spec.ts" name="InduccionApiService &gt; sends the category deletion preview revision as an If-Match precondition" time="0.0121787">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/app/features/licencias/pages/licencias-page.component.spec.ts" timestamp="2026-12-17T04:16:27.993Z" hostname="Benja" tests="11" failures="0" errors="0" skipped="0" time="0.8748483">
+        <testcase classname="src/app/features/licencias/pages/licencias-page.component.spec.ts" name="LicenciasPageComponent &gt; muestra listado vacío y permite gestionar con PersonalDTI" time="0.2836096">
+        </testcase>
+        <testcase classname="src/app/features/licencias/pages/licencias-page.component.spec.ts" name="LicenciasPageComponent &gt; mantiene a Practicante en modo de consulta y no abre formularios de escritura" time="0.0279795">
+        </testcase>
+        <testcase classname="src/app/features/licencias/pages/licencias-page.component.spec.ts" name="LicenciasPageComponent &gt; exige confirmación del cambio masivo y valida entero no negativo" time="0.0227809">
+        </testcase>
+        <testcase classname="src/app/features/licencias/pages/licencias-page.component.spec.ts" name="LicenciasPageComponent &gt; usa un único campo de búsqueda integrado y muestra la selección en el mismo control" time="0.0597403">
+        </testcase>
+        <testcase classname="src/app/features/licencias/pages/licencias-page.component.spec.ts" name="LicenciasPageComponent &gt; abre con proveedores existentes, acota la altura con scroll y cierra fuera o con Escape" time="0.2474963">
+        </testcase>
+        <testcase classname="src/app/features/licencias/pages/licencias-page.component.spec.ts" name="LicenciasPageComponent &gt; mantiene la opción de alta debajo del selector y fuera de la lista" time="0.0628882">
+        </testcase>
+        <testcase classname="src/app/features/licencias/pages/licencias-page.component.spec.ts" name="LicenciasPageComponent &gt; consulta proveedores al filtrar mientras se escribe, con espera breve para agrupar entradas" time="0.063158">
+        </testcase>
+        <testcase classname="src/app/features/licencias/pages/licencias-page.component.spec.ts" name="LicenciasPageComponent &gt; muestra un mensaje cuando la búsqueda no tiene coincidencias" time="0.0396251">
+        </testcase>
+        <testcase classname="src/app/features/licencias/pages/licencias-page.component.spec.ts" name="LicenciasPageComponent &gt; cancelar el alta del proveedor conserva proveedor seleccionado y los datos de licencia" time="0.0146795">
+        </testcase>
+        <testcase classname="src/app/features/licencias/pages/licencias-page.component.spec.ts" name="LicenciasPageComponent &gt; confirma un proveedor nuevo y lo envía asociado al registrar la licencia" time="0.0224278">
+        </testcase>
+        <testcase classname="src/app/features/licencias/pages/licencias-page.component.spec.ts" name="LicenciasPageComponent &gt; no confirma proveedor nuevo si faltan RUT o razón social" time="0.0190254">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/app/features/licencias/services/licencia-api.service.spec.ts" timestamp="2026-12-17T04:16:27.995Z" hostname="Benja" tests="4" failures="0" errors="0" skipped="0" time="0.0156118">
+        <testcase classname="src/app/features/licencias/services/licencia-api.service.spec.ts" name="LicenciaApiService &gt; solicita listado con filtros y paginación" time="0.0042613">
+        </testcase>
+        <testcase classname="src/app/features/licencias/services/licencia-api.service.spec.ts" name="LicenciaApiService &gt; envía alta de licencia con proveedor nuevo en una solicitud" time="0.0039701">
+        </testcase>
+        <testcase classname="src/app/features/licencias/services/licencia-api.service.spec.ts" name="LicenciaApiService &gt; aplica el cambio masivo por PUT y emite actualización de alertas" time="0.0031996">
+        </testcase>
+        <testcase classname="src/app/features/licencias/services/licencia-api.service.spec.ts" name="LicenciaApiService &gt; consulta historial y proveedores por sus rutas" time="0.0038076">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/app/features/solicitudes/components/accesos-solicitud.component.spec.ts" timestamp="2026-12-17T04:16:27.996Z" hostname="Benja" tests="19" failures="0" errors="0" skipped="0" time="1.154377">
+        <testcase classname="src/app/features/solicitudes/components/accesos-solicitud.component.spec.ts" name="AccesosSolicitudComponent: perfiles de plataformas &gt; persiste y restaura decisiones de varios perfiles del mismo sistema" time="0.2626711">
+        </testcase>
+        <testcase classname="src/app/features/solicitudes/components/accesos-solicitud.component.spec.ts" name="AccesosSolicitudComponent: perfiles de plataformas &gt; conserva varios perfiles bajo el mismo código al exportar la preparación" time="0.037778">
+        </testcase>
+        <testcase classname="src/app/features/solicitudes/components/accesos-solicitud.component.spec.ts" name="AccesosSolicitudComponent: perfiles de plataformas &gt; expande solo los perfiles de Otras plataformas y persiste las decisiones directas al reabrir" time="0.1635286">
+        </testcase>
+        <testcase classname="src/app/features/solicitudes/components/accesos-solicitud.component.spec.ts" name="AccesosSolicitudComponent: perfiles de plataformas &gt; no expande perfiles en Plataformas institucionales" time="0.0353958">
+        </testcase>
+        <testcase classname="src/app/features/solicitudes/components/accesos-solicitud.component.spec.ts" name="AccesosSolicitudComponent: perfiles de plataformas &gt; trata FIRMAGOB como decisión del recurso y nunca como perfil" time="0.0247166">
+        </testcase>
+        <testcase classname="src/app/features/solicitudes/components/accesos-solicitud.component.spec.ts" name="AccesosSolicitudComponent: perfiles de plataformas &gt; valida perfiles canónicos, tildes y combinación de Transparencia sin aproximaciones" time="0.0227695">
+        </testcase>
+        <testcase classname="src/app/features/solicitudes/components/accesos-solicitud.component.spec.ts" name="AccesosSolicitudComponent: perfiles de plataformas &gt; restaura las decisiones si progreso llega después de inicializar las filas" time="0.0371722">
+        </testcase>
+        <testcase classname="src/app/features/solicitudes/components/accesos-solicitud.component.spec.ts" name="AccesosSolicitudComponent: perfiles de plataformas &gt; restaura las 18 decisiones de referencia por clave y código, incluidas APP-005 y APP-007" time="0.0685837">
+        </testcase>
+        <testcase classname="src/app/features/solicitudes/components/accesos-solicitud.component.spec.ts" name="AccesosSolicitudComponent: perfiles de plataformas &gt; aplica un progreso más nuevo a filas no modificadas y mantiene la integridad de claves" time="0.0252147">
+        </testcase>
+        <testcase classname="src/app/features/solicitudes/components/accesos-solicitud.component.spec.ts" name="AccesosSolicitudComponent: perfiles de plataformas &gt; no permite que una respuesta antigua sobrescriba una decisión local más reciente" time="0.0180407">
+        </testcase>
+        <testcase classname="src/app/features/solicitudes/components/accesos-solicitud.component.spec.ts" name="AccesosSolicitudComponent: perfiles de plataformas &gt; inicializa permiso editable desde Janis y conserva original, selección y decisión independientemente" time="0.0384454">
+        </testcase>
+        <testcase classname="src/app/features/solicitudes/components/accesos-solicitud.component.spec.ts" name="AccesosSolicitudComponent: perfiles de plataformas &gt; restaura permiso editado y admite progreso antiguo sin permisoPreparado" time="0.0224082">
+        </testcase>
+        <testcase classname="src/app/features/solicitudes/components/accesos-solicitud.component.spec.ts" name="AccesosSolicitudComponent: perfiles de plataformas &gt; no deja que un progreso viejo reemplace un permiso local aún no guardado" time="0.0139829">
+        </testcase>
+        <testcase classname="src/app/features/solicitudes/components/accesos-solicitud.component.spec.ts" name="AccesosSolicitudComponent: perfiles de plataformas &gt; agrega sistemas adicionales al desplegar el catálogo global y conserva los solicitados primero" time="0.0633838">
+        </testcase>
+        <testcase classname="src/app/features/solicitudes/components/accesos-solicitud.component.spec.ts" name="AccesosSolicitudComponent: perfiles de plataformas &gt; clasifica lo solicitado por el grupo exacto del catálogo y muestra los recursos adicionales de cada grupo sin duplicar" time="0.1400813">
+        </testcase>
+        <testcase classname="src/app/features/solicitudes/components/accesos-solicitud.component.spec.ts" name="AccesosSolicitudComponent: perfiles de plataformas &gt; guarda y restaura decisiones de perfiles directos sin alterar AppScript" time="0.0491767">
+        </testcase>
+        <testcase classname="src/app/features/solicitudes/components/accesos-solicitud.component.spec.ts" name="AccesosSolicitudComponent: perfiles de plataformas &gt; no bloquea los sistemas si falla la consulta de perfiles y deja reintentarla" time="0.0291779">
+        </testcase>
+        <testcase classname="src/app/features/solicitudes/components/accesos-solicitud.component.spec.ts" name="AccesosSolicitudComponent: perfiles de plataformas &gt; resuelve recursos solicitados con el catálogo completo si falla la búsqueda por códigos" time="0.0423762">
+        </testcase>
+        <testcase classname="src/app/features/solicitudes/components/accesos-solicitud.component.spec.ts" name="AccesosSolicitudComponent: perfiles de plataformas &gt; renderiza la categoría exacta de Carpetas y despliega los 41 recursos activos sin ocultar solicitudes" time="0.0561998">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/app/features/solicitudes/components/grupos-correo-solicitud.component.spec.ts" timestamp="2026-12-17T04:16:28.000Z" hostname="Benja" tests="1" failures="0" errors="0" skipped="0" time="0.0402612">
+        <testcase classname="src/app/features/solicitudes/components/grupos-correo-solicitud.component.spec.ts" name="GruposCorreoSolicitudComponent: catálogo completo &gt; muestra primero el grupo solicitado, agrega el catálogo completo sin duplicarlo y restaura decisiones DTI" time="0.0400422">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/app/features/solicitudes/components/methasys-preparacion.component.spec.ts" timestamp="2026-12-17T04:16:28.000Z" hostname="Benja" tests="5" failures="0" errors="0" skipped="0" time="0.1671799">
+        <testcase classname="src/app/features/solicitudes/components/methasys-preparacion.component.spec.ts" name="MethasysPreparacionComponent: perfiles por funcionario de referencia &gt; vacía perfiles y decisiones al cambiar la referencia y no exporta resultados anteriores durante la consulta" time="0.0840274">
+        </testcase>
+        <testcase classname="src/app/features/solicitudes/components/methasys-preparacion.component.spec.ts" name="MethasysPreparacionComponent: perfiles por funcionario de referencia &gt; considera consulta vacía como válida y requiere decisión para perfiles vigentes" time="0.0297103">
+        </testcase>
+        <testcase classname="src/app/features/solicitudes/components/methasys-preparacion.component.spec.ts" name="MethasysPreparacionComponent: perfiles por funcionario de referencia &gt; muestra funcionario y unidad en el input y clasifica la referencia contra AppScript" time="0.0185734">
+        </testcase>
+        <testcase classname="src/app/features/solicitudes/components/methasys-preparacion.component.spec.ts" name="MethasysPreparacionComponent: perfiles por funcionario de referencia &gt; busca por nombre parcial como el directorio y carga perfiles al seleccionar una coincidencia" time="0.022609">
+        </testcase>
+        <testcase classname="src/app/features/solicitudes/components/methasys-preparacion.component.spec.ts" name="MethasysPreparacionComponent: perfiles por funcionario de referencia &gt; permite rechazar Methasys sin funcionario y sincroniza la decisión global con perfiles" time="0.0118559">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/app/features/solicitudes/components/solicitud-deshabilitacion.component.spec.ts" timestamp="2026-12-17T04:16:28.001Z" hostname="Benja" tests="6" failures="0" errors="0" skipped="0" time="0.4497791">
+        <testcase classname="src/app/features/solicitudes/components/solicitud-deshabilitacion.component.spec.ts" name="SolicitudDeshabilitacionComponent &gt; muestra el resumen limpio del funcionario y del solicitante junto al checklist" time="0.2452462">
+        </testcase>
+        <testcase classname="src/app/features/solicitudes/components/solicitud-deshabilitacion.component.spec.ts" name="SolicitudDeshabilitacionComponent &gt; usa el tipo y el número de serie del activo en la tarjeta del checklist" time="0.0394118">
+        </testcase>
+        <testcase classname="src/app/features/solicitudes/components/solicitud-deshabilitacion.component.spec.ts" name="SolicitudDeshabilitacionComponent &gt; oculta checklist y aprobación cuando no hay coincidencia en PostgreSQL y limpia valores de Janis" time="0.0327354">
+        </testcase>
+        <testcase classname="src/app/features/solicitudes/components/solicitud-deshabilitacion.component.spec.ts" name="SolicitudDeshabilitacionComponent &gt; permite abrir el JSON completo incluyendo campos desconocidos y valores booleanos" time="0.041802">
+        </testcase>
+        <testcase classname="src/app/features/solicitudes/components/solicitud-deshabilitacion.component.spec.ts" name="SolicitudDeshabilitacionComponent &gt; envía la huella revisada al confirmar la operación" time="0.0534304">
+        </testcase>
+        <testcase classname="src/app/features/solicitudes/components/solicitud-deshabilitacion.component.spec.ts" name="SolicitudDeshabilitacionComponent &gt; resume las operaciones que ejecuta y no atribuye acciones automáticas ajenas al flujo" time="0.0335865">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/app/features/solicitudes/components/usuario-preparacion.component.spec.ts" timestamp="2026-12-17T04:16:28.003Z" hostname="Benja" tests="6" failures="0" errors="0" skipped="0" time="0.6425921">
+        <testcase classname="src/app/features/solicitudes/components/usuario-preparacion.component.spec.ts" name="UsuarioPreparacionComponent en Habilitación &gt; deja los campos editables directamente y conserva las referencias originales" time="0.2581602">
+        </testcase>
+        <testcase classname="src/app/features/solicitudes/components/usuario-preparacion.component.spec.ts" name="UsuarioPreparacionComponent en Habilitación &gt; conserva el RUT original en la trazabilidad aunque se cambie el RUT preparado" time="0.0746358">
+        </testcase>
+        <testcase classname="src/app/features/solicitudes/components/usuario-preparacion.component.spec.ts" name="UsuarioPreparacionComponent en Habilitación &gt; mantiene la referencia de una coincidencia automática tras cambiar la selección" time="0.0796102">
+        </testcase>
+        <testcase classname="src/app/features/solicitudes/components/usuario-preparacion.component.spec.ts" name="UsuarioPreparacionComponent en Habilitación &gt; restaura y exporta piso y código Methasys sin agregarlos a los datos originales" time="0.0884568">
+        </testcase>
+        <testcase classname="src/app/features/solicitudes/components/usuario-preparacion.component.spec.ts" name="UsuarioPreparacionComponent en Habilitación &gt; carga progreso antiguo sin campos nuevos usando valores vacíos y muestra controles editables" time="0.051164">
+        </testcase>
+        <testcase classname="src/app/features/solicitudes/components/usuario-preparacion.component.spec.ts" name="UsuarioPreparacionComponent en Habilitación &gt; presenta el cero como Oficina de Partes y conserva valores legados no numéricos sin sobrescribirlos" time="0.0874308">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/app/features/solicitudes/pages/solicitud-detalle-page.component.spec.ts" timestamp="2026-12-17T04:16:28.005Z" hostname="Benja" tests="20" failures="0" errors="0" skipped="0" time="0.9631196">
+        <testcase classname="src/app/features/solicitudes/pages/solicitud-detalle-page.component.spec.ts" name="SolicitudDetallePageComponent: motivos de aprobación &gt; incluye perfiles directos en datos_json_preparacion sin reemplazar los perfiles AppScript" time="0.0226995">
+        </testcase>
+        <testcase classname="src/app/features/solicitudes/pages/solicitud-detalle-page.component.spec.ts" name="SolicitudDetallePageComponent: motivos de aprobación &gt; permite guardar desde Recibida y refleja el estado devuelto al completar el guardado" time="0.00353">
+        </testcase>
+        <testcase classname="src/app/features/solicitudes/pages/solicitud-detalle-page.component.spec.ts" name="SolicitudDetallePageComponent: motivos de aprobación &gt; conserva los requisitos si el guardado del progreso falla" time="0.027878">
+        </testcase>
+        <testcase classname="src/app/features/solicitudes/pages/solicitud-detalle-page.component.spec.ts" name="SolicitudDetallePageComponent: motivos de aprobación &gt; expone el motivo concreto que mantiene bloqueada la aprobación" time="0.0013654">
+        </testcase>
+        <testcase classname="src/app/features/solicitudes/pages/solicitud-detalle-page.component.spec.ts" name="SolicitudDetallePageComponent: motivos de aprobación &gt; muestra solo dos requisitos específicos y repone el siguiente al resolver uno" time="0.003269">
+        </testcase>
+        <testcase classname="src/app/features/solicitudes/pages/solicitud-detalle-page.component.spec.ts" name="SolicitudDetallePageComponent: motivos de aprobación &gt; enruta el pendiente de un perfil de acceso a la decisión del perfil exacto" time="0.0018955">
+        </testcase>
+        <testcase classname="src/app/features/solicitudes/pages/solicitud-detalle-page.component.spec.ts" name="SolicitudDetallePageComponent: motivos de aprobación &gt; enruta un dato del funcionario al control individual correspondiente" time="0.0041048">
+        </testcase>
+        <testcase classname="src/app/features/solicitudes/pages/solicitud-detalle-page.component.spec.ts" name="SolicitudDetallePageComponent: motivos de aprobación &gt; enruta la decisión de un grupo de correo al registro específico" time="0.0011563">
+        </testcase>
+        <testcase classname="src/app/features/solicitudes/pages/solicitud-detalle-page.component.spec.ts" name="SolicitudDetallePageComponent: motivos de aprobación &gt; enruta un perfil Methasys al control del sistema identificado" time="0.0019322">
+        </testcase>
+        <testcase classname="src/app/features/solicitudes/pages/solicitud-detalle-page.component.spec.ts" name="SolicitudDetallePageComponent: motivos de aprobación &gt; desplaza y enfoca el control destino dentro de un acordeón" time="0.0951118">
+        </testcase>
+        <testcase classname="src/app/features/solicitudes/pages/solicitud-detalle-page.component.spec.ts" name="SolicitudDetallePageComponent: motivos de aprobación &gt; no marca como pendientes cambios ya guardados cuando JSONB devuelve otro orden de claves" time="0.0029102">
+        </testcase>
+        <testcase classname="src/app/features/solicitudes/pages/solicitud-detalle-page.component.spec.ts" name="SolicitudDetallePageComponent: vista de Habilitación procesada &gt; muestra el botón solo para Habilitación procesada y arma el nombre final en un campo" time="0.0090285">
+        </testcase>
+        <testcase classname="src/app/features/solicitudes/pages/solicitud-detalle-page.component.spec.ts" name="SolicitudDetallePageComponent: vista de Habilitación procesada &gt; muestra el responsable autenticado en la confirmación y los metadatos de auditoría en la solicitud procesada" time="0.290572">
+        </testcase>
+        <testcase classname="src/app/features/solicitudes/pages/solicitud-detalle-page.component.spec.ts" name="SolicitudDetallePageComponent: vista de Habilitación procesada &gt; abre una vista de solo lectura con el JSON recibido y copia ese mismo JSON" time="0.0569803">
+        </testcase>
+        <testcase classname="src/app/features/solicitudes/pages/solicitud-detalle-page.component.spec.ts" name="SolicitudDetallePageComponent: vista de Habilitación procesada &gt; avisa claramente si no hay JSON original disponible" time="0.0272245">
+        </testcase>
+        <testcase classname="src/app/features/solicitudes/pages/solicitud-detalle-page.component.spec.ts" name="SolicitudDetallePageComponent: vista de Habilitación procesada &gt; oculta únicamente Observaciones y Permisos carpeta cuando dicen No informado" time="0.0316301">
+        </testcase>
+        <testcase classname="src/app/features/solicitudes/pages/solicitud-detalle-page.component.spec.ts" name="SolicitudDetallePageComponent: vista de Habilitación procesada &gt; oculta filas nulas, vacías y No informado en los 37 accesos y conserva información real" time="0.1431406">
+        </testcase>
+        <testcase classname="src/app/features/solicitudes/pages/solicitud-detalle-page.component.spec.ts" name="SolicitudDetallePageComponent: vista de Habilitación procesada &gt; mantiene jsonValue sin filtro en vistas ajenas a Accesos aplicados" time="0.2115185">
+        </testcase>
+        <testcase classname="src/app/features/solicitudes/pages/solicitud-detalle-page.component.spec.ts" name="SolicitudDetallePageComponent: vista de Habilitación procesada &gt; muestra los campos del funcionario y permisos de carpeta de snapshots versión 2" time="0.0186174">
+        </testcase>
+        <testcase classname="src/app/features/solicitudes/pages/solicitud-detalle-page.component.spec.ts" name="SolicitudDetallePageComponent: vista de Habilitación procesada &gt; formatea cero como Oficina de Partes y no duplica el prefijo en snapshots antiguos" time="0.0013741">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/app/features/solicitudes/services/solicitud-catalogo-api.service.spec.ts" timestamp="2026-12-17T04:16:28.009Z" hostname="Benja" tests="2" failures="0" errors="0" skipped="0" time="0.0082637">
+        <testcase classname="src/app/features/solicitudes/services/solicitud-catalogo-api.service.spec.ts" name="SolicitudCatalogoApiService &gt; consume el catálogo completo agrupado y clasificado por el servicio de accesos" time="0.0042839">
+        </testcase>
+        <testcase classname="src/app/features/solicitudes/services/solicitud-catalogo-api.service.spec.ts" name="SolicitudCatalogoApiService &gt; consulta todos los grupos de correo mediante el endpoint de catálogo completo" time="0.0036704">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/app/features/solicitudes/services/solicitudes-api.service.spec.ts" timestamp="2026-12-17T04:16:28.010Z" hostname="Benja" tests="6" failures="0" errors="0" skipped="0" time="0.0467471">
+        <testcase classname="src/app/features/solicitudes/services/solicitudes-api.service.spec.ts" name="SolicitudesApiService: guardado de preparación &gt; retorna el estado actualizado en el guardado general" time="0.0216875">
+        </testcase>
+        <testcase classname="src/app/features/solicitudes/services/solicitudes-api.service.spec.ts" name="SolicitudesApiService: guardado de preparación &gt; retorna el estado actualizado en el guardado separado del funcionario" time="0.0064013">
+        </testcase>
+        <testcase classname="src/app/features/solicitudes/services/solicitudes-api.service.spec.ts" name="SolicitudesApiService: guardado de preparación &gt; consulta la vista previa de deshabilitación desde el endpoint específico" time="0.0055878">
+        </testcase>
+        <testcase classname="src/app/features/solicitudes/services/solicitudes-api.service.spec.ts" name="SolicitudesApiService: guardado de preparación &gt; recupera el checklist persistente de deshabilitación" time="0.0042741">
+        </testcase>
+        <testcase classname="src/app/features/solicitudes/services/solicitudes-api.service.spec.ts" name="SolicitudesApiService: guardado de preparación &gt; persiste una marca con control optimista de versión" time="0.0036933">
+        </testcase>
+        <testcase classname="src/app/features/solicitudes/services/solicitudes-api.service.spec.ts" name="SolicitudesApiService: guardado de preparación &gt; envía la huella de vista previa para ejecutar la deshabilitación" time="0.0046163">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/app/features/soporte/components/support-alerts-panel.component.spec.ts" timestamp="2026-12-17T04:16:28.011Z" hostname="Benja" tests="3" failures="0" errors="0" skipped="0" time="0.1095565">
+        <testcase classname="src/app/features/soporte/components/support-alerts-panel.component.spec.ts" name="SupportAlertsPanelComponent &gt; groups alert types, counts unique tickets and links each group to the matching table filter" time="0.0754398">
+        </testcase>
+        <testcase classname="src/app/features/soporte/components/support-alerts-panel.component.spec.ts" name="SupportAlertsPanelComponent &gt; keeps all five alert types visible with a zero count when none are active" time="0.0179823">
+        </testcase>
+        <testcase classname="src/app/features/soporte/components/support-alerts-panel.component.spec.ts" name="SupportAlertsPanelComponent &gt; announces each automatic 60-second refresh so the filtered table can refresh with the counts" time="0.0155749">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/app/features/soporte/pages/support-dashboard-navigation.spec.ts" timestamp="2026-12-17T04:16:28.012Z" hostname="Benja" tests="2" failures="0" errors="0" skipped="0" time="0.0016615">
+        <testcase classname="src/app/features/soporte/pages/support-dashboard-navigation.spec.ts" name="Mesa de Soporte dashboard navigation &gt; uses Dashboard as the protected module entry and preserves ticket list and detail paths" time="0.0009166">
+        </testcase>
+        <testcase classname="src/app/features/soporte/pages/support-dashboard-navigation.spec.ts" name="Mesa de Soporte dashboard navigation &gt; reserva la configuración SLA a DTI y conserva el acceso de solo lectura del practicante" time="0.000386">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/app/features/soporte/pages/support-dashboard-page.component.spec.ts" timestamp="2026-12-17T04:16:28.013Z" hostname="Benja" tests="7" failures="0" errors="0" skipped="0" time="0.54263">
+        <testcase classname="src/app/features/soporte/pages/support-dashboard-page.component.spec.ts" name="SupportDashboardPageComponent &gt; loads the current month by default and renders an explicit empty state" time="0.3619173">
+        </testcase>
+        <testcase classname="src/app/features/soporte/pages/support-dashboard-page.component.spec.ts" name="SupportDashboardPageComponent &gt; uses the selected historic month start and end including leap days" time="0.0318976">
+        </testcase>
+        <testcase classname="src/app/features/soporte/pages/support-dashboard-page.component.spec.ts" name="SupportDashboardPageComponent &gt; uses the last complete calendar quarter" time="0.0389674">
+        </testcase>
+        <testcase classname="src/app/features/soporte/pages/support-dashboard-page.component.spec.ts" name="SupportDashboardPageComponent &gt; uses year-to-date dates and allows inclusive valid custom ranges" time="0.0196743">
+        </testcase>
+        <testcase classname="src/app/features/soporte/pages/support-dashboard-page.component.spec.ts" name="SupportDashboardPageComponent &gt; rejects a custom range whose start is after its end without requesting it" time="0.0316659">
+        </testcase>
+        <testcase classname="src/app/features/soporte/pages/support-dashboard-page.component.spec.ts" name="SupportDashboardPageComponent &gt; builds interactive chart datasets from aggregate values and renders priority labels" time="0.0190075">
+        </testcase>
+        <testcase classname="src/app/features/soporte/pages/support-dashboard-page.component.spec.ts" name="SupportDashboardPageComponent &gt; excludes owner groups without a trustworthy assignment date and exposes their count" time="0.0358478">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/app/features/soporte/pages/support-sla-configuration-page.component.spec.ts" timestamp="2026-12-17T04:16:28.014Z" hostname="Benja" tests="4" failures="0" errors="0" skipped="0" time="0.4287711">
+        <testcase classname="src/app/features/soporte/pages/support-sla-configuration-page.component.spec.ts" name="SupportSlaConfigurationPageComponent &gt; initially shows every SLA value as read-only and does not load the hidden audit" time="0.2427619">
+        </testcase>
+        <testcase classname="src/app/features/soporte/pages/support-sla-configuration-page.component.spec.ts" name="SupportSlaConfigurationPageComponent &gt; edits on request and Cancel restores the original values without saving" time="0.0654233">
+        </testcase>
+        <testcase classname="src/app/features/soporte/pages/support-sla-configuration-page.component.spec.ts" name="SupportSlaConfigurationPageComponent &gt; saves changes through the existing API, returns to read mode and refreshes the visible audit" time="0.0654488">
+        </testcase>
+        <testcase classname="src/app/features/soporte/pages/support-sla-configuration-page.component.spec.ts" name="SupportSlaConfigurationPageComponent &gt; shows audit records only after opening and provides an explicit empty state" time="0.0503502">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/app/features/soporte/pages/support-ticket-detail-page.component.spec.ts" timestamp="2026-12-17T04:16:28.015Z" hostname="Benja" tests="14" failures="0" errors="0" skipped="0" time="0.7865875">
+        <testcase classname="src/app/features/soporte/pages/support-ticket-detail-page.component.spec.ts" name="SupportTicketDetailPageComponent &gt; muestra los datos principales del ticket y carga sus registros de gestión" time="0.2658377">
+        </testcase>
+        <testcase classname="src/app/features/soporte/pages/support-ticket-detail-page.component.spec.ts" name="SupportTicketDetailPageComponent &gt; permite al Practicante leer detalle e historial pero oculta las mutaciones" time="0.022262">
+        </testcase>
+        <testcase classname="src/app/features/soporte/pages/support-ticket-detail-page.component.spec.ts" name="SupportTicketDetailPageComponent &gt; indica cuando falta la fecha del correo y no renderiza el cuerpo como HTML" time="0.0294931">
+        </testcase>
+        <testcase classname="src/app/features/soporte/pages/support-ticket-detail-page.component.spec.ts" name="SupportTicketDetailPageComponent &gt; informa claramente cuando el ticket no existe" time="0.0189752">
+        </testcase>
+        <testcase classname="src/app/features/soporte/pages/support-ticket-detail-page.component.spec.ts" name="SupportTicketDetailPageComponent &gt; presenta el modo de comunicación vigente sin controles de cambio en la vista actual" time="0.0429502">
+        </testcase>
+        <testcase classname="src/app/features/soporte/pages/support-ticket-detail-page.component.spec.ts" name="SupportTicketDetailPageComponent &gt; permite revisar y confirmar el envío de acontecimientos históricos seleccionados" time="0.0926256">
+        </testcase>
+        <testcase classname="src/app/features/soporte/pages/support-ticket-detail-page.component.spec.ts" name="SupportTicketDetailPageComponent &gt; solicita una decisión cronológica y vuelve a enviar la selección incluyendo los anteriores" time="0.0486037">
+        </testcase>
+        <testcase classname="src/app/features/soporte/pages/support-ticket-detail-page.component.spec.ts" name="SupportTicketDetailPageComponent &gt; permite resolver una decisión automática persistida después de recargar el detalle" time="0.0575499">
+        </testcase>
+        <testcase classname="src/app/features/soporte/pages/support-ticket-detail-page.component.spec.ts" name="SupportTicketDetailPageComponent &gt; permite seleccionar y enviar eventos internos mientras la modalidad actual es INTERNO" time="0.0558437">
+        </testcase>
+        <testcase classname="src/app/features/soporte/pages/support-ticket-detail-page.component.spec.ts" name="SupportTicketDetailPageComponent &gt; muestra fallos del outbox y ofrece reintento sin crear otra notificación" time="0.0305079">
+        </testcase>
+        <testcase classname="src/app/features/soporte/pages/support-ticket-detail-page.component.spec.ts" name="SupportTicketDetailPageComponent &gt; indica cuando no hay acontecimientos históricos pendientes" time="0.026311">
+        </testcase>
+        <testcase classname="src/app/features/soporte/pages/support-ticket-detail-page.component.spec.ts" name="SupportTicketDetailPageComponent &gt; no muestra el botón sin eventos pendientes aunque el ticket esté en estado Nuevo o modo INTERNO" time="0.0469014">
+        </testcase>
+        <testcase classname="src/app/features/soporte/pages/support-ticket-detail-page.component.spec.ts" name="SupportTicketDetailPageComponent &gt; presenta el error actual si no puede cargar el historial de acontecimientos" time="0.0218799">
+        </testcase>
+        <testcase classname="src/app/features/soporte/pages/support-ticket-detail-page.component.spec.ts" name="SupportTicketDetailPageComponent &gt; presenta el historial de cambios ordenado de más reciente a más antiguo" time="0.0238192">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/app/features/soporte/pages/support-tickets-page.component.spec.ts" timestamp="2026-12-17T04:16:28.018Z" hostname="Benja" tests="19" failures="0" errors="0" skipped="0" time="1.250101">
+        <testcase classname="src/app/features/soporte/pages/support-tickets-page.component.spec.ts" name="SupportTicketsPageComponent &gt; muestra el estado vacío y permite refrescar el listado" time="0.4285188">
+        </testcase>
+        <testcase classname="src/app/features/soporte/pages/support-tickets-page.component.spec.ts" name="SupportTicketsPageComponent &gt; oculta revisión y reinicio y no consulta sus endpoints para Practicante" time="0.0583981">
+        </testcase>
+        <testcase classname="src/app/features/soporte/pages/support-tickets-page.component.spec.ts" name="SupportTicketsPageComponent &gt; enlaza el listado al dashboard como página principal de Mesa de Soporte" time="0.0410792">
+        </testcase>
+        <testcase classname="src/app/features/soporte/pages/support-tickets-page.component.spec.ts" name="SupportTicketsPageComponent &gt; identifica el filtro de alerta con su nombre y permite quitarlo sin borrar los demás filtros" time="0.0712931">
+        </testcase>
+        <testcase classname="src/app/features/soporte/pages/support-tickets-page.component.spec.ts" name="SupportTicketsPageComponent &gt; refreshes the currently alert-filtered table when the shared alert summary refreshes at 60 seconds" time="0.0852806">
+        </testcase>
+        <testcase classname="src/app/features/soporte/pages/support-tickets-page.component.spec.ts" name="SupportTicketsPageComponent &gt; presenta tickets y navega al detalle desde la fila" time="0.0674019">
+        </testcase>
+        <testcase classname="src/app/features/soporte/pages/support-tickets-page.component.spec.ts" name="SupportTicketsPageComponent &gt; muestra el correo original sin un texto sustituto cuando el solicitante no está asociado" time="0.0502168">
+        </testcase>
+        <testcase classname="src/app/features/soporte/pages/support-tickets-page.component.spec.ts" name="SupportTicketsPageComponent &gt; envía búsqueda y filtros combinados al backend y limpia todos reiniciando la página" time="0.0407879">
+        </testcase>
+        <testcase classname="src/app/features/soporte/pages/support-tickets-page.component.spec.ts" name="SupportTicketsPageComponent &gt; indica que la fecha de envío no está disponible en datos históricos sin fecha original" time="0.0296147">
+        </testcase>
+        <testcase classname="src/app/features/soporte/pages/support-tickets-page.component.spec.ts" name="SupportTicketsPageComponent &gt; guarda categoría y prioridad al cambiar el selector de la tabla sin pedir confirmación" time="0.0351648">
+        </testcase>
+        <testcase classname="src/app/features/soporte/pages/support-tickets-page.component.spec.ts" name="SupportTicketsPageComponent &gt; exige categoría y prioridad antes de seleccionar técnico y confirma la asignación antes de enviar" time="0.0464524">
+        </testcase>
+        <testcase classname="src/app/features/soporte/pages/support-tickets-page.component.spec.ts" name="SupportTicketsPageComponent &gt; abre el formulario de solución y resuelve el ticket al confirmar" time="0.0338195">
+        </testcase>
+        <testcase classname="src/app/features/soporte/pages/support-tickets-page.component.spec.ts" name="SupportTicketsPageComponent &gt; muestra un error recuperable" time="0.0377797">
+        </testcase>
+        <testcase classname="src/app/features/soporte/pages/support-tickets-page.component.spec.ts" name="SupportTicketsPageComponent &gt; oculta el reinicio cuando el backend indica que el entorno no está habilitado" time="0.0211802">
+        </testcase>
+        <testcase classname="src/app/features/soporte/pages/support-tickets-page.component.spec.ts" name="SupportTicketsPageComponent &gt; exige la frase exacta y al completar reinicia, actualiza el listado y confirma el resultado" time="0.0479542">
+        </testcase>
+        <testcase classname="src/app/features/soporte/pages/support-tickets-page.component.spec.ts" name="SupportTicketsPageComponent &gt; permite cancelar sin enviar la operación" time="0.0480584">
+        </testcase>
+        <testcase classname="src/app/features/soporte/pages/support-tickets-page.component.spec.ts" name="SupportTicketsPageComponent &gt; muestra el contenido de revisión como texto y permite reintentar un mensaje fallido" time="0.0483921">
+        </testcase>
+        <testcase classname="src/app/features/soporte/pages/support-tickets-page.component.spec.ts" name="SupportTicketsPageComponent &gt; exige motivo para ignorar incluso en la interfaz" time="0.0279693">
+        </testcase>
+        <testcase classname="src/app/features/soporte/pages/support-tickets-page.component.spec.ts" name="SupportTicketsPageComponent &gt; prefills and submits manual ticket creation while preserving the original email" time="0.0259005">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/app/features/soporte/services/support-dashboard-api.service.spec.ts" timestamp="2026-12-17T04:16:28.023Z" hostname="Benja" tests="1" failures="0" errors="0" skipped="0" time="0.0070672">
+        <testcase classname="src/app/features/soporte/services/support-dashboard-api.service.spec.ts" name="SupportDashboardApiService &gt; requests aggregate metrics with the inclusive selected date range" time="0.0067612">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/app/features/soporte/services/support-sla-api.service.spec.ts" timestamp="2026-12-17T04:16:28.023Z" hostname="Benja" tests="2" failures="0" errors="0" skipped="0" time="0.0066153">
+        <testcase classname="src/app/features/soporte/services/support-sla-api.service.spec.ts" name="SupportSlaApiService &gt; consults and updates SLA configuration plus audit history" time="0.0038556">
+        </testcase>
+        <testcase classname="src/app/features/soporte/services/support-sla-api.service.spec.ts" name="SupportSlaApiService &gt; queries current alerts independently of the dashboard date range" time="0.0024917">
+        </testcase>
+    </testsuite>
+    <testsuite name="src/app/features/soporte/services/support-ticket-api.service.spec.ts" timestamp="2026-12-17T04:16:28.024Z" hostname="Benja" tests="7" failures="0" errors="0" skipped="0" time="0.0542655">
+        <testcase classname="src/app/features/soporte/services/support-ticket-api.service.spec.ts" name="SupportTicketApiService &gt; envía filtros de listado y conserva la respuesta paginada" time="0.0087414">
+        </testcase>
+        <testcase classname="src/app/features/soporte/services/support-ticket-api.service.spec.ts" name="SupportTicketApiService &gt; consulta el historial paginado del funcionario con un endpoint separado" time="0.0045155">
+        </testcase>
+        <testcase classname="src/app/features/soporte/services/support-ticket-api.service.spec.ts" name="SupportTicketApiService &gt; consulta el detalle del ticket" time="0.0027679">
+        </testcase>
+        <testcase classname="src/app/features/soporte/services/support-ticket-api.service.spec.ts" name="SupportTicketApiService &gt; consulta canales y mensajes por canal sin mezclar las conversaciones" time="0.0211478">
+        </testcase>
+        <testcase classname="src/app/features/soporte/services/support-ticket-api.service.spec.ts" name="SupportTicketApiService &gt; consulta si la herramienta destructiva está habilitada en este entorno" time="0.0035246">
+        </testcase>
+        <testcase classname="src/app/features/soporte/services/support-ticket-api.service.spec.ts" name="SupportTicketApiService &gt; envía la confirmación literal mediante POST" time="0.0038004">
+        </testcase>
+        <testcase classname="src/app/features/soporte/services/support-ticket-api.service.spec.ts" name="SupportTicketApiService &gt; usa los endpoints de gestión y transmite los cambios con PATCH" time="0.0091638">
+        </testcase>
+    </testsuite>
+</testsuites>

@@ -18,36 +18,35 @@ describe('SupportTicketDetailPageComponent',()=>{
     api.categories.mockReset().mockReturnValue(of([{id:1,name:'Redes'}]));api.priorities.mockReset().mockReturnValue(of([{name:'Media'}]));api.technicians.mockReset().mockReturnValue(of([{id:2,name:'Técnico DTI',email:'tecnico@gore.cl',role:'PersonalDTI'}]));api.audit.mockReset().mockReturnValue(of([]));api.notifications.mockReset().mockReturnValue(of([]));api.historicalEvents.mockReset().mockReturnValue(of([]));api.updateCommunicationMode.mockReset().mockReturnValue(of({}));api.informHistoricalEvents.mockReset().mockReturnValue(of({notificationId:41,status:'PENDIENTE',eventCount:1,message:'queued',confirmationRequired:false,earlierEvents:[]}));api.decideAutomaticHistoricalNotification.mockReset().mockReturnValue(of({notificationId:41,status:'PENDIENTE',eventCount:1,message:'queued',confirmationRequired:false,earlierEvents:[]}));api.retryHistoricalNotification.mockReset().mockReturnValue(of({notificationId:41,status:'PENDIENTE',eventCount:1,message:'retry',confirmationRequired:false,earlierEvents:[]}));
     TestBed.configureTestingModule({imports:[SupportTicketDetailPageComponent],providers:[provideRouter([]),{provide:ActivatedRoute,useValue:{snapshot:{paramMap:convertToParamMap({id:'9'})}}},{provide:SupportTicketApiService,useValue:api}]});
   });
-  it('muestra asunto, remitente, cuerpo y diferencia envío original de creación del ticket',()=>{
+  it('muestra los datos principales del ticket y carga sus registros de gestión',()=>{
     const fixture=TestBed.createComponent(SupportTicketDetailPageComponent);fixture.detectChanges();const text=fixture.nativeElement.textContent;
     expect(text).toContain('TK261201');expect(text).toContain('Equipo sin red');expect(text).toContain('Solicitante');expect(text).toContain('persona@example.org');
-    expect(text).toContain('Fecha de envío');expect(text).toContain('Fecha de creación');expect(text).toContain('08-12-2026');expect(text).toContain('09-12-2026');expect(fixture.nativeElement.querySelector('.back-link').getAttribute('href')).toBe('/mesa-soporte/tickets');
-    expect(fixture.nativeElement.querySelector('pre').textContent).toContain('Texto completo');expect(api.channelMessages).toHaveBeenCalledWith(9,'NORMAL',0,20);expect(api.timeline).toHaveBeenCalledWith(9,0,20);expect(text).toContain('Conversación externa — NORMAL');expect(text).toContain('Cronología del ticket');fixture.destroy();
+    expect(text).toContain('Fecha de envío');expect(text).toContain('08-12-2026');expect(text).not.toContain('Fecha de creación');expect(fixture.nativeElement.querySelector('.back-link').getAttribute('href')).toBe('/mesa-soporte/tickets');
+    expect(text).toContain('Historial de cambios');expect(text).toContain('Aún no hay eventos de gestión.');expect(api.audit).toHaveBeenCalledWith(9);expect(api.notifications).toHaveBeenCalledWith(9);fixture.destroy();
   });
   it('permite al Practicante leer detalle e historial pero oculta las mutaciones',()=>{
     TestBed.overrideProvider(AuthService,{useValue:{usuario:signal({idFuncionario:8,correoInstitucional:'practicante@gorearaucania.cl',nombre:'Practicante DTI',rol:'Practicante'})}});
     const fixture=TestBed.createComponent(SupportTicketDetailPageComponent);fixture.detectChanges();const text=fixture.nativeElement.textContent;
-    expect(text).toContain('TK261201');expect(text).toContain('Cronología del ticket');expect(text).toContain('Conversación externa — NORMAL');
+    expect(text).toContain('TK261201');expect(text).toContain('Historial de cambios');expect(text).toContain('Solicitante');
     expect(fixture.nativeElement.textContent).not.toContain('Guardar categoría');expect(fixture.nativeElement.textContent).not.toContain('Resolver ticket');expect(fixture.nativeElement.textContent).not.toContain('Agregar comentario interno');fixture.destroy();
   });
-  it('indica fecha original no disponible y presenta HTML como texto inerte',()=>{
+  it('indica cuando falta la fecha del correo y no renderiza el cuerpo como HTML',()=>{
     api.detail.mockReturnValue(of({idTicket:9,codigoTicket:'TK261201',emailRemitente:'persona@example.org',asunto:'Equipo sin red',estadoTicket:'Nuevo',fechaEnvioCorreo:null,fechaCreacionTicket:'2026-12-09T10:00:00Z',conversaciones:[]}));
     api.channelMessages.mockReturnValue(of({contenido:[{idMensaje:1,gmailMessageId:'msg1',sender:'persona@example.org',recipientsTo:'soporte@gore.cl',recipientsCc:null,subject:'HTML',body:'<img src=x onerror=alert(1)>',sentAt:null,direction:'ENTRANTE'}],pagina:0,tamano:20,totalElementos:1,totalPaginas:1}));
     api.timeline.mockReturnValue(of({contenido:[{id:'M:1',occurredAt:null,kind:'MENSAJE',actor:'persona@example.org',description:'<img src=x onerror=alert(1)>',channel:'NORMAL',direction:'ENTRANTE',notificationStatus:null}],pagina:0,tamano:20,totalElementos:1,totalPaginas:1}));
     const fixture=TestBed.createComponent(SupportTicketDetailPageComponent);fixture.detectChanges();const text=fixture.nativeElement.textContent;
-    expect(text).toContain('No disponible');expect(text).toContain('Fecha no disponible');expect(fixture.nativeElement.querySelector('img')).toBeNull();
-    expect(fixture.nativeElement.querySelector('pre').textContent).toContain('<img src=x onerror=alert(1)>');fixture.destroy();
+    expect(text).toContain('No disponible');expect(text).not.toContain('Fecha no disponible');expect(fixture.nativeElement.querySelector('img')).toBeNull();
+    expect(fixture.nativeElement.querySelector('pre')).toBeNull();fixture.destroy();
   });
   it('informa claramente cuando el ticket no existe',()=>{
     api.detail.mockReturnValue(throwError(()=>new HttpErrorResponse({status:404})));const fixture=TestBed.createComponent(SupportTicketDetailPageComponent);fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('El ticket solicitado no existe');fixture.destroy();
   });
-  it('confirma el cambio de modo y actualiza mediante el endpoint',()=>{
+  it('presenta el modo de comunicación vigente sin controles de cambio en la vista actual',()=>{
     const fixture=TestBed.createComponent(SupportTicketDetailPageComponent);fixture.detectChanges();
-    const button=[...fixture.nativeElement.querySelectorAll('button')].find((item:HTMLButtonElement)=>item.textContent.includes('Cambiar a Interno')) as HTMLButtonElement;button.click();fixture.detectChanges();
-    expect(fixture.nativeElement.textContent).toContain('Confirmar cambio de modo');
-    const confirm=[...fixture.nativeElement.querySelectorAll('button')].find((item:HTMLButtonElement)=>item.textContent.includes('Confirmar cambio de modo')) as HTMLButtonElement;confirm.click();
-    expect(api.updateCommunicationMode).toHaveBeenCalledWith(9,'INTERNO');fixture.destroy();
+    expect(fixture.nativeElement.textContent).toContain('Comunicación');expect(fixture.nativeElement.textContent).toContain('Normal');
+    expect([...fixture.nativeElement.querySelectorAll('button')].some((item:HTMLButtonElement)=>item.textContent.includes('Cambiar a Interno'))).toBe(false);
+    expect(api.updateCommunicationMode).not.toHaveBeenCalled();fixture.destroy();
   });
   it('permite revisar y confirmar el envío de acontecimientos históricos seleccionados',()=>{
     api.historicalEvents.mockReturnValue(of([{id:44,event:'Reasignacion_Tecnico',actor:'Jefa DTI',oldValue:'Técnico anterior',newValue:'Técnico DTI',occurredAt:'2026-12-08T11:00:00Z',publicDetail:null,notificationId:null,notificationStatus:null,attempts:0,nextAttemptAt:null,lastError:null,sentAt:null}]));
@@ -78,7 +77,7 @@ describe('SupportTicketDetailPageComponent',()=>{
     const fixture=TestBed.createComponent(SupportTicketDetailPageComponent);fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('La acción del ticket ya se guardó');
     [...fixture.nativeElement.querySelectorAll('button')].find((b:HTMLButtonElement)=>b.textContent.includes('Continuar sin incluirlos')).click();
-    expect(api.decideAutomaticHistoricalNotification).toHaveBeenCalledWith(9,51,false);fixture.destroy();
+    expect(api.decideAutomaticHistoricalNotification).toHaveBeenCalledWith(9,51,[]);fixture.destroy();
   });
   it('permite seleccionar y enviar eventos internos mientras la modalidad actual es INTERNO',()=>{
     api.detail.mockReturnValue(of({idTicket:9,codigoTicket:'TK261201',emailRemitente:'persona@example.org',asunto:'Equipo sin red',estadoTicket:'En Progreso',fechaEnvioCorreo:'2026-12-08T10:00:00Z',fechaCreacionTicket:'2026-12-09T10:00:00Z',modoComunicacion:'INTERNO',conversaciones:[]}));
@@ -112,17 +111,20 @@ describe('SupportTicketDetailPageComponent',()=>{
     expect([...fixture.nativeElement.querySelectorAll('button')].some((item:HTMLButtonElement)=>item.textContent.includes('Informar al solicitante'))).toBe(false);
     fixture.destroy();
   });
-  it('presenta errores de carga de mensajes del canal',()=>{api.channelMessages.mockReturnValue(throwError(()=>new Error('offline')));const fixture=TestBed.createComponent(SupportTicketDetailPageComponent);fixture.detectChanges();expect(fixture.nativeElement.querySelector('[role="alert"]')).not.toBeNull();fixture.destroy();});
-  it('recorre cronología y canales en páginas de 20 sin mezclar los estados NORMAL e INTERNO',()=>{
-    api.communicationChannels.mockReturnValue(of([{idCanal:7,channel:'NORMAL',gmailThreadId:'normal',status:'ACTIVO',lastError:null,updatedAt:'2026-12-09T10:00:00Z'},{idCanal:8,channel:'INTERNO',gmailThreadId:null,status:'ACTIVO',lastError:null,updatedAt:'2026-12-09T10:00:00Z'}]));
-    api.timeline.mockReturnValue(of({contenido:Array.from({length:20},(_,index)=>({id:`A:${index}`,occurredAt:`2026-12-08T10:${String(index).padStart(2,'0')}:00Z`,kind:'AUDITORIA' as const,actor:'Personal DTI',description:`Evento ${index}`,channel:'INTERNO' as const,direction:null,notificationStatus:null})),pagina:0,tamano:20,totalElementos:41,totalPaginas:3}));
-    api.channelMessages.mockReturnValue(of({contenido:[],pagina:0,tamano:20,totalElementos:25,totalPaginas:2}));
+  it('presenta el error actual si no puede cargar el historial de acontecimientos',()=>{
+    api.historicalEvents.mockReturnValue(throwError(()=>new Error('offline')));
     const fixture=TestBed.createComponent(SupportTicketDetailPageComponent);fixture.detectChanges();
-    expect(fixture.nativeElement.textContent).toContain('Página 1 de 3');expect(fixture.nativeElement.textContent).toContain('Página 1 de 2');
-    const next=[...fixture.nativeElement.querySelectorAll('button')].find((button:HTMLButtonElement)=>button.textContent.trim()==='Siguiente') as HTMLButtonElement;next.click();
-    expect(api.timeline).toHaveBeenCalledWith(9,1,20);expect(api.channelMessages).toHaveBeenCalledWith(9,'INTERNO',0,20);
-    const internalNext=fixture.nativeElement.querySelector('nav[aria-label="Paginación de mensajes INTERNO"] button:last-child') as HTMLButtonElement;internalNext.click();
-    expect(api.channelMessages).toHaveBeenCalledWith(9,'INTERNO',1,20);
+    expect(fixture.nativeElement.querySelector('[role="alert"]')?.textContent).toContain('No se pudo consultar el historial pendiente de informar.');
+    fixture.destroy();
+  });
+  it('presenta el historial de cambios ordenado de más reciente a más antiguo',()=>{
+    api.audit.mockReturnValue(of([
+      {id:1,event:'Asignacion_Tecnico',actor:'Personal DTI',oldValue:null,newValue:'Primero',createdAt:'2026-12-08T10:00:00Z',comment:null},
+      {id:2,event:'Cambio_Prioridad',actor:'Jefe DTI',oldValue:'Baja',newValue:'Alta',createdAt:'2026-12-09T10:00:00Z',comment:null},
+    ]));
+    const fixture=TestBed.createComponent(SupportTicketDetailPageComponent);fixture.detectChanges();
+    const events=[...fixture.nativeElement.querySelectorAll('.audit-list li')] as HTMLElement[];
+    expect(events).toHaveLength(2);expect(events[0].textContent).toContain('Cambio Prioridad');expect(events[1].textContent).toContain('Asignacion Tecnico');
     fixture.destroy();
   });
 });

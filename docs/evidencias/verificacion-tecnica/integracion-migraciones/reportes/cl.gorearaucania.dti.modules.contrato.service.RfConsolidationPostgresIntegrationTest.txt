@@ -1,0 +1,4 @@
+-------------------------------------------------------------------------------
+Test set: cl.gorearaucania.dti.modules.contrato.service.RfConsolidationPostgresIntegrationTest
+-------------------------------------------------------------------------------
+Tests run: 18, Failures: 0, Errors: 0, Skipped: 18, Time elapsed: 0 s -- in cl.gorearaucania.dti.modules.contrato.service.RfConsolidationPostgresIntegrationTest

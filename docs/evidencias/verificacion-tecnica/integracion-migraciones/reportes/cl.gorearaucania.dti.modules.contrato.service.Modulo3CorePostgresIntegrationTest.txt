@@ -1,0 +1,4 @@
+-------------------------------------------------------------------------------
+Test set: cl.gorearaucania.dti.modules.contrato.service.Modulo3CorePostgresIntegrationTest
+-------------------------------------------------------------------------------
+Tests run: 13, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 7.084 s -- in cl.gorearaucania.dti.modules.contrato.service.Modulo3CorePostgresIntegrationTest

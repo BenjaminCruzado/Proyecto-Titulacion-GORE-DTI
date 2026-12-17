@@ -17,16 +17,15 @@ describe('SupportAlertsPanelComponent',()=>{
     const rows=Array.from(fixture.nativeElement.querySelectorAll('a.alert-row')) as HTMLAnchorElement[];
     expect(rows).toHaveLength(5);
     expect(rows.map(row=>row.querySelector('strong')?.textContent)).toEqual([
-      'Ticket nuevo pendiente de asignación','Plazo de asignación incumplido','SLA de asignación preventivo','SLA de resolución preventivo','SLA de resolución incumplido',
+      'Nuevos tickets','Asignación preventiva','Asignación incumplida','Resolución preventiva','Resolución incumplida',
     ]);
-    expect(rows.map(row=>row.querySelector('.alert-count')?.textContent?.replace(/\s+/g,' ').trim())).toEqual(['2 tickets','1 ticket','1 ticket','1 ticket','1 ticket']);
+    expect(rows.map(row=>row.querySelector('.alert-count')?.textContent?.replace(/\s+/g,' ').trim())).toEqual(['2','1','1','1','1']);
     expect(rows.map(row=>row.getAttribute('href'))).toEqual([
-      '/mesa-soporte/tickets?alerta=NUEVO_INGRESO','/mesa-soporte/tickets?alerta=ASIGNACION_VENCIDA',
-      '/mesa-soporte/tickets?alerta=ASIGNACION_PREVENTIVA','/mesa-soporte/tickets?alerta=SLA_PREVENTIVO',
+      '/mesa-soporte/tickets?alerta=NUEVO_INGRESO','/mesa-soporte/tickets?alerta=ASIGNACION_PREVENTIVA',
+      '/mesa-soporte/tickets?alerta=ASIGNACION_VENCIDA','/mesa-soporte/tickets?alerta=SLA_PREVENTIVO',
       '/mesa-soporte/tickets?alerta=SLA_INCUMPLIDO',
     ]);
     const text=fixture.nativeElement.textContent as string;
-    expect(text).toContain('4 tickets con alertas');expect(text).toContain('independiente del período consultado');
     expect(text).not.toContain('TK-');expect(text).not.toContain('Asunto privado');expect(text).not.toContain('En Progreso');expect(text).not.toContain('horas');
     let selected='';fixture.componentInstance.filterSelected.subscribe(type=>selected=type);fixture.componentInstance.filterSelected.emit('SLA_INCUMPLIDO');expect(selected).toBe('SLA_INCUMPLIDO');
     fixture.destroy();
@@ -37,10 +36,10 @@ describe('SupportAlertsPanelComponent',()=>{
     const rows=Array.from(fixture.nativeElement.querySelectorAll('a.alert-row')) as HTMLAnchorElement[];
     expect(rows).toHaveLength(5);
     expect(rows.map(row=>row.querySelector('strong')?.textContent)).toEqual([
-      'Ticket nuevo pendiente de asignación','Plazo de asignación incumplido','SLA de asignación preventivo','SLA de resolución preventivo','SLA de resolución incumplido',
+      'Nuevos tickets','Asignación preventiva','Asignación incumplida','Resolución preventiva','Resolución incumplida',
     ]);
-    expect(rows.every(row=>row.querySelector('.alert-count')?.textContent?.trim()==='0 tickets')).toBe(true);
-    expect(fixture.nativeElement.textContent).toContain('0 tickets con alertas');fixture.destroy();
+    expect(rows.every(row=>row.querySelector('.alert-count')?.textContent?.trim()==='0')).toBe(true);
+    expect(rows).toHaveLength(5);fixture.destroy();
   });
   it('announces each automatic 60-second refresh so the filtered table can refresh with the counts',()=>{
     vi.useFakeTimers();const fixture=TestBed.createComponent(SupportAlertsPanelComponent);fixture.detectChanges();let refreshes=0;

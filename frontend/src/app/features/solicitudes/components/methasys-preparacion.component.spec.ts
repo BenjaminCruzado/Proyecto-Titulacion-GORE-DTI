@@ -52,7 +52,8 @@ describe('MethasysPreparacionComponent: perfiles por funcionario de referencia',
     expect(c.estadoConsulta()).toBe('SIN_PERFILES');
     expect(c.motivosValidacionAprobacion()).toHaveLength(1);
     c.aplicarDecisionGlobal('HABILITAR');
-    expect(c.motivosValidacionAprobacion()).toEqual([]);
+    expect(c.motivosValidacionAprobacion()).toHaveLength(1);
+    expect(c.motivosValidacionAprobacion()[0]).toContain('no tiene perfiles habilitados');
 
     c.elegirFuncionario({ ...funcionario, id: 8 } as any);
     consulta.next([{ idSistema: 91, codigoCatalogo: 'M-91', subgrupo: 'RRHH', nombreSistema: 'Perfil', estadoSistema: 'Activo' }]);

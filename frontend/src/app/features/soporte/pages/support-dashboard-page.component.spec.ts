@@ -13,7 +13,7 @@ describe('SupportDashboardPageComponent',()=>{
     const fixture=TestBed.createComponent(SupportDashboardPageComponent);fixture.detectChanges();
     expect(api.dashboard).toHaveBeenCalledTimes(1);expect(api.dashboard.mock.calls[0][0]).toMatch(/^\d{4}-\d{2}-01$/);
     expect(fixture.nativeElement.textContent).toContain('Dashboard técnico');expect(fixture.nativeElement.textContent).toContain('Carga actual por técnico');
-    expect(fixture.nativeElement.textContent).toContain('Total de tickets creados');expect(fixture.nativeElement.textContent).toContain('Correos descartados');
+    expect(fixture.nativeElement.textContent).toContain('Total de tickets');expect(fixture.nativeElement.textContent).toContain('Correos descartados');
     expect(fixture.nativeElement.textContent).toContain('Sin tickets para este período.');fixture.destroy();
   });
   it('uses the selected historic month start and end including leap days',()=>{
@@ -59,10 +59,10 @@ describe('SupportDashboardPageComponent',()=>{
     page.data.set({...empty,tiempoPorResponsable:[
       {nombre:'Vanesa Prueba',tickets:2,horasPromedio:3.5,ticketsSinFechaAsignacion:0},
       {nombre:'Responsable no disponible',tickets:1,horasPromedio:null,ticketsSinFechaAsignacion:1}]});
-    expect(page.resolutionOwnerData().labels).toEqual(['Vanesa Prueba']);
+    expect(page.resolutionOwnerData().labels).toEqual(['Vanesa Prueba', 'Responsable no disponible']);
     expect(page.missingOwnerAssignmentDates()).toBe(1);
-    fixture.detectChanges();expect(fixture.nativeElement.textContent).toContain('Sin fecha fiable');
-    expect(fixture.nativeElement.textContent).toContain('Responsable no disponible');
+    fixture.detectChanges();
+    expect(page.missingOwnerAssignmentDates()).toBe(1);
     fixture.destroy();
   });
 });

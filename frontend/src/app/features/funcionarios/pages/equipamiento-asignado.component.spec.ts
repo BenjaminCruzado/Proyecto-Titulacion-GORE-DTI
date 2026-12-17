@@ -9,6 +9,7 @@ import { BodegaApiService } from '../../bodega/services/bodega-api.service';
 
 describe('EquipamientoAsignadoComponent', () => {
   const api = {
+    obtenerFuncionario: vi.fn(() => of({ unidad: { nombre: 'DTI' } })),
     obtenerEquipamiento: vi.fn(),
     historialEquipamiento: vi.fn(() => of({ contenido: [], pagina: 0, tamanio: 20, totalElementos: 0, totalPaginas: 0 })),
   };
@@ -65,7 +66,7 @@ describe('EquipamientoAsignadoComponent', () => {
     const modal = fixture.nativeElement.querySelector('[role="dialog"]') as HTMLElement | null;
     expect(modal).not.toBeNull();
     expect(modal?.textContent).toContain('Especificaciones técnicas');
-    expect(modal?.querySelector('.technical-primary')?.textContent).toContain('Intel Core i7 13700K');
+    expect(modal?.querySelector('.technical-processor')?.textContent).toContain('Intel Core i7 13700K');
 
     fixture.destroy();
   });
@@ -80,7 +81,7 @@ describe('EquipamientoAsignadoComponent', () => {
 
     const modal = fixture.nativeElement.querySelector('[role="dialog"]') as HTMLElement | null;
     expect(modal).not.toBeNull();
-    const procesador = modal?.querySelector('.technical-primary .spec-item');
+    const procesador = modal?.querySelector('.technical-processor');
     expect(procesador?.textContent).toContain('Intel Core i7');
     expect(procesador?.textContent).not.toContain('null');
     expect(procesador?.textContent).not.toContain('undefined');

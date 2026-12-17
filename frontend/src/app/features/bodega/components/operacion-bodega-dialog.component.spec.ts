@@ -5,15 +5,16 @@ import { BodegaApiService } from '../services/bodega-api.service';
 import { OperacionBodegaDialogComponent } from './operacion-bodega-dialog.component';
 
 describe('OperacionBodegaDialogComponent', () => {
-  const api = { operar: vi.fn(() => of({})), candidatosIngreso: vi.fn(() => of([])) };
+  const api = { operar: vi.fn(() => of({})), candidatosIngreso: vi.fn(() => of([])), catalogos: vi.fn(() => of({ ubicaciones: [{ id: 1, nombre: 'Bodega DTI' }], categorias: [], tiposEquipo: [] })) };
 
   beforeEach(() => {
     api.operar.mockClear();
     api.candidatosIngreso.mockReset().mockReturnValue(of([]));
+    api.catalogos.mockReset().mockReturnValue(of({ ubicaciones: [{ id: 1, nombre: 'Bodega DTI' }], categorias: [], tiposEquipo: [] }));
     TestBed.configureTestingModule({ imports: [OperacionBodegaDialogComponent], providers: [{ provide: BodegaApiService, useValue: api }] });
   });
 
-  it('requiere una confirmación explícita antes de enviar una salida a stock', () => {
+  it('envía la salida a stock al confirmar el formulario', () => {
     const fixture = TestBed.createComponent(OperacionBodegaDialogComponent);
     fixture.componentRef.setInput('tipo', 'salida-stock');
     fixture.componentRef.setInput('activoId', 6);
@@ -22,11 +23,8 @@ describe('OperacionBodegaDialogComponent', () => {
     fixture.componentInstance.observacion = 'Prueba funcional realizada';
 
     fixture.componentInstance.continuar(true);
-    expect(api.operar).not.toHaveBeenCalled();
-    expect(fixture.componentInstance.confirmando).toBe(true);
-    fixture.componentInstance.confirmar();
-
-    expect(api.operar).toHaveBeenCalledWith('salida-stock', 6, { observacion: 'Prueba funcional realizada' });
+    expect(fixture.componentInstance.confirmando).toBe(false);
+    expect(api.operar).toHaveBeenCalledWith('salida-stock', 6, { observacion: 'Prueba funcional realizada', esReparacionMantenimiento: false });
     fixture.destroy();
   });
 
@@ -39,7 +37,6 @@ describe('OperacionBodegaDialogComponent', () => {
     component.motivoFormal = 'Obsolescencia';
     component.numeroResolucion = 'RES-2026-10';
     component.fechaResolucion = '2026-11-02';
-    component.destino = 'Reciclaje';
     component.observacion = 'No hay repuestos';
 
     component.continuar(true);
@@ -47,12 +44,12 @@ describe('OperacionBodegaDialogComponent', () => {
 
     expect(api.operar).toHaveBeenCalledWith('baja', 7, {
       motivoFormal: 'Obsolescencia', numeroResolucion: 'RES-2026-10', fechaResolucion: '2026-11-02',
-      destino: 'Reciclaje', observacion: 'No hay repuestos',
+      observacion: 'No hay repuestos',
     });
     fixture.destroy();
   });
 
-  it('revisa la devolución y confirma el cierre de la asignación antes de guardar', () => {
+  it('registra el ingreso y cierra la asignación vigente del activo seleccionado', () => {
     const fixture = TestBed.createComponent(OperacionBodegaDialogComponent);
     fixture.componentRef.setInput('tipo', 'ingreso');
     fixture.componentRef.setInput('ubicaciones', [{ id: 1, nombre: 'Bodega DTI' }]);
@@ -69,16 +66,11 @@ describe('OperacionBodegaDialogComponent', () => {
     component.motivo = 'Falla reportada';
     component.observacion = 'Retiro desde oficina';
     component.continuar(true);
-    expect(component.confirmando).toBe(true);
-    fixture.detectChanges();
-
     expect(component.candidatoElegido?.funcionarioActual).toBe('Ana Pérez');
     expect(component.nombreBodegaDestino()).toBe('Bodega DTI');
-    expect(api.operar).not.toHaveBeenCalled();
-
-    component.confirmar();
+    expect(component.confirmando).toBe(false);
     expect(api.operar).toHaveBeenCalledWith('ingreso', 9, {
-      idActivo: 9, idBodega: 1, motivo: 'Falla reportada', observacion: 'Retiro desde oficina',
+      idActivo: 9, idBodega: 1, motivo: '', observacion: 'Retiro desde oficina',
     });
     fixture.destroy();
   });
@@ -136,15 +128,16 @@ describe('OperacionBodegaDialogComponent', () => {
     fixture.componentRef.setInput('ubicaciones', [{ id: 1, nombre: 'Bodega DTI' }]); fixture.detectChanges();
     await new Promise(resolve => setTimeout(resolve, 300)); fixture.detectChanges();
     const component = fixture.componentInstance;
-    const input = fixture.nativeElement.querySelector('#asset-search-input') as HTMLInputElement;
-    expect(input.readOnly).toBe(true); expect(input.value).toBe('42');
-    expect(component.candidatoElegido?.idActivo).toBe(42); expect(fixture.nativeElement.textContent).toContain('Lenovo T14');
+    const input = fixture.nativeElement.querySelector('#asset-search-input') as HTMLInputElement | null;
+    expect(input).toBeNull();
+    expect(component.busquedaActivos).toBe('42');
+    expect(component.candidatoElegido?.idActivo).toBe(42);
     component.buscarCandidatos({ target: { value: 'otro activo' } } as unknown as Event);
     component.seleccionarCandidato({ ...seleccionado, idActivo: 99 } as CandidatoIngreso);
     expect(component.busquedaActivos).toBe('42'); expect(component.candidatoId).toBe(42);
     component.idBodega='1'; component.motivo='Falla'; component.observacion='No enciende';
-    component.continuar(true); expect(component.confirmando).toBe(true); component.confirmar();
-    expect(api.operar).toHaveBeenCalledWith('ingreso', 42, { idActivo: 42, idBodega: 1, motivo: 'Falla', observacion: 'No enciende' });
+    component.continuar(true); expect(component.confirmando).toBe(false);
+    expect(api.operar).toHaveBeenCalledWith('ingreso', 42, { idActivo: 42, idBodega: 1, motivo: '', observacion: 'No enciende' });
     fixture.destroy();
   });
 

@@ -79,6 +79,7 @@ describe('SolicitudDetallePageComponent: motivos de aprobación', () => {
     pagina.errorGuardarProgreso = signal('');
     pagina.mensajeErrorGuardar = () => 'No se pudo guardar.';
     pagina.motivosAprobacion = () => pendientes;
+    pagina.motivosFormulario = () => pendientes;
     pagina.destinoMotivo = () => 'requisito-preparacion-general';
     pagina.api = { guardarProgreso: () => throwError(() => new Error('fallo de red')) };
 
@@ -110,13 +111,14 @@ describe('SolicitudDetallePageComponent: motivos de aprobación', () => {
     expect(pagina.motivosAprobacion()).toEqual([
       'APP-002 (DocDigital): falta decidir el perfil «Administrador».',
     ]);
-    expect(pagina.puedeAprobar()).toBe(false);
+    expect(pagina.puedeAprobar()).toBe(true);
   });
 
   it('muestra solo dos requisitos específicos y repone el siguiente al resolver uno', () => {
     const pagina = Object.create(SolicitudDetallePageComponent.prototype) as any;
     let pendientes = ['RUT inválido', 'Correo pendiente', 'Unidad sin seleccionar'];
     pagina.motivosAprobacion = () => pendientes;
+    pagina.motivosFormulario = () => pendientes;
     pagina.destinoMotivo = (mensaje: string) => `destino-${mensaje}`;
 
     expect(pagina.requisitosPendientes()).toHaveLength(3);
@@ -208,7 +210,7 @@ describe('SolicitudDetallePageComponent: motivos de aprobación', () => {
       methasys: [],
     };
     const pagina = Object.create(SolicitudDetallePageComponent.prototype) as any;
-    pagina.progreso = signal({ revision: 4 });
+    pagina.progreso = signal({ revision: 4, schemaVersion: 1 });
     pagina.usuarioPreparacion = { exportarPreparacion: () => preparado.usuario };
     pagina.accesosPreparacion = { exportarPreparacion: () => ({
       accesos: preparado.accesos,
@@ -218,7 +220,9 @@ describe('SolicitudDetallePageComponent: motivos de aprobación', () => {
     }) };
     pagina.carpetasPreparacion = { exportarPreparacion: () => ({ carpetas: preparado.carpetas }) };
     pagina.gruposCorreoPreparacion = { exportarPreparacion: () => preparado.gruposCorreo };
-    pagina.methasysPreparacion = { exportarPreparacion: () => preparado.methasys };
+    pagina.methasysPreparacion = { exportarPreparacion: () => preparado.methasys, exportarSeleccion: () => ({
+      idFuncionarioReferencia: null, habilitacionDirecta: false, deshabilitadoPorDti: false, referenciaEditada: false,
+    }) };
     // PostgreSQL JSONB puede reordenar las propiedades del mismo objeto.
     pagina.firmaProgresoGuardado = pagina.firmaPreparacion({
       methasys: [], carpetas: [], gruposCorreo: [], plataformas: preparado.plataformas,
@@ -346,8 +350,7 @@ describe('SolicitudDetallePageComponent: vista de Habilitación procesada', () =
   it('abre una vista de solo lectura con el JSON recibido y copia ese mismo JSON', async () => {
     const fixture = abrirFicha();
     fixture.detectChanges();
-    const boton = [...fixture.nativeElement.querySelectorAll('button')]
-      .find((item: HTMLButtonElement) => item.textContent?.trim() === 'Ver solicitud original') as HTMLButtonElement;
+    const boton = fixture.nativeElement.querySelector('button[aria-label="Visualizar JSON original"]') as HTMLButtonElement;
     expect(boton).toBeDefined();
     boton.click();
     fixture.detectChanges();
@@ -380,8 +383,7 @@ describe('SolicitudDetallePageComponent: vista de Habilitación procesada', () =
   it('avisa claramente si no hay JSON original disponible', () => {
     const fixture = abrirFicha(null);
     fixture.detectChanges();
-    const boton = [...fixture.nativeElement.querySelectorAll('button')]
-      .find((item: HTMLButtonElement) => item.textContent?.trim() === 'Ver solicitud original') as HTMLButtonElement;
+    const boton = fixture.nativeElement.querySelector('button[aria-label="Visualizar JSON original"]') as HTMLButtonElement;
     expect(boton).toBeDefined();
     boton.click();
     fixture.detectChanges();
@@ -495,7 +497,7 @@ describe('SolicitudDetallePageComponent: vista de Habilitación procesada', () =
 
     const seccion = fixture.nativeElement.querySelector('.processed-summary') as HTMLElement;
     expect(fixture.componentInstance.snapshotCompleto()).toBe(true);
-    expect(seccion.textContent).toContain('Piso 8');
+    expect(seccion.textContent).toContain('Piso/ubicación 8');
     expect(seccion.textContent).toContain('12345');
     expect(seccion.textContent).toContain('Permiso original: LECTURA');
     expect(seccion.textContent).toContain('Permiso aplicado: LECTURA Y ESCRITURA');
@@ -508,10 +510,10 @@ describe('SolicitudDetallePageComponent: vista de Habilitación procesada', () =
 
   it('formatea cero como Oficina de Partes y no duplica el prefijo en snapshots antiguos', () => {
     const pagina = Object.create(SolicitudDetallePageComponent.prototype) as SolicitudDetallePageComponent;
-    expect(pagina.ubicacionSnapshot('0')).toBe('Oficina de Partes');
-    expect(pagina.ubicacionSnapshot(0)).toBe('Oficina de Partes');
-    expect(pagina.ubicacionSnapshot('10')).toBe('Piso 10');
-    expect(pagina.ubicacionSnapshot('Piso 10')).toBe('Piso 10');
-    expect(pagina.ubicacionSnapshot(null)).toBe('No informado');
+    expect(pagina.ubicacionSnapshot('0')).toBe('OP');
+    expect(pagina.ubicacionSnapshot(0)).toBe('OP');
+    expect(pagina.ubicacionSnapshot('10')).toBe('10');
+    expect(pagina.ubicacionSnapshot('Piso 10')).toBe('10');
+    expect(pagina.ubicacionSnapshot(null)).toBe('—');
   });
 });

@@ -50,11 +50,11 @@ describe('AsignacionDialogComponent', () => {
     fixture.destroy(); vi.useRealTimers();
   });
 
-  it('no envía la devolución si falta el motivo o el destino', () => {
+  it('no envía la devolución si falta el motivo', () => {
     const fixture = TestBed.createComponent(AsignacionDialogComponent);
     fixture.componentRef.setInput('modo', 'devolver');
     fixture.componentRef.setInput('asignacion', { idAsignacion: 40, idActivo: 12, tipoEquipo: 'Mouse', marca: 'Marca', modelo: 'M1', categoriaEquipo: 'Accesorio', funcionario: 'Ana' });
-    fixture.detectChanges(); fixture.componentInstance.confirmarDevolucion();
+    fixture.detectChanges(); fixture.componentInstance.guardarDevolucion();
     expect(api.devolver).not.toHaveBeenCalled();
     fixture.destroy();
   });
@@ -64,7 +64,7 @@ describe('AsignacionDialogComponent', () => {
     fixture.componentRef.setInput('modo', 'devolver');
     fixture.componentRef.setInput('asignacion', { idAsignacion: 40, idActivo: 12, tipoEquipo: 'Mouse', marca: 'Marca', modelo: 'M1', categoriaEquipo: 'Accesorio', funcionario: 'Ana' });
     fixture.detectChanges(); fixture.componentInstance.motivo = 'Cambio de dependencia'; fixture.componentInstance.destino = 'STOCK';
-    fixture.componentInstance.confirmarDevolucion(); fixture.componentInstance.guardarDevolucion();
+    fixture.componentInstance.guardarDevolucion();
     expect(api.devolver).toHaveBeenCalledWith(40, { motivo: 'Cambio de dependencia', destino: 'STOCK', observacion: 'Devolución a stock operativo desde RF-ACT-03.' });
     fixture.destroy();
   });
@@ -74,7 +74,7 @@ describe('AsignacionDialogComponent', () => {
     fixture.componentRef.setInput('modo', 'devolver');
     fixture.componentRef.setInput('asignacion', { idAsignacion: 40, idActivo: 12, tipoEquipo: 'Mouse', marca: 'Marca', modelo: 'M1', categoriaEquipo: 'Accesorio', funcionario: 'Ana' });
     fixture.detectChanges(); fixture.componentInstance.motivo = 'Falla reportada'; fixture.componentInstance.destino = 'BODEGA_DTI';
-    fixture.componentInstance.confirmarDevolucion(); fixture.componentInstance.guardarDevolucion(); fixture.detectChanges();
+    fixture.componentInstance.guardarDevolucion(); fixture.detectChanges();
     expect(fixture.componentInstance.delegandoBodega()).toBe(true);
     expect(api.devolver).not.toHaveBeenCalled();
     expect(bodegaApi.catalogos).toHaveBeenCalled();

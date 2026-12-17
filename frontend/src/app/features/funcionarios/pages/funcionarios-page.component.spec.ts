@@ -21,9 +21,9 @@ describe('FuncionariosPageComponent: presentación de piso', () => {
     const fixture = TestBed.createComponent(FuncionariosPageComponent);
     fixture.detectChanges();
     const componente = fixture.componentInstance;
-    expect(componente.ubicacionVisible('0')).toBe('Oficina de Partes');
-    expect(componente.ubicacionVisible('3')).toBe('Piso 3');
-    expect(componente.ubicacionVisible('Piso 10')).toBe('Piso 10');
+    expect(componente.ubicacionVisible('0')).toBe('OP');
+    expect(componente.ubicacionVisible('3')).toBe('3');
+    expect(componente.ubicacionVisible('Piso 10')).toBe('10');
     expect(componente.ubicacionVisible(null)).toBe('—');
     fixture.destroy();
   });
@@ -42,7 +42,7 @@ describe('FuncionariosPageComponent: presentación de piso', () => {
     expect(input.value).toBe('');
     expect(categoria.value).toBe('');
     expect(fixture.nativeElement.querySelectorAll('.unit-select').length).toBe(1);
-    expect(fixture.nativeElement.querySelector('.filter-card-heading button')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.search-label-heading button')).toBeNull();
 
     componente.seleccionarCategoria('DIVISIONES');
     fixture.detectChanges();
@@ -50,9 +50,9 @@ describe('FuncionariosPageComponent: presentación de piso', () => {
     input.value = 'Andrea';
     input.dispatchEvent(new Event('input'));
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('.filter-card-heading button')?.textContent.trim()).toBe('Limpiar filtros');
+    expect(fixture.nativeElement.querySelector('.search-label-heading button')?.textContent.trim()).toBe('Limpiar filtros');
 
-    (fixture.nativeElement.querySelector('.filter-card-heading button') as HTMLButtonElement).click();
+    (fixture.nativeElement.querySelector('.search-label-heading button') as HTMLButtonElement).click();
     fixture.detectChanges();
     expect(input.value).toBe('');
     expect(categoria.value).toBe('');
@@ -60,20 +60,20 @@ describe('FuncionariosPageComponent: presentación de piso', () => {
     expect(componente.unidadSeleccionada()).toBeNull();
     expect(componente.niveles()).toEqual([]);
     expect(fixture.nativeElement.querySelectorAll('.unit-select').length).toBe(1);
-    expect(fixture.nativeElement.querySelector('.filter-card-heading button')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.search-label-heading button')).toBeNull();
     expect(fixture.nativeElement.querySelector('.active-filter')).toBeNull();
     expect(buscar.mock.calls.at(-1)?.[0]).toMatchObject({ q: '', unidadId: null, page: 0 });
     fixture.destroy();
   });
 
-  it('oculta por completo el acceso a solicitudes para Practicante', () => {
+  it('mantiene disponible el directorio para el rol Practicante', () => {
     const fixture = TestBed.createComponent(FuncionariosPageComponent);
     const auth = TestBed.inject(AuthService) as unknown as { usuario: ReturnType<typeof signal> };
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('.requests-link')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('main.directory')).not.toBeNull();
     auth.usuario.set({ rol: 'Practicante' });
     fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('.requests-link')).toBeNull();
+    expect(fixture.nativeElement.querySelector('main.directory')).not.toBeNull();
     fixture.destroy();
   });
 
@@ -88,7 +88,7 @@ describe('FuncionariosPageComponent: presentación de piso', () => {
     const buscar = vi.spyOn(api, 'buscarFuncionarios');
     fixture.detectChanges();
     const componente = fixture.componentInstance;
-    expect(fixture.nativeElement.querySelector('.directory-filter-card h2').textContent.trim()).toBe('Filtros y búsqueda');
+    expect(fixture.nativeElement.querySelector('.directory-filter-card').getAttribute('aria-label')).toBe('Filtros del directorio');
     const initialControls = fixture.nativeElement.querySelector('.filter-controls').children as HTMLCollection;
     expect(Array.from(initialControls).map((item) => item.className)).toEqual([
       'search-field', 'unit-select category-field', 'unit-slot-placeholder', 'unit-slot-placeholder',
@@ -163,7 +163,7 @@ describe('FuncionariosPageComponent: presentación de piso', () => {
     fixture.detectChanges();
     const labelNodes = fixture.nativeElement.querySelectorAll('.filter-controls>label>span:first-child') as NodeListOf<Element>;
     const labels = Array.from(labelNodes).map((item) => item.textContent?.trim());
-    expect(labels).toEqual(['Buscar funcionario', 'Categoría organizacional', 'Nivel dependiente 1']);
+    expect(labels).toEqual(['Buscar funcionarioLimpiar filtros', 'Categoría organizacional', 'Nivel dependiente 1']);
     expect(componente.unidadSeleccionada()?.idUnidad).toBe(45);
     expect(buscar.mock.calls.at(-1)?.[0].unidadId).toBe(45);
 

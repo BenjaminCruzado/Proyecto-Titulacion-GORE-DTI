@@ -56,7 +56,7 @@ describe('SolicitudDeshabilitacionComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('Solicitante');
     expect(fixture.nativeElement.textContent).not.toContain('Fecha requerida');
     expect(fixture.nativeElement.textContent).not.toContain('Otras situaciones detectadas');
-    expect(fixture.nativeElement.textContent).toContain('Actualizada por Operador DTI');
+    expect(fixture.nativeElement.textContent).toContain('1 de 1 tareas completadas');
     expect(fixture.nativeElement.textContent).not.toContain('Identificación del funcionario');
     expect(fixture.nativeElement.textContent).not.toContain('Activos asignados que volverán al stock general');
     expect(fixture.nativeElement.textContent).not.toContain('Accesos institucionales que se deshabilitarán');
@@ -113,7 +113,7 @@ describe('SolicitudDeshabilitacionComponent', () => {
     expect(fixture.nativeElement.textContent).toContain('Deshabilitación ejecutada');
   });
 
-  it('presenta solo las operaciones automáticas que corresponden al confirmar', () => {
+  it('resume las operaciones que ejecuta y no atribuye acciones automáticas ajenas al flujo', () => {
     fixture.componentInstance.preview.set({ ...preview,
       correccionesPendientes: [{ idCorreccion: 4, idAsignacion: 8, idActivo: 10, idSolicitante: 3, motivo: 'Dato de inventario' }],
       subordinados: [{ idFuncionario: 9, rut: '99000007-7', nombre: 'Subordinado', cargo: 'Analista' }],
@@ -122,9 +122,11 @@ describe('SolicitudDeshabilitacionComponent', () => {
     fixture.detectChanges();
 
     const text = fixture.nativeElement.textContent as string;
-    expect(text).toContain('Cancelar 1 correcciones pendientes');
-    expect(text).toContain('Eliminar 1 relaciones de jefatura');
-    expect(text).not.toContain('Devolver 0 activos');
+    expect(text).toContain('Se revocarán 0 accesos y permisos.');
+    expect(text).toContain('Se devolverán 0 activos al stock general.');
+    expect(text).toContain('El estado del funcionario pasará a Desactivado.');
+    expect(text).not.toContain('correcciones pendientes');
+    expect(text).not.toContain('relaciones de jefatura');
     expect(api.ejecutarDeshabilitacion).not.toHaveBeenCalled();
   });
 });

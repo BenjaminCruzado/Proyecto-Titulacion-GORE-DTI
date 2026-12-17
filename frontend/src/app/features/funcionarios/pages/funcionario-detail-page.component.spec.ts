@@ -67,10 +67,9 @@ describe('FuncionarioDetailPageComponent: lectura de accesos', () => {
     const root = fixture.nativeElement as HTMLElement;
     const texto = root.textContent ?? '';
 
-    expect(root.querySelectorAll('.read-group-card')).toHaveLength(6);
-    expect(root.textContent).toContain('Categoría personalizada');
-    expect(root.textContent).toContain('Sistema deshabilitado');
-    expect(root.querySelector('.disabled-chip')?.textContent?.trim()).toBe('Deshabilitado');
+    expect(root.querySelectorAll('.read-group-card')).toHaveLength(5);
+    expect(root.textContent).toContain('Accesos generales');
+    expect(root.textContent).toContain('Carpetas compartidas en Drive');
     const tarjetas = Array.from(root.querySelectorAll('.read-group-card'));
     expect(tarjetas.find((card) => card.querySelector('h3')?.textContent?.includes('Methasys'))?.classList.contains('methasys-card')).toBe(false);
     expect(root.querySelector('.other-platforms-card')).not.toBeNull();
@@ -96,9 +95,9 @@ describe('FuncionarioDetailPageComponent: lectura de accesos', () => {
 describe('FuncionarioDetailPageComponent: presentación de ubicación', () => {
   it('muestra Oficina de Partes y evita duplicar el prefijo en datos históricos', () => {
     const componente = Object.create(FuncionarioDetailPageComponent.prototype) as FuncionarioDetailPageComponent;
-    expect(componente.ubicacionVisible('0')).toBe('Oficina de Partes');
-    expect(componente.ubicacionVisible('10')).toBe('Piso 10');
-    expect(componente.ubicacionVisible('Piso 10')).toBe('Piso 10');
+    expect(componente.ubicacionVisible('0')).toBe('OP');
+    expect(componente.ubicacionVisible('10')).toBe('10');
+    expect(componente.ubicacionVisible('Piso 10')).toBe('10');
     expect(componente.ubicacionVisible(null)).toBe('—');
   });
 
@@ -229,7 +228,7 @@ describe('FuncionarioDetailPageComponent: edición de permisos de carpeta', () =
       permisoCarpeta: null, esCarpetaCompartida: true };
     const componente = componenteConCatalogo([carpeta]);
     expect(componente.mostrarSelectorPermiso(carpeta)).toBe(false);
-    expect(componente.permisoCarpetaBorrador(carpeta)).toBe('LECTURA');
+    expect(componente.permisoCarpetaBorrador(carpeta)).toBe('');
 
     componente.cambiarEstado(carpeta, { target: { checked: true } } as unknown as Event);
 
@@ -246,7 +245,7 @@ describe('FuncionarioDetailPageComponent: edición de permisos de carpeta', () =
     const componente = componenteConCatalogo([carpeta]);
 
     expect(componente.esCarpetaEditable(carpeta)).toBe(true);
-    expect(componente.permisoCarpetaBorrador(carpeta)).toBe('LECTURA');
+    expect(componente.permisoCarpetaBorrador(carpeta)).toBe('');
     componente.cambiarEstado(carpeta, { target: { checked: true } } as unknown as Event);
 
     expect(componente.mostrarSelectorPermiso(carpeta)).toBe(true);
@@ -279,9 +278,12 @@ describe('FuncionarioDetailPageComponent: edición de permisos de carpeta', () =
     const componente = componenteConCatalogo([carpeta]);
     componente.cambiarEstado(carpeta, { target: { checked: false } } as unknown as Event);
     componente.cambiarEstado(carpeta, { target: { checked: true } } as unknown as Event);
-    expect(componente.permisoCarpetaBorrador(carpeta)).toBe('LECTURA Y ESCRITURA');
+    expect(componente.permisoCarpetaBorrador(carpeta)).toBe('LECTURA');
     expect(componente.cambiosPendientes()).toEqual([]);
-    expect(componente.cambiosPermisosCarpetaPendientes()).toEqual([]);
+    expect(componente.cambiosPermisosCarpetaPendientes()).toEqual([{
+      idAcceso: 815, idSistema: 12, nombreSistema: 'Archivo',
+      permisoAnterior: 'LECTURA Y ESCRITURA', permisoNuevo: 'LECTURA',
+    }]);
   });
 
   it('bloquea permiso inválido y en lectura muestra solamente carpetas habilitadas', () => {

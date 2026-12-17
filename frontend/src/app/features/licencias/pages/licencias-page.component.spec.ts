@@ -99,12 +99,12 @@ describe('LicenciasPageComponent',()=>{
     page.abrirAltaProveedor();page.form.rutProveedor=' 22.222.222-2 ';page.form.razonSocial=' Proveedor Nuevo ';page.form.correoContacto=' contacto@example.cl ';
     page.confirmarAltaProveedor();expect(page.form.crearProveedor).toBe(true);expect(page.proveedorSeleccionado()).toContain('Proveedor Nuevo');
     expect(page.formValido()).toBe(true);page.enviarFormulario();
-    expect(api['crear']).toHaveBeenCalledWith(expect.objectContaining({proveedorNuevo:{rut:'22.222.222-2',razonSocial:'Proveedor Nuevo',correoContacto:'contacto@example.cl'},nombreSoftware:'Suite de prueba'}));
+    expect(api['crear']).toHaveBeenCalledWith(expect.objectContaining({proveedorNuevo:{rut:'22222222-2',razonSocial:'Proveedor Nuevo',correoContacto:'contacto@example.cl'},nombreSoftware:'Suite de prueba'}));
     expect(page.formularioAbierto()).toBe(false);fixture.destroy();
   });
   it('no confirma proveedor nuevo si faltan RUT o razón social',()=>{
     const fixture=TestBed.createComponent(LicenciasPageComponent);fixture.detectChanges();const page=fixture.componentInstance;
     page.abrirCrear();page.abrirAltaProveedor();page.form.rutProveedor='123';page.confirmarAltaProveedor();
-    expect(page.panelProveedorNuevo()).toBe(true);expect(page.form.crearProveedor).toBe(false);expect(page.errorProveedor()).toContain('RUT y la razón social');fixture.destroy();
+    expect(page.panelProveedorNuevo()).toBe(true);expect(page.form.crearProveedor).toBe(false);expect(page.errorProveedor()).toContain('Ingresa un RUT válido');fixture.destroy();
   });
 });

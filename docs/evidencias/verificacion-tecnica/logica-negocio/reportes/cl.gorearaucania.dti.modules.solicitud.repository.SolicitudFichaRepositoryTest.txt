@@ -1,0 +1,4 @@
+-------------------------------------------------------------------------------
+Test set: cl.gorearaucania.dti.modules.solicitud.repository.SolicitudFichaRepositoryTest
+-------------------------------------------------------------------------------
+Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.023 s -- in cl.gorearaucania.dti.modules.solicitud.repository.SolicitudFichaRepositoryTest
