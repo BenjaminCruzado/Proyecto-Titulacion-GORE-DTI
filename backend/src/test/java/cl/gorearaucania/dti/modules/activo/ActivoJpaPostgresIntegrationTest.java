@@ -1,5 +1,6 @@
 package cl.gorearaucania.dti.modules.activo;
 
+import cl.gorearaucania.dti.GoreDtiApplication;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.doAnswer;
@@ -54,6 +55,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import org.springframework.test.context.ContextConfiguration;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -67,6 +69,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 
 @Testcontainers(disabledWithoutDocker = true)
 @DataJpaTest
+@ContextConfiguration(classes = GoreDtiApplication.class)
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
 @Import({ActivoJpaQuery.class, ActivoRepository.class, ActivoEquipamientoRepository.class, AsignacionRepository.class,
         BodegaRepository.class, CorreccionRepository.class, HistorialActivoRepository.class,
@@ -159,6 +162,37 @@ class ActivoJpaPostgresIntegrationTest {
         assertEquals(4, historialJpa.findAll().stream()
                 .filter(event -> event.getActivo().getId().equals(asset)).count());
         assertFalse(correcciones.tienePendiente(assignment));
+    }
+
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    void rnf02AssignmentAuditStoresOperationAffectedAssetTimestampAndResponsible() {
+        Fixture fixture = createFixture(false);
+        authenticateAs(fixture.actor());
+        try {
+            asignacionService.asignar(fixture.recipient(), new CrearAsignacionRequest(fixture.asset()));
+
+            List<AuditEvent> events = jdbc.query("""
+                    SELECT id_activo, id_funcionario, id_funcionario_ti_registro,
+                           tipo_movimiento::text, fecha_movimiento
+                    FROM public.historial_activo
+                    WHERE id_activo=? AND tipo_movimiento='Asignacion'::public.activo_tipo_movimiento
+                    ORDER BY fecha_movimiento DESC, id_historial_activo DESC
+                    """, (rs, row) -> new AuditEvent(rs.getInt("id_activo"),
+                    (Integer) rs.getObject("id_funcionario"), rs.getInt("id_funcionario_ti_registro"),
+                    rs.getString("tipo_movimiento"), rs.getObject("fecha_movimiento", java.time.OffsetDateTime.class)),
+                    fixture.asset());
+
+            assertEquals(1, events.size(), "La asignación debe generar un evento de historial");
+            AuditEvent event = events.getFirst();
+            assertEquals(fixture.asset(), event.affectedAsset());
+            assertEquals(fixture.recipient(), event.relatedEmployee());
+            assertEquals(fixture.actor(), event.responsible());
+            assertEquals("Asignacion", event.operation());
+            assertNotNull(event.timestamp(), "La fecha y hora deben generarse automáticamente");
+        } finally {
+            SecurityContextHolder.clearContext();
+        }
     }
 
     @Test
@@ -436,6 +470,8 @@ class ActivoJpaPostgresIntegrationTest {
     private record Fixture(int actor, int recipient, int otherRecipient, int asset,
                            int warehouseA, int warehouseB, int warehouseC) {}
     private record TransferHistory(int idWarehouse, String observation) {}
+    private record AuditEvent(int affectedAsset, Integer relatedEmployee, int responsible,
+                              String operation, java.time.OffsetDateTime timestamp) {}
 
     private int createEmployee() {
         int unit = jdbc.queryForObject("""

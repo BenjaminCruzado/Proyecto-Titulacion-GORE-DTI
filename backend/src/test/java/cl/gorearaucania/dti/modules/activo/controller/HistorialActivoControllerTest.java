@@ -2,6 +2,8 @@ package cl.gorearaucania.dti.modules.activo.controller;
 
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -44,5 +46,13 @@ class HistorialActivoControllerTest {
         when(service.historial(6, "tecnicas", 0, 20)).thenReturn(new PaginaDto<>(List.of(), 0, 20, 0, 0));
         mvc.perform(get("/api/activos/6/historial").param("clase", "tecnicas"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.totalElementos").value(0));
+    }
+
+    @Test
+    void historialNoExponeOperacionesHttpDeEdicionNiEliminacion() throws Exception {
+        mvc.perform(put("/api/activos/6/historial"))
+                .andExpect(status().isMethodNotAllowed());
+        mvc.perform(delete("/api/activos/6/historial"))
+                .andExpect(status().isMethodNotAllowed());
     }
 }

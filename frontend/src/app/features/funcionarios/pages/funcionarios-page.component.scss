@@ -40,7 +40,7 @@ h3{margin:1rem 0 .25rem;color:#263b59;font-size:.92rem;font-weight:650}
 .active-filter{margin-left:auto;padding:.35rem .7rem;border:1px solid #d3e1ff;border-radius:999px;background:#eff4ff;color:#1748a8;font-weight:650;white-space:nowrap}
 .status{padding:.8rem 0;color:#475467}.error{color:var(--civic-error)}
 .table-wrap{overflow-x:auto;margin-top:1rem;border:1px solid #e7edf5;border-radius:.6rem}
-table{width:100%;min-width:0;table-layout:fixed;border-collapse:collapse;text-align:left}
+table{width:100%;min-width:1050px;table-layout:fixed;border-collapse:collapse;text-align:left}
 th,td{padding:.55rem .5rem;border-bottom:1px solid #e9eef6;vertical-align:middle}
 th{background:#f7f9fd;color:#596b83;font-size:.72rem;font-weight:700;letter-spacing:.045em;text-transform:uppercase;white-space:nowrap}
 .code-header{display:inline-block;white-space:nowrap;line-height:1.1}
@@ -50,7 +50,7 @@ td{color:#33445d;font-size:.84rem;overflow:hidden;text-overflow:ellipsis;white-s
 .employee-row:focus-visible{outline:2px solid #2563eb;outline-offset:-2px}
 .employee-row td{user-select:text}
 td.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-td.unit-cell{white-space:nowrap}
+td.unit-cell{overflow:visible;overflow-wrap:anywhere;text-overflow:clip;white-space:normal}
 td.code-cell,td.floor-cell{white-space:nowrap}
 td a{color:#111827;font-weight:400;text-decoration:none}
 .pagination{display:flex;align-items:center;justify-content:center;gap:1rem;margin-top:1rem;color:#596b83;font-size:.82rem}

@@ -51,12 +51,12 @@
 .correction-count { display: inline-grid; min-width: 1.35rem; height: 1.35rem; margin-left: auto; place-items: center; border-radius: 999px; background: #fee2e2; color: #991b1b; font-size: .72rem; font-weight: 750; }
 .request-count { display: inline-grid; min-width: 1.35rem; height: 1.35rem; margin-left: auto; padding: 0 .2rem; place-items: center; border-radius: 999px; background: #fee2e2; color: #b91c1c; font-size: .72rem; font-weight: 750; }
 .request-count-pending { border: none; background: #fef3c7; color: #b45309; }
-.main-content { grid-area: content; min-width: 0; min-height: 0; overflow-x: auto; overflow-y: scroll; overscroll-behavior: contain; scroll-behavior: smooth; }
+.main-content { grid-area: content; min-width: 0; min-height: 0; overflow-x: hidden; overflow-y: scroll; overscroll-behavior: contain; scroll-behavior: smooth; }
 
 a:focus-visible, button:focus-visible { outline: 3px solid #83aaff; outline-offset: 3px; }
 
 @media (max-width: 1050px) {
-  .app-shell { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); grid-template-areas: "topbar" "sidebar" "content"; }
+  .app-shell { height: auto; min-height: 100dvh; overflow: visible; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto; grid-template-areas: "topbar" "sidebar" "content"; }
   .topbar { min-height: 4rem; padding: .5rem .75rem; gap: .35rem; }
   .brand-mark, .brand small, .account-avatar { display: none; }
   .brand strong { max-width: 32vw; font-size: .74rem; }
@@ -68,4 +68,12 @@ a:focus-visible, button:focus-visible { outline: 3px solid #83aaff; outline-offs
   .navigation-label { display: none; }
   .primary-navigation { display: flex; gap: .35rem; overflow-x: auto; }
   .primary-navigation a { flex: 0 0 auto; min-height: 2.6rem; padding: .55rem .65rem; font-size: .78rem; }
+  .main-content { min-height: 0; overflow: visible; }
+}
+
+@media (max-width: 560px) {
+  .topbar { flex-wrap: wrap; }
+  .brand strong { max-width: calc(100vw - 12rem); }
+  .account-details strong { max-width: 6.5rem; }
+  .logout-button > span:last-child { display: none; }
 }

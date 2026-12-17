@@ -1,0 +1,453 @@
+[INFO] Scanning for projects...
+[INFO] Loaded 24906 auto-discovered prefixes for remote repository central (prefixes-central.txt)
+[INFO] 
+[INFO] -------------------< cl.gorearaucania:gore-dti-api >--------------------
+[INFO] Building gore-dti-api 0.0.1-SNAPSHOT
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] Loaded 64 auto-discovered prefixes for remote repository apache.snapshots (prefixes-apache.snapshots.txt)
+[INFO] Loaded 24906 auto-discovered prefixes for remote repository maven-central (prefixes-maven-central.txt)
+[WARNING] Could not transfer metadata /.meta/prefixes.txt from/to flyway-community-db-support (https://maven.pkg.github.com/flyway/flyway-community-db-support): HTTP Status: 401
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ gore-dti-api ---
+[INFO] Copying 2 resources from src\main\resources to target\classes
+[INFO] Copying 61 resources from src\main\resources to target\classes
+[INFO] 
+[INFO] --- compiler:3.14.1:compile (default-compile) @ gore-dti-api ---
+[INFO] Recompiling the module because of changed source code.
+[INFO] Compiling 262 source files with javac [debug parameters release 21] to target\classes
+[INFO] /C:/Users/jared/OneDrive/Documents/Proyecto-Titulacion-GORE-DTI/backend/src/main/java/cl/gorearaucania/dti/modules/contrato/service/ExpedienteAnalysisService.java: Some input files use or override a deprecated API.
+[INFO] /C:/Users/jared/OneDrive/Documents/Proyecto-Titulacion-GORE-DTI/backend/src/main/java/cl/gorearaucania/dti/modules/contrato/service/ExpedienteAnalysisService.java: Recompile with -Xlint:deprecation for details.
+[INFO] /C:/Users/jared/OneDrive/Documents/Proyecto-Titulacion-GORE-DTI/backend/src/main/java/cl/gorearaucania/dti/common/persistence/JpaQueryExecutor.java: Some input files use unchecked or unsafe operations.
+[INFO] /C:/Users/jared/OneDrive/Documents/Proyecto-Titulacion-GORE-DTI/backend/src/main/java/cl/gorearaucania/dti/common/persistence/JpaQueryExecutor.java: Recompile with -Xlint:unchecked for details.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ gore-dti-api ---
+[INFO] skip non existing resourceDirectory C:\Users\jared\OneDrive\Documents\Proyecto-Titulacion-GORE-DTI\backend\src\test\resources
+[INFO] 
+[INFO] --- compiler:3.14.1:testCompile (default-testCompile) @ gore-dti-api ---
+[INFO] Recompiling the module because of changed dependency.
+[INFO] Compiling 109 source files with javac [debug parameters release 21] to target\test-classes
+[INFO] /C:/Users/jared/OneDrive/Documents/Proyecto-Titulacion-GORE-DTI/backend/src/test/java/cl/gorearaucania/dti/modules/activo/service/AsignacionServiceTest.java: Some input files use or override a deprecated API.
+[INFO] /C:/Users/jared/OneDrive/Documents/Proyecto-Titulacion-GORE-DTI/backend/src/test/java/cl/gorearaucania/dti/modules/activo/service/AsignacionServiceTest.java: Recompile with -Xlint:deprecation for details.
+[INFO] /C:/Users/jared/OneDrive/Documents/Proyecto-Titulacion-GORE-DTI/backend/src/test/java/cl/gorearaucania/dti/modules/acceso/repository/AccesoRepositoryTest.java: Some input files use unchecked or unsafe operations.
+[INFO] /C:/Users/jared/OneDrive/Documents/Proyecto-Titulacion-GORE-DTI/backend/src/test/java/cl/gorearaucania/dti/modules/acceso/repository/AccesoRepositoryTest.java: Recompile with -Xlint:unchecked for details.
+[INFO] 
+[INFO] --- surefire:3.5.6:test (default-test) @ gore-dti-api ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+[INFO] 
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+23:10:58.068 [main] INFO org.testcontainers.DockerClientFactory -- Testcontainers version: 2.0.5
+23:10:58.597 [main] INFO org.testcontainers.dockerclient.DockerClientProviderStrategy -- Loaded org.testcontainers.dockerclient.NpipeSocketClientProviderStrategy from ~/.testcontainers.properties, will try it first
+23:10:59.387 [main] INFO org.testcontainers.dockerclient.DockerClientProviderStrategy -- Found Docker environment with local Npipe socket (npipe:////./pipe/docker_engine)
+23:10:59.389 [main] INFO org.testcontainers.DockerClientFactory -- Docker host IP address is localhost
+23:10:59.418 [main] INFO org.testcontainers.DockerClientFactory -- Connected to docker: 
+  Server Version: 29.9.2
+  API Version: 1.56
+  Operating System: Docker Desktop
+  Total Memory: 7591 MB
+  Labels: 
+    com.docker.desktop.address=npipe://\\.\pipe\docker_cli
+23:10:59.446 [main] INFO org.testcontainers.images.PullPolicy -- Image pull policy will be performed by: DefaultPullPolicy()
+23:10:59.449 [main] INFO org.testcontainers.utility.ImageNameSubstitutor -- Image name substitution will be performed by: DefaultImageNameSubstitutor (composite of 'ConfigurationFileImageNameSubstitutor' and 'PrefixingImageNameSubstitutor')
+23:10:59.562 [main] INFO tc.testcontainers/ryuk:0.14.0 -- Creating container for image: testcontainers/ryuk:0.14.0
+23:10:59.711 [main] INFO org.testcontainers.utility.RegistryAuthLocator -- Credential helper/store (docker-credential-desktop) does not have credentials for https://index.docker.io/v1/
+23:10:59.971 [main] INFO tc.testcontainers/ryuk:0.14.0 -- Container testcontainers/ryuk:0.14.0 is starting: a8ffee2399d4dea327959aaa7b36a44e5a7cc0c919f25e58e9612419459343af
+23:11:00.541 [main] INFO tc.testcontainers/ryuk:0.14.0 -- Container testcontainers/ryuk:0.14.0 started in PT0.9782202S
+23:11:00.557 [main] INFO org.testcontainers.utility.RyukResourceReaper -- Ryuk started - will monitor and terminate Testcontainers containers on JVM exit
+23:11:00.557 [main] INFO org.testcontainers.DockerClientFactory -- Checking the system...
+23:11:00.558 [main] INFO org.testcontainers.DockerClientFactory -- ✔︎ Docker server version should be at least 1.6.0
+[INFO] Running cl.gorearaucania.dti.modules.licencia.LicenciaPostgresIntegrationTest
+23:11:00.582 [main] INFO tc.postgres:16-alpine -- Creating container for image: postgres:16-alpine
+23:11:00.684 [main] INFO tc.postgres:16-alpine -- Container postgres:16-alpine is starting: 5798fac258c0458093f3cca191575b92b1f3adb94357d7f9a2de1c88e668e8d5
+23:11:02.715 [main] INFO tc.postgres:16-alpine -- Container postgres:16-alpine started in PT2.1328814S
+23:11:02.715 [main] INFO tc.postgres:16-alpine -- Container is started (JDBC URL: jdbc:postgresql://localhost:55266/test?loggerLevel=OFF)
+23:11:02.922 [main] INFO org.springframework.test.context.support.AnnotationConfigContextLoaderUtils -- Could not detect default configuration classes for test class [cl.gorearaucania.dti.modules.licencia.LicenciaPostgresIntegrationTest]: LicenciaPostgresIntegrationTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+23:11:03.274 [main] INFO org.springframework.boot.test.context.SpringBootTestContextBootstrapper -- Found @SpringBootConfiguration cl.gorearaucania.dti.GoreDtiApplication for test class cl.gorearaucania.dti.modules.licencia.LicenciaPostgresIntegrationTest
+23:11:03.280 [main] INFO org.springframework.test.context.support.AnnotationConfigContextLoaderUtils -- Could not detect default configuration classes for test class [cl.gorearaucania.dti.modules.licencia.LicenciaPostgresIntegrationTest]: LicenciaPostgresIntegrationTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+23:11:03.324 [main] INFO org.springframework.boot.test.context.SpringBootTestContextBootstrapper -- Found @SpringBootConfiguration cl.gorearaucania.dti.GoreDtiApplication for test class cl.gorearaucania.dti.modules.licencia.LicenciaPostgresIntegrationTest
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v4.0.9)
+
+2026-12-16T23:11:04.112-03:00  INFO 39428 --- [gore-dti-api] [           main] .g.d.m.l.LicenciaPostgresIntegrationTest : Starting LicenciaPostgresIntegrationTest using Java 21.0.13.0.2 with PID 39428 (started by jared in C:\Users\jared\OneDrive\Documents\Proyecto-Titulacion-GORE-DTI\backend)
+2026-12-16T23:11:04.115-03:00  INFO 39428 --- [gore-dti-api] [           main] .g.d.m.l.LicenciaPostgresIntegrationTest : No active profile set, falling back to 1 default profile: "default"
+2026-12-16T23:11:05.242-03:00  INFO 39428 --- [gore-dti-api] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+2026-12-16T23:11:05.548-03:00  INFO 39428 --- [gore-dti-api] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 285 ms. Found 23 JPA repository interfaces.
+2026-12-16T23:11:07.082-03:00  INFO 39428 --- [gore-dti-api] [           main] org.flywaydb.core.FlywayExecutor         : Database: jdbc:postgresql://localhost:55266/test?loggerLevel=OFF (PostgreSQL 16.16)
+2026-12-16T23:11:07.234-03:00  INFO 39428 --- [gore-dti-api] [           main] o.f.c.i.s.JdbcTableSchemaHistory         : Schema history table "public"."flyway_schema_history" does not exist yet
+2026-12-16T23:11:07.242-03:00  INFO 39428 --- [gore-dti-api] [           main] o.f.core.internal.command.DbValidate     : Successfully validated 60 migrations (execution time 00:00.109s)
+2026-12-16T23:11:07.267-03:00  INFO 39428 --- [gore-dti-api] [           main] o.f.c.i.s.JdbcTableSchemaHistory         : Creating Schema History table "public"."flyway_schema_history" ...
+2026-12-16T23:11:07.372-03:00  INFO 39428 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Current version of schema "public": << Empty Schema >>
+2026-12-16T23:11:07.423-03:00  INFO 39428 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "1 - create gore dti schema"
+2026-12-16T23:11:07.711-03:00  INFO 39428 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "2 - enforce required histories"
+2026-12-16T23:11:07.770-03:00  INFO 39428 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "3 - modify asset and system catalog"
+2026-12-16T23:11:07.797-03:00  INFO 39428 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "4 - update unidad tipo nivel enum"
+2026-12-16T23:11:07.820-03:00  INFO 39428 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "5 - add unique funcionario sistema access"
+2026-12-16T23:11:07.844-03:00  INFO 39428 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "6 - add janis access fields and mail groups"
+2026-12-16T23:11:07.879-03:00  INFO 39428 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "7 - add solicitud preparacion json"
+2026-12-16T23:11:07.901-03:00  INFO 39428 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "8 - add specific processor model"
+2026-12-16T23:11:07.919-03:00  INFO 39428 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "9 - add stock exit asset movement"
+2026-12-16T23:11:07.937-03:00  INFO 39428 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "10 - add asset modification movement"
+2026-12-16T23:11:07.953-03:00  INFO 39428 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "11 - unique asset serial per brand"
+2026-12-16T23:11:07.975-03:00  INFO 39428 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "12 - link asset history to assignment"
+2026-12-16T23:11:08.001-03:00  INFO 39428 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "13 - create google drive credencial"
+2026-12-16T23:11:08.024-03:00  INFO 39428 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "14 - modulo3 registros y alertas"
+2026-12-16T23:11:08.079-03:00  INFO 39428 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "15 - rf con 01 expedientes analisis"
+2026-12-16T23:11:08.130-03:00  INFO 39428 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "16 - link expedientes to confirmed contracts"
+2026-12-16T23:11:08.156-03:00  INFO 39428 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "17 - rf con 01 analysis progress"
+2026-12-16T23:11:08.175-03:00  INFO 39428 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "18 - rf con 01 analysis partial status"
+2026-12-16T23:11:08.194-03:00  INFO 39428 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "19 - rf con 01 confirmed record changes"
+2026-12-16T23:11:08.222-03:00  INFO 39428 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "20 - rf con 01 process consolidation"
+2026-12-16T23:11:08.267-03:00  INFO 39428 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "21 - rf con 01 document tracking and review history"
+2026-12-16T23:11:08.303-03:00  INFO 39428 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "22 - rf con 01 extraction integrity"
+2026-12-16T23:11:08.341-03:00  INFO 39428 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "23 - rf con 01 drive snapshot integrity"
+2026-12-16T23:11:08.382-03:00  INFO 39428 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "24 - rf con 01 folder analysis context"
+2026-12-16T23:11:08.413-03:00  INFO 39428 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "25 - rf con 01 folder lock and registry snapshots"
+2026-12-16T23:11:08.422-03:00  INFO 39428 --- [gore-dti-api] [           main] o.f.c.i.s.DefaultSqlScriptExecutor       : DB: constraint "ck_contrato_tipo_relacion_origen" of relation "contrato" does not exist, skipping
+2026-12-16T23:11:08.468-03:00  INFO 39428 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "26 - rf con 01 analysis error history"
+2026-12-16T23:11:08.497-03:00  INFO 39428 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "27 - rf con 01 sequential document selection"
+2026-12-16T23:11:08.523-03:00  INFO 39428 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "28 - rf con 01 catalog exclusion reasons"
+2026-12-16T23:11:08.540-03:00  INFO 39428 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "29 - rf con 01 catalog manifest"
+2026-12-16T23:11:08.565-03:00  INFO 39428 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "30 - rf con 01 selection batches"
+2026-12-16T23:11:08.597-03:00  INFO 39428 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "31 - rf con 01 groq quota coordination"
+2026-12-16T23:11:08.631-03:00  INFO 39428 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "32 - add solicitud recibida state"
+2026-12-16T23:11:08.648-03:00  INFO 39428 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "33 - rename solicitud estado procesado to procesada"
+2026-12-16T23:11:08.663-03:00  INFO 39428 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "34 - make funcionario fecha ingreso optional"
+2026-12-16T23:11:08.678-03:00  INFO 39428 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "35 - create funcionario verification codes"
+2026-12-16T23:11:08.700-03:00  INFO 39428 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "36 - create disablement operational checklist"
+2026-12-16T23:11:08.735-03:00  INFO 39428 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "37 - add cancelled correction state"
+2026-12-16T23:11:08.749-03:00  INFO 39428 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "38 - make baja resolution fields optional"
+2026-12-16T23:11:08.765-03:00  INFO 39428 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "39 - centralize asset category by equipment type"
+2026-12-16T23:11:08.788-03:00  INFO 39428 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "40 - make type category a default"
+2026-12-16T23:11:08.809-03:00  INFO 39428 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "41 - restore default equipment categories"
+2026-12-16T23:11:08.827-03:00  INFO 39428 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "42 - remove repair history events"
+2026-12-16T23:11:08.865-03:00  INFO 39428 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "43 - add license soft deactivation"
+2026-12-16T23:11:08.881-03:00  INFO 39428 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "44 - add license reactivation event"
+2026-12-16T23:11:08.895-03:00  INFO 39428 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "45 - create support gmail oauth credential"
+2026-12-16T23:11:08.912-03:00  INFO 39428 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "46 - support ticket email ingestion"
+2026-12-16T23:11:08.958-03:00  INFO 39428 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "47 - persist original support email sent at"
+2026-12-16T23:11:08.984-03:00  INFO 39428 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "48 - support ticket management"
+2026-12-16T23:11:09.018-03:00  INFO 39428 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "49 - support communication mode history notifications"
+2026-12-16T23:11:09.057-03:00  INFO 39428 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "50 - support ticket communication channels"
+2026-12-16T23:11:09.108-03:00  INFO 39428 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "51 - support historical notification chronology"
+2026-12-16T23:11:09.133-03:00  INFO 39428 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "52 - support ticket multicriteria search"
+2026-12-16T23:11:09.156-03:00  INFO 39428 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "53 - support gmail label sync"
+2026-12-16T23:11:09.197-03:00  INFO 39428 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "54 - support manual review ticket creation and discard"
+2026-12-16T23:11:09.215-03:00  INFO 39428 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "55 - support ticket assignment resolution attribution"
+2026-12-16T23:11:09.246-03:00  INFO 39428 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "56 - support explicit email discard decisions"
+2026-12-16T23:11:09.262-03:00  INFO 39428 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "57 - reconcile existing support gmail thread labels"
+2026-12-16T23:11:09.265-03:00  INFO 39428 --- [gore-dti-api] [           main] o.f.c.i.s.DefaultSqlScriptExecutor       : +-----------------------+
+| pg_advisory_xact_lock |
++-----------------------+
+|                       |
++-----------------------+
+
+2026-12-16T23:11:09.278-03:00  INFO 39428 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "58 - support sla alerts and audit"
+2026-12-16T23:11:09.307-03:00  INFO 39428 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "59 - ficha induccion many to many categories"
+2026-12-16T23:11:09.337-03:00  INFO 39428 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "60 - add contract registration timestamp"
+2026-12-16T23:11:09.359-03:00  INFO 39428 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Successfully applied 60 migrations to schema "public", now at version v60 (execution time 00:01.161s)
+2026-12-16T23:11:09.572-03:00  INFO 39428 --- [gore-dti-api] [           main] org.hibernate.orm.jpa                    : HHH008540: Processing PersistenceUnitInfo [name: default]
+2026-12-16T23:11:09.705-03:00  INFO 39428 --- [gore-dti-api] [           main] org.hibernate.orm.core                   : HHH000001: Hibernate ORM core version 7.2.25.Final
+2026-12-16T23:11:10.609-03:00  INFO 39428 --- [gore-dti-api] [           main] o.s.o.j.p.SpringPersistenceUnitInfo      : No LoadTimeWeaver setup: ignoring JPA class transformer
+2026-12-16T23:11:10.670-03:00  INFO 39428 --- [gore-dti-api] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Starting...
+2026-12-16T23:11:10.702-03:00  INFO 39428 --- [gore-dti-api] [           main] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Added connection org.postgresql.jdbc.PgConnection@797ca322
+2026-12-16T23:11:10.704-03:00  INFO 39428 --- [gore-dti-api] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Start completed.
+2026-12-16T23:11:10.817-03:00  INFO 39428 --- [gore-dti-api] [           main] org.hibernate.orm.connections.pooling    : HHH10001005: Database info:
+	Database JDBC URL [jdbc:postgresql://localhost:55266/test?loggerLevel=OFF]
+	Database driver: PostgreSQL JDBC Driver
+	Database dialect: PostgreSQLDialect
+	Database version: 16.16
+	Default catalog/schema: test/public
+	Autocommit mode: undefined/unknown
+	Isolation level: READ_COMMITTED [default READ_COMMITTED]
+	JDBC fetch size: none
+	Pool: DataSourceConnectionProvider
+	Minimum pool size: undefined/unknown
+	Maximum pool size: undefined/unknown
+2026-12-16T23:11:12.696-03:00  INFO 39428 --- [gore-dti-api] [           main] org.hibernate.orm.core                   : HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
+2026-12-16T23:11:12.707-03:00  INFO 39428 --- [gore-dti-api] [           main] j.LocalContainerEntityManagerFactoryBean : Initialized JPA EntityManagerFactory for persistence unit 'default'
+2026-12-16T23:11:12.857-03:00  INFO 39428 --- [gore-dti-api] [           main] o.s.d.j.r.query.QueryEnhancerFactories   : Hibernate is in classpath; If applicable, HQL parser will be used.
+2026-12-16T23:11:15.567-03:00  INFO 39428 --- [gore-dti-api] [           main] .g.d.m.l.LicenciaPostgresIntegrationTest : Started LicenciaPostgresIntegrationTest in 12.095 seconds (process running for 18.804)
+Mockito is currently self-attaching to enable the inline-mock-maker. This will no longer work in future releases of the JDK. Please add Mockito as an agent to your build as described in Mockito's documentation: https://javadoc.io/doc/org.mockito/mockito-core/latest/org.mockito/org/mockito/Mockito.html#0.3
+WARNING: A Java agent has been loaded dynamically (C:\Users\jared\.m2\repository\net\bytebuddy\byte-buddy-agent\1.17.8\byte-buddy-agent-1.17.8.jar)
+WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
+WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
+WARNING: Dynamic loading of agents will be disallowed by default in a future release
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+Hibernate: select count(*) from public.proveedor ple1_0 where ple1_0.id_proveedor=?
+Hibernate: insert into public.licencia_suscripcion (activa,cantidad_total,dias_alerta_previa,estado_vigencia,fecha_inicio,fecha_vencimiento,nombre_software,id_proveedor,tipo_licencia) values (?,?,?,?,?,?,?,?,?)
+Hibernate: insert into public.historial_licencia (detalle_observacion,id_funcionario_ti_registro,id_licencia,tipo_evento) values (?,?,?,?)
+Hibernate: WITH base AS (
+    SELECT l.id_licencia,l.nombre_software,l.tipo_licencia,l.cantidad_total,
+           l.fecha_inicio,l.fecha_vencimiento,l.dias_alerta_previa,l.activa,
+           p.id_proveedor,p.rut_proveedor,p.razon_social,p.contacto_email,
+           l.fecha_vencimiento - CAST(? AS date) AS dias_restantes
+    FROM public.licencia_suscripcion l
+    JOIN public.proveedor p ON p.id_proveedor=l.id_proveedor
+), calculadas AS (
+    SELECT base.*,
+           CASE WHEN dias_restantes < 0 THEN 'Vencida'
+                WHEN dias_restantes < 14 THEN 'Alerta <14'
+                WHEN dias_restantes <= dias_alerta_previa THEN 'Por Vencer'
+                ELSE 'Vigente' END AS estado_calculado
+    FROM base
+)
+ SELECT * FROM calculadas WHERE id_licencia=?
+Hibernate: select lse1_0.id_licencia,lse1_0.activa,lse1_0.cantidad_total,lse1_0.dias_alerta_previa,lse1_0.estado_vigencia,lse1_0.fecha_inicio,lse1_0.fecha_vencimiento,lse1_0.nombre_software,lse1_0.id_proveedor,lse1_0.tipo_licencia from public.licencia_suscripcion lse1_0 where lse1_0.id_licencia=? for no key update of lse1_0
+Hibernate: insert into public.historial_licencia (detalle_observacion,id_funcionario_ti_registro,id_licencia,tipo_evento) values (?,?,?,?)
+Hibernate: update public.licencia_suscripcion set activa=?,cantidad_total=?,dias_alerta_previa=?,estado_vigencia=?,fecha_inicio=?,fecha_vencimiento=?,nombre_software=?,id_proveedor=?,tipo_licencia=? where id_licencia=?
+Hibernate: select lse1_0.id_licencia,lse1_0.activa,lse1_0.cantidad_total,lse1_0.dias_alerta_previa,lse1_0.estado_vigencia,lse1_0.fecha_inicio,lse1_0.fecha_vencimiento,lse1_0.nombre_software,lse1_0.id_proveedor,lse1_0.tipo_licencia from public.licencia_suscripcion lse1_0 where lse1_0.id_licencia=? for no key update of lse1_0
+Hibernate: select count(*) from public.proveedor ple1_0 where ple1_0.id_proveedor=?
+Hibernate: insert into public.licencia_suscripcion (activa,cantidad_total,dias_alerta_previa,estado_vigencia,fecha_inicio,fecha_vencimiento,nombre_software,id_proveedor,tipo_licencia) values (?,?,?,?,?,?,?,?,?)
+Hibernate: insert into public.historial_licencia (detalle_observacion,id_funcionario_ti_registro,id_licencia,tipo_evento) values (?,?,?,?)
+Hibernate: WITH base AS (
+    SELECT l.id_licencia,l.nombre_software,l.tipo_licencia,l.cantidad_total,
+           l.fecha_inicio,l.fecha_vencimiento,l.dias_alerta_previa,l.activa,
+           p.id_proveedor,p.rut_proveedor,p.razon_social,p.contacto_email,
+           l.fecha_vencimiento - CAST(? AS date) AS dias_restantes
+    FROM public.licencia_suscripcion l
+    JOIN public.proveedor p ON p.id_proveedor=l.id_proveedor
+), calculadas AS (
+    SELECT base.*,
+           CASE WHEN dias_restantes < 0 THEN 'Vencida'
+                WHEN dias_restantes < 14 THEN 'Alerta <14'
+                WHEN dias_restantes <= dias_alerta_previa THEN 'Por Vencer'
+                ELSE 'Vigente' END AS estado_calculado
+    FROM base
+)
+ SELECT * FROM calculadas WHERE id_licencia=?
+Hibernate: select lse1_0.id_licencia,lse1_0.activa,lse1_0.cantidad_total,lse1_0.dias_alerta_previa,lse1_0.estado_vigencia,lse1_0.fecha_inicio,lse1_0.fecha_vencimiento,lse1_0.nombre_software,lse1_0.id_proveedor,lse1_0.tipo_licencia from public.licencia_suscripcion lse1_0 where lse1_0.id_licencia=? for no key update of lse1_0
+Hibernate: select lse1_0.id_licencia,lse1_0.activa,lse1_0.cantidad_total,lse1_0.dias_alerta_previa,lse1_0.estado_vigencia,lse1_0.fecha_inicio,lse1_0.fecha_vencimiento,lse1_0.nombre_software,lse1_0.id_proveedor,lse1_0.tipo_licencia from public.licencia_suscripcion lse1_0 where lse1_0.id_licencia=? for no key update of lse1_0
+Hibernate: select count(*) from public.proveedor ple1_0 where ple1_0.id_proveedor=?
+Hibernate: insert into public.licencia_suscripcion (activa,cantidad_total,dias_alerta_previa,estado_vigencia,fecha_inicio,fecha_vencimiento,nombre_software,id_proveedor,tipo_licencia) values (?,?,?,?,?,?,?,?,?)
+Hibernate: insert into public.historial_licencia (detalle_observacion,id_funcionario_ti_registro,id_licencia,tipo_evento) values (?,?,?,?)
+Hibernate: WITH base AS (
+    SELECT l.id_licencia,l.nombre_software,l.tipo_licencia,l.cantidad_total,
+           l.fecha_inicio,l.fecha_vencimiento,l.dias_alerta_previa,l.activa,
+           p.id_proveedor,p.rut_proveedor,p.razon_social,p.contacto_email,
+           l.fecha_vencimiento - CAST(? AS date) AS dias_restantes
+    FROM public.licencia_suscripcion l
+    JOIN public.proveedor p ON p.id_proveedor=l.id_proveedor
+), calculadas AS (
+    SELECT base.*,
+           CASE WHEN dias_restantes < 0 THEN 'Vencida'
+                WHEN dias_restantes < 14 THEN 'Alerta <14'
+                WHEN dias_restantes <= dias_alerta_previa THEN 'Por Vencer'
+                ELSE 'Vigente' END AS estado_calculado
+    FROM base
+)
+ SELECT * FROM calculadas WHERE id_licencia=?
+Hibernate: select lse1_0.id_licencia,lse1_0.activa,lse1_0.cantidad_total,lse1_0.dias_alerta_previa,lse1_0.estado_vigencia,lse1_0.fecha_inicio,lse1_0.fecha_vencimiento,lse1_0.nombre_software,lse1_0.id_proveedor,lse1_0.tipo_licencia from public.licencia_suscripcion lse1_0 where lse1_0.id_licencia=? for no key update of lse1_0
+Hibernate: select count(*) from public.proveedor ple1_0 where ple1_0.id_proveedor=?
+Hibernate: insert into public.historial_licencia (detalle_observacion,id_funcionario_ti_registro,id_licencia,tipo_evento) values (?,?,?,?)
+Hibernate: insert into public.historial_licencia (detalle_observacion,id_funcionario_ti_registro,id_licencia,tipo_evento) values (?,?,?,?)
+Hibernate: update public.licencia_suscripcion set activa=?,cantidad_total=?,dias_alerta_previa=?,estado_vigencia=?,fecha_inicio=?,fecha_vencimiento=?,nombre_software=?,id_proveedor=?,tipo_licencia=? where id_licencia=?
+Hibernate: WITH base AS (
+    SELECT l.id_licencia,l.nombre_software,l.tipo_licencia,l.cantidad_total,
+           l.fecha_inicio,l.fecha_vencimiento,l.dias_alerta_previa,l.activa,
+           p.id_proveedor,p.rut_proveedor,p.razon_social,p.contacto_email,
+           l.fecha_vencimiento - CAST(? AS date) AS dias_restantes
+    FROM public.licencia_suscripcion l
+    JOIN public.proveedor p ON p.id_proveedor=l.id_proveedor
+), calculadas AS (
+    SELECT base.*,
+           CASE WHEN dias_restantes < 0 THEN 'Vencida'
+                WHEN dias_restantes < 14 THEN 'Alerta <14'
+                WHEN dias_restantes <= dias_alerta_previa THEN 'Por Vencer'
+                ELSE 'Vigente' END AS estado_calculado
+    FROM base
+)
+ SELECT * FROM calculadas WHERE id_licencia=?
+Hibernate: select lse1_0.id_licencia,lse1_0.activa,lse1_0.cantidad_total,lse1_0.dias_alerta_previa,lse1_0.estado_vigencia,lse1_0.fecha_inicio,lse1_0.fecha_vencimiento,lse1_0.nombre_software,lse1_0.id_proveedor,lse1_0.tipo_licencia from public.licencia_suscripcion lse1_0 where lse1_0.id_licencia=? for no key update of lse1_0
+Hibernate: insert into public.historial_licencia (detalle_observacion,id_funcionario_ti_registro,id_licencia,tipo_evento) values (?,?,?,?)
+Hibernate: update public.licencia_suscripcion set activa=?,cantidad_total=?,dias_alerta_previa=?,estado_vigencia=?,fecha_inicio=?,fecha_vencimiento=?,nombre_software=?,id_proveedor=?,tipo_licencia=? where id_licencia=?
+Hibernate: WITH base AS (
+    SELECT l.id_licencia,l.nombre_software,l.tipo_licencia,l.cantidad_total,
+           l.fecha_inicio,l.fecha_vencimiento,l.dias_alerta_previa,l.activa,
+           p.id_proveedor,p.rut_proveedor,p.razon_social,p.contacto_email,
+           l.fecha_vencimiento - CAST(? AS date) AS dias_restantes
+    FROM public.licencia_suscripcion l
+    JOIN public.proveedor p ON p.id_proveedor=l.id_proveedor
+), calculadas AS (
+    SELECT base.*,
+           CASE WHEN dias_restantes < 0 THEN 'Vencida'
+                WHEN dias_restantes < 14 THEN 'Alerta <14'
+                WHEN dias_restantes <= dias_alerta_previa THEN 'Por Vencer'
+                ELSE 'Vigente' END AS estado_calculado
+    FROM base
+)
+ SELECT * FROM calculadas WHERE id_licencia=?
+Hibernate: select lse1_0.id_licencia,lse1_0.activa,lse1_0.cantidad_total,lse1_0.dias_alerta_previa,lse1_0.estado_vigencia,lse1_0.fecha_inicio,lse1_0.fecha_vencimiento,lse1_0.nombre_software,lse1_0.id_proveedor,lse1_0.tipo_licencia from public.licencia_suscripcion lse1_0 where lse1_0.id_licencia=? for no key update of lse1_0
+Hibernate: insert into public.historial_licencia (detalle_observacion,id_funcionario_ti_registro,id_licencia,tipo_evento) values (?,?,?,?)
+Hibernate: update public.licencia_suscripcion set activa=?,cantidad_total=?,dias_alerta_previa=?,estado_vigencia=?,fecha_inicio=?,fecha_vencimiento=?,nombre_software=?,id_proveedor=?,tipo_licencia=? where id_licencia=?
+Hibernate: WITH base AS (
+    SELECT l.id_licencia,l.nombre_software,l.tipo_licencia,l.cantidad_total,
+           l.fecha_inicio,l.fecha_vencimiento,l.dias_alerta_previa,l.activa,
+           p.id_proveedor,p.rut_proveedor,p.razon_social,p.contacto_email,
+           l.fecha_vencimiento - CAST(? AS date) AS dias_restantes
+    FROM public.licencia_suscripcion l
+    JOIN public.proveedor p ON p.id_proveedor=l.id_proveedor
+), calculadas AS (
+    SELECT base.*,
+           CASE WHEN dias_restantes < 0 THEN 'Vencida'
+                WHEN dias_restantes < 14 THEN 'Alerta <14'
+                WHEN dias_restantes <= dias_alerta_previa THEN 'Por Vencer'
+                ELSE 'Vigente' END AS estado_calculado
+    FROM base
+)
+ SELECT * FROM calculadas WHERE id_licencia=?
+Hibernate: select lse1_0.id_licencia,lse1_0.activa,lse1_0.cantidad_total,lse1_0.dias_alerta_previa,lse1_0.estado_vigencia,lse1_0.fecha_inicio,lse1_0.fecha_vencimiento,lse1_0.nombre_software,lse1_0.id_proveedor,lse1_0.tipo_licencia from public.licencia_suscripcion lse1_0 where lse1_0.id_licencia=? for no key update of lse1_0
+Hibernate: insert into public.historial_licencia (detalle_observacion,id_funcionario_ti_registro,id_licencia,tipo_evento) values (?,?,?,?)
+Hibernate: update public.licencia_suscripcion set activa=?,cantidad_total=?,dias_alerta_previa=?,estado_vigencia=?,fecha_inicio=?,fecha_vencimiento=?,nombre_software=?,id_proveedor=?,tipo_licencia=? where id_licencia=?
+Hibernate: WITH base AS (
+    SELECT l.id_licencia,l.nombre_software,l.tipo_licencia,l.cantidad_total,
+           l.fecha_inicio,l.fecha_vencimiento,l.dias_alerta_previa,l.activa,
+           p.id_proveedor,p.rut_proveedor,p.razon_social,p.contacto_email,
+           l.fecha_vencimiento - CAST(? AS date) AS dias_restantes
+    FROM public.licencia_suscripcion l
+    JOIN public.proveedor p ON p.id_proveedor=l.id_proveedor
+), calculadas AS (
+    SELECT base.*,
+           CASE WHEN dias_restantes < 0 THEN 'Vencida'
+                WHEN dias_restantes < 14 THEN 'Alerta <14'
+                WHEN dias_restantes <= dias_alerta_previa THEN 'Por Vencer'
+                ELSE 'Vigente' END AS estado_calculado
+    FROM base
+)
+ SELECT * FROM calculadas WHERE id_licencia=?
+Hibernate: WITH base AS (
+    SELECT l.id_licencia,l.nombre_software,l.tipo_licencia,l.cantidad_total,
+           l.fecha_inicio,l.fecha_vencimiento,l.dias_alerta_previa,l.activa,
+           p.id_proveedor,p.rut_proveedor,p.razon_social,p.contacto_email,
+           l.fecha_vencimiento - CAST(? AS date) AS dias_restantes
+    FROM public.licencia_suscripcion l
+    JOIN public.proveedor p ON p.id_proveedor=l.id_proveedor
+), calculadas AS (
+    SELECT base.*,
+           CASE WHEN dias_restantes < 0 THEN 'Vencida'
+                WHEN dias_restantes < 14 THEN 'Alerta <14'
+                WHEN dias_restantes <= dias_alerta_previa THEN 'Por Vencer'
+                ELSE 'Vigente' END AS estado_calculado
+    FROM base
+)
+ SELECT * FROM calculadas WHERE id_licencia=?
+Hibernate: select count(hle1_0.id_historial_licencia) from public.historial_licencia hle1_0 where hle1_0.id_licencia=?
+Hibernate: SELECT h.id_historial_licencia,h.fecha_evento,h.tipo_evento::text,h.detalle_observacion,
+       h.id_funcionario_ti_registro,
+       NULLIF(CONCAT_WS(' ',f.primer_nombre,f.segundo_nombre,f.primer_apellido,f.segundo_apellido),'') funcionario
+FROM public.historial_licencia h
+LEFT JOIN public.funcionario f ON f.id_funcionario=h.id_funcionario_ti_registro
+WHERE h.id_licencia=?
+ORDER BY h.fecha_evento DESC,h.id_historial_licencia DESC fetch first ? rows only
+
+Hibernate: select exists(select 1 from public.proveedor
+  where regexp_replace(upper(btrim(rut_proveedor)), '[.[:space:]]', '', 'g') = ?)
+
+Hibernate: insert into public.proveedor (contacto_email,razon_social,rut_proveedor) values (?,?,?)
+Hibernate: insert into public.licencia_suscripcion (activa,cantidad_total,dias_alerta_previa,estado_vigencia,fecha_inicio,fecha_vencimiento,nombre_software,id_proveedor,tipo_licencia) values (?,?,?,?,?,?,?,?,?)
+Hibernate: insert into public.historial_licencia (detalle_observacion,id_funcionario_ti_registro,id_licencia,tipo_evento) values (?,?,?,?)
+Hibernate: insert into public.historial_licencia (detalle_observacion,id_funcionario_ti_registro,id_licencia,tipo_evento) values (?,?,?,?)
+Hibernate: WITH base AS (
+    SELECT l.id_licencia,l.nombre_software,l.tipo_licencia,l.cantidad_total,
+           l.fecha_inicio,l.fecha_vencimiento,l.dias_alerta_previa,l.activa,
+           p.id_proveedor,p.rut_proveedor,p.razon_social,p.contacto_email,
+           l.fecha_vencimiento - CAST(? AS date) AS dias_restantes
+    FROM public.licencia_suscripcion l
+    JOIN public.proveedor p ON p.id_proveedor=l.id_proveedor
+), calculadas AS (
+    SELECT base.*,
+           CASE WHEN dias_restantes < 0 THEN 'Vencida'
+                WHEN dias_restantes < 14 THEN 'Alerta <14'
+                WHEN dias_restantes <= dias_alerta_previa THEN 'Por Vencer'
+                ELSE 'Vigente' END AS estado_calculado
+    FROM base
+)
+ SELECT * FROM calculadas WHERE id_licencia=?
+Hibernate: WITH base AS (
+    SELECT l.id_licencia,l.nombre_software,l.tipo_licencia,l.cantidad_total,
+           l.fecha_inicio,l.fecha_vencimiento,l.dias_alerta_previa,l.activa,
+           p.id_proveedor,p.rut_proveedor,p.razon_social,p.contacto_email,
+           l.fecha_vencimiento - CAST(? AS date) AS dias_restantes
+    FROM public.licencia_suscripcion l
+    JOIN public.proveedor p ON p.id_proveedor=l.id_proveedor
+), calculadas AS (
+    SELECT base.*,
+           CASE WHEN dias_restantes < 0 THEN 'Vencida'
+                WHEN dias_restantes < 14 THEN 'Alerta <14'
+                WHEN dias_restantes <= dias_alerta_previa THEN 'Por Vencer'
+                ELSE 'Vigente' END AS estado_calculado
+    FROM base
+)
+ SELECT COUNT(*) FROM calculadas  WHERE activa=TRUE AND (translate(lower(nombre_software), 'áéíóúüñ', 'aeiouun') LIKE translate(lower(?), 'áéíóúüñ', 'aeiouun') OR translate(lower(tipo_licencia), 'áéíóúüñ', 'aeiouun') LIKE translate(lower(?), 'áéíóúüñ', 'aeiouun') OR translate(lower(razon_social), 'áéíóúüñ', 'aeiouun') LIKE translate(lower(?), 'áéíóúüñ', 'aeiouun') OR translate(lower(rut_proveedor), 'áéíóúüñ', 'aeiouun') LIKE translate(lower(?), 'áéíóúüñ', 'aeiouun')) AND estado_calculado=?
+Hibernate: WITH base AS (
+    SELECT l.id_licencia,l.nombre_software,l.tipo_licencia,l.cantidad_total,
+           l.fecha_inicio,l.fecha_vencimiento,l.dias_alerta_previa,l.activa,
+           p.id_proveedor,p.rut_proveedor,p.razon_social,p.contacto_email,
+           l.fecha_vencimiento - CAST(? AS date) AS dias_restantes
+    FROM public.licencia_suscripcion l
+    JOIN public.proveedor p ON p.id_proveedor=l.id_proveedor
+), calculadas AS (
+    SELECT base.*,
+           CASE WHEN dias_restantes < 0 THEN 'Vencida'
+                WHEN dias_restantes < 14 THEN 'Alerta <14'
+                WHEN dias_restantes <= dias_alerta_previa THEN 'Por Vencer'
+                ELSE 'Vigente' END AS estado_calculado
+    FROM base
+)
+ SELECT * FROM calculadas  WHERE activa=TRUE AND (translate(lower(nombre_software), 'áéíóúüñ', 'aeiouun') LIKE translate(lower(?), 'áéíóúüñ', 'aeiouun') OR translate(lower(tipo_licencia), 'áéíóúüñ', 'aeiouun') LIKE translate(lower(?), 'áéíóúüñ', 'aeiouun') OR translate(lower(razon_social), 'áéíóúüñ', 'aeiouun') LIKE translate(lower(?), 'áéíóúüñ', 'aeiouun') OR translate(lower(rut_proveedor), 'áéíóúüñ', 'aeiouun') LIKE translate(lower(?), 'áéíóúüñ', 'aeiouun')) AND estado_calculado=? ORDER BY dias_restantes ASC, nombre_software ASC, id_licencia ASC fetch first ? rows only
+Hibernate: WITH base AS (
+    SELECT l.id_licencia,l.nombre_software,l.tipo_licencia,l.cantidad_total,
+           l.fecha_inicio,l.fecha_vencimiento,l.dias_alerta_previa,l.activa,
+           p.id_proveedor,p.rut_proveedor,p.razon_social,p.contacto_email,
+           l.fecha_vencimiento - CAST(? AS date) AS dias_restantes
+    FROM public.licencia_suscripcion l
+    JOIN public.proveedor p ON p.id_proveedor=l.id_proveedor
+), calculadas AS (
+    SELECT base.*,
+           CASE WHEN dias_restantes < 0 THEN 'Vencida'
+                WHEN dias_restantes < 14 THEN 'Alerta <14'
+                WHEN dias_restantes <= dias_alerta_previa THEN 'Por Vencer'
+                ELSE 'Vigente' END AS estado_calculado
+    FROM base
+)
+ SELECT COUNT(*) FROM calculadas WHERE activa=TRUE AND estado_calculado <> 'Vigente'
+Hibernate: WITH base AS (
+    SELECT l.id_licencia,l.nombre_software,l.tipo_licencia,l.cantidad_total,
+           l.fecha_inicio,l.fecha_vencimiento,l.dias_alerta_previa,l.activa,
+           p.id_proveedor,p.rut_proveedor,p.razon_social,p.contacto_email,
+           l.fecha_vencimiento - CAST(? AS date) AS dias_restantes
+    FROM public.licencia_suscripcion l
+    JOIN public.proveedor p ON p.id_proveedor=l.id_proveedor
+), calculadas AS (
+    SELECT base.*,
+           CASE WHEN dias_restantes < 0 THEN 'Vencida'
+                WHEN dias_restantes < 14 THEN 'Alerta <14'
+                WHEN dias_restantes <= dias_alerta_previa THEN 'Por Vencer'
+                ELSE 'Vigente' END AS estado_calculado
+    FROM base
+)
+SELECT * FROM calculadas WHERE activa=TRUE AND estado_calculado <> 'Vigente'
+ORDER BY CASE estado_calculado WHEN 'Vencida' THEN 0 ELSE 1 END,
+         dias_restantes, nombre_software fetch first ? rows only
+
+2026-12-16T23:11:17.958-03:00  WARN 39428 --- [gore-dti-api] [           main] o.j.j.e.d.AbstractExtensionContext       : Type implements CloseableResource but not AutoCloseable: org.testcontainers.junit.jupiter.TestcontainersExtension$StoreAdapter
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 17.80 s -- in cl.gorearaucania.dti.modules.licencia.LicenciaPostgresIntegrationTest
+[INFO] 
+[INFO] Results:
+[INFO] 
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0
+[INFO] 
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  40.957 s
+[INFO] Finished at: 2026-12-16T23:11:18-03:00
+[INFO] ------------------------------------------------------------------------

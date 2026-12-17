@@ -39,4 +39,14 @@ class HistorialActivoRepositoryTest {
         assertTrue(sql.getAllValues().get(1).contains("h.tipo_movimiento::text <> 'Modificacion_Activo'"));
         assertTrue(sql.getAllValues().get(2).contains("h.tipo_movimiento::text = 'Modificacion_Activo'"));
     }
+
+    @Test void historialOrdenaLosEventosDelMasRecienteAlMasAntiguo(){
+        when(jdbc.query(anyString(),any(RowMapper.class),any(Object[].class))).thenReturn(List.of());
+        var repository=new HistorialActivoRepository(jdbc);
+        repository.listar(42,"todos",20,0);
+
+        ArgumentCaptor<String> sql=ArgumentCaptor.forClass(String.class);
+        verify(jdbc).query(sql.capture(),any(RowMapper.class),any(Object[].class));
+        assertTrue(sql.getValue().contains("ORDER BY h.fecha_movimiento DESC, h.id_historial_activo DESC"));
+    }
 }
