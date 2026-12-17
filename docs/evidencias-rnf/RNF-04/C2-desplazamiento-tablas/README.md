@@ -1,3 +1,19 @@
 # C2 — Vista del Directorio de funcionarios
 
-Capturas de la vista a 768, 1024, 1366 y 1920 px de ancho. Los datos personales visibles están anonimizados. La tabla se debe recorrer horizontalmente cuando el ancho disponible no permite mostrar todas sus columnas.
+Las capturas muestran el Directorio de funcionarios en cuatro anchos de pantalla. Los datos personales visibles están anonimizados. En anchos menores, la tabla se recorre horizontalmente dentro de su sección.
+
+## 768 × 642 px
+
+![Directorio de funcionarios a 768 × 642 px](directorio-768x642.png)
+
+## 1024 × 706 px
+
+![Directorio de funcionarios a 1024 × 706 px](directorio-1024x706.png)
+
+## 1366 × 945 px
+
+![Directorio de funcionarios a 1366 × 945 px](directorio-1366x945.png)
+
+## 1920 × 1311 px
+
+![Directorio de funcionarios a 1920 × 1311 px](directorio-1920x1311.png)

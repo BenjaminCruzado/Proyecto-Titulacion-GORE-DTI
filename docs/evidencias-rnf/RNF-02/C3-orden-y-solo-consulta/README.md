@@ -8,4 +8,6 @@ Ejecutar desde la raíz del repositorio con:
 mvn -f backend/pom.xml "-Dtest=HistorialActivoRepositoryTest,HistorialActivoControllerTest" test
 ```
 
-Los reportes JUnit están guardados en esta carpeta. La imagen `captura-historial-activo.png` muestra la vista con los datos personales anonimizados, varios eventos en orden descendente y sin controles de edición o eliminación.
+Los reportes JUnit están guardados en esta carpeta. La captura muestra la vista con datos personales anonimizados, eventos en orden descendente y sin controles de edición o eliminación.
+
+![Historial de activo con datos anonimizados](captura-historial-activo.png)
