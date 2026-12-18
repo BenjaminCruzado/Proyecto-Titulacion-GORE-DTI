@@ -1,0 +1,6 @@
+Repositorio de historial del funcionario
+Clase: cl.gorearaucania.dti.modules.activo.repository.HistorialEquipamientoRepositoryTest
+Pruebas: 2
+Fallas: 0
+Errores: 0
+Omitidas: 0

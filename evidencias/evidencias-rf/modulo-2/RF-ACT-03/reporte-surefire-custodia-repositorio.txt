@@ -1,0 +1,6 @@
+Repositorio de custodias vigentes
+Clase: cl.gorearaucania.dti.modules.activo.repository.ActivoEquipamientoRepositoryTest
+Pruebas: 3
+Fallas: 0
+Errores: 0
+Omitidas: 0

@@ -1,0 +1,6 @@
+Integración PostgreSQL de activos
+Clase: cl.gorearaucania.dti.modules.activo.ActivoJpaPostgresIntegrationTest
+Pruebas: 11
+Fallas: 0
+Errores: 0
+Omitidas: 0

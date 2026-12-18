@@ -77,6 +77,7 @@ public class SecurityConfiguration {
                         .requestMatchers(HttpMethod.GET, "/api/bodega/activos", "/api/bodega/activos/*",
                                 "/api/bodega/catalogos", "/api/bodega/metricas")
                                 .hasAnyRole("PersonalDTI", "JefeDTI", "Practicante")
+                        .requestMatchers(HttpMethod.GET, "/api/funcionarios/*/equipamiento/historial").hasAnyRole("PersonalDTI", "JefeDTI")
                         .requestMatchers(HttpMethod.GET, "/api/activos/*", "/api/activos/*/historial",
                                 "/api/activos/stock", "/api/activos/dashboard",
                                 "/api/activos/catalogos", "/api/asignaciones/vigentes",
@@ -87,12 +88,13 @@ public class SecurityConfiguration {
                                 .hasAnyRole("PersonalDTI", "Practicante")
                         .requestMatchers("/api/bodega/**").hasAnyRole("PersonalDTI", "JefeDTI")
                         .requestMatchers(HttpMethod.POST, "/api/activos", "/api/activos/**",
-                                "/api/funcionarios/*/equipamiento/asignaciones").hasAnyRole("PersonalDTI", "JefeDTI")
+                                "/api/funcionarios/*/equipamiento/asignaciones",
+                                "/api/asignaciones/*/devolucion").hasAnyRole("PersonalDTI", "JefeDTI")
                         .requestMatchers(HttpMethod.PUT, "/api/activos/**").hasAnyRole("PersonalDTI", "JefeDTI")
                         .requestMatchers(HttpMethod.GET, "/api/funcionarios/validar-identificadores", "/api/grupos-correo/**").hasRole("PersonalDTI")
                         .requestMatchers(HttpMethod.GET, "/api/funcionarios/*/accesos/methasys").hasRole("PersonalDTI")
                         .requestMatchers(HttpMethod.PATCH, "/api/funcionarios/*/accesos").hasRole("PersonalDTI")
-                        .requestMatchers("/api/funcionarios/*/accesos/historial", "/api/funcionarios/*/equipamiento/historial").hasRole("PersonalDTI")
+                        .requestMatchers("/api/funcionarios/*/accesos/historial").hasRole("PersonalDTI")
                         .requestMatchers(HttpMethod.POST, "/api/**").hasRole("PersonalDTI")
                         .requestMatchers(HttpMethod.PUT, "/api/**").hasRole("PersonalDTI")
                         .requestMatchers(HttpMethod.PATCH, "/api/**").hasRole("PersonalDTI")

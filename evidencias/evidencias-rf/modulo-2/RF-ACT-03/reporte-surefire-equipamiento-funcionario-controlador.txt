@@ -1,0 +1,6 @@
+Controlador de equipamiento de funcionario
+Clase: cl.gorearaucania.dti.modules.activo.controller.EquipamientoFuncionarioControllerTest
+Pruebas: 6
+Fallas: 0
+Errores: 0
+Omitidas: 0

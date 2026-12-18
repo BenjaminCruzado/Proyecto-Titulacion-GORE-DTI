@@ -1,0 +1,21 @@
+Resultado de pruebas backend RF-ACT-03
+Fecha: 18-12-2026, hora local America/Santiago (UTC-03:00).
+Rama: prototipo7. Commit base: e79ea62, más los cambios backend descritos en el README.
+Java: OpenJDK 21.0.13.0.2. PostgreSQL temporal de integración: 16.16 mediante Testcontainers.
+
+Comando ejecutado desde la raíz del repositorio:
+mvn -f backend/pom.xml "-Dtest=AsignacionServiceTest,EquipamientoFuncionarioServiceTest,EquipamientoFuncionarioControllerTest,ActivoEquipamientoRepositoryTest,HistorialEquipamientoRepositoryTest,HistorialEquipamientoServiceTest,BodegaServiceTest,BodegaSecurityTest,ActivoJpaPostgresIntegrationTest" test
+
+Resumen por clase:
+Integración PostgreSQL de activos: 11 pruebas, 0 fallas, 0 errores, 0 omitidas
+Controlador de equipamiento de funcionario: 6 pruebas, 0 fallas, 0 errores, 0 omitidas
+Repositorio de custodias vigentes: 3 pruebas, 0 fallas, 0 errores, 0 omitidas
+Repositorio de historial del funcionario: 2 pruebas, 0 fallas, 0 errores, 0 omitidas
+Servicio de asignaciones y devoluciones a stock: 11 pruebas, 0 fallas, 0 errores, 0 omitidas
+Servicio de ingreso a Bodega: 15 pruebas, 0 fallas, 0 errores, 0 omitidas
+Servicio de equipamiento del funcionario: 10 pruebas, 0 fallas, 0 errores, 0 omitidas
+Servicio de historial del funcionario: 6 pruebas, 0 fallas, 0 errores, 0 omitidas
+Seguridad de activos y bodegas: 12 pruebas, 0 fallas, 0 errores, 0 omitidas
+
+Total: 76 pruebas, 0 fallas, 0 errores, 0 omitidas.
+BUILD SUCCESS.

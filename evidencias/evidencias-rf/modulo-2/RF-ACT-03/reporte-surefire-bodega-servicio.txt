@@ -1,0 +1,6 @@
+Servicio de ingreso a Bodega
+Clase: cl.gorearaucania.dti.modules.activo.service.BodegaServiceTest
+Pruebas: 15
+Fallas: 0
+Errores: 0
+Omitidas: 0

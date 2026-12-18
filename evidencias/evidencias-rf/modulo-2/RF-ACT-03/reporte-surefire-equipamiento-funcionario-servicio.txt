@@ -1,0 +1,6 @@
+Servicio de equipamiento del funcionario
+Clase: cl.gorearaucania.dti.modules.activo.service.EquipamientoFuncionarioServiceTest
+Pruebas: 10
+Fallas: 0
+Errores: 0
+Omitidas: 0

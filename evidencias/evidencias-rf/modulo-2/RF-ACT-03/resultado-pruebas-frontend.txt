@@ -1,0 +1,11 @@
+Resultado de pruebas frontend RF-ACT-03
+Fecha: 18-12-2026, hora local America/Santiago (UTC-03:00).
+Rama: prototipo7. Commit base: e79ea62.
+Node.js: v24.22.1.
+Ejecución realizada en una copia limpia del commit, con los cambios locales preexistentes excluidos.
+
+Comando ejecutado desde frontend:
+npm test -- --watch=false --include src/app/features/activos/components/asignacion-dialog.component.spec.ts --include src/app/features/activos/pages/parque-computacional-page.component.spec.ts --include src/app/features/activos/pages/activo-historial-page.component.spec.ts --include src/app/features/funcionarios/pages/equipamiento-asignado.component.spec.ts
+
+4 archivos de prueba aprobados. 20 pruebas aprobadas. 0 fallas.
+Las pruebas son de componentes Angular con servicios simulados. No se ejecutó una prueba automatizada de navegador extremo a extremo.

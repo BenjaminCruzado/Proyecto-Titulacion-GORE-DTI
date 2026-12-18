@@ -40,6 +40,21 @@ class BodegaSecurityTest {
     }
     @AfterEach void tearDown() { context.close(); }
 
+    @Test void perfilesDtiPuedenConsultarHistorialYDevolverAStock() throws Exception {
+        for (String role : java.util.List.of("PersonalDTI", "JefeDTI")) {
+            mvc.perform(get("/api/funcionarios/7/equipamiento/historial").with(user("lector").roles(role)))
+                    .andExpect(status().isOk());
+            mvc.perform(post("/api/funcionarios/7/equipamiento/asignaciones")
+                    .with(user("lector").roles(role)).with(csrf())).andExpect(status().isOk());
+            mvc.perform(post("/api/asignaciones/51/devolucion").with(user("lector").roles(role)).with(csrf()))
+                    .andExpect(status().isOk());
+        }
+        mvc.perform(get("/api/funcionarios/7/equipamiento/historial")
+                .with(user("lector").roles("Practicante"))).andExpect(status().isForbidden());
+        mvc.perform(post("/api/asignaciones/51/devolucion").with(user("lector").roles("Practicante")).with(csrf()))
+                .andExpect(status().isForbidden());
+    }
+
     @Test void personalDtiPuedeConsultarBodega() throws Exception {
         mvc.perform(get("/api/bodega/test").with(user("operador").roles("PersonalDTI"))).andExpect(status().isOk());
         mvc.perform(get("/api/activos/stock").with(user("operador").roles("PersonalDTI"))).andExpect(status().isOk());
@@ -74,6 +89,8 @@ class BodegaSecurityTest {
         mvc.perform(put("/api/activos/6").with(user("practicante").roles("Practicante")).with(csrf())).andExpect(status().isForbidden());
         mvc.perform(patch("/api/activos/6/clasificacion").with(user("practicante").roles("Practicante")).with(csrf())).andExpect(status().isForbidden());
         mvc.perform(post("/api/bodega/ingresos").with(user("practicante").roles("Practicante")).with(csrf())).andExpect(status().isForbidden());
+        mvc.perform(post("/api/funcionarios/7/equipamiento/asignaciones").with(user("practicante").roles("Practicante")).with(csrf())).andExpect(status().isForbidden());
+        mvc.perform(post("/api/asignaciones/51/devolucion").with(user("practicante").roles("Practicante")).with(csrf())).andExpect(status().isForbidden());
         mvc.perform(post("/api/activos/tipos-equipo").with(user("practicante").roles("Practicante")).with(csrf())).andExpect(status().isForbidden());
         mvc.perform(post("/api/activos/procesadores").with(user("practicante").roles("Practicante")).with(csrf())).andExpect(status().isForbidden());
     }
@@ -111,6 +128,7 @@ class BodegaSecurityTest {
         mvc.perform(post("/api/activos/tipos-equipo").with(jefe).with(csrf())).andExpect(status().isOk());
         mvc.perform(post("/api/activos/procesadores").with(jefe).with(csrf())).andExpect(status().isOk());
         mvc.perform(post("/api/funcionarios/7/equipamiento/asignaciones").with(jefe).with(csrf())).andExpect(status().isOk());
+        mvc.perform(post("/api/asignaciones/51/devolucion").with(jefe).with(csrf())).andExpect(status().isOk());
     }
 
     @Test void practicanteNoRecibeAccesoAConsultasDeOtrosModulos() throws Exception {
@@ -154,6 +172,7 @@ class BodegaSecurityTest {
         @GetMapping("/api/activos/dashboard") String dashboard() { return "ok"; }
         @GetMapping("/api/activos/catalogos") String catalogosActivos() { return "ok"; }
         @GetMapping("/api/asignaciones/vigentes") String asignacionesVigentes() { return "ok"; }
+        @GetMapping("/api/funcionarios/{id}/equipamiento/historial") String historialEquipamiento() { return "ok"; }
         @GetMapping("/api/activos/{id}") String activo() { return "ok"; }
         @GetMapping("/api/activos/{id}/historial") String historial() { return "ok"; }
         @GetMapping("/api/bodega/activos") String activosBodega() { return "ok"; }
@@ -165,6 +184,7 @@ class BodegaSecurityTest {
         @PostMapping("/api/activos/tipos-equipo") String crearTipo() { return "ok"; }
         @PostMapping("/api/activos/procesadores") String crearProcesador() { return "ok"; }
         @PostMapping("/api/funcionarios/{id}/equipamiento/asignaciones") String crearAsignacion() { return "ok"; }
+        @PostMapping("/api/asignaciones/{id}/devolucion") String devolverAsignacion() { return "ok"; }
         @PutMapping("/api/activos/{id}") String editarActivo() { return "ok"; }
         @PatchMapping("/api/activos/{id}/clasificacion") String clasificacion() { return "ok"; }
         @PostMapping("/api/bodega/ingresos") String ingresoBodega() { return "ok"; }
