@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { of } from 'rxjs';
 import { FuncionarioApiService } from '../services/funcionario-api.service';
 import { FuncionariosPageComponent } from './funcionarios-page.component';
@@ -25,6 +25,68 @@ describe('FuncionariosPageComponent: presentación de piso', () => {
     expect(componente.ubicacionVisible('3')).toBe('3');
     expect(componente.ubicacionVisible('Piso 10')).toBe('10');
     expect(componente.ubicacionVisible(null)).toBe('—');
+    fixture.destroy();
+  });
+
+  it('busca funcionarios, muestra coincidencias o estado vacío y abre la ficha seleccionada', async () => {
+    const fixture = TestBed.createComponent(FuncionariosPageComponent);
+    const api = TestBed.inject(FuncionarioApiService);
+    const unidad = { idUnidad: 10, nombre: 'Departamento de Tecnologías de la Información', tipoNivel: 'Departamento', sigla: 'DTI', idUnidadPadre: null };
+    const vanesa = { id: 19, rut: '20354384-1', nombreCompleto: 'Vanesa Adriazola', cargo: 'Analista de Soporte y Gestión TI', correoInstitucional: 'vanesa@gore.cl', unidad, codigoMethasys: null, pisoUbicacion: '10', estadoOperativo: 'Activo' };
+    const antonia = { id: 20, rut: '99000019-0', nombreCompleto: 'Antonia Silva Rojas', cargo: 'Analista de Sistemas', correoInstitucional: 'antonia@gore.cl', unidad, codigoMethasys: null, pisoUbicacion: null, estadoOperativo: 'Activo' };
+    const buscar = vi.spyOn(api, 'buscarFuncionarios').mockImplementation((filtros) => {
+      const contenido = filtros.q.toLowerCase() === 'va' ? [vanesa, antonia] : [];
+      return of({ contenido, pagina: 0, tamano: 20, totalElementos: contenido.length, totalPaginas: contenido.length ? 1 : 0 });
+    });
+    fixture.detectChanges();
+    const input = fixture.nativeElement.querySelector('.search-field input') as HTMLInputElement;
+    input.value = 'va';
+    input.dispatchEvent(new Event('input'));
+    await new Promise((resolve) => setTimeout(resolve, 350));
+    fixture.detectChanges();
+
+    expect(buscar.mock.calls.at(-1)?.[0].q).toBe('va');
+    expect(fixture.nativeElement.textContent).toContain('Vanesa Adriazola');
+    expect(fixture.nativeElement.textContent).toContain('Antonia Silva Rojas');
+
+    const navegar = vi.spyOn(TestBed.inject(Router), 'navigate');
+    const fila = fixture.nativeElement.querySelector('.employee-row') as HTMLTableRowElement;
+    fila.dispatchEvent(new MouseEvent('click', { bubbles: true, button: 0 }));
+    expect(navegar).toHaveBeenCalledWith(['/funcionarios', 19]);
+
+    input.value = 'alejo';
+    input.dispatchEvent(new Event('input'));
+    await new Promise((resolve) => setTimeout(resolve, 350));
+    fixture.detectChanges();
+    expect(buscar.mock.calls.at(-1)?.[0].q).toBe('alejo');
+    expect(fixture.nativeElement.textContent).toContain('No se encontraron funcionarios');
+    fixture.destroy();
+  });
+
+  it('combina búsqueda por texto, unidad organizacional y estado operativo', async () => {
+    const fixture = TestBed.createComponent(FuncionariosPageComponent);
+    const api = TestBed.inject(FuncionarioApiService);
+    const root = { idUnidad: 10, nombre: 'Departamento de Tecnologías de la Información', tipoNivel: 'Departamento', sigla: 'DTI', idUnidadPadre: null };
+    vi.spyOn(api, 'listarUnidades').mockReturnValue(of([root]));
+    const buscar = vi.spyOn(api, 'buscarFuncionarios');
+    fixture.detectChanges();
+
+    const componente = fixture.componentInstance;
+    componente.seleccionarCategoria('DEPARTAMENTOS');
+    componente.seleccionarNivel(0, '10');
+    const input = fixture.nativeElement.querySelector('.search-field input') as HTMLInputElement;
+    input.value = 'benjamin';
+    input.dispatchEvent(new Event('input'));
+    await new Promise((resolve) => setTimeout(resolve, 350));
+    fixture.detectChanges();
+    componente.seleccionarEstadoGrupo('INACTIVOS');
+
+    expect(buscar.mock.calls.at(-1)?.[0]).toMatchObject({
+      q: 'benjamin',
+      unidadId: 10,
+      estadoGrupo: 'INACTIVOS',
+      page: 0,
+    });
     fixture.destroy();
   });
 

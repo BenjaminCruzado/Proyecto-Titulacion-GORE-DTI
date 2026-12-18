@@ -62,6 +62,10 @@ describe('FuncionarioDetailPageComponent: lectura de accesos', () => {
 
     const fixture = TestBed.createComponent(FuncionarioDetailPageComponent);
     fixture.detectChanges();
+    const initialRoot = fixture.nativeElement as HTMLElement;
+    expect(initialRoot.querySelector('h1')?.textContent?.trim()).toBe('Ana Pérez');
+    expect(initialRoot.textContent).toContain('12.345.678-5');
+    expect(initialRoot.textContent).toContain('Analista');
     fixture.componentInstance.seleccionarPestana('accesos');
     fixture.detectChanges();
     const root = fixture.nativeElement as HTMLElement;

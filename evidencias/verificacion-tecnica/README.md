@@ -20,7 +20,7 @@ La ejecución del backend registró 753 casos, 0 fallos, 0 errores y 20 casos om
 - [Reporte JUnit del frontend](frontend/pruebas-frontend.xml).
 - [Reportes detallados del backend por categoría](logica-negocio/reportes/), [controladores y seguridad](controladores-seguridad/reportes/) e [integración y migraciones](integracion-migraciones/reportes/).
 
-Los comandos para repetir las pruebas son `mvn -f backend/pom.xml test` desde la raíz del repositorio y `npm ci` seguido de `npm test -- --watch=false` desde `frontend`. El reporte JUnit del frontend se puede volver a generar con `npx ng test --watch=false --reporters=junit --output-file=../docs/evidencias/verificacion-tecnica/frontend/pruebas-frontend.xml` desde esa carpeta.
+Los comandos para repetir las pruebas son `mvn -f backend/pom.xml test` desde la raíz del repositorio y `npm ci` seguido de `npm test -- --watch=false` desde `frontend`. El reporte JUnit del frontend se puede volver a generar con `npx ng test --watch=false --reporters=junit --output-file=../evidencias/verificacion-tecnica/frontend/pruebas-frontend.xml` desde esa carpeta.
 
 Los informes de backend se agrupan según el nombre de la clase de prueba. La categoría de integración y migraciones incluye las suites identificadas como pruebas de integración, PostgreSQL o migraciones. Las demás suites se distribuyen entre controladores/seguridad y lógica de negocio. Esta clasificación sirve para navegar la evidencia. Los reportes individuales son la fuente para revisar cada suite.
 

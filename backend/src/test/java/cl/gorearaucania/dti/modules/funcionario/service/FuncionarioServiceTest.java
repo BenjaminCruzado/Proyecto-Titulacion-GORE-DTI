@@ -158,6 +158,28 @@ class FuncionarioServiceTest {
     }
 
     @Test
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    void especificacionCombinaUnidadYEstadoInactivoEnLaMismaConsulta() {
+        Root<FuncionarioEntity> root = mock(Root.class);
+        Path<Object> path = mock(Path.class);
+        CriteriaQuery<?> query = mock(CriteriaQuery.class);
+        CriteriaBuilder builder = mock(CriteriaBuilder.class);
+        Predicate predicate = mock(Predicate.class);
+        doReturn(path).when(root).get(any(String.class));
+        doReturn(path).when(path).get(any(String.class));
+        doReturn(predicate).when(builder).equal(any(Expression.class), any(Object.class));
+        doReturn(predicate).when(builder).notEqual(any(Expression.class), any(Object.class));
+        when(builder.and(any(Predicate[].class))).thenReturn(predicate);
+
+        FuncionarioService.especificacionBusqueda(List.of(), 10, "INACTIVOS")
+                .toPredicate(root, query, builder);
+
+        verify(builder).equal(path, 10);
+        verify(builder).notEqual(path, FuncionarioEntity.EstadoOperativo.Activo);
+        verify(builder).and(any(Predicate[].class));
+    }
+
+    @Test
     void busquedaDeJefaturaRequiereTextoYValidaPaginacion() {
         assertThrows(ResponseStatusException.class, () -> service.buscarCoincidenciasJefatura(" ", 0, 10));
         assertThrows(ResponseStatusException.class, () -> service.buscarCoincidenciasJefatura("nombre", 0, 101));
