@@ -1,0 +1,427 @@
+[INFO] Scanning for projects...
+[INFO] Loaded 24941 auto-discovered prefixes for remote repository central (prefixes-central.txt)
+[INFO] 
+[INFO] -------------------< cl.gorearaucania:gore-dti-api >--------------------
+[INFO] Building gore-dti-api 0.0.1-SNAPSHOT
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] Loaded 64 auto-discovered prefixes for remote repository apache.snapshots (prefixes-apache.snapshots.txt)
+[INFO] Loaded 24941 auto-discovered prefixes for remote repository maven-central (prefixes-maven-central.txt)
+[WARNING] Could not transfer metadata /.meta/prefixes.txt from/to flyway-community-db-support (https://maven.pkg.github.com/flyway/flyway-community-db-support): HTTP Status: 401
+[INFO] 
+[INFO] --- resources:3.3.1:resources (default-resources) @ gore-dti-api ---
+[INFO] Copying 2 resources from src\main\resources to target\classes
+[INFO] Copying 62 resources from src\main\resources to target\classes
+[INFO] 
+[INFO] --- compiler:3.14.1:compile (default-compile) @ gore-dti-api ---
+[INFO] Recompiling the module because of changed source code.
+[INFO] Compiling 263 source files with javac [debug parameters release 21] to target\classes
+[INFO] /C:/Users/jared/OneDrive/Documents/Proyecto-Titulacion-GORE-DTI/backend/src/main/java/cl/gorearaucania/dti/modules/contrato/service/ExpedienteAnalysisService.java: Some input files use or override a deprecated API.
+[INFO] /C:/Users/jared/OneDrive/Documents/Proyecto-Titulacion-GORE-DTI/backend/src/main/java/cl/gorearaucania/dti/modules/contrato/service/ExpedienteAnalysisService.java: Recompile with -Xlint:deprecation for details.
+[INFO] /C:/Users/jared/OneDrive/Documents/Proyecto-Titulacion-GORE-DTI/backend/src/main/java/cl/gorearaucania/dti/common/persistence/JpaQueryExecutor.java: Some input files use unchecked or unsafe operations.
+[INFO] /C:/Users/jared/OneDrive/Documents/Proyecto-Titulacion-GORE-DTI/backend/src/main/java/cl/gorearaucania/dti/common/persistence/JpaQueryExecutor.java: Recompile with -Xlint:unchecked for details.
+[INFO] 
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ gore-dti-api ---
+[INFO] skip non existing resourceDirectory C:\Users\jared\OneDrive\Documents\Proyecto-Titulacion-GORE-DTI\backend\src\test\resources
+[INFO] 
+[INFO] --- compiler:3.14.1:testCompile (default-testCompile) @ gore-dti-api ---
+[INFO] Recompiling the module because of changed dependency.
+[INFO] Compiling 111 source files with javac [debug parameters release 21] to target\test-classes
+[INFO] /C:/Users/jared/OneDrive/Documents/Proyecto-Titulacion-GORE-DTI/backend/src/test/java/cl/gorearaucania/dti/modules/activo/service/AsignacionServiceTest.java: Some input files use or override a deprecated API.
+[INFO] /C:/Users/jared/OneDrive/Documents/Proyecto-Titulacion-GORE-DTI/backend/src/test/java/cl/gorearaucania/dti/modules/activo/service/AsignacionServiceTest.java: Recompile with -Xlint:deprecation for details.
+[INFO] /C:/Users/jared/OneDrive/Documents/Proyecto-Titulacion-GORE-DTI/backend/src/test/java/cl/gorearaucania/dti/modules/acceso/repository/AccesoRepositoryTest.java: Some input files use unchecked or unsafe operations.
+[INFO] /C:/Users/jared/OneDrive/Documents/Proyecto-Titulacion-GORE-DTI/backend/src/test/java/cl/gorearaucania/dti/modules/acceso/repository/AccesoRepositoryTest.java: Recompile with -Xlint:unchecked for details.
+[INFO] 
+[INFO] --- surefire:3.5.6:test (default-test) @ gore-dti-api ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+[INFO] 
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+09:42:44.659 [main] INFO org.testcontainers.DockerClientFactory -- Testcontainers version: 2.0.5
+09:42:45.096 [main] INFO org.testcontainers.dockerclient.DockerClientProviderStrategy -- Loaded org.testcontainers.dockerclient.NpipeSocketClientProviderStrategy from ~/.testcontainers.properties, will try it first
+09:42:45.782 [main] INFO org.testcontainers.dockerclient.DockerClientProviderStrategy -- Found Docker environment with local Npipe socket (npipe:////./pipe/docker_engine)
+09:42:45.786 [main] INFO org.testcontainers.DockerClientFactory -- Docker host IP address is localhost
+09:42:45.819 [main] INFO org.testcontainers.DockerClientFactory -- Connected to docker: 
+  Server Version: 29.9.2
+  API Version: 1.56
+  Operating System: Docker Desktop
+  Total Memory: 7591 MB
+  Labels: 
+    com.docker.desktop.address=npipe://\\.\pipe\docker_cli
+09:42:45.837 [main] INFO org.testcontainers.images.PullPolicy -- Image pull policy will be performed by: DefaultPullPolicy()
+09:42:45.841 [main] INFO org.testcontainers.utility.ImageNameSubstitutor -- Image name substitution will be performed by: DefaultImageNameSubstitutor (composite of 'ConfigurationFileImageNameSubstitutor' and 'PrefixingImageNameSubstitutor')
+09:42:45.953 [main] INFO tc.testcontainers/ryuk:0.14.0 -- Creating container for image: testcontainers/ryuk:0.14.0
+09:42:46.131 [main] INFO org.testcontainers.utility.RegistryAuthLocator -- Credential helper/store (docker-credential-desktop) does not have credentials for https://index.docker.io/v1/
+09:42:46.327 [main] INFO tc.testcontainers/ryuk:0.14.0 -- Container testcontainers/ryuk:0.14.0 is starting: 30155fbfdc7e15a9658597dc3eb2b6384b87b2326a8044276359b1e3a91ead23
+09:42:46.751 [main] INFO tc.testcontainers/ryuk:0.14.0 -- Container testcontainers/ryuk:0.14.0 started in PT0.7976716S
+09:42:46.761 [main] INFO org.testcontainers.utility.RyukResourceReaper -- Ryuk started - will monitor and terminate Testcontainers containers on JVM exit
+09:42:46.761 [main] INFO org.testcontainers.DockerClientFactory -- Checking the system...
+09:42:46.762 [main] INFO org.testcontainers.DockerClientFactory -- ✔︎ Docker server version should be at least 1.6.0
+[INFO] Running cl.gorearaucania.dti.modules.induccion.InduccionPostgresIntegrationTest
+09:42:46.789 [main] INFO tc.postgres:16-alpine -- Creating container for image: postgres:16-alpine
+09:42:46.890 [main] INFO tc.postgres:16-alpine -- Container postgres:16-alpine is starting: 9b2609acba9115ccdba93dd7b24ddeee35539c4c491ed8f4e836c196005e71e6
+09:42:49.041 [main] INFO tc.postgres:16-alpine -- Container postgres:16-alpine started in PT2.25206S
+09:42:49.041 [main] INFO tc.postgres:16-alpine -- Container is started (JDBC URL: jdbc:postgresql://localhost:52399/test?loggerLevel=OFF)
+09:42:49.252 [main] INFO org.springframework.test.context.support.AnnotationConfigContextLoaderUtils -- Could not detect default configuration classes for test class [cl.gorearaucania.dti.modules.induccion.InduccionPostgresIntegrationTest]: InduccionPostgresIntegrationTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+09:42:49.660 [main] INFO org.springframework.boot.test.context.SpringBootTestContextBootstrapper -- Found @SpringBootConfiguration cl.gorearaucania.dti.GoreDtiApplication for test class cl.gorearaucania.dti.modules.induccion.InduccionPostgresIntegrationTest
+09:42:49.667 [main] INFO org.springframework.test.context.support.AnnotationConfigContextLoaderUtils -- Could not detect default configuration classes for test class [cl.gorearaucania.dti.modules.induccion.InduccionPostgresIntegrationTest]: InduccionPostgresIntegrationTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+09:42:49.703 [main] INFO org.springframework.boot.test.context.SpringBootTestContextBootstrapper -- Found @SpringBootConfiguration cl.gorearaucania.dti.GoreDtiApplication for test class cl.gorearaucania.dti.modules.induccion.InduccionPostgresIntegrationTest
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v4.0.9)
+
+2026-12-18T09:42:50.426-03:00  INFO 73284 --- [gore-dti-api] [           main] g.d.m.i.InduccionPostgresIntegrationTest : Starting InduccionPostgresIntegrationTest using Java 21.0.13.0.2 with PID 73284 (started by jared in C:\Users\jared\OneDrive\Documents\Proyecto-Titulacion-GORE-DTI\backend)
+2026-12-18T09:42:50.429-03:00  INFO 73284 --- [gore-dti-api] [           main] g.d.m.i.InduccionPostgresIntegrationTest : No active profile set, falling back to 1 default profile: "default"
+2026-12-18T09:42:51.388-03:00  INFO 73284 --- [gore-dti-api] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+2026-12-18T09:42:51.576-03:00  INFO 73284 --- [gore-dti-api] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 178 ms. Found 23 JPA repository interfaces.
+2026-12-18T09:42:52.440-03:00  INFO 73284 --- [gore-dti-api] [           main] org.flywaydb.core.FlywayExecutor         : Database: jdbc:postgresql://localhost:52399/test?loggerLevel=OFF (PostgreSQL 16.16)
+2026-12-18T09:42:52.519-03:00  INFO 73284 --- [gore-dti-api] [           main] o.f.c.i.s.JdbcTableSchemaHistory         : Schema history table "public"."flyway_schema_history" does not exist yet
+2026-12-18T09:42:52.523-03:00  INFO 73284 --- [gore-dti-api] [           main] o.f.core.internal.command.DbValidate     : Successfully validated 61 migrations (execution time 00:00.045s)
+2026-12-18T09:42:52.550-03:00  INFO 73284 --- [gore-dti-api] [           main] o.f.c.i.s.JdbcTableSchemaHistory         : Creating Schema History table "public"."flyway_schema_history" ...
+2026-12-18T09:42:52.611-03:00  INFO 73284 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Current version of schema "public": << Empty Schema >>
+2026-12-18T09:42:52.637-03:00  INFO 73284 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "1 - create gore dti schema"
+2026-12-18T09:42:52.882-03:00  INFO 73284 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "2 - enforce required histories"
+2026-12-18T09:42:52.927-03:00  INFO 73284 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "3 - modify asset and system catalog"
+2026-12-18T09:42:52.946-03:00  INFO 73284 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "4 - update unidad tipo nivel enum"
+2026-12-18T09:42:52.964-03:00  INFO 73284 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "5 - add unique funcionario sistema access"
+2026-12-18T09:42:52.979-03:00  INFO 73284 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "6 - add janis access fields and mail groups"
+2026-12-18T09:42:53.007-03:00  INFO 73284 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "7 - add solicitud preparacion json"
+2026-12-18T09:42:53.023-03:00  INFO 73284 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "8 - add specific processor model"
+2026-12-18T09:42:53.036-03:00  INFO 73284 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "9 - add stock exit asset movement"
+2026-12-18T09:42:53.049-03:00  INFO 73284 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "10 - add asset modification movement"
+2026-12-18T09:42:53.062-03:00  INFO 73284 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "11 - unique asset serial per brand"
+2026-12-18T09:42:53.080-03:00  INFO 73284 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "12 - link asset history to assignment"
+2026-12-18T09:42:53.102-03:00  INFO 73284 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "13 - create google drive credencial"
+2026-12-18T09:42:53.119-03:00  INFO 73284 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "14 - modulo3 registros y alertas"
+2026-12-18T09:42:53.166-03:00  INFO 73284 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "15 - rf con 01 expedientes analisis"
+2026-12-18T09:42:53.211-03:00  INFO 73284 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "16 - link expedientes to confirmed contracts"
+2026-12-18T09:42:53.236-03:00  INFO 73284 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "17 - rf con 01 analysis progress"
+2026-12-18T09:42:53.253-03:00  INFO 73284 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "18 - rf con 01 analysis partial status"
+2026-12-18T09:42:53.268-03:00  INFO 73284 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "19 - rf con 01 confirmed record changes"
+2026-12-18T09:42:53.289-03:00  INFO 73284 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "20 - rf con 01 process consolidation"
+2026-12-18T09:42:53.324-03:00  INFO 73284 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "21 - rf con 01 document tracking and review history"
+2026-12-18T09:42:53.355-03:00  INFO 73284 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "22 - rf con 01 extraction integrity"
+2026-12-18T09:42:53.389-03:00  INFO 73284 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "23 - rf con 01 drive snapshot integrity"
+2026-12-18T09:42:53.427-03:00  INFO 73284 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "24 - rf con 01 folder analysis context"
+2026-12-18T09:42:53.453-03:00  INFO 73284 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "25 - rf con 01 folder lock and registry snapshots"
+2026-12-18T09:42:53.461-03:00  INFO 73284 --- [gore-dti-api] [           main] o.f.c.i.s.DefaultSqlScriptExecutor       : DB: constraint "ck_contrato_tipo_relacion_origen" of relation "contrato" does not exist, skipping
+2026-12-18T09:42:53.508-03:00  INFO 73284 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "26 - rf con 01 analysis error history"
+2026-12-18T09:42:53.529-03:00  INFO 73284 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "27 - rf con 01 sequential document selection"
+2026-12-18T09:42:53.555-03:00  INFO 73284 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "28 - rf con 01 catalog exclusion reasons"
+2026-12-18T09:42:53.571-03:00  INFO 73284 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "29 - rf con 01 catalog manifest"
+2026-12-18T09:42:53.592-03:00  INFO 73284 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "30 - rf con 01 selection batches"
+2026-12-18T09:42:53.618-03:00  INFO 73284 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "31 - rf con 01 groq quota coordination"
+2026-12-18T09:42:53.646-03:00  INFO 73284 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "32 - add solicitud recibida state"
+2026-12-18T09:42:53.662-03:00  INFO 73284 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "33 - rename solicitud estado procesado to procesada"
+2026-12-18T09:42:53.675-03:00  INFO 73284 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "34 - make funcionario fecha ingreso optional"
+2026-12-18T09:42:53.687-03:00  INFO 73284 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "35 - create funcionario verification codes"
+2026-12-18T09:42:53.705-03:00  INFO 73284 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "36 - create disablement operational checklist"
+2026-12-18T09:42:53.740-03:00  INFO 73284 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "37 - add cancelled correction state"
+2026-12-18T09:42:53.752-03:00  INFO 73284 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "38 - make baja resolution fields optional"
+2026-12-18T09:42:53.763-03:00  INFO 73284 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "39 - centralize asset category by equipment type"
+2026-12-18T09:42:53.784-03:00  INFO 73284 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "40 - make type category a default"
+2026-12-18T09:42:53.802-03:00  INFO 73284 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "41 - restore default equipment categories"
+2026-12-18T09:42:53.815-03:00  INFO 73284 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "42 - remove repair history events"
+2026-12-18T09:42:53.846-03:00  INFO 73284 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "43 - add license soft deactivation"
+2026-12-18T09:42:53.858-03:00  INFO 73284 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "44 - add license reactivation event"
+2026-12-18T09:42:53.870-03:00  INFO 73284 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "45 - create support gmail oauth credential"
+2026-12-18T09:42:53.885-03:00  INFO 73284 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "46 - support ticket email ingestion"
+2026-12-18T09:42:53.922-03:00  INFO 73284 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "47 - persist original support email sent at"
+2026-12-18T09:42:53.936-03:00  INFO 73284 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "48 - support ticket management"
+2026-12-18T09:42:53.966-03:00  INFO 73284 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "49 - support communication mode history notifications"
+2026-12-18T09:42:53.998-03:00  INFO 73284 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "50 - support ticket communication channels"
+2026-12-18T09:42:54.045-03:00  INFO 73284 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "51 - support historical notification chronology"
+2026-12-18T09:42:54.066-03:00  INFO 73284 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "52 - support ticket multicriteria search"
+2026-12-18T09:42:54.087-03:00  INFO 73284 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "53 - support gmail label sync"
+2026-12-18T09:42:54.123-03:00  INFO 73284 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "54 - support manual review ticket creation and discard"
+2026-12-18T09:42:54.137-03:00  INFO 73284 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "55 - support ticket assignment resolution attribution"
+2026-12-18T09:42:54.164-03:00  INFO 73284 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "56 - support explicit email discard decisions"
+2026-12-18T09:42:54.179-03:00  INFO 73284 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "57 - reconcile existing support gmail thread labels"
+2026-12-18T09:42:54.182-03:00  INFO 73284 --- [gore-dti-api] [           main] o.f.c.i.s.DefaultSqlScriptExecutor       : +-----------------------+
+| pg_advisory_xact_lock |
++-----------------------+
+|                       |
++-----------------------+
+
+2026-12-18T09:42:54.197-03:00  INFO 73284 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "58 - support sla alerts and audit"
+2026-12-18T09:42:54.220-03:00  INFO 73284 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "59 - ficha induccion many to many categories"
+2026-12-18T09:42:54.244-03:00  INFO 73284 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "60 - add contract registration timestamp"
+2026-12-18T09:42:54.255-03:00  INFO 73284 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "61 - modulo3 habilitation and global alert thresholds"
+2026-12-18T09:42:54.285-03:00  INFO 73284 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Successfully applied 61 migrations to schema "public", now at version v61 (execution time 00:01.027s)
+2026-12-18T09:42:54.407-03:00  INFO 73284 --- [gore-dti-api] [           main] org.hibernate.orm.jpa                    : HHH008540: Processing PersistenceUnitInfo [name: default]
+2026-12-18T09:42:54.467-03:00  INFO 73284 --- [gore-dti-api] [           main] org.hibernate.orm.core                   : HHH000001: Hibernate ORM core version 7.2.25.Final
+2026-12-18T09:42:54.955-03:00  INFO 73284 --- [gore-dti-api] [           main] o.s.o.j.p.SpringPersistenceUnitInfo      : No LoadTimeWeaver setup: ignoring JPA class transformer
+2026-12-18T09:42:54.987-03:00  INFO 73284 --- [gore-dti-api] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Starting...
+2026-12-18T09:42:55.020-03:00  INFO 73284 --- [gore-dti-api] [           main] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Added connection org.postgresql.jdbc.PgConnection@39ee07a9
+2026-12-18T09:42:55.022-03:00  INFO 73284 --- [gore-dti-api] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Start completed.
+2026-12-18T09:42:55.092-03:00  INFO 73284 --- [gore-dti-api] [           main] org.hibernate.orm.connections.pooling    : HHH10001005: Database info:
+	Database JDBC URL [jdbc:postgresql://localhost:52399/test?loggerLevel=OFF]
+	Database driver: PostgreSQL JDBC Driver
+	Database dialect: PostgreSQLDialect
+	Database version: 16.16
+	Default catalog/schema: test/public
+	Autocommit mode: undefined/unknown
+	Isolation level: READ_COMMITTED [default READ_COMMITTED]
+	JDBC fetch size: none
+	Pool: DataSourceConnectionProvider
+	Minimum pool size: undefined/unknown
+	Maximum pool size: undefined/unknown
+2026-12-18T09:42:56.212-03:00  INFO 73284 --- [gore-dti-api] [           main] org.hibernate.orm.core                   : HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
+2026-12-18T09:42:56.217-03:00  INFO 73284 --- [gore-dti-api] [           main] j.LocalContainerEntityManagerFactoryBean : Initialized JPA EntityManagerFactory for persistence unit 'default'
+2026-12-18T09:42:56.312-03:00  INFO 73284 --- [gore-dti-api] [           main] o.s.d.j.r.query.QueryEnhancerFactories   : Hibernate is in classpath; If applicable, HQL parser will be used.
+2026-12-18T09:42:57.903-03:00  INFO 73284 --- [gore-dti-api] [           main] g.d.m.i.InduccionPostgresIntegrationTest : Started InduccionPostgresIntegrationTest in 8.054 seconds (process running for 14.465)
+Mockito is currently self-attaching to enable the inline-mock-maker. This will no longer work in future releases of the JDK. Please add Mockito as an agent to your build as described in Mockito's documentation: https://javadoc.io/doc/org.mockito/mockito-core/latest/org.mockito/org/mockito/Mockito.html#0.3
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+WARNING: A Java agent has been loaded dynamically (C:\Users\jared\.m2\repository\net\bytebuddy\byte-buddy-agent\1.17.8\byte-buddy-agent-1.17.8.jar)
+WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
+WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
+WARNING: Dynamic loading of agents will be disallowed by default in a future release
+Hibernate: INSERT INTO public.categoria_induccion(nombre_categoria) VALUES (?)
+ON CONFLICT DO NOTHING
+
+Hibernate: SELECT c.* FROM public.categoria_induccion c
+WHERE lower(normalize(regexp_replace(btrim(c.nombre_categoria), '[[:space:]]+', ' ', 'g'), NFC))
+    = lower(normalize(?, NFC))
+ORDER BY c.id_categoria_induccion
+LIMIT 1
+
+Hibernate: INSERT INTO public.categoria_induccion(nombre_categoria) VALUES (?)
+ON CONFLICT DO NOTHING
+
+Hibernate: SELECT c.* FROM public.categoria_induccion c
+WHERE lower(normalize(regexp_replace(btrim(c.nombre_categoria), '[[:space:]]+', ' ', 'g'), NFC))
+    = lower(normalize(?, NFC))
+ORDER BY c.id_categoria_induccion
+LIMIT 1
+
+Hibernate: select cie1_0.id_categoria_induccion,cie1_0.activo,cie1_0.descripcion,cie1_0.nombre_categoria from public.categoria_induccion cie1_0 where cie1_0.id_categoria_induccion in (?,?) order by cie1_0.id_categoria_induccion for share of cie1_0
+Hibernate: insert into public.ficha_induccion (bajada_resumen,estado_ficha,fecha_creacion,fecha_ultima_modificacion,id_funcionario_ti_creador,titulo,url_manual_externo) values (?,?,?,?,?,?,?)
+Hibernate: select fice1_0.id_categoria_induccion,fice1_0.id_ficha from public.ficha_induccion_categoria fice1_0 where (fice1_0.id_categoria_induccion,fice1_0.id_ficha) in ((?,?))
+Hibernate: select fice1_0.id_categoria_induccion,fice1_0.id_ficha from public.ficha_induccion_categoria fice1_0 where (fice1_0.id_categoria_induccion,fice1_0.id_ficha) in ((?,?))
+Hibernate: insert into public.ficha_induccion_categoria (id_categoria_induccion,id_ficha) values (?,?)
+Hibernate: insert into public.ficha_induccion_categoria (id_categoria_induccion,id_ficha) values (?,?)
+Hibernate: select fice1_0.id_categoria_induccion,fice1_0.id_ficha,c1_0.id_categoria_induccion,c1_0.activo,c1_0.descripcion,c1_0.nombre_categoria from public.ficha_induccion_categoria fice1_0 join public.categoria_induccion c1_0 on c1_0.id_categoria_induccion=fice1_0.id_categoria_induccion where fice1_0.id_ficha in (?) order by fice1_0.id_ficha,lower(c1_0.nombre_categoria),c1_0.id_categoria_induccion
+Hibernate: insert into public.ficha_induccion (bajada_resumen,estado_ficha,fecha_creacion,fecha_ultima_modificacion,id_funcionario_ti_creador,titulo,url_manual_externo) values (?,?,?,?,?,?,?)
+Hibernate: select fice1_0.id_categoria_induccion,fice1_0.id_ficha,c1_0.id_categoria_induccion,c1_0.activo,c1_0.descripcion,c1_0.nombre_categoria from public.ficha_induccion_categoria fice1_0 join public.categoria_induccion c1_0 on c1_0.id_categoria_induccion=fice1_0.id_categoria_induccion where fice1_0.id_ficha in (?) order by fice1_0.id_ficha,lower(c1_0.nombre_categoria),c1_0.id_categoria_induccion
+Hibernate: select cie1_0.id_categoria_induccion,cie1_0.activo,cie1_0.descripcion,cie1_0.nombre_categoria from public.categoria_induccion cie1_0 where cie1_0.id_categoria_induccion in (?) order by cie1_0.id_categoria_induccion for share of cie1_0
+Hibernate: insert into public.ficha_induccion (bajada_resumen,estado_ficha,fecha_creacion,fecha_ultima_modificacion,id_funcionario_ti_creador,titulo,url_manual_externo) values (?,?,?,?,?,?,?)
+Hibernate: select fice1_0.id_categoria_induccion,fice1_0.id_ficha from public.ficha_induccion_categoria fice1_0 where (fice1_0.id_categoria_induccion,fice1_0.id_ficha) in ((?,?))
+Hibernate: insert into public.ficha_induccion_categoria (id_categoria_induccion,id_ficha) values (?,?)
+Hibernate: select fice1_0.id_categoria_induccion,fice1_0.id_ficha,c1_0.id_categoria_induccion,c1_0.activo,c1_0.descripcion,c1_0.nombre_categoria from public.ficha_induccion_categoria fice1_0 join public.categoria_induccion c1_0 on c1_0.id_categoria_induccion=fice1_0.id_categoria_induccion where fice1_0.id_ficha in (?) order by fice1_0.id_ficha,lower(c1_0.nombre_categoria),c1_0.id_categoria_induccion
+Hibernate: select cie1_0.id_categoria_induccion,cie1_0.activo,cie1_0.descripcion,cie1_0.nombre_categoria from public.categoria_induccion cie1_0 where cie1_0.id_categoria_induccion=?
+Hibernate: select fie1_0.id_ficha from public.ficha_induccion fie1_0 where (?='' or lower(fie1_0.titulo) like ('%'||lower(?)||'%') escape '' or lower(fie1_0.bajada_resumen) like ('%'||lower(?)||'%') escape '') and (?=false or exists(select fice1_0.id_categoria_induccion,fice1_0.id_ficha from public.ficha_induccion_categoria fice1_0 where fice1_0.id_ficha=fie1_0.id_ficha and fice1_0.id_categoria_induccion=?)) and (?=false or not exists(select fice2_0.id_categoria_induccion,fice2_0.id_ficha from public.ficha_induccion_categoria fice2_0 where fice2_0.id_ficha=fie1_0.id_ficha)) and (?=false or fie1_0.estado_ficha=?) order by lower(fie1_0.titulo),fie1_0.id_ficha fetch first ? rows only
+Hibernate: select fie1_0.id_ficha,fie1_0.bajada_resumen,fie1_0.estado_ficha,fie1_0.fecha_creacion,fie1_0.fecha_ultima_modificacion,fie1_0.id_funcionario_ti_creador,fie1_0.titulo,fie1_0.url_manual_externo from public.ficha_induccion fie1_0 where fie1_0.id_ficha in (?,?)
+Hibernate: select fice1_0.id_categoria_induccion,fice1_0.id_ficha,c1_0.id_categoria_induccion,c1_0.activo,c1_0.descripcion,c1_0.nombre_categoria from public.ficha_induccion_categoria fice1_0 join public.categoria_induccion c1_0 on c1_0.id_categoria_induccion=fice1_0.id_categoria_induccion where fice1_0.id_ficha in (?,?) order by fice1_0.id_ficha,lower(c1_0.nombre_categoria),c1_0.id_categoria_induccion
+Hibernate: select count(fie1_0.id_ficha) from public.ficha_induccion fie1_0 where (?='' or lower(fie1_0.titulo) like ('%'||lower(?)||'%') escape '' or lower(fie1_0.bajada_resumen) like ('%'||lower(?)||'%') escape '') and (?=false or exists(select fice1_0.id_categoria_induccion,fice1_0.id_ficha from public.ficha_induccion_categoria fice1_0 where fice1_0.id_ficha=fie1_0.id_ficha and fice1_0.id_categoria_induccion=?)) and (?=false or not exists(select fice2_0.id_categoria_induccion,fice2_0.id_ficha from public.ficha_induccion_categoria fice2_0 where fice2_0.id_ficha=fie1_0.id_ficha)) and (?=false or fie1_0.estado_ficha=?)
+Hibernate: select cie1_0.id_categoria_induccion,cie1_0.activo,cie1_0.descripcion,cie1_0.nombre_categoria from public.categoria_induccion cie1_0 where cie1_0.id_categoria_induccion=?
+Hibernate: select fie1_0.id_ficha from public.ficha_induccion fie1_0 where (?='' or lower(fie1_0.titulo) like ('%'||lower(?)||'%') escape '' or lower(fie1_0.bajada_resumen) like ('%'||lower(?)||'%') escape '') and (?=false or exists(select fice1_0.id_categoria_induccion,fice1_0.id_ficha from public.ficha_induccion_categoria fice1_0 where fice1_0.id_ficha=fie1_0.id_ficha and fice1_0.id_categoria_induccion=?)) and (?=false or not exists(select fice2_0.id_categoria_induccion,fice2_0.id_ficha from public.ficha_induccion_categoria fice2_0 where fice2_0.id_ficha=fie1_0.id_ficha)) and (?=false or fie1_0.estado_ficha=?) order by lower(fie1_0.titulo),fie1_0.id_ficha fetch first ? rows only
+Hibernate: select fie1_0.id_ficha,fie1_0.bajada_resumen,fie1_0.estado_ficha,fie1_0.fecha_creacion,fie1_0.fecha_ultima_modificacion,fie1_0.id_funcionario_ti_creador,fie1_0.titulo,fie1_0.url_manual_externo from public.ficha_induccion fie1_0 where fie1_0.id_ficha in (?)
+Hibernate: select fice1_0.id_categoria_induccion,fice1_0.id_ficha,c1_0.id_categoria_induccion,c1_0.activo,c1_0.descripcion,c1_0.nombre_categoria from public.ficha_induccion_categoria fice1_0 join public.categoria_induccion c1_0 on c1_0.id_categoria_induccion=fice1_0.id_categoria_induccion where fice1_0.id_ficha in (?) order by fice1_0.id_ficha,lower(c1_0.nombre_categoria),c1_0.id_categoria_induccion
+Hibernate: select count(fie1_0.id_ficha) from public.ficha_induccion fie1_0 where (?='' or lower(fie1_0.titulo) like ('%'||lower(?)||'%') escape '' or lower(fie1_0.bajada_resumen) like ('%'||lower(?)||'%') escape '') and (?=false or exists(select fice1_0.id_categoria_induccion,fice1_0.id_ficha from public.ficha_induccion_categoria fice1_0 where fice1_0.id_ficha=fie1_0.id_ficha and fice1_0.id_categoria_induccion=?)) and (?=false or not exists(select fice2_0.id_categoria_induccion,fice2_0.id_ficha from public.ficha_induccion_categoria fice2_0 where fice2_0.id_ficha=fie1_0.id_ficha)) and (?=false or fie1_0.estado_ficha=?)
+Hibernate: select fie1_0.id_ficha from public.ficha_induccion fie1_0 where (?='' or lower(fie1_0.titulo) like ('%'||lower(?)||'%') escape '' or lower(fie1_0.bajada_resumen) like ('%'||lower(?)||'%') escape '') and (?=false or exists(select fice1_0.id_categoria_induccion,fice1_0.id_ficha from public.ficha_induccion_categoria fice1_0 where fice1_0.id_ficha=fie1_0.id_ficha and fice1_0.id_categoria_induccion=?)) and (?=false or not exists(select fice2_0.id_categoria_induccion,fice2_0.id_ficha from public.ficha_induccion_categoria fice2_0 where fice2_0.id_ficha=fie1_0.id_ficha)) and (?=false or fie1_0.estado_ficha=?) order by lower(fie1_0.titulo),fie1_0.id_ficha fetch first ? rows only
+Hibernate: select fie1_0.id_ficha,fie1_0.bajada_resumen,fie1_0.estado_ficha,fie1_0.fecha_creacion,fie1_0.fecha_ultima_modificacion,fie1_0.id_funcionario_ti_creador,fie1_0.titulo,fie1_0.url_manual_externo from public.ficha_induccion fie1_0 where fie1_0.id_ficha in (?)
+Hibernate: select fice1_0.id_categoria_induccion,fice1_0.id_ficha,c1_0.id_categoria_induccion,c1_0.activo,c1_0.descripcion,c1_0.nombre_categoria from public.ficha_induccion_categoria fice1_0 join public.categoria_induccion c1_0 on c1_0.id_categoria_induccion=fice1_0.id_categoria_induccion where fice1_0.id_ficha in (?) order by fice1_0.id_ficha,lower(c1_0.nombre_categoria),c1_0.id_categoria_induccion
+Hibernate: select count(fie1_0.id_ficha) from public.ficha_induccion fie1_0 where (?='' or lower(fie1_0.titulo) like ('%'||lower(?)||'%') escape '' or lower(fie1_0.bajada_resumen) like ('%'||lower(?)||'%') escape '') and (?=false or exists(select fice1_0.id_categoria_induccion,fice1_0.id_ficha from public.ficha_induccion_categoria fice1_0 where fice1_0.id_ficha=fie1_0.id_ficha and fice1_0.id_categoria_induccion=?)) and (?=false or not exists(select fice2_0.id_categoria_induccion,fice2_0.id_ficha from public.ficha_induccion_categoria fice2_0 where fice2_0.id_ficha=fie1_0.id_ficha)) and (?=false or fie1_0.estado_ficha=?)
+Hibernate: select fie1_0.id_ficha from public.ficha_induccion fie1_0 where (?='' or lower(fie1_0.titulo) like ('%'||lower(?)||'%') escape '' or lower(fie1_0.bajada_resumen) like ('%'||lower(?)||'%') escape '') and (?=false or exists(select fice1_0.id_categoria_induccion,fice1_0.id_ficha from public.ficha_induccion_categoria fice1_0 where fice1_0.id_ficha=fie1_0.id_ficha and fice1_0.id_categoria_induccion=?)) and (?=false or not exists(select fice2_0.id_categoria_induccion,fice2_0.id_ficha from public.ficha_induccion_categoria fice2_0 where fice2_0.id_ficha=fie1_0.id_ficha)) and (?=false or fie1_0.estado_ficha=?) order by lower(fie1_0.titulo),fie1_0.id_ficha fetch first ? rows only
+Hibernate: select fie1_0.id_ficha,fie1_0.bajada_resumen,fie1_0.estado_ficha,fie1_0.fecha_creacion,fie1_0.fecha_ultima_modificacion,fie1_0.id_funcionario_ti_creador,fie1_0.titulo,fie1_0.url_manual_externo from public.ficha_induccion fie1_0 where fie1_0.id_ficha in (?,?)
+Hibernate: select fice1_0.id_categoria_induccion,fice1_0.id_ficha,c1_0.id_categoria_induccion,c1_0.activo,c1_0.descripcion,c1_0.nombre_categoria from public.ficha_induccion_categoria fice1_0 join public.categoria_induccion c1_0 on c1_0.id_categoria_induccion=fice1_0.id_categoria_induccion where fice1_0.id_ficha in (?,?) order by fice1_0.id_ficha,lower(c1_0.nombre_categoria),c1_0.id_categoria_induccion
+Hibernate: select count(fie1_0.id_ficha) from public.ficha_induccion fie1_0 where (?='' or lower(fie1_0.titulo) like ('%'||lower(?)||'%') escape '' or lower(fie1_0.bajada_resumen) like ('%'||lower(?)||'%') escape '') and (?=false or exists(select fice1_0.id_categoria_induccion,fice1_0.id_ficha from public.ficha_induccion_categoria fice1_0 where fice1_0.id_ficha=fie1_0.id_ficha and fice1_0.id_categoria_induccion=?)) and (?=false or not exists(select fice2_0.id_categoria_induccion,fice2_0.id_ficha from public.ficha_induccion_categoria fice2_0 where fice2_0.id_ficha=fie1_0.id_ficha)) and (?=false or fie1_0.estado_ficha=?)
+Hibernate: INSERT INTO public.categoria_induccion(nombre_categoria) VALUES (?)
+ON CONFLICT DO NOTHING
+
+Hibernate: SELECT c.* FROM public.categoria_induccion c
+WHERE lower(normalize(regexp_replace(btrim(c.nombre_categoria), '[[:space:]]+', ' ', 'g'), NFC))
+    = lower(normalize(?, NFC))
+ORDER BY c.id_categoria_induccion
+LIMIT 1
+
+Hibernate: INSERT INTO public.categoria_induccion(nombre_categoria) VALUES (?)
+ON CONFLICT DO NOTHING
+
+Hibernate: SELECT c.* FROM public.categoria_induccion c
+WHERE lower(normalize(regexp_replace(btrim(c.nombre_categoria), '[[:space:]]+', ' ', 'g'), NFC))
+    = lower(normalize(?, NFC))
+ORDER BY c.id_categoria_induccion
+LIMIT 1
+
+Hibernate: select cie1_0.id_categoria_induccion,cie1_0.activo,cie1_0.descripcion,cie1_0.nombre_categoria from public.categoria_induccion cie1_0 where cie1_0.id_categoria_induccion in (?,?) order by cie1_0.id_categoria_induccion for share of cie1_0
+Hibernate: insert into public.ficha_induccion (bajada_resumen,estado_ficha,fecha_creacion,fecha_ultima_modificacion,id_funcionario_ti_creador,titulo,url_manual_externo) values (?,?,?,?,?,?,?)
+Hibernate: select fice1_0.id_categoria_induccion,fice1_0.id_ficha from public.ficha_induccion_categoria fice1_0 where (fice1_0.id_categoria_induccion,fice1_0.id_ficha) in ((?,?))
+Hibernate: select fice1_0.id_categoria_induccion,fice1_0.id_ficha from public.ficha_induccion_categoria fice1_0 where (fice1_0.id_categoria_induccion,fice1_0.id_ficha) in ((?,?))
+Hibernate: insert into public.ficha_induccion_categoria (id_categoria_induccion,id_ficha) values (?,?)
+Hibernate: insert into public.ficha_induccion_categoria (id_categoria_induccion,id_ficha) values (?,?)
+Hibernate: select fice1_0.id_categoria_induccion,fice1_0.id_ficha,c1_0.id_categoria_induccion,c1_0.activo,c1_0.descripcion,c1_0.nombre_categoria from public.ficha_induccion_categoria fice1_0 join public.categoria_induccion c1_0 on c1_0.id_categoria_induccion=fice1_0.id_categoria_induccion where fice1_0.id_ficha in (?) order by fice1_0.id_ficha,lower(c1_0.nombre_categoria),c1_0.id_categoria_induccion
+Hibernate: select cie1_0.id_categoria_induccion,cie1_0.activo,cie1_0.descripcion,cie1_0.nombre_categoria from public.categoria_induccion cie1_0 where cie1_0.id_categoria_induccion=?
+Hibernate: select fie1_0.id_ficha,fie1_0.bajada_resumen,fie1_0.estado_ficha,fie1_0.fecha_creacion,fie1_0.fecha_ultima_modificacion,fie1_0.id_funcionario_ti_creador,fie1_0.titulo,fie1_0.url_manual_externo from public.ficha_induccion fie1_0 where exists(select fice1_0.id_categoria_induccion,fice1_0.id_ficha from public.ficha_induccion_categoria fice1_0 where fice1_0.id_ficha=fie1_0.id_ficha and fice1_0.id_categoria_induccion=?) order by fie1_0.id_ficha
+Hibernate: select fice1_0.id_categoria_induccion,fice1_0.id_ficha,c1_0.id_categoria_induccion,c1_0.activo,c1_0.descripcion,c1_0.nombre_categoria from public.ficha_induccion_categoria fice1_0 join public.categoria_induccion c1_0 on c1_0.id_categoria_induccion=fice1_0.id_categoria_induccion where fice1_0.id_ficha in (?) order by fice1_0.id_ficha,lower(c1_0.nombre_categoria),c1_0.id_categoria_induccion
+Hibernate: select fice1_0.id_categoria_induccion from public.ficha_induccion_categoria fice1_0 where fice1_0.id_ficha=? order by fice1_0.id_categoria_induccion
+Hibernate: select cie1_0.id_categoria_induccion,cie1_0.activo,cie1_0.descripcion,cie1_0.nombre_categoria from public.categoria_induccion cie1_0 where cie1_0.id_categoria_induccion in (?,?) order by cie1_0.id_categoria_induccion for share of cie1_0
+Hibernate: select fie1_0.id_ficha,fie1_0.bajada_resumen,fie1_0.estado_ficha,fie1_0.fecha_creacion,fie1_0.fecha_ultima_modificacion,fie1_0.id_funcionario_ti_creador,fie1_0.titulo,fie1_0.url_manual_externo from public.ficha_induccion fie1_0 where fie1_0.id_ficha=? for no key update of fie1_0
+Hibernate: select fice1_0.id_categoria_induccion,fice1_0.id_ficha,c1_0.id_categoria_induccion,c1_0.activo,c1_0.descripcion,c1_0.nombre_categoria from public.ficha_induccion_categoria fice1_0 join public.categoria_induccion c1_0 on c1_0.id_categoria_induccion=fice1_0.id_categoria_induccion where fice1_0.id_ficha in (?) order by fice1_0.id_ficha,lower(c1_0.nombre_categoria),c1_0.id_categoria_induccion
+Hibernate: select fie1_0.id_ficha,fie1_0.bajada_resumen,fie1_0.estado_ficha,fie1_0.fecha_creacion,fie1_0.fecha_ultima_modificacion,fie1_0.id_funcionario_ti_creador,fie1_0.titulo,fie1_0.url_manual_externo from public.ficha_induccion fie1_0 where fie1_0.id_ficha=? for no key update of fie1_0
+Hibernate: update public.ficha_induccion set bajada_resumen=?,estado_ficha=?,fecha_creacion=?,fecha_ultima_modificacion=?,id_funcionario_ti_creador=?,titulo=?,url_manual_externo=? where id_ficha=?
+Hibernate: delete from public.ficha_induccion_categoria fice1_0 where fice1_0.id_ficha=?
+Hibernate: select fice1_0.id_categoria_induccion,fice1_0.id_ficha from public.ficha_induccion_categoria fice1_0 where (fice1_0.id_categoria_induccion,fice1_0.id_ficha) in ((?,?))
+Hibernate: insert into public.ficha_induccion_categoria (id_categoria_induccion,id_ficha) values (?,?)
+Hibernate: select fie1_0.id_ficha,fie1_0.bajada_resumen,fie1_0.estado_ficha,fie1_0.fecha_creacion,fie1_0.fecha_ultima_modificacion,fie1_0.id_funcionario_ti_creador,fie1_0.titulo,fie1_0.url_manual_externo from public.ficha_induccion fie1_0 where fie1_0.id_ficha=?
+Hibernate: select fice1_0.id_categoria_induccion,fice1_0.id_ficha,c1_0.id_categoria_induccion,c1_0.activo,c1_0.descripcion,c1_0.nombre_categoria from public.ficha_induccion_categoria fice1_0 join public.categoria_induccion c1_0 on c1_0.id_categoria_induccion=fice1_0.id_categoria_induccion where fice1_0.id_ficha in (?) order by fice1_0.id_ficha,lower(c1_0.nombre_categoria),c1_0.id_categoria_induccion
+Hibernate: select cie1_0.id_categoria_induccion,cie1_0.activo,cie1_0.descripcion,cie1_0.nombre_categoria from public.categoria_induccion cie1_0 where cie1_0.id_categoria_induccion=? for no key update of cie1_0
+Hibernate: select fie1_0.id_ficha,fie1_0.bajada_resumen,fie1_0.estado_ficha,fie1_0.fecha_creacion,fie1_0.fecha_ultima_modificacion,fie1_0.id_funcionario_ti_creador,fie1_0.titulo,fie1_0.url_manual_externo from public.ficha_induccion fie1_0 where exists(select fice1_0.id_categoria_induccion,fice1_0.id_ficha from public.ficha_induccion_categoria fice1_0 where fice1_0.id_ficha=fie1_0.id_ficha and fice1_0.id_categoria_induccion=?) order by fie1_0.id_ficha for no key update of fie1_0
+Hibernate: select fie1_0.id_ficha,fie1_0.bajada_resumen,fie1_0.estado_ficha,fie1_0.fecha_creacion,fie1_0.fecha_ultima_modificacion,fie1_0.id_funcionario_ti_creador,fie1_0.titulo,fie1_0.url_manual_externo from public.ficha_induccion fie1_0 where fie1_0.id_ficha=?
+Hibernate: select fice1_0.id_categoria_induccion,fice1_0.id_ficha,c1_0.id_categoria_induccion,c1_0.activo,c1_0.descripcion,c1_0.nombre_categoria from public.ficha_induccion_categoria fice1_0 join public.categoria_induccion c1_0 on c1_0.id_categoria_induccion=fice1_0.id_categoria_induccion where fice1_0.id_ficha in (?) order by fice1_0.id_ficha,lower(c1_0.nombre_categoria),c1_0.id_categoria_induccion
+Hibernate: INSERT INTO public.categoria_induccion(nombre_categoria) VALUES (?)
+ON CONFLICT DO NOTHING
+
+Hibernate: SELECT c.* FROM public.categoria_induccion c
+WHERE lower(normalize(regexp_replace(btrim(c.nombre_categoria), '[[:space:]]+', ' ', 'g'), NFC))
+    = lower(normalize(?, NFC))
+ORDER BY c.id_categoria_induccion
+LIMIT 1
+
+Hibernate: INSERT INTO public.categoria_induccion(nombre_categoria) VALUES (?)
+ON CONFLICT DO NOTHING
+
+Hibernate: SELECT c.* FROM public.categoria_induccion c
+WHERE lower(normalize(regexp_replace(btrim(c.nombre_categoria), '[[:space:]]+', ' ', 'g'), NFC))
+    = lower(normalize(?, NFC))
+ORDER BY c.id_categoria_induccion
+LIMIT 1
+
+Hibernate: select cie1_0.id_categoria_induccion,cie1_0.activo,cie1_0.descripcion,cie1_0.nombre_categoria from public.categoria_induccion cie1_0 where cie1_0.id_categoria_induccion in (?,?) order by cie1_0.id_categoria_induccion for share of cie1_0
+Hibernate: insert into public.ficha_induccion (bajada_resumen,estado_ficha,fecha_creacion,fecha_ultima_modificacion,id_funcionario_ti_creador,titulo,url_manual_externo) values (?,?,?,?,?,?,?)
+Hibernate: select fice1_0.id_categoria_induccion,fice1_0.id_ficha from public.ficha_induccion_categoria fice1_0 where (fice1_0.id_categoria_induccion,fice1_0.id_ficha) in ((?,?))
+Hibernate: select fice1_0.id_categoria_induccion,fice1_0.id_ficha from public.ficha_induccion_categoria fice1_0 where (fice1_0.id_categoria_induccion,fice1_0.id_ficha) in ((?,?))
+Hibernate: insert into public.ficha_induccion_categoria (id_categoria_induccion,id_ficha) values (?,?)
+Hibernate: insert into public.ficha_induccion_categoria (id_categoria_induccion,id_ficha) values (?,?)
+Hibernate: select fice1_0.id_categoria_induccion,fice1_0.id_ficha,c1_0.id_categoria_induccion,c1_0.activo,c1_0.descripcion,c1_0.nombre_categoria from public.ficha_induccion_categoria fice1_0 join public.categoria_induccion c1_0 on c1_0.id_categoria_induccion=fice1_0.id_categoria_induccion where fice1_0.id_ficha in (?) order by fice1_0.id_ficha,lower(c1_0.nombre_categoria),c1_0.id_categoria_induccion
+Hibernate: select cie1_0.id_categoria_induccion,cie1_0.activo,cie1_0.descripcion,cie1_0.nombre_categoria from public.categoria_induccion cie1_0 where cie1_0.id_categoria_induccion in (?) order by cie1_0.id_categoria_induccion for share of cie1_0
+Hibernate: insert into public.ficha_induccion (bajada_resumen,estado_ficha,fecha_creacion,fecha_ultima_modificacion,id_funcionario_ti_creador,titulo,url_manual_externo) values (?,?,?,?,?,?,?)
+Hibernate: select fice1_0.id_categoria_induccion,fice1_0.id_ficha from public.ficha_induccion_categoria fice1_0 where (fice1_0.id_categoria_induccion,fice1_0.id_ficha) in ((?,?))
+Hibernate: insert into public.ficha_induccion_categoria (id_categoria_induccion,id_ficha) values (?,?)
+Hibernate: select fice1_0.id_categoria_induccion,fice1_0.id_ficha,c1_0.id_categoria_induccion,c1_0.activo,c1_0.descripcion,c1_0.nombre_categoria from public.ficha_induccion_categoria fice1_0 join public.categoria_induccion c1_0 on c1_0.id_categoria_induccion=fice1_0.id_categoria_induccion where fice1_0.id_ficha in (?) order by fice1_0.id_ficha,lower(c1_0.nombre_categoria),c1_0.id_categoria_induccion
+Hibernate: select cie1_0.id_categoria_induccion,cie1_0.activo,cie1_0.descripcion,cie1_0.nombre_categoria from public.categoria_induccion cie1_0 where cie1_0.id_categoria_induccion=?
+Hibernate: select fie1_0.id_ficha,fie1_0.bajada_resumen,fie1_0.estado_ficha,fie1_0.fecha_creacion,fie1_0.fecha_ultima_modificacion,fie1_0.id_funcionario_ti_creador,fie1_0.titulo,fie1_0.url_manual_externo from public.ficha_induccion fie1_0 where exists(select fice1_0.id_categoria_induccion,fice1_0.id_ficha from public.ficha_induccion_categoria fice1_0 where fice1_0.id_ficha=fie1_0.id_ficha and fice1_0.id_categoria_induccion=?) order by fie1_0.id_ficha
+Hibernate: select fice1_0.id_categoria_induccion,fice1_0.id_ficha,c1_0.id_categoria_induccion,c1_0.activo,c1_0.descripcion,c1_0.nombre_categoria from public.ficha_induccion_categoria fice1_0 join public.categoria_induccion c1_0 on c1_0.id_categoria_induccion=fice1_0.id_categoria_induccion where fice1_0.id_ficha in (?,?) order by fice1_0.id_ficha,lower(c1_0.nombre_categoria),c1_0.id_categoria_induccion
+Hibernate: select cie1_0.id_categoria_induccion,cie1_0.activo,cie1_0.descripcion,cie1_0.nombre_categoria from public.categoria_induccion cie1_0 where cie1_0.id_categoria_induccion=? for no key update of cie1_0
+Hibernate: select fie1_0.id_ficha,fie1_0.bajada_resumen,fie1_0.estado_ficha,fie1_0.fecha_creacion,fie1_0.fecha_ultima_modificacion,fie1_0.id_funcionario_ti_creador,fie1_0.titulo,fie1_0.url_manual_externo from public.ficha_induccion fie1_0 where exists(select fice1_0.id_categoria_induccion,fice1_0.id_ficha from public.ficha_induccion_categoria fice1_0 where fice1_0.id_ficha=fie1_0.id_ficha and fice1_0.id_categoria_induccion=?) order by fie1_0.id_ficha for no key update of fie1_0
+Hibernate: select fice1_0.id_categoria_induccion,fice1_0.id_ficha from public.ficha_induccion_categoria fice1_0 where fice1_0.id_ficha in (?,?) order by fice1_0.id_ficha,fice1_0.id_categoria_induccion for no key update of fice1_0
+Hibernate: select fice1_0.id_categoria_induccion,fice1_0.id_ficha,c1_0.id_categoria_induccion,c1_0.activo,c1_0.descripcion,c1_0.nombre_categoria from public.ficha_induccion_categoria fice1_0 join public.categoria_induccion c1_0 on c1_0.id_categoria_induccion=fice1_0.id_categoria_induccion where fice1_0.id_ficha in (?,?) order by fice1_0.id_ficha,lower(c1_0.nombre_categoria),c1_0.id_categoria_induccion
+Hibernate: select fie1_0.id_ficha,fie1_0.bajada_resumen,fie1_0.estado_ficha,fie1_0.fecha_creacion,fie1_0.fecha_ultima_modificacion,fie1_0.id_funcionario_ti_creador,fie1_0.titulo,fie1_0.url_manual_externo from public.ficha_induccion fie1_0 where fie1_0.id_ficha in (?,?)
+Hibernate: update public.ficha_induccion set bajada_resumen=?,estado_ficha=?,fecha_creacion=?,fecha_ultima_modificacion=?,id_funcionario_ti_creador=?,titulo=?,url_manual_externo=? where id_ficha=?
+Hibernate: update public.ficha_induccion set bajada_resumen=?,estado_ficha=?,fecha_creacion=?,fecha_ultima_modificacion=?,id_funcionario_ti_creador=?,titulo=?,url_manual_externo=? where id_ficha=?
+Hibernate: delete from public.ficha_induccion_categoria fice1_0 where fice1_0.id_categoria_induccion=?
+Hibernate: select cie1_0.id_categoria_induccion,cie1_0.activo,cie1_0.descripcion,cie1_0.nombre_categoria from public.categoria_induccion cie1_0 where cie1_0.id_categoria_induccion=?
+Hibernate: delete from public.categoria_induccion where id_categoria_induccion=?
+Hibernate: select cie1_0.id_categoria_induccion,cie1_0.activo,cie1_0.descripcion,cie1_0.nombre_categoria from public.categoria_induccion cie1_0 where cie1_0.id_categoria_induccion=?
+2026-12-18T09:42:59.021-03:00  INFO 73284 --- [gore-dti-api] [           main] o.s.mock.web.MockServletContext          : Initializing Spring TestDispatcherServlet ''
+2026-12-18T09:42:59.021-03:00  INFO 73284 --- [gore-dti-api] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-12-18T09:42:59.023-03:00  INFO 73284 --- [gore-dti-api] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 2 ms
+Hibernate: select cie1_0.id_categoria_induccion,cie1_0.activo,cie1_0.descripcion,cie1_0.nombre_categoria from public.categoria_induccion cie1_0 where cie1_0.id_categoria_induccion in (?) order by cie1_0.id_categoria_induccion for share of cie1_0
+Hibernate: INSERT INTO public.categoria_induccion(nombre_categoria) VALUES (?)
+ON CONFLICT DO NOTHING
+
+Hibernate: SELECT c.* FROM public.categoria_induccion c
+WHERE lower(normalize(regexp_replace(btrim(c.nombre_categoria), '[[:space:]]+', ' ', 'g'), NFC))
+    = lower(normalize(?, NFC))
+ORDER BY c.id_categoria_induccion
+LIMIT 1
+
+Hibernate: select cie1_0.id_categoria_induccion,cie1_0.activo,cie1_0.descripcion,cie1_0.nombre_categoria from public.categoria_induccion cie1_0 where cie1_0.id_categoria_induccion in (?) order by cie1_0.id_categoria_induccion for share of cie1_0
+Hibernate: insert into public.ficha_induccion (bajada_resumen,estado_ficha,fecha_creacion,fecha_ultima_modificacion,id_funcionario_ti_creador,titulo,url_manual_externo) values (?,?,?,?,?,?,?)
+Hibernate: select fice1_0.id_categoria_induccion,fice1_0.id_ficha from public.ficha_induccion_categoria fice1_0 where (fice1_0.id_categoria_induccion,fice1_0.id_ficha) in ((?,?))
+Hibernate: insert into public.ficha_induccion_categoria (id_categoria_induccion,id_ficha) values (?,?)
+Hibernate: select fice1_0.id_categoria_induccion,fice1_0.id_ficha,c1_0.id_categoria_induccion,c1_0.activo,c1_0.descripcion,c1_0.nombre_categoria from public.ficha_induccion_categoria fice1_0 join public.categoria_induccion c1_0 on c1_0.id_categoria_induccion=fice1_0.id_categoria_induccion where fice1_0.id_ficha in (?) order by fice1_0.id_ficha,lower(c1_0.nombre_categoria),c1_0.id_categoria_induccion
+Hibernate: select fie1_0.id_ficha,fie1_0.bajada_resumen,fie1_0.estado_ficha,fie1_0.fecha_creacion,fie1_0.fecha_ultima_modificacion,fie1_0.id_funcionario_ti_creador,fie1_0.titulo,fie1_0.url_manual_externo from public.ficha_induccion fie1_0 where fie1_0.id_ficha=?
+Hibernate: select fice1_0.id_categoria_induccion,fice1_0.id_ficha,c1_0.id_categoria_induccion,c1_0.activo,c1_0.descripcion,c1_0.nombre_categoria from public.ficha_induccion_categoria fice1_0 join public.categoria_induccion c1_0 on c1_0.id_categoria_induccion=fice1_0.id_categoria_induccion where fice1_0.id_ficha in (?) order by fice1_0.id_ficha,lower(c1_0.nombre_categoria),c1_0.id_categoria_induccion
+Hibernate: select fice1_0.id_categoria_induccion from public.ficha_induccion_categoria fice1_0 where fice1_0.id_ficha=? order by fice1_0.id_categoria_induccion
+Hibernate: select cie1_0.id_categoria_induccion,cie1_0.activo,cie1_0.descripcion,cie1_0.nombre_categoria from public.categoria_induccion cie1_0 where cie1_0.id_categoria_induccion in (?) order by cie1_0.id_categoria_induccion for share of cie1_0
+Hibernate: select fie1_0.id_ficha,fie1_0.bajada_resumen,fie1_0.estado_ficha,fie1_0.fecha_creacion,fie1_0.fecha_ultima_modificacion,fie1_0.id_funcionario_ti_creador,fie1_0.titulo,fie1_0.url_manual_externo from public.ficha_induccion fie1_0 where fie1_0.id_ficha=? for no key update of fie1_0
+Hibernate: select fice1_0.id_categoria_induccion,fice1_0.id_ficha,c1_0.id_categoria_induccion,c1_0.activo,c1_0.descripcion,c1_0.nombre_categoria from public.ficha_induccion_categoria fice1_0 join public.categoria_induccion c1_0 on c1_0.id_categoria_induccion=fice1_0.id_categoria_induccion where fice1_0.id_ficha in (?) order by fice1_0.id_ficha,lower(c1_0.nombre_categoria),c1_0.id_categoria_induccion
+Hibernate: select fie1_0.id_ficha,fie1_0.bajada_resumen,fie1_0.estado_ficha,fie1_0.fecha_creacion,fie1_0.fecha_ultima_modificacion,fie1_0.id_funcionario_ti_creador,fie1_0.titulo,fie1_0.url_manual_externo from public.ficha_induccion fie1_0 where fie1_0.id_ficha=? for no key update of fie1_0
+Hibernate: update public.ficha_induccion set bajada_resumen=?,estado_ficha=?,fecha_creacion=?,fecha_ultima_modificacion=?,id_funcionario_ti_creador=?,titulo=?,url_manual_externo=? where id_ficha=?
+Hibernate: select fice1_0.id_categoria_induccion,fice1_0.id_ficha,c1_0.id_categoria_induccion,c1_0.activo,c1_0.descripcion,c1_0.nombre_categoria from public.ficha_induccion_categoria fice1_0 join public.categoria_induccion c1_0 on c1_0.id_categoria_induccion=fice1_0.id_categoria_induccion where fice1_0.id_ficha in (?) order by fice1_0.id_ficha,lower(c1_0.nombre_categoria),c1_0.id_categoria_induccion
+Hibernate: select fie1_0.id_ficha,fie1_0.bajada_resumen,fie1_0.estado_ficha,fie1_0.fecha_creacion,fie1_0.fecha_ultima_modificacion,fie1_0.id_funcionario_ti_creador,fie1_0.titulo,fie1_0.url_manual_externo from public.ficha_induccion fie1_0 where fie1_0.id_ficha=?
+Hibernate: select fice1_0.id_categoria_induccion,fice1_0.id_ficha,c1_0.id_categoria_induccion,c1_0.activo,c1_0.descripcion,c1_0.nombre_categoria from public.ficha_induccion_categoria fice1_0 join public.categoria_induccion c1_0 on c1_0.id_categoria_induccion=fice1_0.id_categoria_induccion where fice1_0.id_ficha in (?) order by fice1_0.id_ficha,lower(c1_0.nombre_categoria),c1_0.id_categoria_induccion
+Hibernate: INSERT INTO public.categoria_induccion(nombre_categoria) VALUES (?)
+ON CONFLICT DO NOTHING
+
+Hibernate: SELECT c.* FROM public.categoria_induccion c
+WHERE lower(normalize(regexp_replace(btrim(c.nombre_categoria), '[[:space:]]+', ' ', 'g'), NFC))
+    = lower(normalize(?, NFC))
+ORDER BY c.id_categoria_induccion
+LIMIT 1
+
+Hibernate: select cie1_0.id_categoria_induccion,cie1_0.activo,cie1_0.descripcion,cie1_0.nombre_categoria from public.categoria_induccion cie1_0 where cie1_0.id_categoria_induccion in (?) order by cie1_0.id_categoria_induccion for share of cie1_0
+Hibernate: insert into public.ficha_induccion (bajada_resumen,estado_ficha,fecha_creacion,fecha_ultima_modificacion,id_funcionario_ti_creador,titulo,url_manual_externo) values (?,?,?,?,?,?,?)
+Hibernate: select fice1_0.id_categoria_induccion,fice1_0.id_ficha from public.ficha_induccion_categoria fice1_0 where (fice1_0.id_categoria_induccion,fice1_0.id_ficha) in ((?,?))
+Hibernate: insert into public.ficha_induccion_categoria (id_categoria_induccion,id_ficha) values (?,?)
+Hibernate: select fice1_0.id_categoria_induccion,fice1_0.id_ficha,c1_0.id_categoria_induccion,c1_0.activo,c1_0.descripcion,c1_0.nombre_categoria from public.ficha_induccion_categoria fice1_0 join public.categoria_induccion c1_0 on c1_0.id_categoria_induccion=fice1_0.id_categoria_induccion where fice1_0.id_ficha in (?) order by fice1_0.id_ficha,lower(c1_0.nombre_categoria),c1_0.id_categoria_induccion
+2026-12-18T09:42:59.297-03:00  INFO 73284 --- [gore-dti-api] [           main] o.s.mock.web.MockServletContext          : Initializing Spring TestDispatcherServlet ''
+2026-12-18T09:42:59.297-03:00  INFO 73284 --- [gore-dti-api] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Initializing Servlet ''
+2026-12-18T09:42:59.297-03:00  INFO 73284 --- [gore-dti-api] [           main] o.s.t.web.servlet.TestDispatcherServlet  : Completed initialization in 0 ms
+Hibernate: select fice1_0.id_categoria_induccion from public.ficha_induccion_categoria fice1_0 where fice1_0.id_ficha=? order by fice1_0.id_categoria_induccion
+Hibernate: select cie1_0.id_categoria_induccion,cie1_0.activo,cie1_0.descripcion,cie1_0.nombre_categoria from public.categoria_induccion cie1_0 where cie1_0.id_categoria_induccion in (?,?) order by cie1_0.id_categoria_induccion for share of cie1_0
+Hibernate: INSERT INTO public.categoria_induccion(nombre_categoria) VALUES (?)
+ON CONFLICT DO NOTHING
+
+Hibernate: SELECT c.* FROM public.categoria_induccion c
+WHERE lower(normalize(regexp_replace(btrim(c.nombre_categoria), '[[:space:]]+', ' ', 'g'), NFC))
+    = lower(normalize(?, NFC))
+ORDER BY c.id_categoria_induccion
+LIMIT 1
+
+Hibernate: select cie1_0.id_categoria_induccion,cie1_0.activo,cie1_0.descripcion,cie1_0.nombre_categoria from public.categoria_induccion cie1_0 where cie1_0.id_categoria_induccion in (?) order by cie1_0.id_categoria_induccion for share of cie1_0
+Hibernate: insert into public.ficha_induccion (bajada_resumen,estado_ficha,fecha_creacion,fecha_ultima_modificacion,id_funcionario_ti_creador,titulo,url_manual_externo) values (?,?,?,?,?,?,?)
+Hibernate: select fice1_0.id_categoria_induccion,fice1_0.id_ficha from public.ficha_induccion_categoria fice1_0 where (fice1_0.id_categoria_induccion,fice1_0.id_ficha) in ((?,?))
+Hibernate: insert into public.ficha_induccion_categoria (id_categoria_induccion,id_ficha) values (?,?)
+Hibernate: select fice1_0.id_categoria_induccion,fice1_0.id_ficha,c1_0.id_categoria_induccion,c1_0.activo,c1_0.descripcion,c1_0.nombre_categoria from public.ficha_induccion_categoria fice1_0 join public.categoria_induccion c1_0 on c1_0.id_categoria_induccion=fice1_0.id_categoria_induccion where fice1_0.id_ficha in (?) order by fice1_0.id_ficha,lower(c1_0.nombre_categoria),c1_0.id_categoria_induccion
+Hibernate: select cie1_0.id_categoria_induccion,cie1_0.activo,cie1_0.descripcion,cie1_0.nombre_categoria from public.categoria_induccion cie1_0 where cie1_0.id_categoria_induccion=?
+Hibernate: select fie1_0.id_ficha,fie1_0.bajada_resumen,fie1_0.estado_ficha,fie1_0.fecha_creacion,fie1_0.fecha_ultima_modificacion,fie1_0.id_funcionario_ti_creador,fie1_0.titulo,fie1_0.url_manual_externo from public.ficha_induccion fie1_0 where exists(select fice1_0.id_categoria_induccion,fice1_0.id_ficha from public.ficha_induccion_categoria fice1_0 where fice1_0.id_ficha=fie1_0.id_ficha and fice1_0.id_categoria_induccion=?) order by fie1_0.id_ficha
+Hibernate: select fice1_0.id_categoria_induccion,fice1_0.id_ficha,c1_0.id_categoria_induccion,c1_0.activo,c1_0.descripcion,c1_0.nombre_categoria from public.ficha_induccion_categoria fice1_0 join public.categoria_induccion c1_0 on c1_0.id_categoria_induccion=fice1_0.id_categoria_induccion where fice1_0.id_ficha in (?) order by fice1_0.id_ficha,lower(c1_0.nombre_categoria),c1_0.id_categoria_induccion
+Hibernate: select cie1_0.id_categoria_induccion,cie1_0.activo,cie1_0.descripcion,cie1_0.nombre_categoria from public.categoria_induccion cie1_0 where cie1_0.id_categoria_induccion=? for no key update of cie1_0
+Hibernate: select fie1_0.id_ficha,fie1_0.bajada_resumen,fie1_0.estado_ficha,fie1_0.fecha_creacion,fie1_0.fecha_ultima_modificacion,fie1_0.id_funcionario_ti_creador,fie1_0.titulo,fie1_0.url_manual_externo from public.ficha_induccion fie1_0 where exists(select fice1_0.id_categoria_induccion,fice1_0.id_ficha from public.ficha_induccion_categoria fice1_0 where fice1_0.id_ficha=fie1_0.id_ficha and fice1_0.id_categoria_induccion=?) order by fie1_0.id_ficha for no key update of fie1_0
+Hibernate: select fice1_0.id_categoria_induccion,fice1_0.id_ficha from public.ficha_induccion_categoria fice1_0 where fice1_0.id_ficha in (?) order by fice1_0.id_ficha,fice1_0.id_categoria_induccion for no key update of fice1_0
+Hibernate: select fice1_0.id_categoria_induccion,fice1_0.id_ficha,c1_0.id_categoria_induccion,c1_0.activo,c1_0.descripcion,c1_0.nombre_categoria from public.ficha_induccion_categoria fice1_0 join public.categoria_induccion c1_0 on c1_0.id_categoria_induccion=fice1_0.id_categoria_induccion where fice1_0.id_ficha in (?) order by fice1_0.id_ficha,lower(c1_0.nombre_categoria),c1_0.id_categoria_induccion
+Hibernate: select fie1_0.id_ficha,fie1_0.bajada_resumen,fie1_0.estado_ficha,fie1_0.fecha_creacion,fie1_0.fecha_ultima_modificacion,fie1_0.id_funcionario_ti_creador,fie1_0.titulo,fie1_0.url_manual_externo from public.ficha_induccion fie1_0 where fie1_0.id_ficha in (?)
+Hibernate: update public.ficha_induccion set bajada_resumen=?,estado_ficha=?,fecha_creacion=?,fecha_ultima_modificacion=?,id_funcionario_ti_creador=?,titulo=?,url_manual_externo=? where id_ficha=?
+Hibernate: delete from public.ficha_induccion_categoria fice1_0 where fice1_0.id_categoria_induccion=?
+Hibernate: select cie1_0.id_categoria_induccion,cie1_0.activo,cie1_0.descripcion,cie1_0.nombre_categoria from public.categoria_induccion cie1_0 where cie1_0.id_categoria_induccion=?
+Hibernate: delete from public.categoria_induccion where id_categoria_induccion=?
+Hibernate: INSERT INTO public.categoria_induccion(nombre_categoria) VALUES (?)
+ON CONFLICT DO NOTHING
+
+Hibernate: SELECT c.* FROM public.categoria_induccion c
+WHERE lower(normalize(regexp_replace(btrim(c.nombre_categoria), '[[:space:]]+', ' ', 'g'), NFC))
+    = lower(normalize(?, NFC))
+ORDER BY c.id_categoria_induccion
+LIMIT 1
+
+Hibernate: INSERT INTO public.categoria_induccion(nombre_categoria) VALUES (?)
+ON CONFLICT DO NOTHING
+
+Hibernate: SELECT c.* FROM public.categoria_induccion c
+WHERE lower(normalize(regexp_replace(btrim(c.nombre_categoria), '[[:space:]]+', ' ', 'g'), NFC))
+    = lower(normalize(?, NFC))
+ORDER BY c.id_categoria_induccion
+LIMIT 1
+
+2026-12-18T09:42:59.424-03:00  WARN 73284 --- [gore-dti-api] [           main] o.j.j.e.d.AbstractExtensionContext       : Type implements CloseableResource but not AutoCloseable: org.testcontainers.junit.jupiter.TestcontainersExtension$StoreAdapter
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 13.04 s -- in cl.gorearaucania.dti.modules.induccion.InduccionPostgresIntegrationTest
+[INFO] 
+[INFO] Results:
+[INFO] 
+[INFO] Tests run: 9, Failures: 0, Errors: 0, Skipped: 0
+[INFO] 
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  36.317 s
+[INFO] Finished at: 2026-12-18T09:43:00-03:00
+[INFO] ------------------------------------------------------------------------

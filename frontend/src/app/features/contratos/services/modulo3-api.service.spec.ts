@@ -21,9 +21,9 @@ describe('Modulo3ApiService',()=>{
     api.crearLicitacion(payload as any).subscribe();const req=http.expectOne('/api/licitaciones');expect(req.request.method).toBe('POST');expect(req.request.body).toEqual(payload);req.flush({});
   });
   it('administra garantías bajo el contrato correspondiente',()=>{
-    api.garantias(8).subscribe();const req=http.expectOne('/api/contratos/8/garantias');expect(req.request.method).toBe('GET');req.flush([]);
+    api.garantias(8).subscribe();const req=http.expectOne(r=>r.url==='/api/contratos/8/garantias'&&r.params.get('habilitada')==='true');expect(req.request.method).toBe('GET');req.flush([]);
   });
   it('actualiza configuración de alertas con el umbral elegido',()=>{
-    api.actualizarConfiguracion(14).subscribe();const req=http.expectOne('/api/alertas/configuracion');expect(req.request.method).toBe('PUT');expect(req.request.body.diasAnticipacionCierreLicitacion).toBe(14);req.flush({diasAnticipacionCierreLicitacion:14,actualizadoEn:'2026-01-01T00:00:00Z'});
+    api.actualizarConfiguracion(14,45,60).subscribe();const req=http.expectOne('/api/alertas/configuracion');expect(req.request.method).toBe('PUT');expect(req.request.body).toEqual({diasAnticipacionCierreLicitacion:14,diasAnticipacionContrato:45,diasAnticipacionGarantia:60});req.flush({diasAnticipacionCierreLicitacion:14,diasAnticipacionContrato:45,diasAnticipacionGarantia:60,actualizadoEn:'2026-01-01T00:00:00Z'});
   });
 });

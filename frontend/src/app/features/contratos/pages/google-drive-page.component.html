@@ -58,7 +58,7 @@
               <div class="drive-item folder-item" [class.selected]="selected()?.id === item.id">
                 <button class="item-main" type="button" (click)="selectItem(item)" [disabled]="busy()" [attr.aria-pressed]="selected()?.id === item.id">
                   <span class="material-symbols-outlined item-icon" aria-hidden="true">{{ icon(item) }}</span>
-                  <span class="item-copy"><strong>{{ item.nombre }}</strong><small>{{ typeLabel(item) }} · ID: <code>{{ item.id }}</code></small></span>
+                  <span class="item-copy"><strong>{{ item.nombre }}</strong><small>{{ typeLabel(item) }}</small></span>
                   <span class="item-meta">{{ item.fechaModificacion ? (item.fechaModificacion | date:'medium') : 'Fecha no disponible' }}</span>
                 </button>
                 <button class="open-folder" type="button" (click)="openFolder(item)" [disabled]="loadingContent() || loadingMore()" aria-label="Abrir carpeta {{ item.nombre }}"><span class="material-symbols-outlined">arrow_forward</span><span>Abrir</span></button>

@@ -40,6 +40,7 @@ describe('Integración del formulario de licitación con el cliente HTTP',()=>{
       numeroLicitacionId:'E2E-FRONT-001',
       nombreLicitacion:'Servicio de prueba extremo a extremo',
       idEstadoLicitacion:1,
+      fechaCierre:'2026-12-31',
     });
     fixture.detectChanges();
 
@@ -57,13 +58,13 @@ describe('Integración del formulario de licitación con el cliente HTTP',()=>{
       idEstadoLicitacion:1,
       urlExpedienteDigital:null,
       fechaPublicacion:null,
-      fechaCierre:null,
+      fechaCierre:'2026-12-31',
       presupuestoEstimado:null,
       montoAdjudicado:null,
     }));
     create.flush({
       id:41,numeroLicitacionId:'E2E-FRONT-001',nombreLicitacion:'Servicio de prueba extremo a extremo',
-      estado:'Publicada',idEstadoLicitacion:1,urlExpedienteDigital:null,fechaPublicacion:null,fechaCierre:null,
+      estado:'Publicada',idEstadoLicitacion:1,urlExpedienteDigital:null,fechaPublicacion:null,fechaCierre:'2026-12-31',
       fechaAdjudicacion:null,fechaResolucionAdjudicacion:null,numeroResolucionAdjudicacion:null,
       presupuestoEstimado:null,montoAdjudicado:null,idFuncionarioRegistro:7,fechaRegistro:'2026-12-17T12:00:00Z',
       idContrato:null,numeroContrato:null,contratos:[],

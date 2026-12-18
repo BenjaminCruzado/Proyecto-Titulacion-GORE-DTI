@@ -92,6 +92,8 @@ describe('GoogleDrivePageComponent', () => {
     const fixture = TestBed.createComponent(GoogleDrivePageComponent); fixture.detectChanges();
     const rows = fixture.nativeElement.querySelectorAll('.folder-item .item-main') as NodeListOf<HTMLButtonElement>;
     expect(rows.length).toBe(2);
+    expect(rows[0].textContent).not.toContain('folder-a');
+    expect(rows[1].textContent).not.toContain('folder-b');
     rows[0].click(); fixture.detectChanges();
     expect(fixture.nativeElement.textContent).toContain('Carpeta seleccionada:');
     expect(fixture.nativeElement.querySelectorAll('.folder-item.selected').length).toBe(1);

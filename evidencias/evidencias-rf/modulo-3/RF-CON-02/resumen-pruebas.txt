@@ -1,0 +1,12 @@
+RF-CON-02 — Resultados de pruebas
+
+Frontend
+Una especificación ejecutada, con 5 pruebas aprobadas y sin fallos.
+Se verificó el envío de umbrales de alerta elegidos a la API.
+
+Backend
+15 pruebas ejecutadas, 15 aprobadas, sin fallos ni errores.
+Incluye sincronización de alertas, configuración con auditoría, filtros por categoría/tipo/estado y paginación.
+La integración se ejecutó con PostgreSQL 18.6 en un contenedor temporal administrado por Testcontainers.
+
+No se ejecutó una prueba de navegador de extremo a extremo. Las capturas no muestran el resultado posterior a inhabilitar un registro ni un filtro aplicado por vigencia de licitaciones, contratos o garantías.

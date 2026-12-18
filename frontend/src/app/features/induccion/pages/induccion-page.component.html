@@ -171,3 +171,19 @@
     </section>
   </div>
 }
+
+@if (administracionActiva() && fichaPendienteEliminar(); as ficha) {
+  <div class="modal-backdrop priority-backdrop" (click)="cancelarEliminacionFicha()">
+    <section class="modal delete-ficha-modal" role="alertdialog" aria-modal="true" aria-labelledby="delete-ficha-title" (click)="$event.stopPropagation()">
+      <header class="modal-header">
+        <div><p class="eyebrow">Confirmación</p><h2 id="delete-ficha-title">Eliminar ficha</h2></div>
+        <button type="button" class="close-button" (click)="cancelarEliminacionFicha()" [disabled]="eliminandoFicha()" aria-label="Cerrar">×</button>
+      </header>
+      <p>¿Eliminar definitivamente la ficha <strong>«{{ ficha.titulo }}»</strong>? Esta acción no se puede deshacer.</p>
+      <footer class="modal-actions">
+        <button type="button" class="button button-secondary" (click)="cancelarEliminacionFicha()" [disabled]="eliminandoFicha()">Cancelar</button>
+        <button type="button" class="button button-danger" (click)="confirmarEliminacionFicha()" [disabled]="eliminandoFicha()">{{ eliminandoFicha() ? 'Eliminando…' : 'Eliminar ficha' }}</button>
+      </footer>
+    </section>
+  </div>
+}

@@ -1,0 +1,12 @@
+RF-CON-01 — Resumen de pruebas
+
+Frontend
+7 archivos, 44 pruebas aprobadas, 0 fallos, 0 errores.
+
+Backend
+45 pruebas ejecutadas, 44 aprobadas, 1 omitida, 0 fallos, 0 errores.
+La prueba omitida requiere una segunda base PostgreSQL 18.6 desechable para validar la migración histórica V19.
+
+La integración RF-CON-01 se ejecutó con PostgreSQL 18.6 en un contenedor temporal local. El contenedor se detuvo al completar la prueba.
+
+No se ejecutó una prueba de navegador de extremo a extremo. Las capturas no incluyen confirmación visual posterior al guardado de los metadatos.

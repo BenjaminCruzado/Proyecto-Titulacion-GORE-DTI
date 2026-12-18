@@ -20,5 +20,14 @@ export class AlertasPageComponent implements OnInit{
   fecha(x:string):string{return x.split('-').reverse().join('-');}fechaHora(x:string):string{return new Date(x).toLocaleString('es-CL',{timeZone:'America/Santiago'});}
   categoriaNombre(x:string):string{return ({LICITACION:'Licitación',CONTRATO:'Contrato',GARANTIA:'Garantía'} as Record<string,string>)[x]??x;}
   tipoNombre(x:string):string{return ({LICITACION_CIERRE:'Cierre de licitación',CONTRATO_VENCIMIENTO:'Vencimiento de contrato',CONTRATO_RENOVACION:'Recordatorio de renovación',GARANTIA_VENCIMIENTO:'Vencimiento de garantía'} as Record<string,string>)[x]??x;}
+  prioridadNombre(a:Alerta):string{
+    const eventoDeVencimiento=a.tipoEvento==='CONTRATO_VENCIMIENTO'||a.tipoEvento==='GARANTIA_VENCIMIENTO';
+    return eventoDeVencimiento&&a.fechaReferencia.slice(0,10)<this.hoySantiago()?'VENCIDA':a.prioridad;
+  }
+  private hoySantiago():string{
+    const parts=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Santiago',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
+    const values=Object.fromEntries(parts.map(part=>[part.type,part.value]));
+    return `${values['year']}-${values['month']}-${values['day']}`;
+  }
   private message(e:any,fallback:string):string{return e?.error?.detail||e?.error?.message||fallback;}
 }

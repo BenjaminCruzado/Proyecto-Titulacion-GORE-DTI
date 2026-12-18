@@ -1,0 +1,17 @@
+
+> gore-dti-frontend@0.0.0 test
+> ng test --watch=false --include src/app/features/induccion/pages/induccion-page.component.spec.ts --include src/app/features/induccion/services/induccion-api.service.spec.ts
+
+> Building...
+√ Building...
+Application bundle generation complete. [1.427 seconds] - 2026-12-18T12:35:54.506Z
+
+
+ RUN  v4.1.12 C:/Users/jared/OneDrive/Documents/Proyecto-Titulacion-GORE-DTI/frontend
+
+
+ Test Files  2 passed (2)
+      Tests  10 passed (10)
+   Start at  09:35:54
+   Duration  1.31s (transform 173ms, setup 533ms, import 190ms, tests 166ms, environment 1.18s)
+

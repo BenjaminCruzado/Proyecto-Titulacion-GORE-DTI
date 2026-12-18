@@ -1,0 +1,17 @@
+
+> gore-dti-frontend@0.0.0 test
+> ng test --watch=false --include src/app/features/contratos/pages/google-drive-page.component.spec.ts --include src/app/features/contratos/pages/expediente-review-page.component.spec.ts --include src/app/features/contratos/components/ai-field-suggestions.component.spec.ts --include src/app/features/contratos/pages/licitacion-save-flow.integration.spec.ts --include src/app/features/contratos/pages/modulo3-forms.component.spec.ts --include src/app/features/contratos/services/google-drive-api.service.spec.ts --include src/app/features/contratos/services/modulo3-api.service.spec.ts
+
+> Building...
+√ Building...
+Application bundle generation complete. [3.084 seconds] - 2026-12-18T13:09:58.474Z
+
+
+ RUN  v4.1.12 C:/Users/jared/OneDrive/Documents/Proyecto-Titulacion-GORE-DTI/frontend
+
+
+ Test Files  7 passed (7)
+      Tests  44 passed (44)
+   Start at  10:09:58
+   Duration  2.26s (transform 1.68s, setup 2.79s, import 2.43s, tests 1.22s, environment 5.74s)
+

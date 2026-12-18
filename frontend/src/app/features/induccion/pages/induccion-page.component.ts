@@ -50,6 +50,8 @@ export class InduccionPageComponent implements OnInit {
   readonly idsSeleccionados = signal<number[]>([]);
   readonly fichaEditando = signal<FichaInduccion | null>(null);
   readonly formularioAbierto = signal(false);
+  readonly fichaPendienteEliminar = signal<FichaInduccion | null>(null);
+  readonly eliminandoFicha = signal(false);
   readonly categoriasAbiertas = signal(false);
   readonly categoriaEditando = signal<number | null>(null);
   readonly nombreCategoriaEdicion = new FormControl('', { nonNullable: true });
@@ -166,8 +168,31 @@ export class InduccionPageComponent implements OnInit {
   }
 
   eliminarFicha(ficha: FichaInduccion): void {
-    if (!window.confirm(`¿Eliminar definitivamente la ficha «${ficha.titulo}»?`)) return;
-    this.api.eliminarFicha(ficha.idFicha).subscribe({ next: () => { this.mensaje.set('Ficha eliminada.'); this.cargarFichas(); }, error: err => this.error.set(this.errorDe(err, 'No fue posible eliminar la ficha.')) });
+    this.fichaPendienteEliminar.set(ficha);
+  }
+
+  cancelarEliminacionFicha(): void {
+    if (this.eliminandoFicha()) return;
+    this.fichaPendienteEliminar.set(null);
+  }
+
+  confirmarEliminacionFicha(): void {
+    const ficha = this.fichaPendienteEliminar();
+    if (!ficha || this.eliminandoFicha()) return;
+    this.eliminandoFicha.set(true);
+    this.api.eliminarFicha(ficha.idFicha).subscribe({
+      next: () => {
+        this.eliminandoFicha.set(false);
+        this.fichaPendienteEliminar.set(null);
+        this.mensaje.set('Ficha eliminada.');
+        this.cargarFichas();
+      },
+      error: err => {
+        this.eliminandoFicha.set(false);
+        this.fichaPendienteEliminar.set(null);
+        this.error.set(this.errorDe(err, 'No fue posible eliminar la ficha.'));
+      },
+    });
   }
 
   abrirCategorias(): void { this.categoriasAbiertas.set(true); this.categoriaEditando.set(null); this.cargarCategorias(); }

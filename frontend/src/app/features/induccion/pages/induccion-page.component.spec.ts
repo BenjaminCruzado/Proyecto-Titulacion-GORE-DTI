@@ -114,6 +114,46 @@ describe('InduccionPageComponent', () => {
     }));
   });
 
+  it('asks for confirmation in an in-app modal before deleting a ficha', () => {
+    const ficha: FichaInduccion = {
+      idFicha: 42, titulo: 'Guía de prueba', bajadaResumen: 'Resumen', categorias: [],
+      urlManualExterno: null, estadoFicha: 'Publicado', fechaCreacion: '2026-01-01', fechaUltimaModificacion: null,
+    };
+
+    component.entrarModoAdministracion();
+    component.eliminarFicha(ficha);
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('[role="alertdialog"]')?.textContent).toContain('Guía de prueba');
+    expect(api.eliminarFicha).not.toHaveBeenCalled();
+
+    const buttons = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('button')) as HTMLButtonElement[];
+    const confirm = buttons.find(button => button.textContent?.trim() === 'Eliminar ficha')!;
+    confirm.click();
+    fixture.detectChanges();
+
+    expect(api.eliminarFicha).toHaveBeenCalledWith(42);
+    expect(component.fichaPendienteEliminar()).toBeNull();
+  });
+
+  it('closes the ficha deletion confirmation without deleting when cancelled', () => {
+    const ficha: FichaInduccion = {
+      idFicha: 43, titulo: 'Otra guía', bajadaResumen: 'Resumen', categorias: [],
+      urlManualExterno: null, estadoFicha: 'Publicado', fechaCreacion: '2026-01-01', fechaUltimaModificacion: null,
+    };
+
+    component.entrarModoAdministracion();
+    component.eliminarFicha(ficha);
+    fixture.detectChanges();
+    const buttons = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('button')) as HTMLButtonElement[];
+    const cancel = buttons.find(button => button.textContent?.trim() === 'Cancelar')!;
+    cancel.click();
+    fixture.detectChanges();
+
+    expect(api.eliminarFicha).not.toHaveBeenCalled();
+    expect(fixture.nativeElement.querySelector('[role="alertdialog"]')).toBeNull();
+  });
+
   it('filters the category deletion review list by ficha title and preserved categories', () => {
     const preview = {
       categoria: categories[0], revision: 'revision', fichas: [

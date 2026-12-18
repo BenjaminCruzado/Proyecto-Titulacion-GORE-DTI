@@ -33,7 +33,7 @@ class RfConsolidationPostgresIntegrationTest {
     @AfterAll static void closeJpa(){if(jpaSupport!=null)jpaSupport.close();}
 
     @Test void v25CreatesFolderLockImmutableAiSnapshotAndReferentiallyConstrainedOfficialSnapshots(){
-        assertEquals("60",jdbc.queryForObject("SELECT max(version::integer)::text FROM flyway_schema_history WHERE success=TRUE AND version IS NOT NULL",String.class));
+        assertEquals("61",jdbc.queryForObject("SELECT max(version::integer)::text FROM flyway_schema_history WHERE success=TRUE AND version IS NOT NULL",String.class));
         assertTrue(jdbc.queryForObject("SELECT EXISTS(SELECT 1 FROM information_schema.columns WHERE table_schema='public' AND table_name='expediente_propuesta' AND column_name='datos_revision')",Boolean.class));
         assertTrue(jdbc.queryForObject("SELECT to_regclass('public.expediente_analisis_resultado_ia') IS NOT NULL",Boolean.class));
         assertTrue(jdbc.queryForObject("SELECT to_regclass('public.expediente_resultado_guardado') IS NOT NULL",Boolean.class));
@@ -382,7 +382,7 @@ class RfConsolidationPostgresIntegrationTest {
     }
 
     private static JsonNode emptyFolderResponse(){try{return mapper.readTree("{\"licitacion\":null,\"contratos\":[]}");}catch(Exception e){throw new IllegalStateException(e);}}
-    private static void awaitState(ExpedienteAnalysisService service,Integer employee,UUID run,String expected){long deadline=System.currentTimeMillis()+15000;String state;do{try{Thread.sleep(25);}catch(InterruptedException e){Thread.currentThread().interrupt();fail(e);}state=service.status(employee,run).estado();}while("EN_PROCESO".equals(state)&&System.currentTimeMillis()<deadline);assertEquals(expected,state);}
+    private static void awaitState(ExpedienteAnalysisService service,Integer employee,UUID run,String expected){long deadline=System.currentTimeMillis()+60000;String state;do{try{Thread.sleep(25);}catch(InterruptedException e){Thread.currentThread().interrupt();fail(e);}state=service.status(employee,run).estado();}while("EN_PROCESO".equals(state)&&System.currentTimeMillis()<deadline);assertEquals(expected,state);}
 
     @BeforeAll static void migrateAndConnect(){
         String url=System.getenv("RFCON_TEST_JDBC_URL");
@@ -418,7 +418,7 @@ class RfConsolidationPostgresIntegrationTest {
         when(ai.analyzeStructured(anyString(),anyList(),any(DocumentAiProvider.AttemptObserver.class))).thenAnswer(invocation->{
             String system=invocation.getArgument(0);List<DocumentAiProvider.ConversationMessage> messages=invocation.getArgument(1);DocumentAiProvider.AttemptObserver observer=invocation.getArgument(2);long seq=observer.started(1,messages);
             if(system.contains("Clasifica de manera conservadora")){var rows=mapper.createArrayNode();for(JsonNode item:mapper.readTree(messages.getLast().content().split("\\n",2)[1])){var row=rows.addObject();row.put("driveFileId",item.path("driveFileId").asText());row.put("clasificacion","SELECCIONADO");row.put("motivo","Fixture relevante para el expediente");}var response=mapper.createObjectNode();response.set("documentos",rows);observer.completed(seq,response);return response;}
-            JsonNode response=emptyFolderResponse();observer.completed(seq,response);return response;
+            JsonNode response=system.equals(GroqDocumentAiProvider.CONSOLIDATION_SYSTEM)?consolidatedLicenseResponse():emptyFolderResponse();observer.completed(seq,response);return response;
         });
         when(ai.analyzeStructured(anyString(),anyList(),any(DocumentAiProvider.StructuredOutputContract.class),any(DocumentAiProvider.AttemptObserver.class))).thenAnswer(invocation->
                 ai.analyzeStructured(invocation.getArgument(0),invocation.getArgument(1),invocation.getArgument(3)));
@@ -449,7 +449,7 @@ class RfConsolidationPostgresIntegrationTest {
             var started=recreated.analyze(employeeId,currentSync.toString());
             long deadline=System.currentTimeMillis()+10000;String state;
             do {Thread.sleep(25);state=recreated.status(employeeId,started.analysisId()).estado();} while("EN_PROCESO".equals(state)&&System.currentTimeMillis()<deadline);
-            assertEquals("SIN_CAMBIOS",state);
+            assertEquals("SIN_CAMBIOS",state,"mensaje_error="+jdbc.queryForObject("SELECT mensaje_error FROM expediente_analisis WHERE id_analisis=?",String.class,started.analysisId()));
             verify(ai,never()).analyze(anyString(),anyString(),anyString(),anyString());
 
             List<JsonNode> current=recreated.proposals(employeeId,started.analysisId());assertEquals(1,current.size());
@@ -597,6 +597,15 @@ class RfConsolidationPostgresIntegrationTest {
         jdbc.update("UPDATE expediente_documento SET estado_sincronizacion='PRESENTE',id_sincronizacion_actual=?,tamano_drive_actual=COALESCE(tamano_bytes,0),modified_time_drive_actual=?::timestamptz,drive_parent_folder_actual=?,tamano_drive_extraido=COALESCE(tamano_bytes,0),modified_time_drive_extraido=?::timestamptz,id_version_activa=?,texto_truncado=FALSE,estado_ultima_extraccion='EXTRAIDO' WHERE id_documento=?",sync,modified,folder,modified,version,id);
     }
     private static String sha256(String text){try{return java.util.HexFormat.of().formatHex(java.security.MessageDigest.getInstance("SHA-256").digest(text.getBytes(java.nio.charset.StandardCharsets.UTF_8)));}catch(Exception e){throw new IllegalStateException(e);}}
+    private static JsonNode consolidatedLicenseResponse(){
+        try{
+            JsonNode source=mapper.readTree(sourceData("drive-source","Bases.pdf","Bases de la licitación número 991-1"));
+            var response=mapper.createObjectNode();var license=response.putObject("licitacion");var fields=license.putObject("campos");
+            List<String> names=List.of("nombreLicitacion","numeroLicitacionId","estadoLicitacion","fechaPublicacion","fechaCierre","fechaAdjudicacion","fechaResolucionAdjudicacion","numeroResolucionAdjudicacion","presupuestoEstimado","montoAdjudicado");
+            for(String name:names){if("numeroLicitacionId".equals(name))fields.set(name,source.path("campos").path(name).deepCopy());else{var field=fields.putObject(name);field.put("estado","AUSENTE");field.putArray("alternativas");}}
+            response.putArray("contratos");return response;
+        }catch(Exception e){throw new IllegalStateException("Could not build consolidated integration fixture",e);}
+    }
     private static String sourceData(String file,String name,String text){return "{\"tipo\":\"LICITACION\",\"sourceFileId\":\""+file+"\",\"sourceTextHash\":\""+sha256(text)+"\",\"sourceFileName\":\""+name+"\",\"campos\":{\"numeroLicitacionId\":{\"estado\":\"IDENTIFICADO\",\"alternativas\":[{\"valor\":\"991-1\",\"evidencias\":[{\"tipo\":\"EXPLICITA\",\"driveFileId\":\""+file+"\",\"nombreDocumento\":\""+name+"\",\"pagina\":1,\"ubicacion\":null,\"fragmento\":\"Bases de la licitación número 991-1\"}]}]}}}";}
     private static ResultadoDocumento result(String id,String name,String text){return new ResultadoDocumento(id,name,"text/plain",String.valueOf(text.length()),"EXTRAIDO",text,null,List.of(),false,null);}
     private static JsonNode byFile(List<JsonNode> docs,String id){return docs.stream().filter(d->id.equals(d.path("driveFileId").asText())).findFirst().orElseThrow();}

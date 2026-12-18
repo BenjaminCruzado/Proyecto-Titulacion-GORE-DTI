@@ -64,6 +64,9 @@ h1 { margin: 0; color: var(--civic-navy); font-size: clamp(1.65rem, 3vw, 2.2rem)
 .modal { width: min(100%, 620px); max-height: min(90vh, 900px); overflow: auto; padding: 24px; background: white; border: 1px solid #dce4ee; border-radius: 16px; box-shadow: 0 20px 70px rgb(7 26 50 / 24%); }
 .categories-modal { width: min(100%, 560px); }
 .delete-category-modal { width: min(100%, 700px); }
+.delete-ficha-modal { width: min(100%, 520px); }
+.delete-ficha-modal > p { color: #51657d; font-size: 14px; line-height: 1.5; }
+.delete-ficha-modal > p strong { color: #172b45; }
 .modal-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; margin-bottom: 20px; }
 .modal-header .eyebrow { margin-bottom: 4px; }
 .modal-header h2 { margin: 0; color: #15385f; font-size: 23px; line-height: 1.3; }

@@ -31,7 +31,7 @@ describe('Formularios de licitaciones y contratos',()=>{
 
   it('el submit activado por el botón envía una licitación válida y recarga la lista',()=>{
     const fixture=TestBed.createComponent(LicitacionesPageComponent);fixture.detectChanges();fixture.componentInstance.abrirCrear();
-    Object.assign(fixture.componentInstance.form,{numeroLicitacionId:'ID-2026-1',nombreLicitacion:'Servicio de prueba',idEstadoLicitacion:1});fixture.detectChanges();
+    Object.assign(fixture.componentInstance.form,{numeroLicitacionId:'ID-2026-1',nombreLicitacion:'Servicio de prueba',idEstadoLicitacion:1,fechaCierre:'2026-12-31'});fixture.detectChanges();
     const form=fixture.nativeElement.querySelector('.dialog form') as HTMLFormElement;const submit=fixture.nativeElement.querySelector('.dialog footer button.primary') as HTMLButtonElement;expect(submit.type).toBe('button');expect(submit.form).toBe(form);expect(submit.disabled).toBe(false);
     const enviar=vi.spyOn(fixture.componentInstance,'enviar');submit.click();fixture.detectChanges();
     expect(enviar).toHaveBeenCalledOnce();
@@ -50,7 +50,7 @@ describe('Formularios de licitaciones y contratos',()=>{
 
   it('conserva los datos y muestra el error devuelto por el backend al guardar la licitación',()=>{
     api['crearLicitacion'].mockReturnValue(throwError(()=>({error:{detail:'El ID Mercado Público ya existe.'}})));
-    const fixture=TestBed.createComponent(LicitacionesPageComponent);fixture.detectChanges();fixture.componentInstance.abrirCrear();Object.assign(fixture.componentInstance.form,{numeroLicitacionId:'ID-1',nombreLicitacion:'Licitación',idEstadoLicitacion:1});fixture.detectChanges();
+    const fixture=TestBed.createComponent(LicitacionesPageComponent);fixture.detectChanges();fixture.componentInstance.abrirCrear();Object.assign(fixture.componentInstance.form,{numeroLicitacionId:'ID-1',nombreLicitacion:'Licitación',idEstadoLicitacion:1,fechaCierre:'2026-12-31'});fixture.detectChanges();
     (fixture.nativeElement.querySelector('.dialog form') as HTMLFormElement).requestSubmit();fixture.detectChanges();
     expect(fixture.componentInstance.formOpen()).toBe(true);expect(fixture.componentInstance.form.numeroLicitacionId).toBe('ID-1');expect(fixture.nativeElement.querySelector('.dialog form [role="alert"]')?.textContent).toContain('El ID Mercado Público ya existe.');fixture.destroy();
   });
@@ -65,7 +65,7 @@ describe('Formularios de licitaciones y contratos',()=>{
 
   it('omite los datos de adjudicación al guardar un proceso que no está adjudicado',()=>{
     const fixture=TestBed.createComponent(LicitacionesPageComponent);fixture.detectChanges();fixture.componentInstance.abrirCrear();
-    Object.assign(fixture.componentInstance.form,{numeroLicitacionId:'ID-2026-2',nombreLicitacion:'Servicio de prueba',idEstadoLicitacion:2,fechaPublicacion:'2026-06-01',fechaAdjudicacion:'2026-05-01',fechaResolucionAdjudicacion:'2026-04-01',numeroResolucionAdjudicacion:'RES-1',montoAdjudicado:-1000});
+    Object.assign(fixture.componentInstance.form,{numeroLicitacionId:'ID-2026-2',nombreLicitacion:'Servicio de prueba',idEstadoLicitacion:2,fechaPublicacion:'2026-06-01',fechaCierre:'2026-07-01',fechaAdjudicacion:'2026-05-01',fechaResolucionAdjudicacion:'2026-04-01',numeroResolucionAdjudicacion:'RES-1',montoAdjudicado:-1000});
     fixture.detectChanges();(fixture.nativeElement.querySelector('.dialog form') as HTMLFormElement).requestSubmit();fixture.detectChanges();
     expect(api['crearLicitacion']).toHaveBeenCalledWith(expect.objectContaining({idEstadoLicitacion:2,fechaAdjudicacion:null,fechaResolucionAdjudicacion:null,numeroResolucionAdjudicacion:null,montoAdjudicado:null}));
     fixture.destroy();

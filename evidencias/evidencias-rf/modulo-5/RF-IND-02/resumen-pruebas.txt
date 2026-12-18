@@ -1,0 +1,20 @@
+Resumen de verificación — RF-IND-02
+Fecha de ejecución: 18-12-2026
+
+Frontend
+- 2 archivos de pruebas
+- 10 pruebas aprobadas
+- Salida completa: resultado-pruebas-frontend.txt
+
+Backend
+- InduccionPostgresIntegrationTest: 9 pruebas aprobadas
+- InduccionControllerSecurityTest: 4 pruebas aprobadas
+- Total: 13 aprobadas, 0 fallidas, 0 errores, 0 omitidas
+- Compilación Maven: BUILD SUCCESS
+- PostgreSQL de prueba ejecutado mediante Testcontainers y Docker
+- Salida completa: resultado-pruebas-backend.txt
+- Reportes Surefire TXT y XML incluidos
+
+Total verificado: 23 pruebas aprobadas. No se ejecutó una prueba de navegador de extremo a extremo.
+
+Cobertura pendiente para aceptación: el conjunto ejecutado no tiene una prueba automatizada específica de búsqueda por texto, mensaje vacío en la vista del catálogo ni paginación con más de una página. Las capturas muestran búsqueda, filtrado y estado vacío, pero ninguna contiene varias páginas de resultados.

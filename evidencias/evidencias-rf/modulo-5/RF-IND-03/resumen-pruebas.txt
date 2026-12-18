@@ -1,0 +1,20 @@
+Resumen de verificación — RF-IND-03
+Fecha de ejecución: 18-12-2026
+
+Frontend
+- 2 archivos de pruebas
+- 10 pruebas aprobadas
+- Salida completa: resultado-pruebas-frontend.txt
+- No se comprueba automáticamente el enlace externo ni su apertura en pestaña nueva
+
+Backend
+- InduccionPostgresIntegrationTest: 9 pruebas aprobadas
+- Total: 9 aprobadas, 0 fallidas, 0 errores, 0 omitidas
+- Compilación Maven: BUILD SUCCESS
+- PostgreSQL de prueba ejecutado mediante Testcontainers y Docker
+- Salida completa: resultado-pruebas-backend.txt
+- Reporte Surefire TXT y XML incluido
+
+Total verificado: 19 pruebas aprobadas. No se ejecutó una prueba de navegador de extremo a extremo.
+
+Cobertura pendiente: la prueba de edición envía una URL HTTPS, pero no comprueba directamente el valor de URL devuelto. Tampoco hay una prueba automatizada de clic que confirme la apertura de una pestaña nueva.
