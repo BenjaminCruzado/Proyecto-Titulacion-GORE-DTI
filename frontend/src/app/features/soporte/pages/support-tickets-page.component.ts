@@ -8,7 +8,7 @@ import { SupportAlertsPanelComponent } from '../components/support-alerts-panel.
 import { supportAlertLabel } from '../models/support-sla.model';
 import { SupportTicketApiService } from '../services/support-ticket-api.service';
 import { PreventLinkSelectionNavigationDirective } from '../../../shared/directives/prevent-link-selection-navigation.directive';
-import { Page, SupportCategory, SupportPriority, SupportTechnician, SupportTicketHistoricalEvent, SupportTicketReviewMessage, SupportTicketLabelSyncStatus, SupportTicketSummary } from '../models/support-ticket.model';
+import { Page, SupportCategory, SupportPriority, SupportTechnician, SupportTicketHistoricalEvent, SupportTicketReviewMessage, SupportTicketSummary } from '../models/support-ticket.model';
 
 type RowDropdownField='mode'|'priority'|'technician';
 type RowDropdownState={ticket:SupportTicketSummary;field:RowDropdownField;top:number;left:number;width:number;placement:'above'|'below'};
@@ -25,17 +25,17 @@ export class SupportTicketsPageComponent implements OnInit {
   readonly categoryId=signal('');readonly technicianId=signal('');readonly priority=signal('');readonly createdFrom=signal('');readonly createdTo=signal('');
   readonly categories=signal<SupportCategory[]>([]);readonly priorities=signal<SupportPriority[]>([]);readonly technicians=signal<SupportTechnician[]>([]);readonly catalogWarning=signal('');
   readonly ticketCandidates=signal<SupportTicketSummary[]>([]);
-  readonly reviewResults=signal<Page<SupportTicketReviewMessage>|null>(null);readonly labelSync=signal<SupportTicketLabelSyncStatus|null>(null);
+  readonly reviewResults=signal<Page<SupportTicketReviewMessage>|null>(null);
   readonly reviewModalOpen=signal(false);
   readonly reviewLoading=signal(false);readonly reviewError=signal('');readonly reviewNotice=signal('');readonly reviewActionId=signal<number|null>(null);
-  readonly expandedReviewId=signal<number|null>(null);readonly reviewReason=signal('');readonly reviewTicketCode=signal('');readonly reviewPage=signal(0);
+  readonly reviewContent=signal<SupportTicketReviewMessage|null>(null);readonly reviewReason=signal('');readonly reviewTicketCode=signal('');readonly reviewPage=signal(0);
   readonly creatingReviewTicketId=signal<number|null>(null);readonly reviewRequesterEmail=signal('');readonly reviewSubject=signal('');
   readonly rowSaving=signal<number|null>(null);readonly rowNotice=signal('');readonly rowError=signal('');
   readonly rowDropdown=signal<RowDropdownState|null>(null);
   readonly assignmentTicket=signal<SupportTicketSummary|null>(null);readonly assignmentTechnicianId=signal('');readonly assignmentCategoryId=signal('');readonly assignmentComment=signal('');
   readonly resolutionTicket=signal<SupportTicketSummary|null>(null);readonly resolutionText=signal('');
   readonly rowHistoricalEvents=signal<SupportTicketHistoricalEvent[]>([]);readonly selectedRowHistoricalEventIds=signal<number[]>([]);readonly rowHistoryLoading=signal(false);readonly rowHistoryError=signal('');
-  ngOnInit():void{this.alertFilter.set(this.route.snapshot.queryParamMap.get('alerta')??'');this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params=>{const value=params.get('alerta')??'';if(value!==this.alertFilter()){this.alertFilter.set(value);this.page.set(0);this.load();}});this.load();this.loadCatalogs();if(this.canManage()){this.loadResetAvailability();this.loadIngestionReview();this.loadLabelSyncStatus();}}
+  ngOnInit():void{this.alertFilter.set(this.route.snapshot.queryParamMap.get('alerta')??'');this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe(params=>{const value=params.get('alerta')??'';if(value!==this.alertFilter()){this.alertFilter.set(value);this.page.set(0);this.load();}});this.load();this.loadCatalogs();if(this.canManage()){this.loadResetAvailability();this.loadIngestionReview();}}
   canManage():boolean{const role=this.auth?.usuario()?.rol;return !role||role==='PersonalDTI'||role==='JefeDTI';}
   private loadCatalogs():void{
     this.api.categories().subscribe({next:value=>{this.categories.set(value);const ticket=this.assignmentTicket();if(ticket&&ticket.idCategoria==null&&ticket.categoria&&!this.assignmentCategoryId())this.assignmentCategoryId.set(this.categoryIdFor(ticket,value));},error:()=>this.catalogWarning.set('No se pudieron cargar las categorías disponibles.')});
@@ -96,7 +96,7 @@ export class SupportTicketsPageComponent implements OnInit {
   @HostListener('document:click',['$event']) closeDropdownOnOutsideClick(event:MouseEvent):void{
     const target=event.target;if(!(target instanceof Element)||!target.closest('.row-dropdown-trigger,.row-options-menu'))this.rowDropdown.set(null);
   }
-  @HostListener('document:keydown.escape') closeDropdownOnEscape():void{this.rowDropdown.set(null);}
+  @HostListener('document:keydown.escape') closeDropdownOnEscape():void{if(this.reviewContent()){this.closeReviewContent();return;}this.rowDropdown.set(null);}
   technicianName(id:string):string{return this.technicians().find(technician=>technician.id===Number(id))?.name??'Técnico seleccionado';}
   assignmentCategoryName():string{return this.categories().find(category=>category.id===Number(this.assignmentCategoryId()))?.name??'Sin seleccionar';}
   isAssignmentCategorySelected(id:number):boolean{return id===Number(this.assignmentCategoryId());}
@@ -163,11 +163,11 @@ export class SupportTicketsPageComponent implements OnInit {
     this.reviewLoading.set(true);this.reviewError.set('');
     this.api.ingestionReview(this.reviewPage(),20).subscribe({next:value=>{this.reviewResults.set(value);this.reviewLoading.set(false);if(this.reviewModalOpen()&&value.totalElementos===0)this.reviewModalOpen.set(false);},error:(e:unknown)=>{this.reviewError.set(this.errorMessage(e,'No fue posible consultar los correos por revisar.'));this.reviewLoading.set(false);}});
   }
-  openReviewModal():void{if(!this.canManage()||(this.reviewResults()?.totalElementos??0)===0)return;this.reviewModalOpen.set(true);this.loadIngestionReview();this.loadLabelSyncStatus();}
-  closeReviewModal():void{this.reviewModalOpen.set(false);}
+  openReviewModal():void{if(!this.canManage()||(this.reviewResults()?.totalElementos??0)===0)return;this.reviewModalOpen.set(true);this.loadIngestionReview();}
+  closeReviewModal():void{this.reviewModalOpen.set(false);this.closeReviewContent();}
   moveReviewPage(delta:number):void{const next=this.reviewPage()+delta;if(next<0||next>=(this.reviewResults()?.totalPaginas??0))return;this.reviewPage.set(next);this.loadIngestionReview();}
-  loadLabelSyncStatus():void{this.api.labelSyncStatus().subscribe({next:value=>this.labelSync.set(value),error:()=>this.labelSync.set(null)});}
-  toggleReviewBody(id:number):void{this.expandedReviewId.set(this.expandedReviewId()===id?null:id);this.creatingReviewTicketId.set(null);this.reviewReason.set('');this.reviewTicketCode.set('');this.reviewError.set('');}
+  openReviewContent(review:SupportTicketReviewMessage):void{this.reviewContent.set(review);}
+  closeReviewContent():void{this.reviewContent.set(null);}
   openCreateTicket(row:SupportTicketReviewMessage):void{
     if(row.ticketId!==null||row.conversationStatus==='LEGACY_SUPPRESSED')return;
     this.creatingReviewTicketId.set(row.id);this.reviewSubject.set(row.subject||'');
@@ -182,7 +182,7 @@ export class SupportTicketsPageComponent implements OnInit {
     if(!window.confirm('Se creará un ticket con este correo como mensaje original. ¿Continuar?'))return;
     this.reviewActionId.set(row.id);this.reviewError.set('');this.reviewNotice.set('');
     this.api.createTicketFromReview(row.id,email,subject).subscribe({
-      next:result=>{this.reviewActionId.set(null);this.creatingReviewTicketId.set(null);this.reviewNotice.set(`Ticket ${result.ticketCode} creado correctamente.`);this.loadIngestionReview();this.loadLabelSyncStatus();this.load();},
+      next:result=>{this.reviewActionId.set(null);this.creatingReviewTicketId.set(null);this.reviewNotice.set(`Ticket ${result.ticketCode} creado correctamente.`);this.loadIngestionReview();this.load();},
       error:(e:unknown)=>{this.reviewActionId.set(null);this.reviewError.set(this.errorMessage(e,'No se pudo crear el ticket desde el correo.'));},
     });
   }
@@ -190,6 +190,10 @@ export class SupportTicketsPageComponent implements OnInit {
     this.reviewTicketCode.set(value);if(value.trim().length<2){this.ticketCandidates.set([]);return;}
     this.api.list({q:value.trim(),estado:'',categoriaId:null,tecnicoId:null,prioridad:'',fechaDesde:'',fechaHasta:'',page:0,size:10})
       .subscribe({next:page=>this.ticketCandidates.set(page.contenido),error:()=>this.ticketCandidates.set([])});
+  }
+  reviewTicketSelected():boolean{
+    const code=this.reviewTicketCode().trim().toLocaleUpperCase('es');
+    return !!code&&this.ticketCandidates().some(ticket=>ticket.codigoTicket.trim().toLocaleUpperCase('es')===code);
   }
   decideReview(row:SupportTicketReviewMessage,action:'REINTENTAR'|'ASOCIAR_TICKET'|'CREAR_TICKET'|'DESCARTAR'|'IGNORAR'|'OMITIR_LEGACY'):void{
     if(!this.canManage())return;
@@ -202,7 +206,7 @@ export class SupportTicketsPageComponent implements OnInit {
     if(action==='CREAR_TICKET'&&!window.confirm('Se creará un ticket nuevo mediante el procesamiento normal. ¿Continuar?'))return;
     this.reviewActionId.set(row.id);this.reviewError.set('');this.reviewNotice.set('');
     this.api.decideIngestionReview(row.id,action,reason,this.reviewTicketCode().trim()).subscribe({
-      next:result=>{this.reviewActionId.set(null);this.reviewNotice.set(result.message);this.loadIngestionReview();this.loadLabelSyncStatus();this.load();},
+      next:result=>{this.reviewActionId.set(null);this.reviewNotice.set(result.message);this.loadIngestionReview();this.load();},
       error:(e:unknown)=>{this.reviewActionId.set(null);this.reviewError.set(this.errorMessage(e,'No se pudo registrar la decisión.'));},
     });
   }

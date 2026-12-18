@@ -1,0 +1,18 @@
+Resumen de verificación — RF-SOP-07
+Fecha de ejecución: 18-12-2026
+
+Frontend
+- 5 archivos de pruebas
+- 31 pruebas aprobadas
+- Comando y salida completa: resultado-pruebas-frontend.txt
+
+Backend
+- SupportSlaServiceTest: 7 aprobadas
+- SupportTicketPostgresIntegrationTest: 2 aprobadas
+- SupportTicketSecurityTest: 1 aprobada
+- Total: 10 aprobadas, 0 fallidas, 0 errores, 0 omitidas
+- Compilación Maven: BUILD SUCCESS
+- Comando y salida completa: resultado-pruebas-backend.txt
+- Reportes Surefire en formatos TXT y XML incluidos en esta carpeta
+
+Total verificado: 41 pruebas aprobadas. No se ejecutó una prueba de navegador de extremo a extremo.

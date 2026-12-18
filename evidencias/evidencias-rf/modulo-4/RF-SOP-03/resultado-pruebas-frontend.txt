@@ -1,0 +1,14 @@
+RF-SOP-03 — Resultado de pruebas frontend
+Fecha de ejecución: 18-12-2026, 08:31 (UTC-03)
+Rama: prototipo7
+
+Comando ejecutado desde la carpeta frontend:
+npm test -- --watch=false --include src/app/features/soporte/pages/support-tickets-page.component.spec.ts
+
+Resultado total: 20 pruebas aprobadas en 1 archivo. Sin fallas.
+
+Los casos cubren el estado vacío y refresco, visualización y navegación al detalle, envío de búsqueda y filtros combinados, y limpieza de filtros. Son pruebas de componente con servicios simulados, no una prueba de navegador de extremo a extremo.
+
+Entorno registrado
+- Node.js 24.22.1.
+- Vitest 4.1.12.

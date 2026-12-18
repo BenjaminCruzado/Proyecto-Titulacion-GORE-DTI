@@ -1,0 +1,21 @@
+RF-SOP-03 — Resultado de pruebas backend
+Fecha de ejecución: 18-12-2026, 08:32 (UTC-03)
+Rama: prototipo7
+
+Comando ejecutado desde la raíz del repositorio:
+mvn -f backend/pom.xml "-Dtest=SupportTicketPostgresIntegrationTest,SupportTicketQueryServiceTest" test
+
+Resultado total: 64 pruebas aprobadas, 0 fallas, 0 errores y 0 omitidas. BUILD SUCCESS.
+
+Clases ejecutadas
+- SupportTicketPostgresIntegrationTest — 63 pruebas con PostgreSQL mediante Testcontainers.
+- SupportTicketQueryServiceTest — 1 prueba.
+
+La integración verifica búsquedas por código, asunto, nombre, RUT y correo, y una consulta combinada con técnico, prioridad y estado. El servicio construye la respuesta paginada y el repositorio ejecuta la consulta con límite y desplazamiento.
+
+Entorno registrado
+- OpenJDK 21.0.13.0.2.
+- PostgreSQL 18.6 en Testcontainers.
+- Maven Surefire 3.5.6.
+
+Maven mostró un aviso 401 al consultar metadatos públicos de Flyway. No afectó la compilación ni las pruebas.

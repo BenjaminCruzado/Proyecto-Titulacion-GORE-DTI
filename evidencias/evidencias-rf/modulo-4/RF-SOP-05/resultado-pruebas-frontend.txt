@@ -1,0 +1,17 @@
+
+> gore-dti-frontend@0.0.0 test
+> ng test --watch=false --include src/app/features/soporte/pages/support-ticket-detail-page.component.spec.ts --include src/app/features/soporte/pages/support-tickets-page.component.spec.ts --include src/app/features/soporte/services/support-ticket-api.service.spec.ts
+
+> Building...
+√ Building...
+Application bundle generation complete. [2.650 seconds] - 2026-12-18T12:09:28.460Z
+
+
+ RUN  v4.1.12 C:/Users/jared/OneDrive/Documents/Proyecto-Titulacion-GORE-DTI/frontend
+
+
+ Test Files  3 passed (3)
+      Tests  47 passed (47)
+   Start at  09:09:28
+   Duration  2.00s (transform 762ms, setup 936ms, import 929ms, tests 860ms, environment 2.11s)
+

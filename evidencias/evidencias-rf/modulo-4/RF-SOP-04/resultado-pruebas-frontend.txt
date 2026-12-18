@@ -1,0 +1,17 @@
+RF-SOP-04 — Resultado de pruebas frontend
+
+Ejecución registrada el 18-12-2026 a las 08:45 (UTC-03).
+Rama utilizada prototipo7.
+
+Comando ejecutado desde la carpeta frontend
+npm test -- --watch=false --include src/app/features/soporte/pages/support-ticket-detail-page.component.spec.ts
+
+Resultado total de 19 pruebas aprobadas en un archivo. No hubo fallas.
+
+Los casos comprueban la presentación de los datos principales del ticket, la carga de registros de gestión, el orden del historial, la lectura permitida del detalle para Practicante y el acceso restringido a las mutaciones.
+
+Entorno registrado
+- Node.js 24.22.1.
+- Vitest 4.1.12.
+
+No se realizó una prueba de navegador de extremo a extremo.

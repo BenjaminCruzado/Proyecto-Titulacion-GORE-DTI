@@ -1,0 +1,13 @@
+Ejecución de pruebas para RF-SOP-05
+Fecha: 18-12-2026
+
+Frontend
+Comando: npm test -- --watch=false --include src/app/features/soporte/pages/support-ticket-detail-page.component.spec.ts --include src/app/features/soporte/pages/support-tickets-page.component.spec.ts --include src/app/features/soporte/services/support-ticket-api.service.spec.ts
+Resultado: 3 archivos aprobados, 47 pruebas aprobadas.
+
+Backend
+Comando: mvn -f backend/pom.xml '-Dtest=SupportTicketManagementServiceTest,SupportTicketNotificationDispatcherTest,SupportTicketChannelRecoveryServiceTest,SupportTicketPostgresIntegrationTest,SupportTicketSecurityTest' test
+Resultado: 113 pruebas aprobadas, 0 fallas, 0 errores, 0 omitidas.
+Clases: gestión 36, integración PostgreSQL 63, seguridad 8, despachador 3, recuperación del canal 3.
+
+No se ejecutó una prueba de navegador de extremo a extremo.

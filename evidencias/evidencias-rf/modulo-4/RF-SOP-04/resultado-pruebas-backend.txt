@@ -1,0 +1,23 @@
+RF-SOP-04 — Resultado de pruebas backend
+
+Ejecución registrada el 18-12-2026 a las 08:46 (UTC-03).
+Rama utilizada prototipo7.
+
+Comando ejecutado desde la raíz del repositorio
+mvn -f backend/pom.xml "-Dtest=SupportTicketManagementServiceTest,SupportTicketPostgresIntegrationTest,SupportTicketManagementControllerTest" test
+
+Resultado total de 101 pruebas aprobadas, 0 fallas, 0 errores y 0 omitidas. BUILD SUCCESS.
+
+Clases ejecutadas
+- SupportTicketManagementControllerTest con 2 pruebas.
+- SupportTicketManagementServiceTest con 36 pruebas.
+- SupportTicketPostgresIntegrationTest con 63 pruebas y PostgreSQL mediante Testcontainers.
+
+El controlador prueba la obtención del actor autenticado para operaciones de auditoría. La prueba de servicio categoriaPrioridadYComentarioInternoNoEncolanNotificaciones invoca el flujo de comentario interno y comprueba que no se encole un correo. La implementación registra la nota como evento Nota_Interna. No hay una prueba dedicada que verifique la persistencia de comentarios internos en PostgreSQL ni una prueba de navegador que envíe el formulario.
+
+Entorno registrado
+- OpenJDK 21.0.13.0.2.
+- PostgreSQL 18.6 en Testcontainers.
+- Maven Surefire 3.5.6.
+
+Maven mostró un aviso 401 al consultar metadatos de Flyway. No afectó la compilación ni las pruebas.

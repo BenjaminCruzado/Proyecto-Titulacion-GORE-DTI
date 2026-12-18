@@ -1,0 +1,17 @@
+RF-SOP-01 — Resultado de pruebas frontend
+
+Ejecución registrada el 18-12-2026 a las 08:58 (UTC-03).
+
+Comando ejecutado desde la carpeta frontend
+npm test -- --watch=false --include src/app/features/soporte/pages/support-tickets-page.component.spec.ts --include src/app/features/soporte/services/support-ticket-api.service.spec.ts
+
+Se aprobaron 28 pruebas en dos archivos, sin fallas.
+
+Los casos relevantes cubren el listado de tickets, la consulta del contenido del correo de revisión, la disponibilidad de las acciones de asociación y creación, la validación del motivo de descarte y el ingreso de un ticket desde un correo manteniendo el mensaje original.
+
+Entorno utilizado
+- Node.js 24.22.1.
+- npm 11.19.1.
+- Vitest 4.1.12.
+
+No se realizó una prueba de navegador de extremo a extremo.

@@ -1,0 +1,17 @@
+
+> gore-dti-frontend@0.0.0 test
+> ng test --watch=false --include src/app/features/soporte/components/support-alerts-panel.component.spec.ts --include src/app/features/soporte/pages/support-tickets-page.component.spec.ts --include src/app/features/soporte/pages/support-sla-configuration-page.component.spec.ts --include src/app/features/soporte/services/support-sla-api.service.spec.ts --include src/app/features/soporte/pages/support-dashboard-navigation.spec.ts
+
+> Building...
+√ Building...
+Application bundle generation complete. [6.398 seconds] - 2026-12-18T12:22:29.242Z
+
+
+ RUN  v4.1.12 C:/Users/jared/OneDrive/Documents/Proyecto-Titulacion-GORE-DTI/frontend
+
+
+ Test Files  5 passed (5)
+      Tests  31 passed (31)
+   Start at  09:22:29
+   Duration  1.72s (transform 697ms, setup 1.45s, import 899ms, tests 604ms, environment 3.56s)
+

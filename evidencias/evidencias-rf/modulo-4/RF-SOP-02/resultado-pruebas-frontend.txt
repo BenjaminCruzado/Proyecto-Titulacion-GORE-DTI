@@ -1,0 +1,14 @@
+RF-SOP-02 — Resultado de pruebas frontend
+Fecha de ejecución: 18-12-2026, 08:16 (UTC-03)
+Rama: prototipo7
+
+Comando ejecutado desde la carpeta frontend:
+npm test -- --watch=false --include src/app/features/soporte/pages/support-tickets-page.component.spec.ts --include src/app/features/soporte/pages/support-ticket-detail-page.component.spec.ts
+
+Resultado total: 38 pruebas aprobadas en 2 archivos. Sin fallas.
+
+Los casos cubren cambios de categoría y prioridad desde la tabla, validación previa a la asignación de técnico, formulario de resolución, consulta del detalle e historial ordenado. Son pruebas de componentes con servicios simulados, no una prueba de navegador de extremo a extremo.
+
+Entorno registrado
+- Node.js 24.22.1.
+- Vitest 4.1.12.

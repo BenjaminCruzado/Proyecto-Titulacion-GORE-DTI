@@ -100,20 +100,39 @@ describe('SupportTicketsPageComponent',()=>{
   it('muestra el contenido de revisión como texto y permite reintentar un mensaje fallido',()=>{
     api.ingestionReview.mockReturnValue(of({contenido:[{id:1,gmailMessageId:'gmail-1',status:'FALLIDO',capturedAt:'2026-12-10T10:00:00Z',sender:'persona@example.org',subject:'Ayuda',body:'<script>alert(1)</script>\nTexto',reason:'Error temporal',attempts:2,ticketId:null,ticketCode:null,conversationStatus:'PENDIENTE',ambiguousTicketCodes:false,requiresAssociation:false}],pagina:0,tamano:20,totalElementos:1,totalPaginas:1}));
     const fixture=TestBed.createComponent(SupportTicketsPageComponent);fixture.detectChanges();expect(fixture.nativeElement.textContent).toContain('Correos por revisar');
-    fixture.componentInstance.openReviewModal();fixture.componentInstance.toggleReviewBody(1);fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('.review-body script')).toBeNull();expect(fixture.nativeElement.querySelector('.review-body').textContent).toContain('<script>');
+    fixture.componentInstance.openReviewModal();fixture.componentInstance.openReviewContent(fixture.componentInstance.reviewResults()!.contenido[0]);fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.review-content-body script')).toBeNull();expect(fixture.nativeElement.querySelector('.review-content-body').textContent).toContain('<script>');
+    expect(fixture.nativeElement.querySelector('.review-content-dialog')?.textContent).toContain('persona@example.org');
     fixture.componentInstance.decideReview({id:1,status:'FALLIDO',conversationStatus:'PENDIENTE',body:'<script>alert(1)</script>',sender:'persona@example.org',subject:'Ayuda',reason:'Error temporal',attempts:2,ticketId:null,ticketCode:null,ambiguousTicketCodes:false,requiresAssociation:false} as any,'REINTENTAR');fixture.detectChanges();expect(api.decideIngestionReview).toHaveBeenCalledWith(1,'REINTENTAR','','');fixture.destroy();
+  });
+  it('muestra las acciones de revisión al abrir el modal sin desplegar el correo ni el estado de sincronización',()=>{
+    api.ingestionReview.mockReturnValue(of({contenido:[{id:4,gmailMessageId:'gmail-4',status:'REVISION_MANUAL',capturedAt:'2026-12-10T10:00:00Z',sender:'persona@example.org',subject:'Resumen de tickets',body:'Contenido del mensaje',reason:'Varios códigos de ticket',attempts:1,ticketId:null,ticketCode:null,conversationStatus:'PENDIENTE',ambiguousTicketCodes:true,requiresAssociation:true}],pagina:0,tamano:20,totalElementos:1,totalPaginas:1}));
+    const fixture=TestBed.createComponent(SupportTicketsPageComponent);fixture.detectChanges();fixture.componentInstance.openReviewModal();fixture.detectChanges();
+    expect(fixture.nativeElement.querySelector('.review-actions')?.textContent).toContain('Asociar al ticket');
+    expect(fixture.nativeElement.querySelector('.review-actions')?.textContent).toContain('Crear nuevo ticket');
+    expect(fixture.nativeElement.querySelector('.review-reason-field')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('.review-card-timestamp time')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('.review-card-timestamp button')?.textContent.trim()).toBe('Revisar contenido');
+    expect(fixture.nativeElement.querySelector('.review-content-dialog')).toBeNull();
+    const reviewButtons=Array.from(fixture.nativeElement.querySelectorAll('.review-actions button')) as HTMLButtonElement[];
+    const associateButton=reviewButtons.find(button=>button.textContent?.includes('Asociar al ticket'))!;
+    const discardButton=reviewButtons.find(button=>button.textContent?.includes('Descartar ticket'))!;
+    expect(associateButton.disabled).toBe(true);expect(discardButton.disabled).toBe(true);
+    fixture.componentInstance.ticketCandidates.set([{idTicket:15,codigoTicket:'TK261211',asunto:'Solicitud de revisión'} as any]);fixture.componentInstance.reviewTicketCode.set('TK261211');fixture.componentInstance.reviewReason.set('El correo no corresponde a este caso.');fixture.detectChanges();
+    expect(associateButton.disabled).toBe(false);expect(discardButton.disabled).toBe(false);
+    expect(fixture.nativeElement.querySelector('.sync-progress')).toBeNull();
+    expect(api.labelSyncStatus).not.toHaveBeenCalled();fixture.destroy();
   });
   it('exige motivo para ignorar incluso en la interfaz',()=>{
     api.ingestionReview.mockReturnValue(of({contenido:[{id:2,gmailMessageId:'gmail-2',status:'FALLIDO',capturedAt:'2026-12-10T10:00:00Z',sender:null,subject:'Ayuda',body:'Cuerpo',reason:'Fallo',attempts:1,ticketId:null,ticketCode:null,conversationStatus:'PENDIENTE',ambiguousTicketCodes:false,requiresAssociation:false}],pagina:0,tamano:20,totalElementos:1,totalPaginas:1}));
-    const fixture=TestBed.createComponent(SupportTicketsPageComponent);fixture.detectChanges();fixture.componentInstance.openReviewModal();fixture.componentInstance.toggleReviewBody(2);fixture.detectChanges();
+    const fixture=TestBed.createComponent(SupportTicketsPageComponent);fixture.detectChanges();fixture.componentInstance.openReviewModal();fixture.detectChanges();
     fixture.componentInstance.decideReview({id:2,status:'FALLIDO',conversationStatus:'PENDIENTE',body:'Cuerpo',sender:null,subject:'Ayuda',reason:'Fallo',attempts:1,ticketId:null,ticketCode:null,ambiguousTicketCodes:false,requiresAssociation:false} as any,'DESCARTAR');fixture.detectChanges();expect(api.decideIngestionReview).not.toHaveBeenCalled();expect(fixture.nativeElement.textContent).toContain('Indica el motivo');fixture.destroy();
   });
   it('prefills and submits manual ticket creation while preserving the original email',()=>{
     vi.spyOn(window,'confirm').mockReturnValue(true);
     api.ingestionReview.mockReturnValue(of({contenido:[{id:3,gmailMessageId:'gmail-3',status:'REVISION_MANUAL',capturedAt:'2026-12-10T10:00:00Z',receivedAt:'2026-12-10T09:55:00Z',sender:'Persona <person@example.org>',subject:'Ayuda',body:'Correo original',reason:'Revisión',attempts:0,ticketId:null,ticketCode:null,conversationStatus:'PENDIENTE',ambiguousTicketCodes:false,requiresAssociation:false}],pagina:0,tamano:20,totalElementos:1,totalPaginas:1}));
     const fixture=TestBed.createComponent(SupportTicketsPageComponent);fixture.detectChanges();
-    fixture.componentInstance.openReviewModal();fixture.componentInstance.toggleReviewBody(3);fixture.componentInstance.openCreateTicket({id:3,status:'REVISION_MANUAL',conversationStatus:'PENDIENTE',receivedAt:'2026-12-10T09:55:00Z',sender:'Persona <person@example.org>',subject:'Ayuda',body:'Correo original',reason:'Revisión',attempts:0,ticketId:null,ticketCode:null,ambiguousTicketCodes:false,requiresAssociation:false} as any);fixture.detectChanges();
+    fixture.componentInstance.openReviewModal();fixture.componentInstance.openCreateTicket({id:3,status:'REVISION_MANUAL',conversationStatus:'PENDIENTE',receivedAt:'2026-12-10T09:55:00Z',sender:'Persona <person@example.org>',subject:'Ayuda',body:'Correo original',reason:'Revisión',attempts:0,ticketId:null,ticketCode:null,ambiguousTicketCodes:false,requiresAssociation:false} as any);fixture.detectChanges();
     expect(fixture.componentInstance.reviewRequesterEmail()).toBe('person@example.org');expect(fixture.componentInstance.reviewSubject()).toBe('Ayuda');expect(fixture.nativeElement.querySelector('.review-create-form').textContent).toContain('El cuerpo original, Gmail Message ID y conversación se conservarán como mensaje inicial.');
     fixture.componentInstance.createTicketFromReview({id:3,status:'REVISION_MANUAL',conversationStatus:'PENDIENTE',receivedAt:'2026-12-10T09:55:00Z',sender:'Persona <person@example.org>',subject:'Ayuda',body:'Correo original',reason:'Revisión',attempts:0,ticketId:null,ticketCode:null,ambiguousTicketCodes:false,requiresAssociation:false} as any);fixture.detectChanges();expect(api.createTicketFromReview).toHaveBeenCalledWith(3,'person@example.org','Ayuda');expect(fixture.nativeElement.textContent).toContain('Ticket TK261210 creado correctamente.');fixture.destroy();
   });

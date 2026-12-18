@@ -1,0 +1,4 @@
+-------------------------------------------------------------------------------
+Test set: cl.gorearaucania.dti.modules.soporte.ticket.SupportTicketPostgresIntegrationTest
+-------------------------------------------------------------------------------
+Tests run: 63, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 32.99 s -- in cl.gorearaucania.dti.modules.soporte.ticket.SupportTicketPostgresIntegrationTest

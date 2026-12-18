@@ -1,0 +1,12 @@
+Ejecución de pruebas para RF-SOP-06
+Fecha: 18-12-2026
+
+Frontend
+Comando: npm test -- --watch=false --include src/app/features/soporte/pages/support-dashboard-page.component.spec.ts --include src/app/features/soporte/services/support-dashboard-api.service.spec.ts
+Resultado: 2 archivos aprobados, 8 pruebas aprobadas.
+Aviso del entorno: HTMLCanvasElement.getContext no está implementado en el entorno de pruebas. Las pruebas aprobaron y verificaron los datos de las gráficas. No se ejecutó una prueba de navegador de extremo a extremo.
+
+Backend
+Comando: mvn -f backend/pom.xml '-Dtest=SupportTicketDashboardServiceTest,SupportTicketPostgresIntegrationTest#dashboardAggregatesHistoricalCohortsAndCurrentWorkloadWithoutCountingDiscardedOrReopenedAsResolved+dashboardCountsOnlyExplicitEmailDiscardDecisionsAndKeepsTheirDecisionDateSeparateFromTicketDiscard+technicianResolutionAverageUsesAssignedOwnerAndLastAssignmentInsteadOfExecutorOrCreationDate+ownerAverageExcludesResolutionWithoutTrustworthyAssignmentDateAndReportsItsCount,SupportTicketSecurityTest#dashboardAllowsPractitionerReadOnly' test
+Resultado: 8 pruebas aprobadas, 0 fallas, 0 errores, 0 omitidas.
+Clases: servicio 3, integración PostgreSQL 4, seguridad 1.

@@ -1,0 +1,18 @@
+
+> gore-dti-frontend@0.0.0 test
+> ng test --watch=false --include src/app/features/soporte/pages/support-dashboard-page.component.spec.ts --include src/app/features/soporte/services/support-dashboard-api.service.spec.ts
+
+> Building...
+√ Building...
+Application bundle generation complete. [2.141 seconds] - 2026-12-18T12:17:37.963Z
+
+
+ RUN  v4.1.12 C:/Users/jared/OneDrive/Documents/Proyecto-Titulacion-GORE-DTI/frontend
+
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+
+ Test Files  2 passed (2)
+      Tests  8 passed (8)
+   Start at  09:17:38
+   Duration  1.66s (transform 195ms, setup 655ms, import 398ms, tests 208ms, environment 1.30s)
+
