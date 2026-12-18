@@ -1,0 +1,12 @@
+RF-ACT-02 — Ejecución de pruebas frontend
+Fecha: 18-12-2026
+Rama: prototipo7
+Commit base: 7c189b7
+Node.js: 24.22.1
+
+Comando ejecutado desde la carpeta frontend:
+npm test -- --watch=false --include src/app/features/activos/pages/activos-page.component.spec.ts --include src/app/features/activos/services/activo-api.service.spec.ts --include src/app/features/activos/components/asignacion-dialog.component.spec.ts --include src/app/features/activos/pages/metricas-inventario-page.component.spec.ts --include src/app/features/bodega/services/bodega-api.service.spec.ts --include src/app/features/bodega/components/operacion-bodega-dialog.component.spec.ts
+
+Resultado: 6 archivos de pruebas aprobados, 74 pruebas aprobadas y 0 fallas.
+
+La ejecución incluye contratos de servicio HTTP, componentes de stock y asignación, métricas y operaciones de ingreso a bodega. No se ejecutó una prueba de navegador extremo a extremo.

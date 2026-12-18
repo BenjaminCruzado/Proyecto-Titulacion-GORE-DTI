@@ -29,6 +29,19 @@ describe('ActivosPageComponent formulario RF-ACT-02', () => {
     ] });
   });
 
+  it('envía al stock la búsqueda y los filtros de tipo y categoría seleccionados', async () => {
+    const fixture = TestBed.createComponent(ActivosPageComponent); fixture.detectChanges();
+    const component = fixture.componentInstance;
+    api.stock.mockClear();
+    component.buscar({ target: { value: 'SERIE-RF-ACT-02' } } as unknown as Event);
+    await new Promise(resolve => setTimeout(resolve, 350));
+    expect(api.stock).toHaveBeenLastCalledWith({ q: 'SERIE-RF-ACT-02', tipoId: null, categoria: 'Principal', page: 0, size: 20 });
+    component.filtrarTipo('4');
+    component.filtrarCategoria('Accesorio');
+    expect(api.stock).toHaveBeenLastCalledWith({ q: 'SERIE-RF-ACT-02', tipoId: 4, categoria: 'Accesorio', page: 0, size: 20 });
+    fixture.destroy();
+  });
+
   it('oculta interfaces al cambiar la categoría a Accesorio y muestra ayuda de valor personalizado', () => {
     const fixture = TestBed.createComponent(ActivosPageComponent); fixture.detectChanges();
     const component = fixture.componentInstance; component.abrirAlta(); component.seleccionarTipoEquipo(1); component.cambiarCategoria('Accesorio'); fixture.detectChanges();
@@ -190,8 +203,13 @@ describe('ActivosPageComponent formulario RF-ACT-02', () => {
     const fixture = TestBed.createComponent(ActivosPageComponent); fixture.detectChanges(); const component = fixture.componentInstance;
     component.abrirEdicion(activoBase() as any); component.abrirPanelPersonalizado('marca'); component.borradorOpcion.set('Lenovo'); component.confirmarOpcion('marca');
     await new Promise(resolve=>setTimeout(resolve,400));
+    component.form.memoriaRamGb=16; component.form.almacenamientoDisco=512; component.form.sistemaOperativo='Ubuntu';
+    component.form.versionSo='24.04'; component.form.antivirus='ClamAV';
     component.form.comentarioModificacion='Actualización de equipo'; component.guardar();
-    expect(api.editar).toHaveBeenCalledWith(5, expect.objectContaining({ marca:'Lenovo', comentarioModificacion:'Actualización de equipo' }));
+    expect(api.editar).toHaveBeenCalledWith(5, expect.objectContaining({
+      marca:'Lenovo', comentarioModificacion:'Actualización de equipo',
+      detalleComputador: expect.objectContaining({ memoriaRamGb:16, almacenamientoDisco:512, sistemaOperativo:'Ubuntu', versionSo:'24.04', antivirus:'ClamAV' })
+    }));
     expect(component.aviso()).toContain('Cambios guardados'); fixture.destroy();
   });
 

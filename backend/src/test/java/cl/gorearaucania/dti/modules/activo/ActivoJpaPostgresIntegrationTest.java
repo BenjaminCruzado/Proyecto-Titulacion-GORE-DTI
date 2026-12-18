@@ -34,6 +34,7 @@ import cl.gorearaucania.dti.modules.activo.service.HistorialActivoService;
 import cl.gorearaucania.dti.security.FuncionarioPrincipal;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
+import java.sql.Savepoint;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.util.List;
@@ -51,7 +52,9 @@ import org.springframework.boot.jdbc.test.autoconfigure.AutoConfigureTestDatabas
 import org.springframework.boot.data.jpa.test.autoconfigure.DataJpaTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpStatus;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.DataSourceUtils;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
@@ -127,7 +130,13 @@ class ActivoJpaPostgresIntegrationTest {
         var assetEntity = activoJpa.findById(asset).orElseThrow();
         assertEquals(ActivoEnums.EstadoOperativo.DISPONIBLE, assetEntity.getEstado());
         assertEquals("Equipo integración JPA", assetEntity.getTipoEquipo().getNombre());
-        assertEquals("ThinkPad", activos.obtener(asset).modelo());
+        var persistedAsset = activos.obtener(asset);
+        assertEquals("ThinkPad", persistedAsset.modelo());
+        assertEquals(16, persistedAsset.ram());
+        assertEquals(512, persistedAsset.disco());
+        assertEquals("Linux", persistedAsset.so());
+        assertEquals("1", persistedAsset.version());
+        assertEquals("Defender", persistedAsset.antivirus());
         assertEquals(1, activos.contarStock("Familia JPA", type, "Principal"));
         assertEquals(1, activos.interfaces(asset).size());
         assertTrue(activos.bloquear(asset) != null);
@@ -194,6 +203,87 @@ class ActivoJpaPostgresIntegrationTest {
                 .filter(row -> row.ubicacion().equals(maquehueName) && row.categoria().equals("Principal")
                         && row.nombre().equals("Lenovo"))
                 .findFirst().orElseThrow().cantidad());
+    }
+
+    @Test
+    void stockSearchFindsAssetsByIdIdentifierSerialBrandModelAndTypeAndCombinesTypeAndCategoryFilters() {
+        String suffix = UUID.randomUUID().toString().substring(0, 8);
+        String typeName = "RF-ACT-02 tipo " + suffix;
+        String brand = "RF-ACT-02 marca " + suffix;
+        String model = "RF-ACT-02 modelo " + suffix;
+        String identifier = "RF-ACT-02 visual " + suffix;
+        String serial = "RF-ACT-02 serie " + suffix;
+        int type = activos.crearTipo(typeName, false, "Principal").id();
+        int principal = insertStockAsset(type, "Principal", brand, model, serial, identifier);
+        insertStockAsset(type, "Accesorio", brand, model + " accesorio", serial + "-A", identifier + "-A");
+
+        for (String query : List.of(identifier, serial, brand, model, typeName)) {
+            assertTrue(activos.listarStock(query, null, null, 100, 0).stream()
+                    .anyMatch(row -> row.id().equals(principal)), "La búsqueda debe encontrar el activo por " + query);
+        }
+        assertTrue(activos.listarStock(String.valueOf(principal), null, null, 100, 0).stream()
+                .anyMatch(row -> row.id().equals(principal)), "La búsqueda debe encontrar el activo por su código");
+        assertTrue(activos.listarStock(null, type, "Principal", 100, 0).stream()
+                .anyMatch(row -> row.id().equals(principal)));
+        assertEquals(1, activos.listarStock(null, type, "Principal", 100, 0).size());
+        assertEquals(1, activos.listarStock(null, type, "Accesorio", 100, 0).size());
+        assertEquals(1, activos.contarStock(serial, type, "Principal"));
+    }
+
+    @Test
+    void stockDashboardAggregatesAvailableAssetsByCategoryTypeAndBrand() {
+        String suffix = UUID.randomUUID().toString().substring(0, 8);
+        String firstTypeName = "RF-ACT-02 tipo A " + suffix;
+        String secondTypeName = "RF-ACT-02 tipo B " + suffix;
+        String firstBrand = "RF-ACT-02 marca A " + suffix;
+        String secondBrand = "RF-ACT-02 marca B " + suffix;
+        int firstType = activos.crearTipo(firstTypeName, false, "Principal").id();
+        int secondType = activos.crearTipo(secondTypeName, false, "Principal").id();
+
+        long stockBefore = activos.stockTotal();
+        long principalBefore = activos.contarStockPorCategoria().stream()
+                .filter(row -> row.categoria().equals("Principal")).mapToLong(row -> row.cantidad()).findFirst().orElse(0);
+        long accessoryBefore = activos.contarStockPorCategoria().stream()
+                .filter(row -> row.categoria().equals("Accesorio")).mapToLong(row -> row.cantidad()).findFirst().orElse(0);
+
+        insertStockAsset(firstType, "Principal", firstBrand, "Modelo 1", "RF-ACT-02-1-" + suffix, "INV-1-" + suffix);
+        insertStockAsset(firstType, "Accesorio", firstBrand, "Modelo 2", "RF-ACT-02-2-" + suffix, "INV-2-" + suffix);
+        insertStockAsset(secondType, "Principal", secondBrand, "Modelo 3", "RF-ACT-02-3-" + suffix, "INV-3-" + suffix);
+
+        assertEquals(stockBefore + 3, activos.stockTotal());
+        assertEquals(principalBefore + 2, activos.contarStockPorCategoria().stream()
+                .filter(row -> row.categoria().equals("Principal")).findFirst().orElseThrow().cantidad());
+        assertEquals(accessoryBefore + 1, activos.contarStockPorCategoria().stream()
+                .filter(row -> row.categoria().equals("Accesorio")).findFirst().orElseThrow().cantidad());
+        assertEquals(2, activos.contarStockPorTipo().stream()
+                .filter(row -> row.tipoEquipo().equals(firstTypeName)).findFirst().orElseThrow().cantidad());
+        assertEquals(1, activos.contarStockPorTipo().stream()
+                .filter(row -> row.tipoEquipo().equals(secondTypeName)).findFirst().orElseThrow().cantidad());
+        assertEquals(2, activos.contarStockPorMarca().stream()
+                .filter(row -> row.marca().equals(firstBrand)).findFirst().orElseThrow().cantidad());
+        assertEquals(1, activos.contarStockPorMarca().stream()
+                .filter(row -> row.marca().equals(secondBrand)).findFirst().orElseThrow().cantidad());
+    }
+
+    @Test
+    void databaseRejectsDuplicateSerialForSameBrandAndAllowsItForAnotherBrand() throws Exception {
+        String suffix = UUID.randomUUID().toString().substring(0, 8);
+        int type = activos.crearTipo("RF-ACT-02 serial " + suffix, false, "Principal").id();
+        String serial = "RF-ACT-02 serie " + suffix;
+        String brand = "RF-ACT-02 marca " + suffix;
+        insertStockAsset(type, "Principal", brand, "Modelo original", serial, "INV-ORIGINAL-" + suffix);
+
+        Connection connection = DataSourceUtils.getConnection(dataSource);
+        Savepoint savepoint = connection.setSavepoint();
+        assertThrows(DataIntegrityViolationException.class, () -> insertStockAsset(type, "Principal", brand,
+                "Modelo duplicado", serial, "INV-DUPLICADO-" + suffix));
+        connection.rollback(savepoint);
+        connection.releaseSavepoint(savepoint);
+
+        insertStockAsset(type, "Principal", brand + " otra", "Modelo otra marca", serial, "INV-OTRA-MARCA-" + suffix);
+        assertTrue(activos.existeNumeroSerie(brand, serial, null));
+        assertTrue(activos.existeNumeroSerie(brand + " otra", serial, null));
+        assertEquals(2, activos.contarStock(serial, type, "Principal"));
     }
 
     @Test
@@ -480,6 +570,16 @@ class ActivoJpaPostgresIntegrationTest {
                     'En Bodega'::public.activo_estado_operativo, CURRENT_DATE, ?)
                 RETURNING id_activo
                 """, Integer.class, type, warehouse, identifier, brand, identifier);
+    }
+
+    private int insertStockAsset(int type, String category, String brand, String model, String serial, String identifier) {
+        return jdbc.queryForObject("""
+                INSERT INTO public.activo_inventario(id_tipo_equipo,id_bodega,numero_serie,categoria_equipo,
+                    marca,modelo,estado_operativo,fecha_ingreso,identificador_visual)
+                VALUES (?, NULL, ?, CAST(? AS public.activo_categoria_equipo), ?, ?,
+                    'Disponible'::public.activo_estado_operativo, CURRENT_DATE, ?)
+                RETURNING id_activo
+                """, Integer.class, type, serial, category, brand, model, identifier);
     }
 
     private String assetState(int asset) {

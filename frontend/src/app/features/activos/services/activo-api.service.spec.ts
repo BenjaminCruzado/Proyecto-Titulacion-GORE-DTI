@@ -16,6 +16,10 @@ describe('ActivoApiService RF-ACT-02', () => {
     service.catalogos().subscribe(value=>expect(value.opciones.marcas).toEqual(['Dell']));
     const req=http.expectOne('/api/activos/catalogos');expect(req.request.method).toBe('GET');req.flush({tiposEquipo:[],categorias:[],procesadores:[],estadosInterfaz:[],opciones:{marcas:['Dell'],modelos:[],memoriasRam:[],almacenamientos:[],sistemasOperativos:[],versionesSo:[],antivirus:[]}});
   });
+  it('usa POST para registrar un activo con sus especificaciones e interfaces técnicas',()=>{
+    const body={idTipoEquipo:4,categoriaEquipo:'Principal',marca:'Dell',modelo:'OptiPlex',numeroSerie:'SN-55',identificadorVisual:'ACT-55',fechaIngreso:'2026-12-18',detalleComputador:{idProcesador:8,memoriaRamGb:16,almacenamientoDisco:512,sistemaOperativo:'Windows',versionSo:'11',antivirus:'Defender'},interfacesRed:[{tipoInterfaz:'Ethernet',direccionMac:'AA:BB:CC:DD:EE:FF',direccionIp:'192.0.2.55'}],comentarioModificacion:null,conservarDetalleComputador:null};
+    service.crear(body).subscribe();const req=http.expectOne('/api/activos');expect(req.request.method).toBe('POST');expect(req.request.body).toEqual(body);req.flush({idActivo:55});
+  });
   it('crea tipos con una categoría predeterminada obligatoria',()=>{
     service.crearTipo('Tablet',false,'Accesorio').subscribe();const req=http.expectOne('/api/activos/tipos-equipo');expect(req.request.method).toBe('POST');expect(req.request.body).toEqual({nombre:'Tablet',requiereDetallePc:false,categoriaPredeterminada:'Accesorio'});req.flush({id:20,nombre:'Tablet',requiereDetallePc:false,categoriaPredeterminada:'Accesorio'});
   });

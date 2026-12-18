@@ -62,7 +62,7 @@ class BodegaSecurityTest {
         mvc.perform(get("/api/bodega/activos/candidatos-ingreso").with(user("practicante").roles("Practicante"))).andExpect(status().isForbidden());
     }
 
-    @Test void validacionDeSerieSoloEstaDisponibleParaPersonalDti() throws Exception {
+    @Test void validacionDeSerieNoEstaDisponibleParaPracticante() throws Exception {
         mvc.perform(get("/api/activos/validar-serie").param("marca","Lenovo").param("numeroSerie","ABC123")
                 .with(user("operador").roles("PersonalDTI"))).andExpect(status().isOk());
         mvc.perform(get("/api/activos/validar-serie").param("marca","Lenovo").param("numeroSerie","ABC123")
@@ -96,6 +96,21 @@ class BodegaSecurityTest {
         mvc.perform(post("/api/bodega/activos/6/traslados").with(jefe).with(csrf())).andExpect(status().isOk());
         mvc.perform(post("/api/bodega/activos/6/baja").with(jefe).with(csrf())).andExpect(status().isOk());
         mvc.perform(post("/api/bodega/activos/6/salida-stock").with(jefe).with(csrf())).andExpect(status().isOk());
+    }
+
+    @Test void jefeDtiPuedeConsultarYGestionarElStockOperativo() throws Exception {
+        var jefe = user("jefe").roles("JefeDTI");
+        mvc.perform(get("/api/activos/stock").with(jefe)).andExpect(status().isOk());
+        mvc.perform(get("/api/activos/dashboard").with(jefe)).andExpect(status().isOk());
+        mvc.perform(get("/api/activos/catalogos").with(jefe)).andExpect(status().isOk());
+        mvc.perform(get("/api/activos/validar-serie").param("marca", "Dell").param("numeroSerie", "SN-1")
+                .with(jefe)).andExpect(status().isOk());
+        mvc.perform(get("/api/asignaciones/vigentes").with(jefe)).andExpect(status().isOk());
+        mvc.perform(post("/api/activos").with(jefe).with(csrf())).andExpect(status().isOk());
+        mvc.perform(put("/api/activos/6").with(jefe).with(csrf())).andExpect(status().isOk());
+        mvc.perform(post("/api/activos/tipos-equipo").with(jefe).with(csrf())).andExpect(status().isOk());
+        mvc.perform(post("/api/activos/procesadores").with(jefe).with(csrf())).andExpect(status().isOk());
+        mvc.perform(post("/api/funcionarios/7/equipamiento/asignaciones").with(jefe).with(csrf())).andExpect(status().isOk());
     }
 
     @Test void practicanteNoRecibeAccesoAConsultasDeOtrosModulos() throws Exception {
@@ -138,6 +153,7 @@ class BodegaSecurityTest {
         @GetMapping("/api/activos/validar-serie") String validarSerie() { return "true"; }
         @GetMapping("/api/activos/dashboard") String dashboard() { return "ok"; }
         @GetMapping("/api/activos/catalogos") String catalogosActivos() { return "ok"; }
+        @GetMapping("/api/asignaciones/vigentes") String asignacionesVigentes() { return "ok"; }
         @GetMapping("/api/activos/{id}") String activo() { return "ok"; }
         @GetMapping("/api/activos/{id}/historial") String historial() { return "ok"; }
         @GetMapping("/api/bodega/activos") String activosBodega() { return "ok"; }
@@ -148,6 +164,7 @@ class BodegaSecurityTest {
         @PostMapping("/api/activos") String crearActivo() { return "ok"; }
         @PostMapping("/api/activos/tipos-equipo") String crearTipo() { return "ok"; }
         @PostMapping("/api/activos/procesadores") String crearProcesador() { return "ok"; }
+        @PostMapping("/api/funcionarios/{id}/equipamiento/asignaciones") String crearAsignacion() { return "ok"; }
         @PutMapping("/api/activos/{id}") String editarActivo() { return "ok"; }
         @PatchMapping("/api/activos/{id}/clasificacion") String clasificacion() { return "ok"; }
         @PostMapping("/api/bodega/ingresos") String ingresoBodega() { return "ok"; }

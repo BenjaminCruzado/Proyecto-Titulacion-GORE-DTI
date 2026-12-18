@@ -55,6 +55,44 @@ class ActivoServiceTest {
         }
     }
 
+    @Test void altaGuardaLasEspecificacionesTecnicasDelActivo(){
+        var detail=new DetalleRequest(6,16,512,"Windows","11","Defender");
+        when(repository.tipo(3)).thenReturn(new TipoEquipoDto(3,"Notebook",true,"Principal"));
+        when(repository.existeNumeroSerie("Dell","SN-31",null)).thenReturn(false);
+        when(repository.interfacesCatalogo()).thenReturn(List.of("Ethernet"));
+        when(repository.crear(any())).thenReturn(31);
+        when(repository.obtener(31)).thenReturn(row(31,"Notebook","Disponible",null,"Dell","Latitude","SN-31","Principal"));
+        when(repository.interfaces(31)).thenReturn(List.of());
+        var request=new ActivoRequest(3,"Principal","Dell","Latitude","SN-31","INV-31",LocalDate.of(2026,1,1),
+                detail,List.of(),"Registro de prueba",null);
+        try(MockedStatic<ActorActual> actor=mockStatic(ActorActual.class)){
+            actor.when(ActorActual::idFuncionario).thenReturn(7);
+            service.crear(request);
+            verify(repository).guardarDetalle(31,detail);
+        }
+    }
+
+    @Test void edicionGuardaLasEspecificacionesTecnicasActualizadas(){
+        var before=row(14,"Notebook","Disponible",null,"Dell","Latitude","SN-14","Principal");
+        var detail=new DetalleRequest(8,32,1024,"Ubuntu","24.04","ClamAV");
+        when(repository.bloquear(14)).thenReturn(before);
+        when(repository.asignacionesVigentes(14)).thenReturn(0);
+        when(repository.tipo(3)).thenReturn(new TipoEquipoDto(3,"Notebook",true,"Principal"));
+        when(repository.existeNumeroSerie("Dell","SN-14",14)).thenReturn(false);
+        when(repository.interfacesCatalogo()).thenReturn(List.of("Ethernet"));
+        when(repository.interfaces(14)).thenReturn(List.of());
+        when(repository.obtener(14)).thenReturn(before);
+        var request=new ActivoRequest(3,"Principal","Dell","Latitude","SN-14","ET-14",LocalDate.of(2025,1,1),
+                detail,List.of(),"Actualización técnica",null);
+
+        service.editar(14,request);
+
+        var captor=org.mockito.ArgumentCaptor.forClass(ActivoRequest.class);
+        verify(repository).actualizar(eq(14),captor.capture());
+        assertEquals(detail,captor.getValue().detalleComputador());
+        verify(repository).guardarDetalle(14,detail);
+    }
+
     @Test void edicionTecnicaDetectaValoresYGeneraUnEventoConTodosLosCambios(){
         var before=row(14,"Mouse","Disponible",null,"Logitech","M185",null);
         var after=row(14,"Mouse","Disponible",null,"Logitech","M185 Gen2",null);
