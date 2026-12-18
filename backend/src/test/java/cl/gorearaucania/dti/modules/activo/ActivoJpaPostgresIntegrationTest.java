@@ -13,6 +13,8 @@ import cl.gorearaucania.dti.modules.activo.dto.ActivoDtos.InterfazRequest;
 import cl.gorearaucania.dti.modules.activo.dto.AsignacionDtos.CrearAsignacionRequest;
 import cl.gorearaucania.dti.modules.activo.dto.AsignacionDtos.DevolucionRequest;
 import cl.gorearaucania.dti.modules.activo.dto.AsignacionDtos.OperacionAsignacionDto;
+import cl.gorearaucania.dti.modules.activo.dto.CorreccionDtos.ResolucionRequest;
+import cl.gorearaucania.dti.modules.activo.dto.CorreccionDtos.SolicitudRequest;
 import cl.gorearaucania.dti.modules.activo.dto.BodegaDtos.TrasladoBodegaRequest;
 import cl.gorearaucania.dti.modules.activo.repository.ActivoEquipamientoRepository;
 import cl.gorearaucania.dti.modules.activo.repository.ActivoRepository;
@@ -30,6 +32,7 @@ import cl.gorearaucania.dti.modules.activo.jpa.HistorialActivoJpaRepository;
 import cl.gorearaucania.dti.modules.activo.entity.ActivoEnums;
 import cl.gorearaucania.dti.modules.activo.service.AsignacionService;
 import cl.gorearaucania.dti.modules.activo.service.BodegaService;
+import cl.gorearaucania.dti.modules.activo.service.CorreccionService;
 import cl.gorearaucania.dti.modules.activo.service.HistorialActivoService;
 import cl.gorearaucania.dti.security.FuncionarioPrincipal;
 import java.sql.Connection;
@@ -77,7 +80,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 @Import({ActivoJpaQuery.class, ActivoRepository.class, ActivoEquipamientoRepository.class, AsignacionRepository.class,
         BodegaRepository.class, CorreccionRepository.class, HistorialActivoRepository.class,
         HistorialEquipamientoRepository.class, AsignacionService.class, BodegaService.class,
-        HistorialActivoService.class})
+        CorreccionService.class, HistorialActivoService.class})
 class ActivoJpaPostgresIntegrationTest {
     @Container static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:16-alpine");
 
@@ -96,6 +99,7 @@ class ActivoJpaPostgresIntegrationTest {
     @Autowired HistorialActivoJpaRepository historialJpa;
     @Autowired AsignacionService asignacionService;
     @Autowired BodegaService bodegaService;
+    @Autowired CorreccionService correccionService;
     @Autowired DataSource dataSource;
     @Autowired PlatformTransactionManager transactionManager;
 
@@ -171,6 +175,72 @@ class ActivoJpaPostgresIntegrationTest {
         assertEquals(4, historialJpa.findAll().stream()
                 .filter(event -> event.getActivo().getId().equals(asset)).count());
         assertFalse(correcciones.tienePendiente(assignment));
+    }
+
+    @Test
+    void approvedAssignmentCorrectionReturnsAssetToStockAndDoesNotCreateCustodyPeriod() throws Exception {
+        int custodian = createEmployee();
+        int requester = createEmployee();
+        int reviewer = createEmployee();
+        int type = jdbc.queryForObject("""
+                INSERT INTO public.tipo_equipo(nombre_tipo,requiere_detalle_pc,categoria_predeterminada)
+                VALUES (?, TRUE, 'Principal'::public.activo_categoria_equipo) RETURNING id_tipo_equipo
+                """, Integer.class, "Notebook corr-" + UUID.randomUUID().toString().substring(0, 8));
+        String serial = "CORRECCION-" + UUID.randomUUID();
+        int asset = insertStockAsset(type, "Principal", "Dell", "Latitude", serial, "INV-" + serial);
+        int assignment = asignaciones.crearAsignacion(custodian, asset, requester);
+        asignaciones.actualizarActivo(asset, "Asignado", null);
+        historial.registrarMovimiento(asset, requester, custodian, null, assignment,
+                "Asignacion", "Asignación de fixture para corrección");
+
+        var request = withActor(requester,
+                () -> correccionService.solicitar(new SolicitudRequest(assignment, "Custodio registrado por error")));
+        var result = withActor(reviewer,
+                () -> correccionService.resolver(request.idCorreccion(), new ResolucionRequest("APROBAR", null)));
+
+        assertEquals("Aprobada", result.estado());
+        assertEquals("Disponible", assetState(asset));
+        assertEquals(0, vigenteCount(asset));
+        assertEquals(reviewer, correcciones.obtener(request.idCorreccion()).idResolutor());
+        assertEquals(1, movementCount(asset, "Correccion_Admin"));
+        assertTrue(correcciones.hojaVida(asset).isEmpty(),
+                "Una asignación regularizada no debe aparecer como período de custodia");
+        assertTrue(historial.listar(asset, "funcionarios", 20, 0).isEmpty(),
+                "La asignación corregida no debe aparecer en la hoja de vida de custodios");
+    }
+
+    @Test
+    void computerParkSearchFindsBySerialBrandModelCustodianNamesAndRut() {
+        int custodian = createEmployee();
+        jdbc.update("""
+                UPDATE public.funcionario
+                SET primer_nombre='Camila', segundo_nombre='Sofía', primer_apellido='Torres',
+                    segundo_apellido='Riquelme', rut='99000031-K'
+                WHERE id_funcionario=?
+                """, custodian);
+        int type = jdbc.queryForObject("""
+                INSERT INTO public.tipo_equipo(nombre_tipo,requiere_detalle_pc,categoria_predeterminada)
+                VALUES (?, TRUE, 'Principal'::public.activo_categoria_equipo) RETURNING id_tipo_equipo
+                """, Integer.class, "AIO búsqueda " + UUID.randomUUID().toString().substring(0, 8));
+        String serial = "PARQUE-" + UUID.randomUUID();
+        int asset = jdbc.queryForObject("""
+                INSERT INTO public.activo_inventario(id_tipo_equipo,id_bodega,numero_serie,categoria_equipo,
+                    marca,modelo,estado_operativo,fecha_ingreso,identificador_visual)
+                VALUES (?, NULL, ?, 'Principal'::public.activo_categoria_equipo, 'MarcaPrueba', 'ModeloPrueba',
+                    'Disponible'::public.activo_estado_operativo, CURRENT_DATE, ?)
+                RETURNING id_activo
+                """, Integer.class, type, serial, "INV-" + serial);
+        asignaciones.crearAsignacion(custodian, asset, custodian);
+        asignaciones.actualizarActivo(asset, "Asignado", null);
+
+        for (String term : List.of(serial, "MarcaPrueba", "ModeloPrueba", "Camila", "Torres", "Riquelme",
+                "99000031-K", "99.000.031-K")) {
+            assertTrue(asignaciones.listarVigentes(term, true, 20, 0).stream()
+                            .anyMatch(row -> row.idActivo().equals(asset)),
+                    "El parque debe encontrar el computador por " + term);
+            assertEquals(1, asignaciones.contarVigentes(term, true),
+                    "El conteo del parque debe coincidir al buscar por " + term);
+        }
     }
 
     @Test

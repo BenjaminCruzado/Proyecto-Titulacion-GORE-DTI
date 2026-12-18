@@ -1,0 +1,25 @@
+RF-ACT-04 — Resultado de pruebas backend
+Fecha de ejecución: 18-12-2026, 05:37 (UTC-03)
+Rama: prototipo7
+Base de trabajo: 4fc2da9, con los cambios de RF-ACT-04 indicados en Git.
+
+Comando ejecutado desde la raíz del repositorio:
+mvn -f backend/pom.xml "-Dtest=AsignacionServiceTest,CorreccionServiceTest,ActivoJpaPostgresIntegrationTest,ActivoEquipamientoRepositoryTest,HistorialActivoServiceTest,HistorialActivoRepositoryTest,HistorialActivoControllerTest" test
+
+Resultado total: 45 pruebas aprobadas, 0 fallas, 0 errores y 0 omitidas. BUILD SUCCESS.
+
+Clases ejecutadas
+- ActivoJpaPostgresIntegrationTest — 13 pruebas, incluye integración con PostgreSQL mediante Testcontainers.
+- AsignacionServiceTest — 11 pruebas.
+- CorreccionServiceTest — 10 pruebas.
+- HistorialActivoControllerTest — 3 pruebas.
+- ActivoEquipamientoRepositoryTest — 3 pruebas.
+- HistorialActivoRepositoryTest — 3 pruebas.
+- HistorialActivoServiceTest — 2 pruebas.
+
+La integración comprueba persistencia, búsqueda del parque por serie, marca, modelo, nombres, apellidos y RUT con o sin puntuación. También verifica que aprobar una corrección administrativa devuelva el activo al stock y no genere un período de custodia. Las pruebas unitarias y de componente no reemplazan una prueba de extremo a extremo con navegador.
+
+Entorno registrado
+- OpenJDK 21.0.13.0.2.
+- Docker con PostgreSQL 16.16 para la prueba de integración.
+- Maven Surefire 3.0.2.

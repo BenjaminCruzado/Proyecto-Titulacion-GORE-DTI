@@ -1,0 +1,4 @@
+-------------------------------------------------------------------------------
+Test set: cl.gorearaucania.dti.modules.activo.ActivoJpaPostgresIntegrationTest
+-------------------------------------------------------------------------------
+Tests run: 13, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 12.27 s -- in cl.gorearaucania.dti.modules.activo.ActivoJpaPostgresIntegrationTest

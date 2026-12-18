@@ -1,0 +1,16 @@
+
+> gore-dti-frontend@0.0.0 test
+> ng test --watch=false --include src/app/features/activos/pages/parque-computacional-page.component.spec.ts --include src/app/features/activos/pages/computador-detail-page.component.spec.ts --include src/app/features/activos/pages/activo-historial-page.component.spec.ts --include src/app/features/activos/components/solicitud-correccion-dialog.component.spec.ts --include src/app/features/activos/pages/correcciones-asignacion-page.component.spec.ts
+
+> Building...
+√ Building...
+Application bundle generation complete. [2.295 seconds] - 2026-12-18T08:30:51.712Z
+
+
+ RUN  v4.1.12 C:/Users/jared/OneDrive/Documents/Proyecto-Titulacion-GORE-DTI/frontend
+
+
+ Test Files  5 passed (5)
+      Tests  11 passed (11)
+   Start at  05:30:52
+   Duration  1.84s (transform 943ms, setup 1.64s, import 1.22s, tests 414ms, environment 4.82s)

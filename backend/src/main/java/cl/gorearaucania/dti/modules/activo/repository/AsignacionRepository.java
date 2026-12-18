@@ -98,6 +98,8 @@ public class AsignacionRepository {
 
     public List<AsignacionVigenteDto> listarVigentes(String q, boolean soloComputadores, int limit, long offset) {
         String term = q == null ? "" : q.trim();
+        String rutTerm = term.replaceAll("[.\\s-]", "").toUpperCase(java.util.Locale.ROOT);
+        if (!rutTerm.matches("[0-9K]+") || rutTerm.chars().noneMatch(Character::isDigit)) rutTerm = "";
         return jpa.query("""
                 SELECT aa.id_asignacion, ai.id_activo, ai.identificador_visual, te.nombre_tipo AS tipo_equipo,
                        ai.categoria_equipo::text AS categoria_equipo, ai.marca, ai.modelo, ai.numero_serie,
@@ -113,7 +115,8 @@ public class AsignacionRepository {
                   AND (NOT ? OR te.requiere_detalle_pc)
                   AND (?='' OR CONCAT_WS(' ', aa.id_asignacion::text, ai.id_activo::text,
                       ai.identificador_visual, ai.numero_serie, ai.marca, ai.modelo, te.nombre_tipo,
-                      f.rut, f.primer_nombre, f.segundo_nombre, f.primer_apellido, f.segundo_apellido) ILIKE ?)
+                      f.rut, f.primer_nombre, f.segundo_nombre, f.primer_apellido, f.segundo_apellido) ILIKE ?
+                      OR (?<>'' AND REPLACE(REPLACE(UPPER(f.rut), '.', ''), '-', '') ILIKE ?))
                 ORDER BY aa.fecha_entrega DESC, aa.id_asignacion DESC
                 LIMIT ? OFFSET ?
                 """, (rs, n) -> new AsignacionVigenteDto(rs.getInt("id_asignacion"), rs.getInt("id_activo"),
@@ -121,7 +124,7 @@ public class AsignacionRepository {
                 rs.getString("marca"), rs.getString("modelo"), rs.getString("numero_serie"),
                 rs.getInt("id_funcionario"), rs.getString("funcionario"), rs.getString("rut"),
                 rs.getString("estado_operativo"), rs.getObject("fecha_entrega", java.time.OffsetDateTime.class)),
-                soloComputadores, term, "%" + term + "%", limit, offset);
+                soloComputadores, term, "%" + term + "%", rutTerm, "%" + rutTerm + "%", limit, offset);
     }
 
     public long contarVigentes(String q) {
@@ -130,6 +133,8 @@ public class AsignacionRepository {
 
     public long contarVigentes(String q, boolean soloComputadores) {
         String term = q == null ? "" : q.trim();
+        String rutTerm = term.replaceAll("[.\\s-]", "").toUpperCase(java.util.Locale.ROOT);
+        if (!rutTerm.matches("[0-9K]+") || rutTerm.chars().noneMatch(Character::isDigit)) rutTerm = "";
         Long count = jpa.queryForObject("""
                 SELECT COUNT(*) FROM public.asignacion_activo aa
                 JOIN public.activo_inventario ai ON ai.id_activo=aa.id_activo
@@ -139,8 +144,9 @@ public class AsignacionRepository {
                   AND (NOT ? OR te.requiere_detalle_pc)
                   AND (?='' OR CONCAT_WS(' ', aa.id_asignacion::text, ai.id_activo::text,
                       ai.identificador_visual, ai.numero_serie, ai.marca, ai.modelo, te.nombre_tipo,
-                      f.rut, f.primer_nombre, f.segundo_nombre, f.primer_apellido, f.segundo_apellido) ILIKE ?)
-                """, Long.class, soloComputadores, term, "%" + term + "%");
+                      f.rut, f.primer_nombre, f.segundo_nombre, f.primer_apellido, f.segundo_apellido) ILIKE ?
+                      OR (?<>'' AND REPLACE(REPLACE(UPPER(f.rut), '.', ''), '-', '') ILIKE ?))
+                """, Long.class, soloComputadores, term, "%" + term + "%", rutTerm, "%" + rutTerm + "%");
         return count == null ? 0 : count;
     }
 
