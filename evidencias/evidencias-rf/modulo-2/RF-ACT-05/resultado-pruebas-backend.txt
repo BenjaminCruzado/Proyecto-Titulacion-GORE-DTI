@@ -1,0 +1,19 @@
+RF-ACT-05 — Resultado de pruebas backend
+Fecha de ejecución: 18-12-2026, 05:55 (UTC-03)
+Rama: prototipo7
+
+Comando ejecutado desde la raíz del repositorio:
+mvn -f backend/pom.xml "-Dtest=LicenciaServiceTest,LicenciaPostgresIntegrationTest" test
+
+Resultado total: 23 pruebas aprobadas, 0 fallas, 0 errores y 0 omitidas. BUILD SUCCESS.
+
+Clases ejecutadas
+- LicenciaPostgresIntegrationTest — 6 pruebas con PostgreSQL mediante Testcontainers.
+- LicenciaServiceTest — 17 pruebas, incluidas pruebas con límites parametrizados.
+
+La integración verifica altas con proveedor existente y nuevo, filtros y búsquedas por RUT con y sin puntuación, consulta de licencias inactivas, transiciones de vigencia, entrada al umbral de alerta, eventos de historial y sincronización repetida sin duplicar eventos.
+
+Entorno registrado
+- OpenJDK 21.0.13.0.2.
+- Docker con PostgreSQL 16.16.
+- Maven Surefire 3.5.6.

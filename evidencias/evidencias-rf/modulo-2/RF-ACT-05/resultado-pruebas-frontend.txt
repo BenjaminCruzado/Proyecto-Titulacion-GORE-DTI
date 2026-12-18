@@ -1,0 +1,14 @@
+RF-ACT-05 — Resultado de pruebas frontend
+Fecha de ejecución: 18-12-2026, 05:52 (UTC-03)
+Rama: prototipo7
+
+Comando ejecutado desde la carpeta frontend:
+npm test -- --watch=false --include src/app/features/licencias/pages/licencias-page.component.spec.ts --include src/app/features/licencias/services/licencia-api.service.spec.ts
+
+Resultado total: 18 pruebas aprobadas en 2 archivos. Sin fallas.
+
+Los casos comprueban filtros para licencias activas e inactivas, los estados visibles según días restantes y umbral, la vista del historial, y el envío de altas con proveedor nuevo. Son pruebas de componentes y del servicio HTTP con respuestas simuladas. No son una prueba de navegador de extremo a extremo.
+
+Entorno registrado
+- Node.js 24.22.1.
+- Vitest 4.1.12.

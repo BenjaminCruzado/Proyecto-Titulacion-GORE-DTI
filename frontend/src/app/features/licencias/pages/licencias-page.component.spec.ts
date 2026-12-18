@@ -21,6 +21,35 @@ describe('LicenciasPageComponent',()=>{
     expect(fixture.componentInstance.puedeGestionar()).toBe(true);expect(api['listar']).toHaveBeenCalled();
     fixture.componentInstance.abrirCrear();expect(fixture.componentInstance.formularioAbierto()).toBe(true);expect(fixture.componentInstance.form.diasAlertaPrevia).toBe(30);fixture.destroy();
   });
+  it('aplica búsqueda, proveedor y estado en las vistas activas e inactivas',()=>{
+    const fixture=TestBed.createComponent(LicenciasPageComponent);fixture.detectChanges();const page=fixture.componentInstance;
+    page.q.set('Autodesk');page.proveedorId.set(7);page.estado.set('Vigente');page.aplicarFiltros();
+    expect(api['listar']).toHaveBeenLastCalledWith({q:'Autodesk',estado:'Vigente',proveedorId:7,page:0,size:20});
+    page.cambiarVista('inactivas');
+    expect(api['inactivas']).toHaveBeenLastCalledWith({q:'Autodesk',estado:'Vigente',proveedorId:7,page:0,size:20});fixture.destroy();
+  });
+  it('clasifica los días restantes con el umbral configurado y los estados prioritarios',()=>{
+    const fixture=TestBed.createComponent(LicenciasPageComponent);fixture.detectChanges();const page=fixture.componentInstance;
+    const license:Licencia={idLicencia:1,nombreSoftware:'Suite',tipoLicencia:'Suscripción',cantidadTotal:1,fechaInicio:'2026-01-01',fechaVencimiento:'2026-02-01',diasAlertaPrevia:30,diasRestantes:20,estadoVigencia:'Por Vencer',activa:true,proveedor:provider};
+    expect(page.etiquetaEstado({...license,diasRestantes:20})).toBe('Por vencer');
+    expect(page.etiquetaEstado({...license,diasRestantes:31})).toBe('Vigente');
+    expect(page.etiquetaEstado({...license,diasRestantes:13})).toBe('Alerta <14');
+    expect(page.etiquetaEstado({...license,diasRestantes:-1})).toBe('Vencida');
+    expect(page.etiquetaEstado({...license,activa:false})).toBe('Inactiva');fixture.destroy();
+  });
+  it('muestra en el historial el evento de entrada al rango de alerta',()=>{
+    const event={idHistorialLicencia:3,fechaEvento:'2026-12-18T08:00:00Z',tipoEvento:'Alerta_Generada',
+      detalleObservacion:'La licencia ingresó al rango de alerta.',idFuncionario:null,funcionario:null};
+    api['historial'].mockReturnValue(of({contenido:[event],pagina:0,tamano:10,totalElementos:1,totalPaginas:1}));
+    const fixture=TestBed.createComponent(LicenciasPageComponent);fixture.detectChanges();
+    const license:Licencia={idLicencia:9,nombreSoftware:'Suite de prueba',tipoLicencia:'Suscripción',cantidadTotal:4,
+      fechaInicio:'2026-01-01',fechaVencimiento:'2027-01-01',diasAlertaPrevia:30,diasRestantes:43,
+      estadoVigencia:'Vigente',activa:true,proveedor:provider};
+    fixture.componentInstance.abrirFicha(license);fixture.detectChanges();
+    expect(api['historial']).toHaveBeenLastCalledWith(9,0,10);
+    expect(fixture.nativeElement.textContent).toContain('Alerta Generada');
+    expect(fixture.nativeElement.textContent).toContain('La licencia ingresó al rango de alerta.');fixture.destroy();
+  });
   it('mantiene a Practicante en modo de consulta y no abre formularios de escritura',()=>{
     currentUser.set({idFuncionario:2,rol:'Practicante',nombre:'Practicante'});
     const fixture=TestBed.createComponent(LicenciasPageComponent);fixture.detectChanges();fixture.componentInstance.abrirCrear();

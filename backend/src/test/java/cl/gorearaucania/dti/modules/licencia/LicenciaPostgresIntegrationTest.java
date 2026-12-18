@@ -106,6 +106,10 @@ class LicenciaPostgresIntegrationTest {
 
             var inactive = tx.execute(status -> service.inactivar(created.idLicencia(), "Fin de contrato"));
             assertFalse(inactive.activa());
+            var inactiveFiltered = tx.execute(status -> service.inactivas("ArcGIS", null, providerId,
+                    "Suscripción", "Vigente", 0, 20));
+            assertEquals(1, inactiveFiltered.totalElementos());
+            assertEquals(created.idLicencia(), inactiveFiltered.contenido().getFirst().idLicencia());
 
             var restored = tx.execute(status -> service.reactivar(created.idLicencia(), new RenovarLicenciaRequest(
                     today, today.plusDays(180), null, null, "Nueva adquisición")));
@@ -131,8 +135,16 @@ class LicenciaPostgresIntegrationTest {
             assertEquals("12345678-9", license.proveedor().rut());
         }
 
-        var filtered = tx.execute(status -> service.listar("agil", null, null, null, "Alerta <14", 0, 20));
-        assertEquals(1, filtered.totalElementos());
+        var filteredBySupplier = tx.execute(status -> service.listar("agil", null, null, null, "Alerta <14", 0, 20));
+        var filteredBySoftware = tx.execute(status -> service.listar("Diseño", null, null, null, "Alerta <14", 0, 20));
+        var filteredByType = tx.execute(status -> service.listar("Suscripción", null, null, null, "Alerta <14", 0, 20));
+        assertEquals(1, filteredBySupplier.totalElementos());
+        assertEquals(1, filteredBySoftware.totalElementos());
+        assertEquals(1, filteredByType.totalElementos());
+        var byFormattedRut = tx.execute(status -> service.listar("12.345.678-9", null, null, null, null, 0, 20));
+        var byRawRut = tx.execute(status -> service.listar("12345678-9", null, null, null, null, 0, 20));
+        assertEquals(1, byFormattedRut.totalElementos());
+        assertEquals(1, byRawRut.totalElementos());
         var alerts = tx.execute(status -> service.alertas(0, 20));
         assertEquals(1, alerts.totalElementos());
         assertEquals("Alerta <14", alerts.contenido().getFirst().estadoVigencia());
@@ -151,6 +163,24 @@ class LicenciaPostgresIntegrationTest {
 
         assertEquals("Vencida", jdbc.queryForObject("SELECT estado_vigencia::text FROM public.licencia_suscripcion WHERE id_licencia=?", String.class, id[0]));
         assertEquals(1, jdbc.queryForObject("SELECT count(*) FROM public.historial_licencia WHERE id_licencia=? AND tipo_evento='Vencimiento_Automatico'", Integer.class, id[0]));
+    }
+
+    @Test void schedulerRecordsAlertTransitionAtTheConfiguredThreshold() {
+        int id;
+        try (MockedStatic<ActorActual> actor = actor()) {
+            id = tx.execute(status -> service.crear(new CrearLicenciaRequest("Licencia umbral", "Suscripción",
+                    providerId, null, 1, today, today.plusDays(20), 7)).idLicencia());
+        }
+        jdbc.update("UPDATE public.licencia_suscripcion SET fecha_vencimiento=? WHERE id_licencia=?",
+                today.plusDays(7), id);
+
+        tx.executeWithoutResult(status -> service.sincronizarEstado(id));
+        tx.executeWithoutResult(status -> service.sincronizarEstado(id));
+
+        assertEquals("Por Vencer", jdbc.queryForObject(
+                "SELECT estado_vigencia::text FROM public.licencia_suscripcion WHERE id_licencia=?", String.class, id));
+        assertEquals(1, jdbc.queryForObject("SELECT count(*) FROM public.historial_licencia "
+                + "WHERE id_licencia=? AND tipo_evento='Alerta_Generada'", Integer.class, id));
     }
 
     @Test void pessimisticLicenseLockBlocksCompetingTransactionUntilCurrentTransactionCompletes() throws Exception {

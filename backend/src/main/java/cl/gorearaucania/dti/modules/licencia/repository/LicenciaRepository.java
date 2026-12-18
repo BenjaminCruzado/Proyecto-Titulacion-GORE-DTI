@@ -203,7 +203,8 @@ public class LicenciaRepository {
         if (q != null && !q.isBlank()) sql.append(" AND (translate(lower(nombre_software), 'áéíóúüñ', 'aeiouun') LIKE translate(lower(:q), 'áéíóúüñ', 'aeiouun')")
                 .append(" OR translate(lower(tipo_licencia), 'áéíóúüñ', 'aeiouun') LIKE translate(lower(:q), 'áéíóúüñ', 'aeiouun')")
                 .append(" OR translate(lower(razon_social), 'áéíóúüñ', 'aeiouun') LIKE translate(lower(:q), 'áéíóúüñ', 'aeiouun')")
-                .append(" OR translate(lower(rut_proveedor), 'áéíóúüñ', 'aeiouun') LIKE translate(lower(:q), 'áéíóúüñ', 'aeiouun'))");
+                .append(" OR REPLACE(REPLACE(REPLACE(UPPER(rut_proveedor), '.', ''), '-', ''), ' ', '') LIKE ")
+                .append("REPLACE(REPLACE(REPLACE(UPPER(:q), '.', ''), '-', ''), ' ', ''))");
         if (software != null && !software.isBlank()) sql.append(" AND translate(lower(nombre_software), 'áéíóúüñ', 'aeiouun') LIKE translate(lower(:software), 'áéíóúüñ', 'aeiouun')");
         if (proveedorId != null) sql.append(" AND id_proveedor=:proveedorId");
         if (tipo != null && !tipo.isBlank()) sql.append(" AND translate(lower(tipo_licencia), 'áéíóúüñ', 'aeiouun') LIKE translate(lower(:tipo), 'áéíóúüñ', 'aeiouun')");
