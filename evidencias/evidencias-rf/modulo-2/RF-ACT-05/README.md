@@ -42,8 +42,8 @@ La ejecución registrada el 18-12-2026 en `prototipo7` aprobó 18 pruebas fronte
     </tr>
     <tr>
       <td width="168"><strong>C4. Actualización diaria e historial</strong></td>
-      <td width="822">El historial de entrada al rango de alerta se valida en la prueba de componente <a href="../../../../frontend/src/app/features/licencias/pages/licencias-page.component.spec.ts#L40"><code>muestra en el historial el evento de entrada al rango de alerta</code></a>. Las pruebas de integración <a href="../../../../backend/src/test/java/cl/gorearaucania/dti/modules/licencia/LicenciaPostgresIntegrationTest.java#L149"><code>schedulerStateSyncWritesTransitionOnlyWhenStoredStateChanges</code></a> y <a href="../../../../backend/src/test/java/cl/gorearaucania/dti/modules/licencia/LicenciaPostgresIntegrationTest.java#L168"><code>schedulerRecordsAlertTransitionAtTheConfiguredThreshold</code></a> verifican el cambio de vigencia y que no se dupliquen eventos al sincronizar de nuevo. La ejecución automática diaria está programada en <a href="../../../../backend/src/main/java/cl/gorearaucania/dti/modules/licencia/service/LicenciaEstadoScheduler.java#L15"><code>LicenciaEstadoScheduler</code></a> para la 01:00, hora de Chile.</td>
-      <td width="275">El código programa la sincronización diaria y las pruebas comprueban la transición de estado y su evento de historial. No se recibió una captura funcional del historial ni se simuló el paso real de un día.</td>
+      <td width="822">La <a href="captura-04-historial-licencia-datos-ficticios.png">captura del historial</a> muestra los eventos de una licencia al seleccionarla en el listado. El historial de entrada al rango de alerta se valida en la prueba de componente <a href="../../../../frontend/src/app/features/licencias/pages/licencias-page.component.spec.ts#L40"><code>muestra en el historial el evento de entrada al rango de alerta</code></a>. Las pruebas de integración <a href="../../../../backend/src/test/java/cl/gorearaucania/dti/modules/licencia/LicenciaPostgresIntegrationTest.java#L149"><code>schedulerStateSyncWritesTransitionOnlyWhenStoredStateChanges</code></a> y <a href="../../../../backend/src/test/java/cl/gorearaucania/dti/modules/licencia/LicenciaPostgresIntegrationTest.java#L168"><code>schedulerRecordsAlertTransitionAtTheConfiguredThreshold</code></a> verifican el cambio de vigencia y que no se dupliquen eventos al sincronizar de nuevo. La ejecución automática diaria está programada en <a href="../../../../backend/src/main/java/cl/gorearaucania/dti/modules/licencia/service/LicenciaEstadoScheduler.java#L15"><code>LicenciaEstadoScheduler</code></a> para la 01:00, hora de Chile.</td>
+      <td width="275">La captura y prueba de componente confirman la consulta visual del historial. El código programa la sincronización diaria y las pruebas de integración comprueban la transición de estado y su evento. No se simuló el paso real de un día.</td>
     </tr>
   </tbody>
 </table>
@@ -64,9 +64,13 @@ La ficha del requisito no se incluye entre las capturas funcionales.
 
 ![Formulario de registro con proveedor y días de alerta](captura-03-registro-de-licencia.png)
 
+### C4. Historial de licencia
+
+![Historial que se abre al seleccionar una licencia, con el responsable anonimizado](captura-04-historial-licencia-datos-ficticios.png)
+
 ## Datos ficticios
 
-En la copia de la captura 01 se sustituyeron los proveedores «benja» y «adasdas» y sus RUT por «Proveedor Prueba» y `76.000.099-7`. La imagen fue re-renderizada para ocultar esos datos, por lo que algunas dimensiones y espaciados de la interfaz pueden diferir ligeramente de la captura original. El archivo original con esos RUT no se incluye. Las pruebas automatizadas y sus reportes sustentan los resultados funcionales descritos arriba.
+En la copia de la captura 01 se sustituyeron los proveedores «benja» y «adasdas» y sus RUT por «Proveedor Prueba» y `76.000.099-7`. En la captura 04 se reemplazaron las dos apariciones de «claudia sofia cruzado fuentes» por «Camila Torres Riquelme». Ambas imágenes fueron re-renderizadas para anonimizar los datos, por lo que dimensiones y espaciados de la interfaz pueden diferir ligeramente de las capturas originales. Los archivos originales no se incluyen. Las pruebas automatizadas y sus reportes sustentan los resultados funcionales descritos arriba.
 
 ## Reportes de ejecución
 
