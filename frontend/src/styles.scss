@@ -625,6 +625,62 @@ app-funcionarios-page .table-wrap td :where(a, span, small, strong, code, p) {
   app-funcionarios-page .table-wrap .methasys-column { width: 120px !important; }
   app-funcionarios-page .table-wrap .floor-column { width: 70px !important; }
 }
+
+/* Bodega follows the directory table behavior, with fixed room for its row actions. */
+app-root .main-content app-bodega-page .table-wrap { container-type: inline-size; }
+app-root .main-content app-bodega-page .table-wrap > table {
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  table-layout: fixed !important;
+}
+app-root .main-content app-bodega-page .table-wrap .bodega-asset-column { width: 15% !important; }
+app-root .main-content app-bodega-page .table-wrap .bodega-label-column { width: 14% !important; }
+app-root .main-content app-bodega-page .table-wrap .bodega-serial-column { width: 14% !important; }
+app-root .main-content app-bodega-page .table-wrap .bodega-entry-column { width: 10% !important; }
+app-root .main-content app-bodega-page .table-wrap .bodega-observation-column { width: 22% !important; }
+app-root .main-content app-bodega-page .table-wrap .bodega-actions-column { width: 25% !important; }
+app-root .main-content app-bodega-page .table-wrap th {
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+  white-space: normal !important;
+}
+app-root .main-content app-bodega-page .table-wrap td:not(.actions) {
+  overflow: hidden !important;
+  overflow-wrap: normal !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+app-root .main-content app-bodega-page .table-wrap td:not(.actions) :where(a, span, small, strong) {
+  display: block;
+  max-width: 100% !important;
+  overflow: hidden !important;
+  overflow-wrap: normal !important;
+  text-overflow: ellipsis !important;
+  white-space: nowrap !important;
+}
+app-root .main-content app-bodega-page .table-wrap td.actions {
+  overflow: hidden !important;
+  white-space: nowrap !important;
+}
+app-root .main-content app-bodega-page .table-wrap td.actions :where(a, button) {
+  max-width: none !important;
+  overflow: visible !important;
+  white-space: nowrap !important;
+}
+@container (max-width: 1100px) {
+  app-root .main-content app-bodega-page .table-wrap > table {
+    width: 1175px !important;
+    min-width: 1175px !important;
+    max-width: none !important;
+  }
+  app-root .main-content app-bodega-page .table-wrap .bodega-asset-column { width: 180px !important; }
+  app-root .main-content app-bodega-page .table-wrap .bodega-label-column { width: 160px !important; }
+  app-root .main-content app-bodega-page .table-wrap .bodega-serial-column { width: 180px !important; }
+  app-root .main-content app-bodega-page .table-wrap .bodega-entry-column { width: 120px !important; }
+  app-root .main-content app-bodega-page .table-wrap .bodega-observation-column { width: 215px !important; }
+  app-root .main-content app-bodega-page .table-wrap .bodega-actions-column { width: 320px !important; }
+}
 app-root [role="dialog"],
 app-root [role="alertdialog"] { box-sizing: border-box; min-width: 0; max-width: calc(100vw - 2rem); max-height: calc(100dvh - 2rem); overflow: auto; }
 app-root [role="dialog"] { box-sizing: border-box; min-width: 0; max-width: calc(100vw - 2rem); max-height: calc(100dvh - 2rem); overflow: auto; }
