@@ -172,6 +172,53 @@ describe('FuncionarioDetailPageComponent: historial de tickets', () => {
 });
 
 describe('FuncionarioDetailPageComponent: edición de permisos de carpeta', () => {
+  function componenteParaConfirmacion(hayCambios: boolean, validaciones: string[] = []) {
+    const componente = Object.create(FuncionarioDetailPageComponent.prototype) as any;
+    componente.errorAccesos = signal('');
+    componente.confirmacion = signal(null);
+    componente.guardando = signal(false);
+    componente.validacionesEstadoPerfiles = () => validaciones;
+    componente.hayCambiosPendientes = () => hayCambios;
+    return componente;
+  }
+
+  it('solicita confirmación si existen cambios válidos', () => {
+    const componente = componenteParaConfirmacion(true);
+    const funcionario = { id: 42, nombreCompleto: 'Ana Pérez' };
+    componente.abrirConfirmacion(funcionario);
+    expect(componente.confirmacion()).toBe(funcionario);
+    expect(componente.errorAccesos()).toBe('');
+  });
+
+  it('no abre confirmación cuando no hay cambios pendientes', () => {
+    const componente = componenteParaConfirmacion(false);
+    componente.abrirConfirmacion({ id: 42 });
+    expect(componente.confirmacion()).toBeNull();
+  });
+
+  it('bloquea la confirmación cuando hay validaciones pendientes', () => {
+    const componente = componenteParaConfirmacion(true, ['Selecciona un permiso válido.']);
+    componente.abrirConfirmacion({ id: 42 });
+    expect(componente.confirmacion()).toBeNull();
+    expect(componente.errorAccesos()).toBe('Selecciona un permiso válido.');
+  });
+
+  it('permite cancelar la confirmación antes de guardar', () => {
+    const componente = componenteParaConfirmacion(true);
+    componente.confirmacion.set({ id: 42 });
+    componente.cerrarConfirmacion();
+    expect(componente.confirmacion()).toBeNull();
+  });
+
+  it('mantiene abierta la confirmación mientras se está guardando', () => {
+    const componente = componenteParaConfirmacion(true);
+    const funcionario = { id: 42 };
+    componente.confirmacion.set(funcionario);
+    componente.guardando.set(true);
+    componente.cerrarConfirmacion();
+    expect(componente.confirmacion()).toBe(funcionario);
+  });
+
   function componenteConCatalogo(sistemas: SistemaAcceso[]): FuncionarioDetailPageComponent {
     const componente = Object.create(FuncionarioDetailPageComponent.prototype) as any;
     componente.catalogo = signal({ funcionarioId: 42, grupos: [{ nombre: 'Recursos', sistemas, subgrupos: [] }] } as AccesosFuncionario);

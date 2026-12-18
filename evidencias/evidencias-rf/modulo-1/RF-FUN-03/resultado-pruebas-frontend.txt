@@ -1,0 +1,27 @@
+
+> gore-dti-frontend@0.0.0 test
+> ng test --watch=false --include src/app/features/funcionarios/pages/equipamiento-asignado.component.spec.ts --reporters=verbose
+
+> Building...
+√ Building...
+Application bundle generation complete. [1.585 seconds] - 2026-12-18T03:54:27.671Z
+
+
+ RUN  v4.1.12 C:/Users/jared/OneDrive/Documents/Proyecto-Titulacion-GORE-DTI/frontend
+
+ ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/equipamiento-asignado.component.spec.ts > EquipamientoAsignadoComponent > muestra guion cuando la observación es nula, vacía o solo espacios 47ms
+ ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/equipamiento-asignado.component.spec.ts > EquipamientoAsignadoComponent > mantiene el contenido de la observación cuando existe 7ms
+ ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/equipamiento-asignado.component.spec.ts > EquipamientoAsignadoComponent > reserva la consulta del historial de activos a PersonalDTI 4ms
+ ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/equipamiento-asignado.component.spec.ts > EquipamientoAsignadoComponent > muestra equipo principal, tipo, marca, modelo, etiqueta y número de serie 24ms
+ ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/equipamiento-asignado.component.spec.ts > EquipamientoAsignadoComponent > informa cuando el funcionario no tiene equipamiento asignado actualmente 5ms
+ ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/equipamiento-asignado.component.spec.ts > EquipamientoAsignadoComponent > no presenta asignaciones pendientes como equipo vigente y mantiene el aviso de ausencia 5ms
+ ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/equipamiento-asignado.component.spec.ts > EquipamientoAsignadoComponent > muestra la marca, familia y modelo específico cuando están disponibles 27ms
+ ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/equipamiento-asignado.component.spec.ts > EquipamientoAsignadoComponent > muestra sistema operativo, antivirus, memoria RAM y almacenamiento registrados 10ms
+ ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/equipamiento-asignado.component.spec.ts > EquipamientoAsignadoComponent > presenta todas las interfaces de red con sus direcciones registradas 10ms
+ ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/equipamiento-asignado.component.spec.ts > EquipamientoAsignadoComponent > omite el panel de interfaces de red si el activo no tiene interfaces registradas 8ms
+ ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/equipamiento-asignado.component.spec.ts > EquipamientoAsignadoComponent > omite la línea de modelo específico cuando es null y conserva la familia 7ms
+
+ Test Files  1 passed (1)
+      Tests  11 passed (11)
+   Start at  00:54:27
+   Duration  1.35s (transform 170ms, setup 239ms, import 227ms, tests 155ms, environment 567ms)

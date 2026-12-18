@@ -1,0 +1,33 @@
+
+> gore-dti-frontend@0.0.0 test
+> ng test --watch=false --include src/app/features/funcionarios/pages/funcionario-detail-page.component.spec.ts --reporters=verbose
+
+> Building...
+√ Building...
+Application bundle generation complete. [1.707 seconds] - 2026-12-18T03:51:52.616Z
+
+
+ RUN  v4.1.12 C:/Users/jared/OneDrive/Documents/Proyecto-Titulacion-GORE-DTI/frontend
+
+ ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionario-detail-page.component.spec.ts > FuncionarioDetailPageComponent: lectura de accesos > conserva todos los grupos, subgrupos, perfiles, permisos y estados recibidos 77ms
+ ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionario-detail-page.component.spec.ts > FuncionarioDetailPageComponent: presentación de ubicación > muestra Oficina de Partes y evita duplicar el prefijo en datos históricos 0ms
+ ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionario-detail-page.component.spec.ts > FuncionarioDetailPageComponent: presentación de ubicación > permite a PersonalDTI y JefeDTI gestionar accesos e historiales 0ms
+ ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionario-detail-page.component.spec.ts > FuncionarioDetailPageComponent: historial de tickets > carga metadatos paginados y permite navegar al detalle sin reemplazar las otras pestañas 19ms
+ ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionario-detail-page.component.spec.ts > FuncionarioDetailPageComponent: historial de tickets > muestra estado vacío y oculta la pestaña para roles sin acceso a tickets 15ms
+ ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionario-detail-page.component.spec.ts > FuncionarioDetailPageComponent: edición de permisos de carpeta > solicita confirmación si existen cambios válidos 0ms
+ ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionario-detail-page.component.spec.ts > FuncionarioDetailPageComponent: edición de permisos de carpeta > no abre confirmación cuando no hay cambios pendientes 0ms
+ ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionario-detail-page.component.spec.ts > FuncionarioDetailPageComponent: edición de permisos de carpeta > bloquea la confirmación cuando hay validaciones pendientes 0ms
+ ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionario-detail-page.component.spec.ts > FuncionarioDetailPageComponent: edición de permisos de carpeta > permite cancelar la confirmación antes de guardar 0ms
+ ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionario-detail-page.component.spec.ts > FuncionarioDetailPageComponent: edición de permisos de carpeta > mantiene abierta la confirmación mientras se está guardando 0ms
+ ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionario-detail-page.component.spec.ts > FuncionarioDetailPageComponent: edición de permisos de carpeta > identifica carpetas por el DTO y mantiene borradores asociados al idSistema 0ms
+ ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionario-detail-page.component.spec.ts > FuncionarioDetailPageComponent: edición de permisos de carpeta > registra únicamente el permiso que cambia y permite volver a su valor original 0ms
+ ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionario-detail-page.component.spec.ts > FuncionarioDetailPageComponent: edición de permisos de carpeta > habilitar carpeta deshabilitada muestra selector con LECTURA y permite escoger lectura y escritura 0ms
+ ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionario-detail-page.component.spec.ts > FuncionarioDetailPageComponent: edición de permisos de carpeta > muestra selector y permite escoger permiso para una carpeta del DTO sin idAcceso 0ms
+ ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionario-detail-page.component.spec.ts > FuncionarioDetailPageComponent: edición de permisos de carpeta > oculta el selector y no conserva un permiso pendiente al volver a deshabilitar antes de guardar 0ms
+ ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionario-detail-page.component.spec.ts > FuncionarioDetailPageComponent: edición de permisos de carpeta > al revertir el estado original habilitado conserva el permiso existente 0ms
+ ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionario-detail-page.component.spec.ts > FuncionarioDetailPageComponent: edición de permisos de carpeta > bloquea permiso inválido y en lectura muestra solamente carpetas habilitadas 1ms
+
+ Test Files  1 passed (1)
+      Tests  17 passed (17)
+   Start at  00:51:52
+   Duration  1.30s (transform 199ms, setup 254ms, import 266ms, tests 117ms, environment 509ms)

@@ -9,7 +9,18 @@ Esta carpeta reúne las capturas y los reportes automatizados que respaldan los 
 | **1. Búsqueda parcial** | El directorio recibe el texto ingresado y presenta coincidencias. El servicio busca en los campos admitidos y exige que coincidan todos los términos escritos. | [Captura 1: búsqueda con resultados](captura-01-directorio-con-resultados.png) | [Frontend: búsqueda y resultados](resultado-pruebas-frontend.txt) · [Backend: búsqueda por términos y campos](reporte-surefire-service.txt) |
 | **2. Filtro por unidad y estado** | La interfaz envía texto, unidad organizacional y grupo de estado en la misma consulta. El backend combina el filtro de unidad con el de estado. La captura muestra una unidad seleccionada y la pestaña **Activos**. | [Captura 1: directorio filtrado](captura-01-directorio-con-resultados.png) | [Frontend: consulta combinada](resultado-pruebas-frontend.txt) · [Backend: composición de filtros](reporte-surefire-service.txt) |
 | **3. Actualización y ausencia de coincidencias** | Al cambiar el texto, la interfaz realiza una nueva búsqueda y muestra un mensaje cuando no hay resultados. | [Captura 3: búsqueda sin resultados](captura-03-busqueda-sin-resultados.png) | [Frontend: actualización de búsqueda y estado vacío](resultado-pruebas-frontend.txt) |
-| **4. Acceso a la ficha** | Al seleccionar una fila, la interfaz navega a la ficha del funcionario y presenta los datos recibidos. | [Captura 2: ficha del funcionario](captura-02-ficha-funcionario.png) | [Frontend: navegación a la ficha y pruebas del detalle](resultado-pruebas-frontend.txt) |
+| **4. Acceso a la ficha** | Al seleccionar un resultado, la interfaz ofrece la navegación a la ficha mediante la fila y sus enlaces de datos. | [Captura 2: ficha del funcionario](captura-02-ficha-funcionario.png) | [Frontend: navegación a la ficha desde fila y enlaces](resultado-pruebas-frontend.txt) |
+
+## Auditoría de pruebas por criterio
+
+Cada criterio cuenta con al menos cinco casos automatizados directos. Los casos con entradas distintas de `it.each` cuentan como ejecuciones de prueba separadas.
+
+| Criterio y cantidad | Pruebas identificadas |
+|---|---|
+| **1 · 5** | `envía el criterio de búsqueda parcial o compuesto` con RUT, nombre, apellido, código y nombre compuesto (5 ejecuciones). |
+| **2 · 5** | `combina búsqueda por texto, unidad organizacional y estado operativo`; `recorre cualquier cantidad de niveles y filtra por el ID de la unidad elegida`; `usa Unidad de Control como raíz seleccionada`; `buscaPaginadaNormalizaTextoYFiltraUnidadExacta`; `especificacionCombinaUnidadYEstadoInactivoEnLaMismaConsulta`. |
+| **3 · 5** | `busca funcionarios, muestra coincidencias o estado vacío y abre la ficha seleccionada`; `inicia sin filtros y Limpiar filtros restaura la consulta completa`; `directorioSinFiltrosBuscaTodoConPaginacionPorDefecto`; `busquedaVaciaSeTrataComoAusenciaDeTexto`; `directorioSeparaTodasLasPalabrasDeLaBusqueda`. |
+| **4 · 6** | `busca funcionarios, muestra coincidencias o estado vacío y abre la ficha seleccionada`; `ofrece acceso a la ficha desde el enlace de 'RUT'`; `ofrece acceso a la ficha desde el enlace de 'nombre'`; `ofrece acceso a la ficha desde el enlace de 'cargo'`; `ofrece acceso a la ficha desde el enlace de 'unidad'`; `ofrece acceso a la ficha desde el enlace de 'código Methasys'`. |
 
 ## Capturas
 
@@ -27,7 +38,7 @@ Esta carpeta reúne las capturas y los reportes automatizados que respaldan los 
 
 ## Reportes de pruebas
 
-- [Resultado detallado de frontend](resultado-pruebas-frontend.txt) — **20 pruebas aprobadas** en dos archivos de especificación.
+- [Resultado detallado de frontend](resultado-pruebas-frontend.txt) — **35 pruebas aprobadas** en dos archivos de especificación.
 - [Resultado detallado de backend](resultado-pruebas-backend.txt) — **15 pruebas aprobadas** entre controlador y servicio.
 - [Reporte XML del controlador](reporte-surefire-controller.xml) y [resumen del controlador](reporte-surefire-controller.txt).
 - [Reporte XML del servicio](reporte-surefire-service.xml) y [resumen del servicio](reporte-surefire-service.txt).

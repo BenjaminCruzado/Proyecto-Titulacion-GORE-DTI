@@ -1,0 +1,4 @@
+-------------------------------------------------------------------------------
+Test set: cl.gorearaucania.dti.modules.activo.controller.EquipamientoFuncionarioControllerTest
+-------------------------------------------------------------------------------
+Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.406 s -- in cl.gorearaucania.dti.modules.activo.controller.EquipamientoFuncionarioControllerTest

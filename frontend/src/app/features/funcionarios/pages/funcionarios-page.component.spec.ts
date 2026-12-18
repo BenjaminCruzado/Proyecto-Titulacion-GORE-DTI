@@ -1,3 +1,4 @@
+import { By } from '@angular/platform-browser';
 import { TestBed } from '@angular/core/testing';
 import { signal } from '@angular/core';
 import { provideRouter, Router } from '@angular/router';
@@ -62,6 +63,49 @@ describe('FuncionariosPageComponent: presentación de piso', () => {
     expect(fixture.nativeElement.textContent).toContain('No se encontraron funcionarios');
     fixture.destroy();
   });
+
+  it.each([
+    { columna: 1, campo: 'RUT' },
+    { columna: 2, campo: 'nombre' },
+    { columna: 3, campo: 'cargo' },
+    { columna: 4, campo: 'unidad' },
+    { columna: 5, campo: 'código Methasys' },
+  ])('ofrece acceso a la ficha desde el enlace de $campo', ({ columna }) => {
+    const funcionario = {
+      id: 19,
+      rut: '20354384-1',
+      nombreCompleto: 'Vanesa Adriazola',
+      cargo: 'Analista de Soporte TI',
+      correoInstitucional: 'vanesa@example.invalid',
+      unidad: { idUnidad: 10, nombre: 'Departamento DTI', tipoNivel: 'Departamento', sigla: 'DTI', idUnidadPadre: null },
+      codigoMethasys: 910019,
+      pisoUbicacion: '10',
+      estadoOperativo: 'Activo',
+    };
+    vi.spyOn(TestBed.inject(FuncionarioApiService), 'buscarFuncionarios').mockReturnValue(of({
+      contenido: [funcionario], pagina: 0, tamano: 20, totalElementos: 1, totalPaginas: 1,
+    }));
+    const fixture = TestBed.createComponent(FuncionariosPageComponent);
+    fixture.detectChanges();
+
+    const link = fixture.debugElement.query(By.css(`.employee-row td:nth-child(${columna}) a`));
+    expect(link).not.toBeNull();
+    expect(link.nativeElement.getAttribute('href')).toBe('/funcionarios/19');
+    fixture.destroy();
+  });
+
+  it.each(['20.354.384-1', 'Benjamín', 'Cruzado', '910012', 'Benjamín Cruzado'])
+    ('envía el criterio de búsqueda parcial o compuesto "%s" al servicio', async (consulta) => {
+      const fixture = TestBed.createComponent(FuncionariosPageComponent);
+      const buscar = vi.spyOn(TestBed.inject(FuncionarioApiService), 'buscarFuncionarios');
+      fixture.detectChanges();
+      const input = fixture.nativeElement.querySelector('.search-field input') as HTMLInputElement;
+      input.value = consulta;
+      input.dispatchEvent(new Event('input'));
+      await new Promise((resolve) => setTimeout(resolve, 350));
+      expect(buscar.mock.calls.at(-1)?.[0].q).toBe(consulta);
+      fixture.destroy();
+    });
 
   it('combina búsqueda por texto, unidad organizacional y estado operativo', async () => {
     const fixture = TestBed.createComponent(FuncionariosPageComponent);
