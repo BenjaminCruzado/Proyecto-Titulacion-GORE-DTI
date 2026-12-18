@@ -45,6 +45,13 @@ class HistorialEquipamientoServiceTest {
         assertEquals("Devolución", page.contenido().getFirst().tipoEvento());
         assertEquals("Asignación", page.contenido().get(1).tipoEvento());
         assertEquals(4, page.contenido().getFirst().activo().idActivo());
+        assertEquals(OffsetDateTime.parse("2026-04-01T12:00:00-03:00"), page.contenido().getFirst().fechaMovimiento());
+        assertEquals("Principal", page.contenido().getFirst().activo().categoriaEquipo());
+        assertEquals("Notebook", page.contenido().getFirst().activo().tipoEquipo());
+        assertEquals("Marca", page.contenido().getFirst().activo().marca());
+        assertEquals("Modelo", page.contenido().getFirst().activo().modelo());
+        assertEquals("Serie", page.contenido().getFirst().activo().numeroSerie());
+        assertEquals("INV9", page.contenido().getFirst().activo().codigoInventario());
         assertEquals("Tec DTI", page.contenido().getFirst().responsable().nombreCompleto());
         assertEquals("20-33333333-3", page.contenido().getFirst().responsable().rut());
         assertEquals("Responsable no disponible", page.contenido().get(2).responsable().nombreCompleto());

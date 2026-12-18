@@ -34,8 +34,17 @@ class HistorialEquipamientoRepositoryTest {
         verify(jdbc).query(sql.capture(), any(RowMapper.class), any(Object[].class));
         String query = sql.getValue();
         assertTrue(query.contains("h.id_funcionario = ?"));
+        assertTrue(query.contains("h.fecha_movimiento"));
         assertTrue(query.contains("'Asignacion'::public.activo_tipo_movimiento"));
         assertTrue(query.contains("'Devolucion'::public.activo_tipo_movimiento"));
+        assertTrue(query.contains("'Ingreso_Bodega'::public.activo_tipo_movimiento"));
+        assertTrue(query.contains("te.nombre_tipo AS tipo_equipo"));
+        assertTrue(query.contains("ai.marca"));
+        assertTrue(query.contains("ai.modelo"));
+        assertTrue(query.contains("ai.numero_serie"));
+        assertTrue(query.contains("ai.identificador_visual"));
+        assertTrue(query.contains("LEFT JOIN public.funcionario responsable"));
+        assertTrue(query.contains("responsable.rut AS responsable_rut"));
         assertTrue(query.contains("ORDER BY h.fecha_movimiento DESC, h.id_historial_activo DESC"));
         assertTrue(query.contains("LIMIT ? OFFSET ?"));
         assertTrue(!query.contains("asignacion_activo"));
