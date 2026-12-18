@@ -77,6 +77,7 @@ class AccesoJpaPostgresIntegrationTest {
             var result = tx.execute(status -> service.actualizar(funcionario, new ActualizarAccesosRequest(
                     java.util.List.of(new CambioSolicitadoDto(sistema, "Deshabilitado", "Habilitado")))));
             assertNotNull(result.idAuditoria());
+            assertNotNull(result.fecha());
             assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM public.acceso_funcionario WHERE id_funcionario=? AND id_sistema=? AND estado_acceso='Habilitado'", Integer.class, funcionario, sistema));
             assertEquals(1, jdbc.queryForObject("SELECT COUNT(*) FROM public.auditoria_ficha WHERE id_funcionario=? AND accion_realizada='Edicion_Directa' AND resumen_cambios->>'tipo'='ActualizacionAccesos'", Integer.class, funcionario));
 

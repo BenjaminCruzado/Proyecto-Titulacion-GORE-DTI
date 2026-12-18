@@ -1,33 +1,36 @@
 
 > gore-dti-frontend@0.0.0 test
-> ng test --watch=false --include src/app/features/funcionarios/pages/funcionario-detail-page.component.spec.ts --reporters=verbose
+> ng test --watch=false --include src/app/features/funcionarios/pages/funcionario-detail-page.component.spec.ts --include src/app/features/funcionarios/pages/accesos-historial-page.component.spec.ts --reporters=verbose
 
 > Building...
 √ Building...
-Application bundle generation complete. [1.707 seconds] - 2026-12-18T03:51:52.616Z
+Application bundle generation complete. [3.975 seconds] - 2026-12-18T04:21:38.759Z
 
 
  RUN  v4.1.12 C:/Users/jared/OneDrive/Documents/Proyecto-Titulacion-GORE-DTI/frontend
 
- ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionario-detail-page.component.spec.ts > FuncionarioDetailPageComponent: lectura de accesos > conserva todos los grupos, subgrupos, perfiles, permisos y estados recibidos 77ms
- ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionario-detail-page.component.spec.ts > FuncionarioDetailPageComponent: presentación de ubicación > muestra Oficina de Partes y evita duplicar el prefijo en datos históricos 0ms
- ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionario-detail-page.component.spec.ts > FuncionarioDetailPageComponent: presentación de ubicación > permite a PersonalDTI y JefeDTI gestionar accesos e historiales 0ms
- ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionario-detail-page.component.spec.ts > FuncionarioDetailPageComponent: historial de tickets > carga metadatos paginados y permite navegar al detalle sin reemplazar las otras pestañas 19ms
- ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionario-detail-page.component.spec.ts > FuncionarioDetailPageComponent: historial de tickets > muestra estado vacío y oculta la pestaña para roles sin acceso a tickets 15ms
- ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionario-detail-page.component.spec.ts > FuncionarioDetailPageComponent: edición de permisos de carpeta > solicita confirmación si existen cambios válidos 0ms
+ ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/accesos-historial-page.component.spec.ts > AccesosHistorialPageComponent > muestra cambios de estado y perfiles del mismo evento con el sistema 104ms
+ ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/accesos-historial-page.component.spec.ts > AccesosHistorialPageComponent > mantiene legibles eventos antiguos que no traen cambios de perfiles 11ms
+ ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/accesos-historial-page.component.spec.ts > AccesosHistorialPageComponent > muestra los permisos de carpeta anterior y nuevo dentro del evento directo 11ms
+ ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionario-detail-page.component.spec.ts > FuncionarioDetailPageComponent: lectura de accesos > conserva todos los grupos, subgrupos, perfiles, permisos y estados recibidos 144ms
+ ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionario-detail-page.component.spec.ts > FuncionarioDetailPageComponent: presentación de ubicación > muestra Oficina de Partes y evita duplicar el prefijo en datos históricos 1ms
+ ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionario-detail-page.component.spec.ts > FuncionarioDetailPageComponent: presentación de ubicación > permite a PersonalDTI y JefeDTI gestionar accesos e historiales 1ms
+ ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionario-detail-page.component.spec.ts > FuncionarioDetailPageComponent: historial de tickets > carga metadatos paginados y permite navegar al detalle sin reemplazar las otras pestañas 27ms
+ ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionario-detail-page.component.spec.ts > FuncionarioDetailPageComponent: historial de tickets > muestra estado vacío y oculta la pestaña para roles sin acceso a tickets 27ms
+ ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionario-detail-page.component.spec.ts > FuncionarioDetailPageComponent: edición de permisos de carpeta > solicita confirmación si existen cambios válidos 1ms
  ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionario-detail-page.component.spec.ts > FuncionarioDetailPageComponent: edición de permisos de carpeta > no abre confirmación cuando no hay cambios pendientes 0ms
  ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionario-detail-page.component.spec.ts > FuncionarioDetailPageComponent: edición de permisos de carpeta > bloquea la confirmación cuando hay validaciones pendientes 0ms
- ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionario-detail-page.component.spec.ts > FuncionarioDetailPageComponent: edición de permisos de carpeta > permite cancelar la confirmación antes de guardar 0ms
+ ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionario-detail-page.component.spec.ts > FuncionarioDetailPageComponent: edición de permisos de carpeta > permite cancelar la confirmación antes de guardar 1ms
  ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionario-detail-page.component.spec.ts > FuncionarioDetailPageComponent: edición de permisos de carpeta > mantiene abierta la confirmación mientras se está guardando 0ms
- ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionario-detail-page.component.spec.ts > FuncionarioDetailPageComponent: edición de permisos de carpeta > identifica carpetas por el DTO y mantiene borradores asociados al idSistema 0ms
- ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionario-detail-page.component.spec.ts > FuncionarioDetailPageComponent: edición de permisos de carpeta > registra únicamente el permiso que cambia y permite volver a su valor original 0ms
- ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionario-detail-page.component.spec.ts > FuncionarioDetailPageComponent: edición de permisos de carpeta > habilitar carpeta deshabilitada muestra selector con LECTURA y permite escoger lectura y escritura 0ms
- ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionario-detail-page.component.spec.ts > FuncionarioDetailPageComponent: edición de permisos de carpeta > muestra selector y permite escoger permiso para una carpeta del DTO sin idAcceso 0ms
+ ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionario-detail-page.component.spec.ts > FuncionarioDetailPageComponent: edición de permisos de carpeta > identifica carpetas por el DTO y mantiene borradores asociados al idSistema 1ms
+ ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionario-detail-page.component.spec.ts > FuncionarioDetailPageComponent: edición de permisos de carpeta > registra únicamente el permiso que cambia y permite volver a su valor original 1ms
+ ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionario-detail-page.component.spec.ts > FuncionarioDetailPageComponent: edición de permisos de carpeta > habilitar carpeta deshabilitada muestra selector con LECTURA y permite escoger lectura y escritura 1ms
+ ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionario-detail-page.component.spec.ts > FuncionarioDetailPageComponent: edición de permisos de carpeta > muestra selector y permite escoger permiso para una carpeta del DTO sin idAcceso 1ms
  ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionario-detail-page.component.spec.ts > FuncionarioDetailPageComponent: edición de permisos de carpeta > oculta el selector y no conserva un permiso pendiente al volver a deshabilitar antes de guardar 0ms
  ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionario-detail-page.component.spec.ts > FuncionarioDetailPageComponent: edición de permisos de carpeta > al revertir el estado original habilitado conserva el permiso existente 0ms
  ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionario-detail-page.component.spec.ts > FuncionarioDetailPageComponent: edición de permisos de carpeta > bloquea permiso inválido y en lectura muestra solamente carpetas habilitadas 1ms
 
- Test Files  1 passed (1)
-      Tests  17 passed (17)
-   Start at  00:51:52
-   Duration  1.30s (transform 199ms, setup 254ms, import 266ms, tests 117ms, environment 509ms)
+ Test Files  2 passed (2)
+      Tests  20 passed (20)
+   Start at  01:21:39
+   Duration  2.24s (transform 663ms, setup 843ms, import 860ms, tests 336ms, environment 1.76s)

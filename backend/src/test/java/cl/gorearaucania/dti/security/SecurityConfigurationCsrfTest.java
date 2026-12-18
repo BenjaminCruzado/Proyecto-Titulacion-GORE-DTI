@@ -3,6 +3,7 @@ package cl.gorearaucania.dti.security;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -25,6 +26,7 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.context.support.AnnotationConfigWebApplicationContext;
 import org.springframework.web.servlet.config.annotation.EnableWebMvc;
@@ -110,6 +112,28 @@ class SecurityConfigurationCsrfTest {
     }
 
     @Test
+    void protegeConsultaEdicionEHistorialDeAccesosPorRol() throws Exception {
+        mvc.perform(get("/api/funcionarios/42/accesos").with(user("practicante").roles("Practicante")))
+                .andExpect(status().isOk());
+        mvc.perform(patch("/api/funcionarios/42/accesos").with(user("personal").roles("PersonalDTI")).with(csrf()))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/funcionarios/42/accesos/historial").with(user("personal").roles("PersonalDTI")))
+                .andExpect(status().isOk());
+
+        mvc.perform(patch("/api/funcionarios/42/accesos")
+                        .with(user("jefatura").roles("JefeDTI", "PersonalDTI")).with(csrf()))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/funcionarios/42/accesos/historial")
+                        .with(user("jefatura").roles("JefeDTI", "PersonalDTI")))
+                .andExpect(status().isOk());
+
+        mvc.perform(patch("/api/funcionarios/42/accesos").with(user("practicante").roles("Practicante")).with(csrf()))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/funcionarios/42/accesos/historial").with(user("practicante").roles("Practicante")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
     void practicanteSoloConsultaParqueHojaVidaYBandejasDeCorreccion() throws Exception {
         mvc.perform(get("/api/asignaciones/vigentes").param("soloComputadores","true").with(user("practicante").roles("Practicante")))
                 .andExpect(status().isOk());
@@ -176,6 +200,15 @@ class SecurityConfigurationCsrfTest {
 
         @GetMapping("/api/funcionarios/{id}/equipamiento")
         void equipamientoFuncionario() {}
+
+        @GetMapping("/api/funcionarios/{id}/accesos")
+        void consultarAccesos() {}
+
+        @PatchMapping("/api/funcionarios/{id}/accesos")
+        void actualizarAccesos() {}
+
+        @GetMapping("/api/funcionarios/{id}/accesos/historial")
+        void historialAccesos() {}
 
         @PostMapping("/api/funcionarios/{id}/equipamiento/asignaciones")
         void asignar() {}
