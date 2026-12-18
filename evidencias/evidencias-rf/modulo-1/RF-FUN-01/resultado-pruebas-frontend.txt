@@ -4,48 +4,48 @@
 
 > Building...
 √ Building...
-Application bundle generation complete. [2.178 seconds] - 2026-12-18T03:51:39.144Z
+Application bundle generation complete. [4.241 seconds] - 2026-12-18T04:35:05.319Z
 
 
  RUN  v4.1.12 C:/Users/jared/OneDrive/Documents/Proyecto-Titulacion-GORE-DTI/frontend
 
- ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionarios-page.component.spec.ts > FuncionariosPageComponent: presentación de piso > muestra Oficina de Partes, pisos canónicos y compatibilidad con Piso N histórico 67ms
- ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionario-detail-page.component.spec.ts > FuncionarioDetailPageComponent: lectura de accesos > conserva todos los grupos, subgrupos, perfiles, permisos y estados recibidos 86ms
- ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionario-detail-page.component.spec.ts > FuncionarioDetailPageComponent: presentación de ubicación > muestra Oficina de Partes y evita duplicar el prefijo en datos históricos 0ms
- ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionario-detail-page.component.spec.ts > FuncionarioDetailPageComponent: presentación de ubicación > permite a PersonalDTI y JefeDTI gestionar accesos e historiales 0ms
- ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionario-detail-page.component.spec.ts > FuncionarioDetailPageComponent: historial de tickets > carga metadatos paginados y permite navegar al detalle sin reemplazar las otras pestañas 18ms
- ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionario-detail-page.component.spec.ts > FuncionarioDetailPageComponent: historial de tickets > muestra estado vacío y oculta la pestaña para roles sin acceso a tickets 15ms
- ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionario-detail-page.component.spec.ts > FuncionarioDetailPageComponent: edición de permisos de carpeta > solicita confirmación si existen cambios válidos 0ms
- ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionario-detail-page.component.spec.ts > FuncionarioDetailPageComponent: edición de permisos de carpeta > no abre confirmación cuando no hay cambios pendientes 0ms
+ ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionarios-page.component.spec.ts > FuncionariosPageComponent: presentación de piso > muestra Oficina de Partes, pisos canónicos y compatibilidad con Piso N histórico 117ms
+ ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionario-detail-page.component.spec.ts > FuncionarioDetailPageComponent: lectura de accesos > conserva todos los grupos, subgrupos, perfiles, permisos y estados recibidos 154ms
+ ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionario-detail-page.component.spec.ts > FuncionarioDetailPageComponent: presentación de ubicación > muestra Oficina de Partes y evita duplicar el prefijo en datos históricos 1ms
+ ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionario-detail-page.component.spec.ts > FuncionarioDetailPageComponent: presentación de ubicación > permite a PersonalDTI y JefeDTI gestionar accesos e historiales 1ms
+ ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionario-detail-page.component.spec.ts > FuncionarioDetailPageComponent: historial de tickets > carga metadatos paginados y permite navegar al detalle sin reemplazar las otras pestañas 31ms
+ ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionario-detail-page.component.spec.ts > FuncionarioDetailPageComponent: historial de tickets > muestra estado vacío y oculta la pestaña para roles sin acceso a tickets 31ms
+ ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionario-detail-page.component.spec.ts > FuncionarioDetailPageComponent: edición de permisos de carpeta > solicita confirmación si existen cambios válidos 1ms
+ ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionario-detail-page.component.spec.ts > FuncionarioDetailPageComponent: edición de permisos de carpeta > no abre confirmación cuando no hay cambios pendientes 1ms
  ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionario-detail-page.component.spec.ts > FuncionarioDetailPageComponent: edición de permisos de carpeta > bloquea la confirmación cuando hay validaciones pendientes 0ms
  ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionario-detail-page.component.spec.ts > FuncionarioDetailPageComponent: edición de permisos de carpeta > permite cancelar la confirmación antes de guardar 0ms
  ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionario-detail-page.component.spec.ts > FuncionarioDetailPageComponent: edición de permisos de carpeta > mantiene abierta la confirmación mientras se está guardando 0ms
- ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionario-detail-page.component.spec.ts > FuncionarioDetailPageComponent: edición de permisos de carpeta > identifica carpetas por el DTO y mantiene borradores asociados al idSistema 0ms
+ ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionario-detail-page.component.spec.ts > FuncionarioDetailPageComponent: edición de permisos de carpeta > identifica carpetas por el DTO y mantiene borradores asociados al idSistema 1ms
  ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionario-detail-page.component.spec.ts > FuncionarioDetailPageComponent: edición de permisos de carpeta > registra únicamente el permiso que cambia y permite volver a su valor original 1ms
  ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionario-detail-page.component.spec.ts > FuncionarioDetailPageComponent: edición de permisos de carpeta > habilitar carpeta deshabilitada muestra selector con LECTURA y permite escoger lectura y escritura 0ms
  ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionario-detail-page.component.spec.ts > FuncionarioDetailPageComponent: edición de permisos de carpeta > muestra selector y permite escoger permiso para una carpeta del DTO sin idAcceso 0ms
  ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionario-detail-page.component.spec.ts > FuncionarioDetailPageComponent: edición de permisos de carpeta > oculta el selector y no conserva un permiso pendiente al volver a deshabilitar antes de guardar 0ms
  ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionario-detail-page.component.spec.ts > FuncionarioDetailPageComponent: edición de permisos de carpeta > al revertir el estado original habilitado conserva el permiso existente 0ms
  ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionario-detail-page.component.spec.ts > FuncionarioDetailPageComponent: edición de permisos de carpeta > bloquea permiso inválido y en lectura muestra solamente carpetas habilitadas 1ms
- ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionarios-page.component.spec.ts > FuncionariosPageComponent: presentación de piso > busca funcionarios, muestra coincidencias o estado vacío y abre la ficha seleccionada 738ms
- ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionarios-page.component.spec.ts > FuncionariosPageComponent: presentación de piso > ofrece acceso a la ficha desde el enlace de 'RUT' 19ms
- ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionarios-page.component.spec.ts > FuncionariosPageComponent: presentación de piso > ofrece acceso a la ficha desde el enlace de 'nombre' 15ms
- ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionarios-page.component.spec.ts > FuncionariosPageComponent: presentación de piso > ofrece acceso a la ficha desde el enlace de 'cargo' 15ms
- ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionarios-page.component.spec.ts > FuncionariosPageComponent: presentación de piso > ofrece acceso a la ficha desde el enlace de 'unidad' 14ms
- ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionarios-page.component.spec.ts > FuncionariosPageComponent: presentación de piso > ofrece acceso a la ficha desde el enlace de 'código Methasys' 17ms
- ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionarios-page.component.spec.ts > FuncionariosPageComponent: presentación de piso > envía el criterio de búsqueda parcial o compuesto "20.354.384-1" al servicio 369ms
+ ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionarios-page.component.spec.ts > FuncionariosPageComponent: presentación de piso > busca funcionarios, muestra coincidencias o estado vacío y abre la ficha seleccionada 747ms
+ ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionarios-page.component.spec.ts > FuncionariosPageComponent: presentación de piso > ofrece acceso a la ficha desde el enlace de 'RUT' 28ms
+ ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionarios-page.component.spec.ts > FuncionariosPageComponent: presentación de piso > ofrece acceso a la ficha desde el enlace de 'nombre' 20ms
+ ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionarios-page.component.spec.ts > FuncionariosPageComponent: presentación de piso > ofrece acceso a la ficha desde el enlace de 'cargo' 17ms
+ ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionarios-page.component.spec.ts > FuncionariosPageComponent: presentación de piso > ofrece acceso a la ficha desde el enlace de 'unidad' 18ms
+ ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionarios-page.component.spec.ts > FuncionariosPageComponent: presentación de piso > ofrece acceso a la ficha desde el enlace de 'código Methasys' 16ms
+ ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionarios-page.component.spec.ts > FuncionariosPageComponent: presentación de piso > envía el criterio de búsqueda parcial o compuesto "20.354.384-1" al servicio 367ms
  ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionarios-page.component.spec.ts > FuncionariosPageComponent: presentación de piso > envía el criterio de búsqueda parcial o compuesto "Benjamín" al servicio 370ms
- ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionarios-page.component.spec.ts > FuncionariosPageComponent: presentación de piso > envía el criterio de búsqueda parcial o compuesto "Cruzado" al servicio 370ms
- ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionarios-page.component.spec.ts > FuncionariosPageComponent: presentación de piso > envía el criterio de búsqueda parcial o compuesto "910012" al servicio 356ms
- ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionarios-page.component.spec.ts > FuncionariosPageComponent: presentación de piso > envía el criterio de búsqueda parcial o compuesto "Benjamín Cruzado" al servicio 371ms
- ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionarios-page.component.spec.ts > FuncionariosPageComponent: presentación de piso > combina búsqueda por texto, unidad organizacional y estado operativo 370ms
- ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionarios-page.component.spec.ts > FuncionariosPageComponent: presentación de piso > inicia sin filtros y Limpiar filtros restaura la consulta completa 7ms
- ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionarios-page.component.spec.ts > FuncionariosPageComponent: presentación de piso > mantiene disponible el directorio para el rol Practicante 3ms
- ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionarios-page.component.spec.ts > FuncionariosPageComponent: presentación de piso > recorre cualquier cantidad de niveles y filtra por el ID de la unidad elegida 5ms
+ ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionarios-page.component.spec.ts > FuncionariosPageComponent: presentación de piso > envía el criterio de búsqueda parcial o compuesto "Cruzado" al servicio 367ms
+ ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionarios-page.component.spec.ts > FuncionariosPageComponent: presentación de piso > envía el criterio de búsqueda parcial o compuesto "910012" al servicio 371ms
+ ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionarios-page.component.spec.ts > FuncionariosPageComponent: presentación de piso > envía el criterio de búsqueda parcial o compuesto "Benjamín Cruzado" al servicio 366ms
+ ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionarios-page.component.spec.ts > FuncionariosPageComponent: presentación de piso > combina búsqueda por texto, unidad organizacional y estado operativo 371ms
+ ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionarios-page.component.spec.ts > FuncionariosPageComponent: presentación de piso > inicia sin filtros y Limpiar filtros restaura la consulta completa 13ms
+ ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionarios-page.component.spec.ts > FuncionariosPageComponent: presentación de piso > mantiene disponible el directorio para el rol Practicante 5ms
+ ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionarios-page.component.spec.ts > FuncionariosPageComponent: presentación de piso > recorre cualquier cantidad de niveles y filtra por el ID de la unidad elegida 9ms
  ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionarios-page.component.spec.ts > FuncionariosPageComponent: presentación de piso > no carga ni muestra niveles dependientes para la categoría Otros 6ms
- ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionarios-page.component.spec.ts > FuncionariosPageComponent: presentación de piso > usa Unidad de Control como raíz seleccionada y muestra sus hijas sin repetir el selector raíz 7ms
+ ✓ |gore-dti-frontend| src/app/features/funcionarios/pages/funcionarios-page.component.spec.ts > FuncionariosPageComponent: presentación de piso > usa Unidad de Control como raíz seleccionada y muestra sus hijas sin repetir el selector raíz 9ms
 
  Test Files  2 passed (2)
       Tests  35 passed (35)
-   Start at  00:51:39
-   Duration  4.28s (transform 413ms, setup 524ms, import 514ms, tests 3.24s, environment 1.05s)
+   Start at  01:35:05
+   Duration  5.61s (transform 690ms, setup 860ms, import 1.08s, tests 3.45s, environment 2.42s)

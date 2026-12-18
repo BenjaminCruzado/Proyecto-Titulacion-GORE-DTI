@@ -1,49 +1,8 @@
 # RF-FUN-01 — Búsqueda y filtrado multicriterio de funcionarios
 
-Esta carpeta reúne las capturas y los reportes automatizados que respaldan los cuatro criterios de aceptación. Las evidencias están en esta misma carpeta. Las capturas se muestran aquí y cada criterio indica qué archivo permite revisarlo.
+Esta carpeta reúne las capturas y los reportes de ejecución del RF-FUN-01. La matriz enlaza cada criterio con casos automatizados identificables en el código y con la captura que ilustra el comportamiento.
 
-## Criterios y evidencias
-
-| Criterio | Qué se verifica | Evidencia visual | Pruebas automatizadas |
-|---|---|---|---|
-| **1. Búsqueda parcial** | El directorio recibe el texto ingresado y presenta coincidencias. El servicio busca en los campos admitidos y exige que coincidan todos los términos escritos. | [Captura 1: búsqueda con resultados](captura-01-directorio-con-resultados.png) | [Frontend: búsqueda y resultados](resultado-pruebas-frontend.txt) · [Backend: búsqueda por términos y campos](reporte-surefire-service.txt) |
-| **2. Filtro por unidad y estado** | La interfaz envía texto, unidad organizacional y grupo de estado en la misma consulta. El backend combina el filtro de unidad con el de estado. La captura muestra una unidad seleccionada y la pestaña **Activos**. | [Captura 1: directorio filtrado](captura-01-directorio-con-resultados.png) | [Frontend: consulta combinada](resultado-pruebas-frontend.txt) · [Backend: composición de filtros](reporte-surefire-service.txt) |
-| **3. Actualización y ausencia de coincidencias** | Al cambiar el texto, la interfaz realiza una nueva búsqueda y muestra un mensaje cuando no hay resultados. | [Captura 3: búsqueda sin resultados](captura-03-busqueda-sin-resultados.png) | [Frontend: actualización de búsqueda y estado vacío](resultado-pruebas-frontend.txt) |
-| **4. Acceso a la ficha** | Al seleccionar un resultado, la interfaz ofrece la navegación a la ficha mediante la fila y sus enlaces de datos. | [Captura 2: ficha del funcionario](captura-02-ficha-funcionario.png) | [Frontend: navegación a la ficha desde fila y enlaces](resultado-pruebas-frontend.txt) |
-
-## Auditoría de pruebas por criterio
-
-Cada criterio cuenta con al menos cinco casos automatizados directos. Los casos con entradas distintas de `it.each` cuentan como ejecuciones de prueba separadas.
-
-| Criterio y cantidad | Pruebas identificadas |
-|---|---|
-| **1 · 5** | `envía el criterio de búsqueda parcial o compuesto` con RUT, nombre, apellido, código y nombre compuesto (5 ejecuciones). |
-| **2 · 5** | `combina búsqueda por texto, unidad organizacional y estado operativo`; `recorre cualquier cantidad de niveles y filtra por el ID de la unidad elegida`; `usa Unidad de Control como raíz seleccionada`; `buscaPaginadaNormalizaTextoYFiltraUnidadExacta`; `especificacionCombinaUnidadYEstadoInactivoEnLaMismaConsulta`. |
-| **3 · 5** | `busca funcionarios, muestra coincidencias o estado vacío y abre la ficha seleccionada`; `inicia sin filtros y Limpiar filtros restaura la consulta completa`; `directorioSinFiltrosBuscaTodoConPaginacionPorDefecto`; `busquedaVaciaSeTrataComoAusenciaDeTexto`; `directorioSeparaTodasLasPalabrasDeLaBusqueda`. |
-| **4 · 6** | `busca funcionarios, muestra coincidencias o estado vacío y abre la ficha seleccionada`; `ofrece acceso a la ficha desde el enlace de 'RUT'`; `ofrece acceso a la ficha desde el enlace de 'nombre'`; `ofrece acceso a la ficha desde el enlace de 'cargo'`; `ofrece acceso a la ficha desde el enlace de 'unidad'`; `ofrece acceso a la ficha desde el enlace de 'código Methasys'`. |
-
-## Capturas
-
-### 1. Directorio con búsqueda y filtros
-
-![Directorio con resultados de búsqueda](captura-01-directorio-con-resultados.png)
-
-### 2. Ficha del funcionario
-
-![Ficha del funcionario seleccionado](captura-02-ficha-funcionario.png)
-
-### 3. Búsqueda sin coincidencias
-
-![Mensaje mostrado cuando no hay coincidencias](captura-03-busqueda-sin-resultados.png)
-
-## Reportes de pruebas
-
-- [Resultado detallado de frontend](resultado-pruebas-frontend.txt) — **35 pruebas aprobadas** en dos archivos de especificación.
-- [Resultado detallado de backend](resultado-pruebas-backend.txt) — **15 pruebas aprobadas** entre controlador y servicio.
-- [Reporte XML del controlador](reporte-surefire-controller.xml) y [resumen del controlador](reporte-surefire-controller.txt).
-- [Reporte XML del servicio](reporte-surefire-service.xml) y [resumen del servicio](reporte-surefire-service.txt).
-
-### Cómo repetir las pruebas
+## Cómo ejecutar las pruebas automatizadas
 
 Desde la carpeta `frontend`:
 
@@ -57,6 +16,44 @@ Desde la raíz del repositorio:
 mvn -f backend/pom.xml '-Dtest=FuncionarioControllerTest,FuncionarioServiceTest' test
 ```
 
-Las pruebas frontend ejecutan los componentes con el servicio simulado. Las pruebas backend verifican el endpoint y la composición de los filtros de consulta. Ambas capas se probaron por separado. Estos reportes no representan una prueba extremo a extremo contra una base de datos activa.
+Ejecución registrada el 18-12-2026 sobre la rama `prototipo7`, con base en el commit `91f4452`, Node.js 24.22.1 y OpenJDK 21.0.13. El comando frontend terminó con **35 pruebas aprobadas y 0 fallas**. Ese total cubre dos archivos de prueba. Incluye el componente del directorio y el detalle del funcionario, cuyas pruebas cubren otras funciones como accesos y tickets. El total no equivale a 35 pruebas exclusivas de este requisito. El comando backend terminó con **15 pruebas aprobadas y 0 fallas** entre controlador y servicio. Los resultados completos y reportes están en esta carpeta.
 
-> **Privacidad:** antes de publicar el repositorio, confirma que los nombres, RUT y demás datos visibles en las capturas sean ficticios o estén autorizados para difusión. El nombre de la cuenta que aparece en la barra superior también es visible.
+## Evidencia por criterio
+
+| Criterio | Pruebas, código y captura | Resultado y alcance comprobado |
+|---|---|---|
+| **C1. Búsqueda parcial por RUT, nombre, apellido o código Methasys · 8 casos asociados** | Captura de [resultados del directorio](captura-01-directorio-con-resultados.png). El frontend ejecuta cinco variantes en [`envía el criterio de búsqueda parcial o compuesto`](../../../../frontend/src/app/features/funcionarios/pages/funcionarios-page.component.spec.ts#L97). El servicio backend comprueba [`normalizaTildesEnBusquedasDelDirectorioYJefaturas`](../../../../backend/src/test/java/cl/gorearaucania/dti/modules/funcionario/service/FuncionarioServiceTest.java#L96), [`directorioSeparaTodasLasPalabrasDeLaBusqueda`](../../../../backend/src/test/java/cl/gorearaucania/dti/modules/funcionario/service/FuncionarioServiceTest.java#L108) y [`cadaTerminoSeBuscaEnTodosLosCamposYSeExigenTodosLosTerminos`](../../../../backend/src/test/java/cl/gorearaucania/dti/modules/funcionario/service/FuncionarioServiceTest.java#L120). [Salida frontend](resultado-pruebas-frontend.txt) y [reporte del servicio](reporte-surefire-service.xml). | Las pruebas verifican que el texto ingresado se envía al servicio y que la consulta backend genera condiciones para los campos previstos. El frontend usa un servicio simulado y la prueba backend inspecciona la especificación con Mockito, sin consultar una base de datos activa. |
+| **C2. Filtro por unidad y estado, combinado con texto · 7 casos asociados** | La captura del [directorio filtrado](captura-01-directorio-con-resultados.png) muestra la búsqueda y la unidad seleccionada. La interfaz verifica los parámetros combinados en [`combina búsqueda por texto, unidad organizacional y estado operativo`](../../../../frontend/src/app/features/funcionarios/pages/funcionarios-page.component.spec.ts#L110), el reinicio de filtros en [`inicia sin filtros y Limpiar filtros restaura la consulta completa`](../../../../frontend/src/app/features/funcionarios/pages/funcionarios-page.component.spec.ts#L137), la jerarquía en [`recorre cualquier cantidad de niveles y filtra por el ID de la unidad elegida`](../../../../frontend/src/app/features/funcionarios/pages/funcionarios-page.component.spec.ts#L186) y la raíz de Unidad de Control en [su prueba](../../../../frontend/src/app/features/funcionarios/pages/funcionarios-page.component.spec.ts#L256). El backend verifica filtro de texto y unidad en [`buscaPaginadaNormalizaTextoYFiltraUnidadExacta`](../../../../backend/src/test/java/cl/gorearaucania/dti/modules/funcionario/service/FuncionarioServiceTest.java#L44), la combinación de unidad y estado en [`especificacionCombinaUnidadYEstadoInactivoEnLaMismaConsulta`](../../../../backend/src/test/java/cl/gorearaucania/dti/modules/funcionario/service/FuncionarioServiceTest.java#L162) y el paso de parámetros al servicio en [`endpointDirectorioPasaBusquedaUnidadYPaginacionAlServicio`](../../../../backend/src/test/java/cl/gorearaucania/dti/modules/funcionario/controller/FuncionarioControllerTest.java#L32). | La prueba combinada de interfaz y la prueba de especificación verifican en conjunto texto, unidad y estado. Los demás casos cubren selección jerárquica, unidad, reinicio y paso de parámetros. La captura ilustra el filtro organizacional. La selección de estado se acredita mediante las pruebas automatizadas. |
+| **C3. Actualización de resultados y aviso sin coincidencias · 7 casos asociados** | [`busca funcionarios, muestra coincidencias o estado vacío y abre la ficha seleccionada`](../../../../frontend/src/app/features/funcionarios/pages/funcionarios-page.component.spec.ts#L32) escribe en el campo, espera la respuesta, verifica coincidencias, cambia el texto y comprueba el aviso vacío. Las cinco variantes de texto en [`envía el criterio de búsqueda parcial o compuesto`](../../../../frontend/src/app/features/funcionarios/pages/funcionarios-page.component.spec.ts#L97) comprueban que los cambios de consulta se envían al servicio. [`busquedaVaciaSeTrataComoAusenciaDeTexto`](../../../../backend/src/test/java/cl/gorearaucania/dti/modules/funcionario/service/FuncionarioServiceTest.java#L71) comprueba el tratamiento de una consulta vacía. La captura de [búsqueda sin coincidencias](captura-03-busqueda-sin-resultados.png) muestra el estado vacío. | El caso de interfaz comprueba el refresco y el mensaje sin coincidencias. Los otros casos refuerzan la reconsulta al cambiar el texto y el tratamiento del filtro vacío. El API de la prueba frontend está simulado. |
+| **C4. Acceso a la Ficha Unificada desde un resultado · 6 casos asociados** | El flujo de búsqueda hace clic en una fila y verifica la navegación a la ficha. [`ofrece acceso a la ficha desde el enlace de RUT, nombre, cargo, unidad y código Methasys`](../../../../frontend/src/app/features/funcionarios/pages/funcionarios-page.component.spec.ts#L67) se ejecuta para las cinco columnas enlazadas. La [captura de la Ficha Unificada](captura-02-ficha-funcionario.png) muestra el destino. | Las pruebas verifican la navegación desde la fila y desde cada enlace habilitado de sus datos. La captura complementa la comprobación visual del destino. |
+
+## Capturas
+
+### 1. Directorio con resultados y filtros
+
+![Directorio con resultados de búsqueda y filtros organizacionales](captura-01-directorio-con-resultados.png)
+
+### 2. Ficha Unificada
+
+![Ficha Unificada del funcionario seleccionado](captura-02-ficha-funcionario.png)
+
+### 3. Búsqueda sin coincidencias
+
+![Mensaje mostrado cuando no hay funcionarios que coincidan](captura-03-busqueda-sin-resultados.png)
+
+## Reportes de ejecución
+
+- [Salida completa de frontend](resultado-pruebas-frontend.txt)
+- [Salida completa de backend](resultado-pruebas-backend.txt)
+- [Reporte Surefire del controlador, XML](reporte-surefire-controller.xml) y [resumen legible](reporte-surefire-controller.txt)
+- [Reporte Surefire del servicio, XML](reporte-surefire-service.xml) y [resumen legible](reporte-surefire-service.txt)
+
+Las pruebas frontend comprueban el componente con un API simulado. Las pruebas de servicio backend usan dependencias simuladas y verifican la construcción de la consulta. La prueba del controlador comprueba el traspaso de parámetros al servicio. No se ejecutó una prueba de navegador extremo a extremo ni una consulta de integración a una base de datos activa para este requisito.
+
+Las cantidades junto a los criterios cuentan ejecuciones asociadas entre frontend y backend. Una misma prueba puede respaldar más de un criterio. Por eso las cantidades no se suman para obtener el total de la suite. En las variantes parametrizadas se cuenta cada entrada ejecutada, tal como aparece en el reporte.
+
+La salida de Maven contiene una advertencia no fatal al consultar metadatos del repositorio de Flyway. La compilación y las 15 pruebas backend terminaron correctamente.
+
+## Protección de datos
+
+Las capturas muestran nombres y RUT. La autorización para publicar estas imágenes se confirmó en esta conversación. Antes de sustituirlas por otras capturas, revisa que los datos sean ficticios o que exista autorización para difundirlos.
