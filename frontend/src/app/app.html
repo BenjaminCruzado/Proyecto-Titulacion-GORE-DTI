@@ -65,10 +65,6 @@
             <span>Contratos y licitaciones</span>
             @if (alertasModulo3().total > 0) { <span class="module3-alert-count" [class.module3-alert-overdue]="alertasModulo3().vencidas > 0">{{ alertasModulo3().total }}</span> }
           </a>
-          <a routerLink="/contratos-licitaciones/prueba" routerLinkActive="active">
-            <span class="navigation-icon material-symbols-outlined" aria-hidden="true">edit_document</span>
-            <span>Prueba</span>
-          </a>
         </nav>
       }
       @if (usuario.rol === 'PersonalDTI' || usuario.rol === 'JefeDTI' || usuario.rol === 'Practicante') {

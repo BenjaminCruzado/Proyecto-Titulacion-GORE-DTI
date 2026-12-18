@@ -35,6 +35,21 @@ describe('AsignacionDialogComponent', () => {
     fixture.destroy();
   });
 
+  it('no muestra el ID del activo en los resultados de selección', () => {
+    const fixture = TestBed.createComponent(AsignacionDialogComponent);
+    fixture.componentRef.setInput('modo', 'asignar'); fixture.componentRef.setInput('funcionarioId', 7);
+    fixture.detectChanges();
+    fixture.componentInstance.activos.set([{ idActivo: 12, tipoEquipo: 'Mouse', categoriaEquipo: 'Accesorio',
+      marca: 'Marca', modelo: 'Modelo', numeroSerie: 'S-12', identificadorVisual: null } as any]);
+    fixture.detectChanges();
+
+    const opcion = fixture.nativeElement.querySelector('[aria-label="Activos disponibles"] button') as HTMLButtonElement;
+    expect(opcion.textContent).not.toContain('ID 12');
+    expect(opcion.textContent).toContain('Accesorio');
+    expect(opcion.textContent).toContain('S/N S-12');
+    fixture.destroy();
+  });
+
   it('solo mantiene funcionarios Activos en los resultados de selección', () => {
     vi.useFakeTimers();
     funcionariosApi.buscarFuncionarios.mockReturnValue(of({ contenido: [

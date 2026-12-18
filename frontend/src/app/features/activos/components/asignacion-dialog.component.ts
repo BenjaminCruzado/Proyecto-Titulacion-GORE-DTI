@@ -57,7 +57,7 @@ import { OperacionBodegaDialogComponent } from '../../bodega/components/operacio
               @if (buscandoActivos()) { <p role="status">Buscando activos…</p> }
               <div class="choices" aria-label="Activos disponibles">
                 @for (a of activos(); track a.idActivo) { <button type="button" [class.selected]="activoSeleccionado()?.idActivo === a.idActivo" (click)="activoSeleccionado.set(a)">
-                  <strong>{{ a.tipoEquipo }} · {{ a.marca }} {{ a.modelo }}</strong><span>ID {{ a.idActivo }} · {{ a.categoriaEquipo }} · S/N {{ a.numeroSerie || '—' }}</span></button> }
+                  <strong>{{ a.tipoEquipo }} · {{ a.marca }} {{ a.modelo }}</strong><span>{{ a.categoriaEquipo }} · S/N {{ a.numeroSerie || '—' }}</span></button> }
               </div>
               @if (totalPaginasActivos() > 1) { <nav class="asset-pages" aria-label="Paginación de activos"><button type="button" (click)="cambiarPaginaActivos(activosPagina()-1)" [disabled]="activosPagina()===0 || buscandoActivos()">Anterior</button><span>Página {{activosPagina()+1}} de {{totalPaginasActivos()}}</span><button type="button" (click)="cambiarPaginaActivos(activosPagina()+1)" [disabled]="activosPagina()+1>=totalPaginasActivos() || buscandoActivos()">Siguiente</button></nav> }
             }
