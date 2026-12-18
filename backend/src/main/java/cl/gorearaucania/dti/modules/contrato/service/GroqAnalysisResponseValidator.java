@@ -101,7 +101,13 @@ final class GroqAnalysisResponseValidator {
         for(JsonNode alternative:alternatives){String ap=path+".alternativas["+ai+"]";if(!alternative.isObject()||!alternative.has("valor")||!alternative.path("evidencias").isArray())invalid(ap,"alternativa inválida");
             for(var p:alternative.properties())if(!Set.of("valor","evidencias").contains(p.getKey()))invalid(ap+".propiedad_no_permitida","propiedad no permitida");
             JsonNode value=alternative.path("valor");if(!validValue(name,value))invalid(ap+".valor","tipo o valor inválido");
-            ObjectNode target=mapper.createObjectNode();target.set("valor",value.deepCopy());ArrayNode evidenceOut=target.putArray("evidencias");int ei=0;
+            ObjectNode target=mapper.createObjectNode();
+            if("estadoLicitacion".equals(name)){
+                String canonical=ConsolidatedFieldStateNormalizer.canonicalTenderState(value.asText());
+                if(canonical==null)invalid(ap+".valor","estado de licitación no permitido");
+                target.put("valor",canonical);
+            }else target.set("valor",value.deepCopy());
+            ArrayNode evidenceOut=target.putArray("evidencias");int ei=0;
             for(JsonNode evidence:alternative.path("evidencias")){String ep=ap+".evidencias["+ei+"]";String rejection=evidenceRejection(evidence,sources,submitted);
                 if(rejection!=null){rejected.add(ep+":"+rejection);ei++;continue;}
                 if("permiteRenovacion".equals(name)&&!"EXPLICITA".equals(evidence.path("tipo").asText())){rejected.add(ep+":RENOVACION_REQUIERE_EVIDENCIA_EXPLICITA");ei++;continue;}

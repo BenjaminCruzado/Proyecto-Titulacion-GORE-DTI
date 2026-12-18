@@ -85,7 +85,7 @@ class SolicitudFichaJpaPostgresIntegrationTest {
         assertEquals(mapper.readTree(originalBefore), mapper.readTree(originalAfter));
         assertEquals("Ana", mapper.readTree(originalAfter).path("usuario").path("nombre").asText());
         assertEquals("Analista DTI", mapper.readTree(preparation).path("usuario").path("cargo").asText());
-        assertEquals(60, jdbc.queryForObject("SELECT COUNT(*) FROM public.flyway_schema_history WHERE success=TRUE AND version IS NOT NULL", Integer.class));
+        assertEquals(61, jdbc.queryForObject("SELECT COUNT(*) FROM public.flyway_schema_history WHERE success=TRUE AND version IS NOT NULL", Integer.class));
 
         var entity = fichaJpaRepository.findById(id).orElseThrow();
         assertEquals("Habilitacion", entity.getTipo());

@@ -47,10 +47,15 @@ public class Modulo3Service {
 
     @Transactional(readOnly=true)
     public Pagina<Licitacion> listarLicitaciones(String q,Integer estado,Boolean conContrato,int pagina,int tamano){
-        validarPagina(pagina,tamano);validarTexto(q,150,"q");if(estado!=null&&!repository.existeEstado(estado))throw noEncontrado("Estado de licitación no encontrado.");
-        long total=repository.contarLicitaciones(nuloSiVacio(q),estado,conContrato);
-        return page(repository.listarLicitaciones(nuloSiVacio(q),estado,conContrato,tamano,pagina*tamano),pagina,tamano,total);
+        return listarLicitaciones(q,estado,conContrato,true,pagina,tamano);
     }
+    @Transactional(readOnly=true)
+    public Pagina<Licitacion> listarLicitaciones(String q,Integer estado,Boolean conContrato,Boolean habilitada,int pagina,int tamano){
+        validarPagina(pagina,tamano);validarTexto(q,150,"q");if(estado!=null&&!repository.existeEstado(estado))throw noEncontrado("Estado de licitación no encontrado.");
+        long total=repository.contarLicitaciones(nuloSiVacio(q),estado,conContrato,habilitada);
+        return page(repository.listarLicitaciones(nuloSiVacio(q),estado,conContrato,habilitada,tamano,pagina*tamano),pagina,tamano,total);
+    }
+    @Transactional public Licitacion habilitarLicitacion(int id,boolean habilitada){validarId(id);Licitacion actual=repository.obtenerLicitacion(id);if(actual==null)throw noEncontrado("Licitación no encontrada.");if(habilitada&&actual.fechaCierre()==null)throw solicitudInvalida("Para activar una licitación, primero registra su fecha de cierre.");if(repository.habilitarLicitacion(id,habilitada)==0)throw noEncontrado("Licitación no encontrada.");alerts.sincronizar();return exigirLicitacion(id);}
     @Transactional(readOnly=true) public Licitacion obtenerLicitacion(int id){validarId(id);Licitacion x=repository.obtenerLicitacion(id);if(x==null)throw noEncontrado("Licitación no encontrada.");return x;}
     @Transactional
     public Licitacion crearLicitacion(LicitacionRequest x){validarLicitacion(x);if(repository.existeNumeroLicitacion(x.numeroLicitacionId().trim()))throw new ResponseStatusException(HttpStatus.CONFLICT,"Ya existe una licitación con ese ID de Mercado Público.");int actor=ActorActual.idFuncionario();int id=guardar(()->repository.crearLicitacion(limpiar(x),actor));alerts.sincronizar();return exigirLicitacion(id);}
@@ -66,13 +71,18 @@ public class Modulo3Service {
 
     @Transactional(readOnly=true)
     public Pagina<Contrato> listarContratos(String q,Integer proveedor,Integer tipo,String estado,Integer licitacion,int pagina,int tamano){
+        return listarContratos(q,proveedor,tipo,estado,licitacion,true,pagina,tamano);
+    }
+    @Transactional(readOnly=true)
+    public Pagina<Contrato> listarContratos(String q,Integer proveedor,Integer tipo,String estado,Integer licitacion,Boolean habilitada,int pagina,int tamano){
         validarPagina(pagina,tamano);validarTexto(q,150,"q");if(proveedor!=null&&!repository.existeProveedor(proveedor))throw noEncontrado("Proveedor no encontrado.");
         if(tipo!=null&&!repository.existeTipo(tipo))throw noEncontrado("Tipo de contrato no encontrado.");
         if(licitacion!=null&&!repository.existeLicitacion(licitacion))throw noEncontrado("Licitación no encontrada.");
         if(estado!=null&&!repository.estadosContrato().contains(estado))throw solicitudInvalida("Estado de contrato inválido.");
-        long total=repository.contarContratos(nuloSiVacio(q),proveedor,tipo,estado,licitacion);
-        return page(repository.listarContratos(nuloSiVacio(q),proveedor,tipo,estado,licitacion,tamano,pagina*tamano),pagina,tamano,total);
+        long total=repository.contarContratos(nuloSiVacio(q),proveedor,tipo,estado,licitacion,habilitada);
+        return page(repository.listarContratos(nuloSiVacio(q),proveedor,tipo,estado,licitacion,habilitada,tamano,pagina*tamano),pagina,tamano,total);
     }
+    @Transactional public Contrato habilitarContrato(int id,boolean habilitada){validarId(id);if(repository.habilitarContrato(id,habilitada)==0)throw noEncontrado("Contrato no encontrado.");alerts.sincronizar();return exigirContrato(id);}
     @Transactional(readOnly=true) public Contrato obtenerContrato(int id){validarId(id);Contrato x=repository.obtenerContrato(id);if(x==null)throw noEncontrado("Contrato no encontrado.");return x;}
     @Transactional
     public Contrato crearContrato(ContratoRequest x){validarContrato(x,null);int actor=ActorActual.idFuncionario();int id=guardar(()->repository.crearContrato(limpiar(x),actor));alerts.sincronizar();return exigirContrato(id);}
@@ -101,7 +111,9 @@ public class Modulo3Service {
         return editarContrato(id,x);
     }
 
-    @Transactional public List<Garantia> listarGarantias(int contrato){exigirContrato(contrato);alerts.sincronizar();return repository.listarGarantias(contrato);}
+    @Transactional public List<Garantia> listarGarantias(int contrato){return listarGarantias(contrato,true);}
+    @Transactional public List<Garantia> listarGarantias(int contrato,boolean habilitada){exigirContrato(contrato);alerts.sincronizar();return repository.listarGarantias(contrato,habilitada);}
+    @Transactional public Garantia habilitarGarantia(int contrato,int id,boolean habilitada){exigirContrato(contrato);Garantia g=exigirGarantia(id);if(g.idContrato()!=contrato)throw noEncontrado("La garantía no pertenece al contrato indicado.");if(repository.habilitarGarantia(id,habilitada)==0)throw noEncontrado("Garantía no encontrada.");alerts.sincronizar();return exigirGarantia(id);}
     @Transactional
     public Garantia crearGarantia(int contrato,GarantiaRequest x){exigirContrato(contrato);validarGarantia(x,false);int id=guardar(()->repository.crearGarantia(contrato,normalizar(x)));alerts.sincronizar();return exigirGarantia(id);}
     @Transactional
@@ -113,7 +125,8 @@ public class Modulo3Service {
         if(x.idEstadoLicitacion()==null||!repository.existeEstado(x.idEstadoLicitacion()))throw solicitudInvalida("Selecciona un estado de licitación válido.");
         validarUrl(x.urlExpedienteDigital());validarMonto(x.presupuestoEstimado(),"presupuesto estimado");validarMonto(x.montoAdjudicado(),"monto adjudicado");
         if(x.numeroResolucionAdjudicacion()!=null&&x.numeroResolucionAdjudicacion().trim().length()>100)throw solicitudInvalida("El número de resolución no puede superar 100 caracteres.");
-        if(x.fechaPublicacion()!=null&&x.fechaCierre()!=null&&x.fechaCierre().isBefore(x.fechaPublicacion()))throw solicitudInvalida("La fecha de cierre no puede preceder a la publicación.");
+        if(x.fechaCierre()==null)throw solicitudInvalida("La fecha de cierre es obligatoria para mantener la licitación habilitada.");
+        if(x.fechaPublicacion()!=null&&x.fechaCierre().isBefore(x.fechaPublicacion()))throw solicitudInvalida("La fecha de cierre no puede preceder a la publicación.");
         if(x.fechaPublicacion()!=null&&x.fechaAdjudicacion()!=null&&x.fechaAdjudicacion().isBefore(x.fechaPublicacion()))throw solicitudInvalida("La adjudicación no puede preceder a la publicación.");
         if(x.fechaAdjudicacion()!=null&&x.fechaResolucionAdjudicacion()!=null&&x.fechaResolucionAdjudicacion().isBefore(x.fechaAdjudicacion()))throw solicitudInvalida("La resolución no puede preceder a la adjudicación.");
     }

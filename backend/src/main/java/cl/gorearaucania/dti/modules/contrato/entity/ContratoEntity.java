@@ -79,6 +79,8 @@ public class ContratoEntity {
     private Long expedienteOrigenId;
     @Column(name = "url_expediente_digital", length = 500)
     private String urlExpedienteDigital;
+    @Column(name = "habilitada", nullable = false)
+    private boolean habilitada = true;
 
     protected ContratoEntity() {}
 
@@ -120,6 +122,7 @@ public class ContratoEntity {
         this.diasAlerta = dias;
     }
     public void asociarExpediente(Long expedienteId, String url) { this.expedienteOrigenId = expedienteId; this.urlExpedienteDigital = url; }
+    public void setHabilitada(boolean habilitada) { this.habilitada = habilitada; }
     public Integer getId() { return id; }
     public ContratoEntity getContratoOrigen() { return contratoOrigen; }
     public String getTipoRelacionOrigen() { return tipoRelacionOrigen; }
@@ -138,4 +141,5 @@ public class ContratoEntity {
     public Instant getFechaRegistro() { return fechaRegistro; }
     public Long getExpedienteOrigenId() { return expedienteOrigenId; }
     public String getUrlExpedienteDigital() { return urlExpedienteDigital; }
+    public boolean isHabilitada() { return habilitada; }
 }

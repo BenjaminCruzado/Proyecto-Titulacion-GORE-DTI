@@ -114,35 +114,43 @@ public class Modulo3Repository {
 
     @Transactional(readOnly = true)
     public long contarLicitaciones(String q, Integer estado, Boolean conContrato) {
+        return contarLicitaciones(q,estado,conContrato,true);
+    }
+    @Transactional(readOnly = true)
+    public long contarLicitaciones(String q, Integer estado, Boolean conContrato,Boolean habilitada) {
         return number(entityManager.createNativeQuery("""
                 SELECT count(*) FROM public.licitacion l
-                WHERE (CAST(:estado AS integer) IS NULL OR l.id_estado_licitacion=:estado)
+                WHERE l.habilitada=:habilitada AND (CAST(:estado AS integer) IS NULL OR l.id_estado_licitacion=:estado)
                   AND (CAST(:conContrato AS boolean) IS NULL OR
                        EXISTS(SELECT 1 FROM public.contrato c WHERE c.id_licitacion=l.id_licitacion)=:conContrato)
                   AND (CAST(:q AS text) IS NULL OR l.numero_licitacion_id ILIKE '%'||:q||'%'
                        OR l.nombre_licitacion ILIKE '%'||:q||'%')
-                """).setParameter("estado", estado).setParameter("conContrato", conContrato).setParameter("q", q).getSingleResult());
+                """).setParameter("estado", estado).setParameter("conContrato", conContrato).setParameter("q", q).setParameter("habilitada",habilitada).getSingleResult());
     }
 
     @Transactional(readOnly = true)
     public List<Licitacion> listarLicitaciones(String q, Integer estado, Boolean conContrato, int limit, int offset) {
+        return listarLicitaciones(q,estado,conContrato,true,limit,offset);
+    }
+    @Transactional(readOnly = true)
+    public List<Licitacion> listarLicitaciones(String q, Integer estado, Boolean conContrato,Boolean habilitada, int limit, int offset) {
         @SuppressWarnings("unchecked")
         List<Object[]> rows = entityManager.createNativeQuery("""
                 SELECT l.id_licitacion,l.numero_licitacion_id,l.nombre_licitacion,e.id_estado_licitacion,e.nombre_estado,
                        l.url_expediente_digital,l.fecha_publicacion,l.fecha_cierre,l.fecha_adjudicacion,
                        l.fecha_resolucion_adjudicacion,l.numero_resolucion_adjudicacion,l.presupuesto_estimado,
                        l.monto_adjudicado,l.id_funcionario_ti_registro,l.fecha_registro,c.id_contrato,
-                       c.numero_contrato,l.id_expediente_origen
+                       c.numero_contrato,l.id_expediente_origen,l.habilitada
                 FROM public.licitacion l JOIN public.cat_estado_licitacion e ON e.id_estado_licitacion=l.id_estado_licitacion
                 LEFT JOIN LATERAL (SELECT c0.id_contrato,c0.numero_contrato FROM public.contrato c0
                     WHERE c0.id_licitacion=l.id_licitacion ORDER BY c0.id_contrato LIMIT 1) c ON TRUE
-                WHERE (CAST(:estado AS integer) IS NULL OR l.id_estado_licitacion=:estado)
+                WHERE l.habilitada=:habilitada AND (CAST(:estado AS integer) IS NULL OR l.id_estado_licitacion=:estado)
                   AND (CAST(:conContrato AS boolean) IS NULL OR
                        EXISTS(SELECT 1 FROM public.contrato c WHERE c.id_licitacion=l.id_licitacion)=:conContrato)
                   AND (CAST(:q AS text) IS NULL OR l.numero_licitacion_id ILIKE '%'||:q||'%'
                        OR l.nombre_licitacion ILIKE '%'||:q||'%')
                 ORDER BY l.fecha_registro DESC,l.id_licitacion DESC LIMIT :limit OFFSET :offset
-                """).setParameter("estado", estado).setParameter("conContrato", conContrato).setParameter("q", q)
+                """).setParameter("estado", estado).setParameter("conContrato", conContrato).setParameter("q", q).setParameter("habilitada",habilitada)
                 .setParameter("limit", limit).setParameter("offset", offset).getResultList();
         List<Licitacion> result = rows.stream().map(this::licitacion).toList();
         if (result.isEmpty()) return result;
@@ -158,7 +166,7 @@ public class Modulo3Repository {
                        l.url_expediente_digital,l.fecha_publicacion,l.fecha_cierre,l.fecha_adjudicacion,
                        l.fecha_resolucion_adjudicacion,l.numero_resolucion_adjudicacion,l.presupuesto_estimado,
                        l.monto_adjudicado,l.id_funcionario_ti_registro,l.fecha_registro,c.id_contrato,
-                       c.numero_contrato,l.id_expediente_origen
+                       c.numero_contrato,l.id_expediente_origen,l.habilitada
                 FROM public.licitacion l JOIN public.cat_estado_licitacion e ON e.id_estado_licitacion=l.id_estado_licitacion
                 LEFT JOIN LATERAL (SELECT c0.id_contrato,c0.numero_contrato FROM public.contrato c0
                     WHERE c0.id_licitacion=l.id_licitacion ORDER BY c0.id_contrato LIMIT 1) c ON TRUE
@@ -187,13 +195,13 @@ public class Modulo3Repository {
                 x.urlExpedienteDigital(), x.fechaPublicacion(), x.fechaCierre(), x.fechaAdjudicacion(),
                 x.fechaResolucionAdjudicacion(), x.numeroResolucionAdjudicacion(), x.presupuestoEstimado(),
                 x.montoAdjudicado(), x.idFuncionarioRegistro(), x.fechaRegistro(), x.idContrato(),
-                x.numeroContrato(), x.idExpedienteOrigen(), related);
+                x.numeroContrato(), x.idExpedienteOrigen(), related,x.habilitada());
     }
 
     private Licitacion licitacion(Object[] r) {
         return new Licitacion(integer(r[0]), string(r[1]), string(r[2]), string(r[4]), integer(r[3]), string(r[5]),
                 date(r[6]), date(r[7]), date(r[8]), date(r[9]), string(r[10]), decimal(r[11]), decimal(r[12]),
-                integer(r[13]), instant(r[14]), integer(r[15]), string(r[16]), nullableLong(r[17]), List.of());
+                integer(r[13]), instant(r[14]), integer(r[15]), string(r[16]), nullableLong(r[17]), List.of(),bool(r[18]));
     }
 
     public int crearLicitacion(LicitacionRequest x, int actor) {
@@ -222,6 +230,7 @@ public class Modulo3Repository {
         licitaciones.saveAndFlush(entity);
         return 1;
     }
+    public int habilitarLicitacion(int id,boolean habilitada){LicitacionEntity entity=licitaciones.findById(id).orElse(null);if(entity==null)return 0;entity.setHabilitada(habilitada);licitaciones.saveAndFlush(entity);return 1;}
 
     private static final String CONTRATO_FROM = """
             FROM public.contrato c JOIN public.cat_tipo_contrato t ON t.id_tipo_contrato=c.id_tipo_contrato
@@ -229,7 +238,7 @@ public class Modulo3Repository {
             LEFT JOIN public.contrato o ON o.id_contrato=c.id_contrato_origen
             """;
     private static final String CONTRATO_FILTERS = """
-            WHERE (CAST(:proveedor AS integer) IS NULL OR c.id_proveedor=:proveedor)
+            WHERE c.habilitada=:habilitada AND (CAST(:proveedor AS integer) IS NULL OR c.id_proveedor=:proveedor)
               AND (CAST(:tipo AS integer) IS NULL OR c.id_tipo_contrato=:tipo)
               AND (CAST(:estado AS text) IS NULL OR c.estado_contrato::text=:estado)
               AND (CAST(:licitacion AS integer) IS NULL OR c.id_licitacion=:licitacion)
@@ -243,21 +252,29 @@ public class Modulo3Repository {
                    c.id_licitacion,l.numero_licitacion_id,l.nombre_licitacion,c.id_contrato_origen,o.numero_contrato,
                    c.tipo_relacion_origen,c.permite_renovacion,c.dias_alerta_contrato,c.estado_contrato::text,
                    c.id_funcionario_ti_registro,c.fecha_registro,
-                   COALESCE(c.id_expediente_origen,o.id_expediente_origen,l.id_expediente_origen)
+                   COALESCE(c.id_expediente_origen,o.id_expediente_origen,l.id_expediente_origen),c.habilitada
             """ + CONTRATO_FROM;
 
     @Transactional(readOnly = true)
     public long contarContratos(String q, Integer proveedor, Integer tipo, String estado, Integer licitacionId) {
+        return contarContratos(q,proveedor,tipo,estado,licitacionId,true);
+    }
+    @Transactional(readOnly = true)
+    public long contarContratos(String q, Integer proveedor, Integer tipo, String estado, Integer licitacionId,Boolean habilitada) {
         var query = entityManager.createNativeQuery("SELECT COUNT(*) " + CONTRATO_FROM + CONTRATO_FILTERS);
-        filtrosContrato(query, q, proveedor, tipo, estado, licitacionId);
+        filtrosContrato(query, q, proveedor, tipo, estado, licitacionId,habilitada);
         return number(query.getSingleResult());
     }
 
     @Transactional(readOnly = true)
     public List<Contrato> listarContratos(String q, Integer proveedor, Integer tipo, String estado, Integer licitacionId, int limit, int offset) {
+        return listarContratos(q,proveedor,tipo,estado,licitacionId,true,limit,offset);
+    }
+    @Transactional(readOnly = true)
+    public List<Contrato> listarContratos(String q, Integer proveedor, Integer tipo, String estado, Integer licitacionId,Boolean habilitada, int limit, int offset) {
         var query = entityManager.createNativeQuery(CONTRATO_SELECT + CONTRATO_FILTERS
                 + " ORDER BY c.fecha_termino,c.id_contrato DESC LIMIT :limit OFFSET :offset");
-        filtrosContrato(query, q, proveedor, tipo, estado, licitacionId);
+        filtrosContrato(query, q, proveedor, tipo, estado, licitacionId,habilitada);
         @SuppressWarnings("unchecked") List<Object[]> rows = query.setParameter("limit", limit).setParameter("offset", offset).getResultList();
         return rows.stream().map(this::contrato).toList();
     }
@@ -271,16 +288,16 @@ public class Modulo3Repository {
         return withPosteriores(x, contratosPosteriores(id));
     }
 
-    private void filtrosContrato(jakarta.persistence.Query query, String q, Integer proveedor, Integer tipo, String estado, Integer licitacion) {
+    private void filtrosContrato(jakarta.persistence.Query query, String q, Integer proveedor, Integer tipo, String estado, Integer licitacion,Boolean habilitada) {
         query.setParameter("q", q).setParameter("proveedor", proveedor).setParameter("tipo", tipo)
-                .setParameter("estado", estado).setParameter("licitacion", licitacion);
+                .setParameter("estado", estado).setParameter("licitacion", licitacion).setParameter("habilitada",habilitada);
     }
 
     private Contrato contrato(Object[] r) {
         return new Contrato(integer(r[0]), string(r[1]), string(r[2]), integer(r[3]), string(r[4]), integer(r[5]),
                 string(r[6]), string(r[7]), string(r[8]), decimal(r[9]), date(r[10]), date(r[11]), integer(r[12]),
                 string(r[13]), string(r[14]), integer(r[15]), string(r[16]), string(r[17]), bool(r[18]), integer(r[19]),
-                string(r[20]), integer(r[21]), instant(r[22]), List.of(), nullableLong(r[23]));
+                string(r[20]), integer(r[21]), instant(r[22]), List.of(), nullableLong(r[23]),bool(r[24]));
     }
 
     private Contrato withPosteriores(Contrato x, List<ContratoRelacionado> posteriores) {
@@ -289,7 +306,7 @@ public class Modulo3Repository {
                 x.fechaInicio(), x.fechaTermino(), x.idLicitacion(), x.numeroLicitacionId(), x.nombreLicitacion(),
                 x.idContratoOrigen(), x.numeroContratoOrigen(), x.tipoRelacionOrigen(), x.permiteRenovacion(),
                 x.diasAlertaContrato(), x.estadoContrato(), x.idFuncionarioRegistro(), x.fechaRegistro(), posteriores,
-                x.idExpedienteOrigen());
+                x.idExpedienteOrigen(),x.habilitada());
     }
 
     @Transactional(readOnly = true)
@@ -332,15 +349,17 @@ public class Modulo3Repository {
         contratos.saveAndFlush(entity);
         return 1;
     }
+    public int habilitarContrato(int id,boolean habilitada){ContratoEntity entity=contratos.findById(id).orElse(null);if(entity==null)return 0;entity.setHabilitada(habilitada);contratos.saveAndFlush(entity);return 1;}
 
     @Transactional(readOnly = true)
-    public List<Garantia> listarGarantias(int contratoId) {
+    public List<Garantia> listarGarantias(int contratoId) {return listarGarantias(contratoId,true);}
+    public List<Garantia> listarGarantias(int contratoId,boolean habilitada) {
         @SuppressWarnings("unchecked") List<Object[]> rows = entityManager.createNativeQuery("""
                 SELECT id_garantia,id_contrato,tipo_garantia::text,otro_instrumento,codigo_documento,banco_emisor,
                        monto_garantizado,fecha_vencimiento,dias_alerta_garantia,estado_garantia::text,
-                       (fecha_vencimiento-((CURRENT_TIMESTAMP AT TIME ZONE 'America/Santiago')::date)) dias_restantes
-                FROM public.boleta_garantia WHERE id_contrato=:id ORDER BY fecha_vencimiento,id_garantia
-                """).setParameter("id", contratoId).getResultList();
+                       (fecha_vencimiento-((CURRENT_TIMESTAMP AT TIME ZONE 'America/Santiago')::date)) dias_restantes,habilitada
+                FROM public.boleta_garantia WHERE id_contrato=:id AND habilitada=:habilitada ORDER BY fecha_vencimiento,id_garantia
+                """).setParameter("id", contratoId).setParameter("habilitada",habilitada).getResultList();
         return rows.stream().map(this::garantia).toList();
     }
 
@@ -349,7 +368,7 @@ public class Modulo3Repository {
         @SuppressWarnings("unchecked") List<Object[]> rows = entityManager.createNativeQuery("""
                 SELECT id_garantia,id_contrato,tipo_garantia::text,otro_instrumento,codigo_documento,banco_emisor,
                        monto_garantizado,fecha_vencimiento,dias_alerta_garantia,estado_garantia::text,
-                       (fecha_vencimiento-((CURRENT_TIMESTAMP AT TIME ZONE 'America/Santiago')::date)) dias_restantes
+                       (fecha_vencimiento-((CURRENT_TIMESTAMP AT TIME ZONE 'America/Santiago')::date)) dias_restantes,habilitada
                 FROM public.boleta_garantia WHERE id_garantia=:id
                 """).setParameter("id", id).getResultList();
         return rows.isEmpty() ? null : garantia(rows.getFirst());
@@ -357,8 +376,9 @@ public class Modulo3Repository {
 
     private Garantia garantia(Object[] r) {
         return new Garantia(integer(r[0]), integer(r[1]), string(r[2]), string(r[3]), string(r[4]), string(r[5]),
-                decimal(r[6]), date(r[7]), integer(r[8]), string(r[9]), number(r[10]));
+                decimal(r[6]), date(r[7]), integer(r[8]), string(r[9]), number(r[10]),bool(r[11]));
     }
+    public int habilitarGarantia(int id,boolean habilitada){GarantiaEntity entity=garantias.findById(id).orElse(null);if(entity==null)return 0;entity.setHabilitada(habilitada);garantias.saveAndFlush(entity);return 1;}
 
     public int crearGarantia(int contratoId, GarantiaRequest x) {
         GarantiaEntity entity = new GarantiaEntity(contratos.getReferenceById(contratoId), x.tipoGarantia(),

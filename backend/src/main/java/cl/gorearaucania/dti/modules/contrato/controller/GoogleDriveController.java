@@ -36,7 +36,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 @RequestMapping("/api/integraciones/google-drive")
-@PreAuthorize("hasRole('PersonalDTI')")
+@PreAuthorize("hasRole('JefeDTI')")
 @Validated
 public class GoogleDriveController {
     private final GoogleDriveService service;

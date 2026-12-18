@@ -833,10 +833,21 @@ public class ExpedienteAnalysisService {
             entity.path("campos").properties().forEach(property->{
                 JsonNode field=property.getValue();String state=field.path("estado").asText();JsonNode alternatives=field.path("alternativas");
                 if(!allowedFields.contains(property.getKey()))throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,"La IA devolvió un campo no permitido en la consolidación.");
+                java.util.Set<String> allowedFieldProperties="estadoLicitacion".equals(property.getKey())?java.util.Set.of("estado","alternativas","valorVigente"):java.util.Set.of("estado","alternativas");
+                boolean unknownFieldProperty=!field.isObject();if(field.isObject())for(var fieldProperty:field.properties())if(!allowedFieldProperties.contains(fieldProperty.getKey()))unknownFieldProperty=true;
+                if(unknownFieldProperty)throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,"La IA devolvió propiedades no permitidas en un campo consolidado.");
                 long distinctValues=ConsolidatedFieldStateNormalizer.distinctValueCount(alternatives);
                 if(!java.util.Set.of("IDENTIFICADO","CONTRADICTORIO","AUSENTE").contains(state)||!alternatives.isArray()||("AUSENTE".equals(state)&&(!completeCoverage||!alternatives.isEmpty()))||(!"AUSENTE".equals(state)&&alternatives.isEmpty())
                         ||("IDENTIFICADO".equals(state)&&distinctValues!=1)||("CONTRADICTORIO".equals(state)&&distinctValues<2))
                     throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,"La IA devolvió un campo con estado o alternativas inconsistentes.");
+                if("estadoLicitacion".equals(property.getKey())){
+                    for(JsonNode alternative:alternatives){if(!alternative.path("valor").isTextual()||ConsolidatedFieldStateNormalizer.canonicalTenderState(alternative.path("valor").asText())==null)throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,"La IA devolvió un estado de licitación fuera del catálogo permitido.");}
+                    if(field.has("valorVigente")){
+                        JsonNode current=field.path("valorVigente");String canonical=current.isTextual()?ConsolidatedFieldStateNormalizer.canonicalTenderState(current.asText()):null;
+                        boolean currentIsCandidate=false;if(canonical!=null)for(JsonNode alternative:alternatives)if(canonical.equals(alternative.path("valor").asText()))currentIsCandidate=true;
+                        if(!currentIsCandidate)throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,"La IA indicó un estado vigente que no coincide con una alternativa respaldada.");
+                    }
+                }
                 for(JsonNode alternative:alternatives){if(!alternative.has("valor")||!alternative.path("evidencias").isArray()||alternative.path("evidencias").isEmpty())throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,"La IA devolvió una alternativa sin evidencia.");
                     for(JsonNode evidence:alternative.path("evidencias"))returned.add(property.getKey()+"\u001e"+evidenceKey(evidence));
                 }

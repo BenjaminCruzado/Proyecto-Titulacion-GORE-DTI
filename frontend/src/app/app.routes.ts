@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { activoConsultaGuard, authenticatedGuard, induccionGuard, personalDtiGuard, supportDtiGuard, supportReadGuard } from './core/auth/auth.guards';
+import { activoConsultaGuard, authenticatedGuard, induccionGuard, jefeDtiGuard, personalDtiGuard, supportDtiGuard, supportReadGuard } from './core/auth/auth.guards';
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'funcionarios' },
@@ -14,7 +14,7 @@ export const routes: Routes = [
     loadComponent: () => import('./features/licencias/pages/licencias-page.component').then(m => m.LicenciasPageComponent) },
   { path: 'licencias/:id', canActivate: [activoConsultaGuard],
     loadComponent: () => import('./features/licencias/pages/licencias-page.component').then(m => m.LicenciasPageComponent) },
-  { path: 'contratos-licitaciones', canActivate: [personalDtiGuard],
+  { path: 'contratos-licitaciones', canActivate: [jefeDtiGuard],
     loadComponent: () => import('./features/contratos/pages/modulo3-shell.component').then(m => m.Modulo3ShellComponent),
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'expedientes' },
@@ -26,7 +26,7 @@ export const routes: Routes = [
       { path: 'contratos/:id', loadComponent: () => import('./features/contratos/pages/contratos-page.component').then(m => m.ContratosPageComponent) },
       { path: 'alertas', loadComponent: () => import('./features/contratos/pages/alertas-page.component').then(m => m.AlertasPageComponent) },
     ] },
-  { path: 'contratos-licitaciones/prueba', canActivate: [personalDtiGuard],
+  { path: 'contratos-licitaciones/prueba', canActivate: [jefeDtiGuard],
     loadComponent: () => import('./features/contratos/pages/modulo3-prueba-shell.component').then(m => m.Modulo3PruebaShellComponent),
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'licitaciones' },

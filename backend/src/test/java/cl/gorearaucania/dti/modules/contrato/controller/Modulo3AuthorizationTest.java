@@ -31,16 +31,18 @@ class Modulo3AuthorizationTest {
     private AnnotationConfigWebApplicationContext context;private MockMvc mvc;
     @BeforeEach void setup(){context=new AnnotationConfigWebApplicationContext();context.setServletContext(new MockServletContext());context.register(Config.class);context.refresh();mvc=MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();}
     @AfterEach void close(){context.close();}
-    @Test void practicamenteNoPuedeLeerNiEscribirElModulo3()throws Exception{
+    @Test void personalDtiYPracticanteNoPuedenLeerNiEscribirElModulo3()throws Exception{
+        mvc.perform(get("/api/licitaciones").with(user("personal").roles("PersonalDTI"))).andExpect(status().isForbidden());
+        mvc.perform(get("/api/alertas").with(user("personal").roles("PersonalDTI"))).andExpect(status().isForbidden());
         mvc.perform(get("/api/licitaciones").with(user("practicante").roles("Practicante"))).andExpect(status().isForbidden());
         mvc.perform(get("/api/contratos").with(user("practicante").roles("Practicante"))).andExpect(status().isForbidden());
         mvc.perform(post("/api/contratos").with(user("practicante").roles("Practicante")).with(csrf())).andExpect(status().isForbidden());
         mvc.perform(get("/api/alertas").with(user("practicante").roles("Practicante"))).andExpect(status().isForbidden());
     }
-    @Test void personalDtiPuedeConsultarYEscribirElModulo3()throws Exception{
-        mvc.perform(get("/api/licitaciones").with(user("funcionario").roles("PersonalDTI"))).andExpect(status().isOk());
-        mvc.perform(post("/api/contratos").with(user("funcionario").roles("PersonalDTI")).with(csrf())).andExpect(status().isOk());
-        mvc.perform(get("/api/alertas").with(user("funcionario").roles("PersonalDTI"))).andExpect(status().isOk());
+    @Test void soloJefeDtiPuedeConsultarYEscribirElModulo3()throws Exception{
+        mvc.perform(get("/api/licitaciones").with(user("jefe").roles("JefeDTI"))).andExpect(status().isOk());
+        mvc.perform(post("/api/contratos").with(user("jefe").roles("JefeDTI")).with(csrf())).andExpect(status().isOk());
+        mvc.perform(get("/api/alertas").with(user("jefe").roles("JefeDTI"))).andExpect(status().isOk());
     }
     @Configuration(proxyBeanMethods=false) @EnableWebMvc @Import(SecurityConfiguration.class)
     static class Config{

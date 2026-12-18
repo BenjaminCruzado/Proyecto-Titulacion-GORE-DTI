@@ -26,9 +26,9 @@ class Modulo3ServiceTest {
     @AfterEach void limpiarSecurityContext(){org.springframework.security.core.context.SecurityContextHolder.clearContext();}
 
     @Test void permiteCrearLicitacionSinUrlYConMontosSeparados(){
-        var request=new LicitacionRequest("1234-5-LQ26","Servicio de prueba",2,null,LocalDate.now(),null,null,null,null,
+        var request=new LicitacionRequest("1234-5-LQ26","Servicio de prueba",2,null,LocalDate.now(),LocalDate.now().plusDays(10),null,null,null,
                 new BigDecimal("1000000"),null);
-        var saved=new Licitacion(8,"1234-5-LQ26","Servicio de prueba","Publicada",2,null,LocalDate.now(),null,null,null,null,
+        var saved=new Licitacion(8,"1234-5-LQ26","Servicio de prueba","Publicada",2,null,LocalDate.now(),LocalDate.now().plusDays(10),null,null,null,
                 new BigDecimal("1000000"),null,11,Instant.now(),null,null);
         when(repository.existeEstado(2)).thenReturn(true);when(repository.crearLicitacion(any(),eq(11))).thenReturn(8);when(repository.obtenerLicitacion(8)).thenReturn(saved);
         var service=new Modulo3Service(repository,alerts);
@@ -41,7 +41,7 @@ class Modulo3ServiceTest {
     @Test void informaCuandoElIdMercadoPublicoYaEstaRegistrado(){
         when(repository.existeEstado(2)).thenReturn(true);
         when(repository.existeNumeroLicitacion("1234-5-LQ26")).thenReturn(true);
-        var request=new LicitacionRequest("1234-5-LQ26","Servicio de prueba",2,null,null,null,null,null,null,null,null);
+        var request=new LicitacionRequest("1234-5-LQ26","Servicio de prueba",2,null,null,LocalDate.now().plusDays(10),null,null,null,null,null);
         var service=new Modulo3Service(repository,alerts);
 
         var error=assertThrows(ResponseStatusException.class,()->service.crearLicitacion(request));

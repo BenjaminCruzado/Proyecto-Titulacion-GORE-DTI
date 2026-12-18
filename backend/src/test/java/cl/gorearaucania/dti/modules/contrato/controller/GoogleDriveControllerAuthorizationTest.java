@@ -37,8 +37,8 @@ class GoogleDriveControllerAuthorizationTest {
     }
     @AfterEach void tearDown() { SecurityContextHolder.clearContext(); context.close(); }
 
-    @Test void PersonalDtiCanCheckOnlyTheirOwnConnection() {
-        authenticate(41, "PersonalDTI");
+    @Test void jefeDtiCanCheckOnlyTheirOwnConnection() {
+        authenticate(41, "JefeDTI");
         when(service.status(41)).thenReturn(new Estado(false, null, "NO_CONECTADO"));
         assertEquals("NO_CONECTADO", controller.estado(SecurityContextHolder.getContext().getAuthentication()).estado());
         verify(service).status(41);
@@ -56,8 +56,8 @@ class GoogleDriveControllerAuthorizationTest {
         verifyNoInteractions(service, processingJobs);
     }
 
-    @Test void ProcessingUsesTheAuthenticatedEmployeeAndIsRestrictedToPersonalDti() {
-        authenticate(43, "PersonalDTI");
+    @Test void ProcessingUsesTheAuthenticatedEmployeeAndIsRestrictedToJefeDti() {
+        authenticate(43, "JefeDTI");
         when(processingJobs.start(43, "authorized-folder")).thenReturn(
                 new cl.gorearaucania.dti.modules.contrato.dto.GoogleDriveDtos.EstadoTrabajo(
                         "12345678-1234-1234-1234-123456789012", "EN_COLA", "authorized-folder", null,
@@ -67,6 +67,10 @@ class GoogleDriveControllerAuthorizationTest {
         assertEquals(202, result.getStatusCode().value());
         assertEquals("12345678-1234-1234-1234-123456789012", result.getBody().jobId());
         verify(processingJobs).start(43, "authorized-folder");
+
+        authenticate(45, "PersonalDTI");
+        assertThrows(AccessDeniedException.class, () -> controller.iniciarProcesamiento(
+                SecurityContextHolder.getContext().getAuthentication(), new GoogleDriveController.ProcessingRequest("authorized-folder")));
 
         authenticate(44, "Practicante");
         assertThrows(AccessDeniedException.class, () -> controller.iniciarProcesamiento(

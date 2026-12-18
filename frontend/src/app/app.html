@@ -57,12 +57,13 @@
           </a>
         </nav>
       }
-      @if (usuario.rol === 'PersonalDTI' || usuario.rol === 'JefeDTI') {
+      @if (usuario.rol === 'JefeDTI') {
         <p class="navigation-label module-two-label">Módulo 3</p>
         <nav class="primary-navigation">
           <a routerLink="/contratos-licitaciones" routerLinkActive="active" [routerLinkActiveOptions]="{exact:true}">
             <span class="navigation-icon material-symbols-outlined" aria-hidden="true">folder_shared</span>
             <span>Contratos y licitaciones</span>
+            @if (alertasModulo3().total > 0) { <span class="module3-alert-count" [class.module3-alert-overdue]="alertasModulo3().vencidas > 0">{{ alertasModulo3().total }}</span> }
           </a>
           <a routerLink="/contratos-licitaciones/prueba" routerLinkActive="active">
             <span class="navigation-icon material-symbols-outlined" aria-hidden="true">edit_document</span>

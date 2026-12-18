@@ -151,10 +151,10 @@ class FolderAnalysisConversationTest {
     @Test void malformedSingleDocumentPartIsSplitWithoutLosingSourceCoverage(){
         String source=java.util.stream.IntStream.range(0,1200).mapToObj(i->String.format("%04d",i)).collect(java.util.stream.Collectors.joining());var document=doc("a","long.txt",source,List.of());var seen=new ArrayList<String>();
         DocumentAiProvider provider=new DocumentAiProvider(){public String providerId(){return "fixture";}public String modelId(){return "fixture";}public JsonNode analyze(String id,String name,String mime,String text){throw new AssertionError();}
-            public JsonNode analyzeConversation(List<ConversationMessage> messages){String message=messages.getLast().content();int start=message.indexOf("\n",message.indexOf("offsets="));String body=message.substring(start+1);seen.add(body);if(body.length()>1500)throw new IllegalArgumentException("invalid folder response");return json("{\"licitacion\":null,\"contratos\":[]}");}};
+            public JsonNode analyzeConversation(List<ConversationMessage> messages){String message=messages.getLast().content();int start=message.indexOf("\n",message.indexOf("offsets="));String body=message.substring(start+1);seen.add(body);if(body.length()>1000)throw new IllegalArgumentException("invalid folder response");return json("{\"licitacion\":null,\"contratos\":[]}");}};
         var result=new FolderAnalysisConversation(mapper,131072,500,100,10,80,8000,DocumentAiProvider.AttemptObserver.noop(),ignored->{}).analyze(
                 List.of(document),Map.of("a",document),Map.of("a","hash"),null,Map.of(),0,0,provider,ignored->{},()->true);
-        assertTrue(result.failedDocuments().isEmpty());assertTrue(result.apiCalls()>1);assertTrue(seen.stream().anyMatch(s->s.length()>1500));
+        assertTrue(result.failedDocuments().isEmpty(),result.failedDocuments().toString());assertTrue(result.apiCalls()>1);assertTrue(seen.stream().anyMatch(s->s.length()>1000));
         boolean[] covered=new boolean[source.length()];for(String fragment:seen){int at=source.indexOf(fragment);if(at>=0)for(int i=at;i<at+fragment.length();i++)covered[i]=true;}for(boolean value:covered)assertTrue(value);
     }
 

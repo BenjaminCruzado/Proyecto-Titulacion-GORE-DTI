@@ -11,9 +11,9 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.web.server.ResponseStatusException;
 
 class ExpedienteTestDataResetControllerTest {
-    @Test void reportsAvailabilityAndAllowsResetOnlyForPersonalDtiAfterExplicitPhrase(){
+    @Test void reportsAvailabilityAndAllowsResetOnlyForJefeDtiAfterExplicitPhrase(){
         var service=mock(ExpedienteTestDataResetService.class);var controller=new ExpedienteTestDataResetController(service);
-        var personal=new FuncionarioPrincipal(15,"staff@example.invalid","Staff","PersonalDTI","hash");
+        var personal=new FuncionarioPrincipal(15,"staff@example.invalid","Jefe","JefeDTI","hash");
         var auth=new UsernamePasswordAuthenticationToken(personal,null,personal.getAuthorities());
         when(service.available()).thenReturn(true);
         assertTrue(controller.availability(auth).habilitado());
@@ -26,6 +26,11 @@ class ExpedienteTestDataResetControllerTest {
         var practitioner=new FuncionarioPrincipal(16,"student@example.invalid","Student","PracticanteDTI","hash");
         var deniedAuth=new UsernamePasswordAuthenticationToken(practitioner,null,practitioner.getAuthorities());
         assertEquals(HttpStatus.FORBIDDEN,assertThrows(ResponseStatusException.class,()->controller.reset(deniedAuth,
+                new ExpedienteTestDataResetController.ConfirmRequest("RESTABLECER"))).getStatusCode());
+        verify(service,times(1)).reset();
+        var staff=new FuncionarioPrincipal(17,"personal@example.invalid","Personal","PersonalDTI","hash");
+        assertEquals(HttpStatus.FORBIDDEN,assertThrows(ResponseStatusException.class,()->controller.reset(
+                new UsernamePasswordAuthenticationToken(staff,null,staff.getAuthorities()),
                 new ExpedienteTestDataResetController.ConfirmRequest("RESTABLECER"))).getStatusCode());
         verify(service,times(1)).reset();
     }

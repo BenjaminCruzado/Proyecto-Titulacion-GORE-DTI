@@ -71,6 +71,8 @@ public class GarantiaEntity {
     @Enumerated(EnumType.STRING)
     @Column(name = "estado_garantia", nullable = false, columnDefinition = "garantia_estado")
     private Estado estado;
+    @Column(name = "habilitada", nullable = false)
+    private boolean habilitada = true;
 
     protected GarantiaEntity() {}
     public GarantiaEntity(ContratoEntity contrato, String tipo, String otroInstrumento, String codigo,
@@ -99,4 +101,6 @@ public class GarantiaEntity {
     public LocalDate getFechaVencimiento() { return fechaVencimiento; }
     public Integer getDiasAlerta() { return diasAlerta; }
     public Estado getEstado() { return estado; }
+    public void setHabilitada(boolean habilitada) { this.habilitada = habilitada; }
+    public boolean isHabilitada() { return habilitada; }
 }

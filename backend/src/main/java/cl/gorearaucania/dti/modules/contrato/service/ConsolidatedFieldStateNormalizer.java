@@ -9,6 +9,13 @@ import tools.jackson.databind.node.ObjectNode;
 
 /** Derives field status from distinct candidate values without merging findings or evidence. */
 final class ConsolidatedFieldStateNormalizer {
+    private static final java.util.Map<String,String> TENDER_STATES = java.util.Map.of(
+            "publicada", "Publicada",
+            "recepcion de ofertas", "Recepción de ofertas",
+            "en evaluacion", "En evaluación",
+            "adjudicada", "Adjudicada",
+            "desierta", "Desierta",
+            "revocada", "Revocada");
     private ConsolidatedFieldStateNormalizer() {}
 
     static JsonNode normalize(JsonNode response) {
@@ -37,10 +44,34 @@ final class ConsolidatedFieldStateNormalizer {
             JsonNode field = property.getValue();
             JsonNode alternatives = field.path("alternativas");
             if (!field.isObject() || !alternatives.isArray()) return;
+            if ("estadoLicitacion".equals(property.getKey())) normalizeTenderStateValues((ObjectNode) field, (ArrayNode) alternatives);
             long distinct = distinctValueCount(alternatives);
             if (distinct == 0) return;
             ((ObjectNode) field).put("estado", distinct == 1 ? "IDENTIFICADO" : "CONTRADICTORIO");
         });
+    }
+
+    static String canonicalTenderState(String value) {
+        if (value == null) return null;
+        String key = java.text.Normalizer.normalize(value, java.text.Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "").replaceAll("(?U)\\s+", " ").trim().toLowerCase(java.util.Locale.ROOT);
+        return TENDER_STATES.get(key);
+    }
+
+    private static void normalizeTenderStateValues(ObjectNode field, ArrayNode alternatives) {
+        for (JsonNode alternative : alternatives) {
+            if (!alternative.isObject()) continue;
+            JsonNode value = alternative.path("valor");
+            if (value.isTextual()) {
+                String canonical = canonicalTenderState(value.asText());
+                if (canonical != null) ((ObjectNode) alternative).put("valor", canonical);
+            }
+        }
+        JsonNode current = field.path("valorVigente");
+        if (current.isTextual()) {
+            String canonical = canonicalTenderState(current.asText());
+            if (canonical != null) field.put("valorVigente", canonical);
+        }
     }
 
     private static String valueKey(JsonNode value) {

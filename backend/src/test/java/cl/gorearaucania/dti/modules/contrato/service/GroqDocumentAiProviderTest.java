@@ -74,6 +74,7 @@ class GroqDocumentAiProviderTest {
         server.expect(requestTo("https://ai.test/v1/chat/completions"))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Analizas un único documento y fragmento seleccionado por turno")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("La respuesta debe ser json válido")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("Recepción de ofertas, En evaluación, Adjudicada, Desierta o Revocada")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("compacto validado")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("nuevo grupo")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("max_completion_tokens")))
@@ -103,6 +104,9 @@ class GroqDocumentAiProviderTest {
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("La respuesta debe ser json válido")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("etapa final de consolidación")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("Nunca fusiones candidatos de nombre solo por similitud semántica")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("valorVigente")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("estado actual o vigente")))
+                .andExpect(content().string(org.hamcrest.Matchers.containsString("\"valorVigente\"")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("\"max_completion_tokens\":4000")))
                 .andExpect(content().string(org.hamcrest.Matchers.containsString("response_format")))
                 .andRespond(withSuccess("{\"choices\":[{\"message\":{\"content\":\"{\\\"licitacion\\\":null,\\\"contratos\\\":[]}\"}}]}",MediaType.APPLICATION_JSON));
@@ -287,7 +291,7 @@ class GroqDocumentAiProviderTest {
     @Test void rejectsOversizedSerializedRequestBeforeHttpCall(){
         RestClient.Builder builder=RestClient.builder().baseUrl("https://ai.test/v1");MockRestServiceServer.bindTo(builder).build();
         var provider=new GroqDocumentAiProvider(mapper,"test-key","model-test",1000,builder.build(),3,0,1024);
-        assertThrows(AnalysisErrorCatalog.RequestPayloadTooLargeException.class,()->provider.analyzeConversation(java.util.List.of(new DocumentAiProvider.ConversationMessage("user","x".repeat(3000)))));
+        assertThrows(AnalysisErrorCatalog.RequestPayloadTooLargeException.class,()->provider.analyzeConversation(java.util.List.of(new DocumentAiProvider.ConversationMessage("user","x".repeat(300)))));
     }
 
     @Test void truncatedCompletionIsIdentifiedAndNotRetriedByAdapter(){

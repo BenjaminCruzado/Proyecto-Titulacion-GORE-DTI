@@ -18,7 +18,7 @@ import org.springframework.http.HttpStatus;
 
 @RestController
 @RequestMapping("/api/integraciones/google-drive/expedientes")
-@PreAuthorize("hasRole('PersonalDTI')")
+@PreAuthorize("hasRole('JefeDTI')")
 @Validated
 public class ExpedienteExtractionController {
     private final ExpedienteExtractionService service;

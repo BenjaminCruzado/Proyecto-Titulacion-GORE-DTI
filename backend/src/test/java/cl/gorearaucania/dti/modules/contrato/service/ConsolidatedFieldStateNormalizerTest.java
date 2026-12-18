@@ -52,4 +52,21 @@ class ConsolidatedFieldStateNormalizerTest {
         assertEquals("IDENTIFICADO", field.path("estado").asText());
         assertEquals(2, field.path("alternativas").size(), "The backend derives status but leaves AI consolidation untouched.");
     }
+
+    @Test void canonicalizesTenderStatesAndKeepsTheAiCurrentStateSelection() throws Exception {
+        JsonNode input = mapper.readTree("""
+                {"licitacion":{"campos":{"estadoLicitacion":{"estado":"IDENTIFICADO","valorVigente":"EN EVALUACION","alternativas":[
+                  {"valor":"PUBLICADA","evidencias":[{"tipo":"EXPLICITA","fragmento":"Publicada"}]},
+                  {"valor":"En evaluacion","evidencias":[{"tipo":"INFERIDA","fragmento":"Acta de evaluación"}]}
+                ]}}},"contratos":[]}
+                """);
+
+        JsonNode field = ConsolidatedFieldStateNormalizer.normalize(input).path("licitacion").path("campos").path("estadoLicitacion");
+        assertEquals("CONTRADICTORIO", field.path("estado").asText());
+        assertEquals("En evaluación", field.path("valorVigente").asText());
+        assertEquals("Publicada", field.path("alternativas").get(0).path("valor").asText());
+        assertEquals("En evaluación", field.path("alternativas").get(1).path("valor").asText());
+        assertEquals(1, field.path("alternativas").get(0).path("evidencias").size());
+        assertEquals(1, field.path("alternativas").get(1).path("evidencias").size());
+    }
 }

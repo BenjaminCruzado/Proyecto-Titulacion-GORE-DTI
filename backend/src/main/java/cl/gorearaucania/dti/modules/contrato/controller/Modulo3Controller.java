@@ -17,7 +17,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 @RequestMapping
-@PreAuthorize("hasRole('PersonalDTI')")
+@PreAuthorize("hasRole('JefeDTI')")
 @Validated
 public class Modulo3Controller {
     private final Modulo3Service service;
@@ -30,25 +30,29 @@ public class Modulo3Controller {
     public ProveedorM3Dto crearProveedor(@Valid @RequestBody ProveedorRequest body){return service.crearProveedor(body);}
     public record Catalogos(List<CatalogoEstado> estadosLicitacion,List<CatalogoTipoContrato> tiposContrato,
             List<String> estadosContrato,List<String> tiposGarantia,List<String> estadosGarantia){}
+    public record HabilitarRequest(boolean habilitada){}
 
     @GetMapping("/api/licitaciones")
     public Pagina<Licitacion> licitaciones(@RequestParam(required=false) @Size(max=150) String q,
             @RequestParam(required=false) Integer estado,@RequestParam(required=false) Boolean conContrato,
+            @RequestParam(defaultValue="true") boolean habilitada,
             @RequestParam(defaultValue="0") @Min(0) int page,@RequestParam(defaultValue="20") @Min(1) @Max(100) int size){
-        return service.listarLicitaciones(q,estado,conContrato,page,size);
+        return service.listarLicitaciones(q,estado,conContrato,habilitada,page,size);
     }
     @GetMapping("/api/licitaciones/{id}") public Licitacion licitacion(@PathVariable int id){return service.obtenerLicitacion(id);}
     @PostMapping("/api/licitaciones") @ResponseStatus(HttpStatus.CREATED)
     public Licitacion crearLicitacion(@Valid @RequestBody LicitacionRequest body){return service.crearLicitacion(body);}
     @PutMapping("/api/licitaciones/{id}") public Licitacion editarLicitacion(Authentication auth,@PathVariable int id,@Valid @RequestBody LicitacionRequest body,
             @RequestHeader(name="X-Expediente-Lock-Token",required=false) String token,@RequestHeader(name="X-Expediente-Lock-Generation",defaultValue="0") long generation){return service.editarLicitacion(id,body,principal(auth),token,generation);}
+    @PutMapping("/api/licitaciones/{id}/habilitada") public Licitacion habilitarLicitacion(@PathVariable int id,@RequestBody HabilitarRequest body){return service.habilitarLicitacion(id,body.habilitada());}
 
     @GetMapping("/api/contratos")
     public Pagina<Contrato> contratos(@RequestParam(required=false) @Size(max=150) String q,
             @RequestParam(required=false) Integer proveedor,@RequestParam(required=false) Integer tipo,
             @RequestParam(required=false) String estado,@RequestParam(required=false) Integer licitacion,
+            @RequestParam(defaultValue="true") boolean habilitada,
             @RequestParam(defaultValue="0") @Min(0) int page,@RequestParam(defaultValue="20") @Min(1) @Max(100) int size){
-        return service.listarContratos(q,proveedor,tipo,estado,licitacion,page,size);
+        return service.listarContratos(q,proveedor,tipo,estado,licitacion,habilitada,page,size);
     }
     @GetMapping("/api/contratos/{id}") public Contrato contrato(@PathVariable int id){return service.obtenerContrato(id);}
     @PostMapping("/api/contratos") @ResponseStatus(HttpStatus.CREATED)
@@ -56,7 +60,9 @@ public class Modulo3Controller {
             @RequestHeader(name="X-Expediente-Lock-Token",required=false) String token,@RequestHeader(name="X-Expediente-Lock-Generation",defaultValue="0") long generation){return service.crearContrato(body,principal(auth),token,generation);}
     @PutMapping("/api/contratos/{id}") public Contrato editarContrato(Authentication auth,@PathVariable int id,@Valid @RequestBody ContratoRequest body,
             @RequestHeader(name="X-Expediente-Lock-Token",required=false) String token,@RequestHeader(name="X-Expediente-Lock-Generation",defaultValue="0") long generation){return service.editarContrato(id,body,principal(auth),token,generation);}
-    @GetMapping("/api/contratos/{id}/garantias") public List<Garantia> garantias(@PathVariable int id){return service.listarGarantias(id);}
+    @PutMapping("/api/contratos/{id}/habilitada") public Contrato habilitarContrato(@PathVariable int id,@RequestBody HabilitarRequest body){return service.habilitarContrato(id,body.habilitada());}
+    @GetMapping("/api/contratos/{id}/garantias") public List<Garantia> garantias(@PathVariable int id,@RequestParam(defaultValue="true") boolean habilitada){return service.listarGarantias(id,habilitada);}
+    @PutMapping("/api/contratos/{id}/garantias/{garantiaId}/habilitada") public Garantia habilitarGarantia(@PathVariable int id,@PathVariable int garantiaId,@RequestBody HabilitarRequest body){return service.habilitarGarantia(id,garantiaId,body.habilitada());}
     @PostMapping("/api/contratos/{id}/garantias") @ResponseStatus(HttpStatus.CREATED)
     public Garantia crearGarantia(@PathVariable int id,@Valid @RequestBody GarantiaRequest body){return service.crearGarantia(id,body);}
     @PutMapping("/api/contratos/{id}/garantias/{garantiaId}")

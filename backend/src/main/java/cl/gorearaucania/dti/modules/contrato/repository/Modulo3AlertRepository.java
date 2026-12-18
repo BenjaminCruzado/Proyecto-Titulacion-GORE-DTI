@@ -2,6 +2,7 @@ package cl.gorearaucania.dti.modules.contrato.repository;
 
 import cl.gorearaucania.dti.modules.contrato.dto.Modulo3Dtos.Alerta;
 import cl.gorearaucania.dti.modules.contrato.dto.Modulo3Dtos.ConfiguracionAlertas;
+import cl.gorearaucania.dti.modules.contrato.dto.Modulo3Dtos.ResumenAlertas;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -14,34 +15,27 @@ public class Modulo3AlertRepository {
     private final JpaNativeQueryExecutor jpa;
     public Modulo3AlertRepository(JpaNativeQueryExecutor jpa){this.jpa=jpa;}
 
-    public int diasCierre(){return jpa.queryForObject("SELECT dias_anticipacion_cierre_licitacion FROM configuracion_alerta_modulo3 WHERE id_configuracion=1",Integer.class);}
-    public ConfiguracionAlertas configuracion(){return jpa.queryForObject("SELECT dias_anticipacion_cierre_licitacion,actualizado_en FROM configuracion_alerta_modulo3 WHERE id_configuracion=1",
-            (r,n)->new ConfiguracionAlertas(r.getInt(1),r.getInstant(2)));}
-    public void actualizarConfiguracion(int dias,int actor){jpa.update("UPDATE configuracion_alerta_modulo3 SET dias_anticipacion_cierre_licitacion=?,actualizado_en=NOW(),actualizado_por=? WHERE id_configuracion=1",dias,actor);}
+    public ConfiguracionAlertas configuracion(){return jpa.queryForObject("SELECT dias_anticipacion_cierre_licitacion,dias_anticipacion_contrato,dias_anticipacion_garantia,actualizado_en FROM configuracion_alerta_modulo3 WHERE id_configuracion=1",
+            (r,n)->new ConfiguracionAlertas(r.getInt(1),r.getInt(2),r.getInt(3),r.getInstant(4)));}
+    public int diasCierre(){return configuracion().diasAnticipacionCierreLicitacion();}
+    public void actualizarConfiguracion(int licitacion,int contrato,int garantia,int actor){jpa.update("UPDATE configuracion_alerta_modulo3 SET dias_anticipacion_cierre_licitacion=?,dias_anticipacion_contrato=?,dias_anticipacion_garantia=?,actualizado_en=NOW(),actualizado_por=? WHERE id_configuracion=1",licitacion,contrato,garantia,actor);}
+    public void actualizarConfiguracion(int dias,int actor){actualizarConfiguracion(dias,60,30,actor);}
 
-    public List<Evento> eventos(LocalDate hoy,int diasCierre){
+    public List<Evento> eventos(LocalDate hoy,int diasCierre,int diasContrato,int diasGarantia){
         return jpa.query("""
                 SELECT 'LICITACION_CIERRE' tipo,'LICITACION' categoria,
                   CASE WHEN l.fecha_cierre<((CURRENT_TIMESTAMP AT TIME ZONE 'America/Santiago')::date) OR l.fecha_cierre=((CURRENT_TIMESTAMP AT TIME ZONE 'America/Santiago')::date) THEN 'ALTA' WHEN l.fecha_cierre<=((CURRENT_TIMESTAMP AT TIME ZONE 'America/Santiago')::date)+7 THEN 'MEDIA' ELSE 'BAJA' END prioridad,
                   l.id_licitacion id_licitacion,NULL::INT id_contrato,NULL::INT id_garantia,l.fecha_cierre fecha,
                   CASE WHEN l.fecha_cierre<((CURRENT_TIMESTAMP AT TIME ZONE 'America/Santiago')::date) THEN 'Revisar licitación con cierre vencido' WHEN l.fecha_cierre=((CURRENT_TIMESTAMP AT TIME ZONE 'America/Santiago')::date) THEN 'La licitación cierra hoy' ELSE 'Próximo cierre de licitación' END titulo,
                   'Licitación '||l.numero_licitacion_id||' · '||l.nombre_licitacion||' · cierre '||l.fecha_cierre motivo
-                FROM licitacion l WHERE l.fecha_cierre IS NOT NULL AND l.fecha_cierre<=((CURRENT_TIMESTAMP AT TIME ZONE 'America/Santiago')::date)+?
+                FROM licitacion l WHERE l.habilitada=TRUE AND l.fecha_cierre IS NOT NULL AND l.fecha_cierre<=((CURRENT_TIMESTAMP AT TIME ZONE 'America/Santiago')::date)+?
                 UNION ALL
                 SELECT 'CONTRATO_VENCIMIENTO','CONTRATO',
                   CASE WHEN c.fecha_termino<=((CURRENT_TIMESTAMP AT TIME ZONE 'America/Santiago')::date) THEN 'ALTA' WHEN c.fecha_termino<=((CURRENT_TIMESTAMP AT TIME ZONE 'America/Santiago')::date)+7 THEN 'MEDIA' ELSE 'BAJA' END,
                   NULL::INT,c.id_contrato,NULL::INT,c.fecha_termino,
                   CASE WHEN c.fecha_termino<((CURRENT_TIMESTAMP AT TIME ZONE 'America/Santiago')::date) THEN 'Contrato vencido' WHEN c.fecha_termino=((CURRENT_TIMESTAMP AT TIME ZONE 'America/Santiago')::date) THEN 'Contrato vence hoy' ELSE 'Próximo vencimiento de contrato' END,
                   'Contrato '||c.numero_contrato||' · '||c.nombre_contrato||' · término '||c.fecha_termino
-                FROM contrato c WHERE c.fecha_termino<=((CURRENT_TIMESTAMP AT TIME ZONE 'America/Santiago')::date)+c.dias_alerta_contrato
-                  AND c.estado_contrato::text NOT IN ('Finalizado','Renovado','Rescindido')
-                UNION ALL
-                SELECT 'CONTRATO_RENOVACION','CONTRATO',
-                  CASE WHEN c.fecha_termino<=((CURRENT_TIMESTAMP AT TIME ZONE 'America/Santiago')::date)+7 THEN 'MEDIA' ELSE 'BAJA' END,
-                  NULL::INT,c.id_contrato,NULL::INT,c.fecha_termino,
-                  'Evaluar renovación de contrato',
-                  'Contrato '||c.numero_contrato||' permite renovación y finaliza el '||c.fecha_termino
-                FROM contrato c WHERE c.permite_renovacion AND c.fecha_termino BETWEEN ((CURRENT_TIMESTAMP AT TIME ZONE 'America/Santiago')::date) AND ((CURRENT_TIMESTAMP AT TIME ZONE 'America/Santiago')::date)+c.dias_alerta_contrato
+                FROM contrato c WHERE c.habilitada=TRUE AND c.fecha_termino<=((CURRENT_TIMESTAMP AT TIME ZONE 'America/Santiago')::date)+?
                   AND c.estado_contrato::text NOT IN ('Finalizado','Renovado','Rescindido')
                 UNION ALL
                 SELECT 'GARANTIA_VENCIMIENTO','GARANTIA',
@@ -50,12 +44,13 @@ public class Modulo3AlertRepository {
                   CASE WHEN g.fecha_vencimiento<((CURRENT_TIMESTAMP AT TIME ZONE 'America/Santiago')::date) THEN 'Garantía vencida' WHEN g.fecha_vencimiento=((CURRENT_TIMESTAMP AT TIME ZONE 'America/Santiago')::date) THEN 'Garantía vence hoy' ELSE 'Próximo vencimiento de garantía' END,
                   'Garantía '||g.codigo_documento||' · contrato '||c.numero_contrato||' · vencimiento '||g.fecha_vencimiento
                 FROM boleta_garantia g JOIN contrato c ON c.id_contrato=g.id_contrato
-                WHERE g.fecha_vencimiento<=((CURRENT_TIMESTAMP AT TIME ZONE 'America/Santiago')::date)+g.dias_alerta_garantia
+                WHERE g.habilitada=TRUE AND g.fecha_vencimiento<=((CURRENT_TIMESTAMP AT TIME ZONE 'America/Santiago')::date)+?
                   AND g.estado_garantia::text NOT IN ('Devuelta','Liberada','Cobrada')
                 """,(r,n)->new Evento(r.getString("tipo"),r.getString("categoria"),r.getString("prioridad"),
                         (Integer)r.getObject("id_licitacion"),(Integer)r.getObject("id_contrato"),(Integer)r.getObject("id_garantia"),
-                        r.getObject("fecha",LocalDate.class),r.getString("titulo"),r.getString("motivo")),diasCierre);
+                        r.getObject("fecha",LocalDate.class),r.getString("titulo"),r.getString("motivo")),diasCierre,diasContrato,diasGarantia);
     }
+    public List<Evento> eventos(LocalDate hoy,int diasCierre){return eventos(hoy,diasCierre,60,30);}
     public void upsert(Evento e){
         String target="id_licitacion IS NOT DISTINCT FROM ? AND id_contrato IS NOT DISTINCT FROM ? AND id_garantia IS NOT DISTINCT FROM ?";
         int updated=jpa.update("UPDATE alerta_modulo3 SET categoria=?,prioridad=?,titulo=?,motivo=? WHERE tipo_evento=? AND "+target+" AND fecha_referencia=? AND estado='ACTIVA'",
@@ -65,26 +60,25 @@ public class Modulo3AlertRepository {
                 VALUES (?,?,?,?,?,?,?,?,?) ON CONFLICT DO NOTHING
                 """,e.tipo(),e.categoria(),e.prioridad(),e.licitacion(),e.contrato(),e.garantia(),e.fecha(),e.titulo(),e.motivo());
     }
-    public void cerrarEventosCaducados(int diasCierre){
+    public void cerrarEventosCaducados(int diasCierre,int diasContrato,int diasGarantia){
         jpa.update("""
                 UPDATE alerta_modulo3 a SET estado='RESUELTA',resuelta_en=NOW(),
                   nota_resolucion=COALESCE(nota_resolucion,'Condición de alerta ya no vigente.')
                 WHERE a.estado='ACTIVA' AND NOT (
                   (a.id_licitacion IS NOT NULL AND EXISTS (SELECT 1 FROM licitacion l WHERE l.id_licitacion=a.id_licitacion
-                    AND l.fecha_cierre=a.fecha_referencia AND l.fecha_cierre<=((CURRENT_TIMESTAMP AT TIME ZONE 'America/Santiago')::date)+?))
+                    AND l.habilitada=TRUE AND l.fecha_cierre=a.fecha_referencia AND l.fecha_cierre<=((CURRENT_TIMESTAMP AT TIME ZONE 'America/Santiago')::date)+?))
                   OR (a.id_contrato IS NOT NULL AND a.tipo_evento='CONTRATO_VENCIMIENTO' AND EXISTS (SELECT 1 FROM contrato c
                     WHERE c.id_contrato=a.id_contrato AND c.fecha_termino=a.fecha_referencia
-                    AND c.fecha_termino<=((CURRENT_TIMESTAMP AT TIME ZONE 'America/Santiago')::date)+c.dias_alerta_contrato AND c.estado_contrato::text NOT IN ('Finalizado','Renovado','Rescindido')))
-                  OR (a.id_contrato IS NOT NULL AND a.tipo_evento='CONTRATO_RENOVACION' AND EXISTS (SELECT 1 FROM contrato c
-                    WHERE c.id_contrato=a.id_contrato AND c.fecha_termino=a.fecha_referencia AND c.permite_renovacion
-                    AND c.fecha_termino BETWEEN ((CURRENT_TIMESTAMP AT TIME ZONE 'America/Santiago')::date) AND ((CURRENT_TIMESTAMP AT TIME ZONE 'America/Santiago')::date)+c.dias_alerta_contrato
-                    AND c.estado_contrato::text NOT IN ('Finalizado','Renovado','Rescindido')))
+                    AND c.habilitada=TRUE AND c.fecha_termino<=((CURRENT_TIMESTAMP AT TIME ZONE 'America/Santiago')::date)+? AND c.estado_contrato::text NOT IN ('Finalizado','Renovado','Rescindido')))
                   OR (a.id_garantia IS NOT NULL AND EXISTS (SELECT 1 FROM boleta_garantia g WHERE g.id_garantia=a.id_garantia
-                    AND g.fecha_vencimiento=a.fecha_referencia AND g.fecha_vencimiento<=((CURRENT_TIMESTAMP AT TIME ZONE 'America/Santiago')::date)+g.dias_alerta_garantia
-                    AND g.estado_garantia::text NOT IN ('Devuelta','Liberada','Cobrada')))
+                    AND g.habilitada=TRUE AND g.fecha_vencimiento=a.fecha_referencia AND g.fecha_vencimiento<=((CURRENT_TIMESTAMP AT TIME ZONE 'America/Santiago')::date)+? AND g.estado_garantia::text NOT IN ('Devuelta','Liberada','Cobrada')))
+                  OR a.tipo_evento='CONTRATO_RENOVACION'
                 )
-                """,diasCierre);
+                """,diasCierre,diasContrato,diasGarantia);
     }
+    public void cerrarEventosCaducados(int diasCierre){cerrarEventosCaducados(diasCierre,60,30);}
+
+    public ResumenAlertas resumen(){return jpa.queryForObject("SELECT COUNT(*),COUNT(*) FILTER (WHERE fecha_referencia < (CURRENT_TIMESTAMP AT TIME ZONE 'America/Santiago')::date) FROM alerta_modulo3 WHERE estado='ACTIVA'",(r,n)->new ResumenAlertas(r.getLong(1),r.getLong(2)));}
     public long contar(String categoria,String tipo,String estado){
         Filtros filtros=filtros(categoria,tipo,estado);
         return jpa.queryForObject("SELECT count(*) FROM alerta_modulo3 a "+filtros.where(),Long.class,filtros.parametros().toArray());

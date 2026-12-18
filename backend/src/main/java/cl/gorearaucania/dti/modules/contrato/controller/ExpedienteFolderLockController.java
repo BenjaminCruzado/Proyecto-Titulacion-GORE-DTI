@@ -10,7 +10,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 @RequestMapping("/api/expedientes/{id}/bloqueo")
-@PreAuthorize("hasRole('PersonalDTI')")
+@PreAuthorize("hasRole('JefeDTI')")
 public class ExpedienteFolderLockController {
     private final ExpedienteFolderLockService locks;
     public ExpedienteFolderLockController(ExpedienteFolderLockService locks){this.locks=locks;}
@@ -28,6 +28,6 @@ public class ExpedienteFolderLockController {
     public void releasePost(Authentication auth,@PathVariable long id,@RequestBody LeaseRequest request){
         locks.release(principal(auth),locks.folderId(principal(auth),id),request.token(),request.generacion());
     }
-    private static int principal(Authentication auth){if(auth==null||!(auth.getPrincipal() instanceof FuncionarioPrincipal p))throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);if(!"PersonalDTI".equals(p.rol())&& !"JefeDTI".equals(p.rol()))throw new ResponseStatusException(HttpStatus.FORBIDDEN);return p.idFuncionario();}
+    private static int principal(Authentication auth){if(auth==null||!(auth.getPrincipal() instanceof FuncionarioPrincipal p))throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);if(!"JefeDTI".equals(p.rol()))throw new ResponseStatusException(HttpStatus.FORBIDDEN);return p.idFuncionario();}
     public record LeaseRequest(String token,long generacion){}
 }

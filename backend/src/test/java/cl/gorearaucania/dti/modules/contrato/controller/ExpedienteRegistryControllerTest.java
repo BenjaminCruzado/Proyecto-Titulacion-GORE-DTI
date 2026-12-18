@@ -16,7 +16,7 @@ class ExpedienteRegistryControllerTest {
     private final ExpedienteFolderLockService locks=mock(ExpedienteFolderLockService.class);
     private final ExpedienteRegistryController controller=new ExpedienteRegistryController(registry,locks);
     private final UsernamePasswordAuthenticationToken auth=new UsernamePasswordAuthenticationToken(
-            new FuncionarioPrincipal(7,"dti@example.test","DTI","PersonalDTI",""),null,List.of());
+            new FuncionarioPrincipal(7,"dti@example.test","Jefe","JefeDTI",""),null,List.of());
 
     @Test void liberaBloqueoSoloDespuesDeGuardarExitosamente(){
         var request=new ExpedienteRegistryService.SaveRequest(5L, UUID.randomUUID(),"lease",2,null,List.of());

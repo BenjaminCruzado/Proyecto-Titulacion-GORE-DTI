@@ -22,12 +22,12 @@ public class Modulo3AlertService {
 
     @Transactional
     public void sincronizar(){
-        LocalDate today=LocalDate.now(ZONA);int days=repository.diasCierre();
+        LocalDate today=LocalDate.now(ZONA);var config=repository.configuracion();
         // El vencimiento se deriva de la fecha. Estados manuales y garantías cobradas se conservan.
         records.sincronizarEstadosGarantia();
-        var eventos=repository.eventos(today,days);
+        var eventos=repository.eventos(today,config.diasAnticipacionCierreLicitacion(),config.diasAnticipacionContrato(),config.diasAnticipacionGarantia());
         eventos.forEach(repository::upsert);
-        repository.cerrarEventosCaducados(days);
+        repository.cerrarEventosCaducados(config.diasAnticipacionCierreLicitacion(),config.diasAnticipacionContrato(),config.diasAnticipacionGarantia());
     }
     @Transactional(readOnly=true)
     public Pagina<Alerta> listar(String categoria,String tipo,String estado,int pagina,int tamano){
@@ -36,10 +36,16 @@ public class Modulo3AlertService {
         return new Pagina<>(repository.listar(categoria,tipo,estado,tamano,pagina*tamano),pagina,tamano,total,(int)Math.ceil((double)total/tamano));
     }
     @Transactional(readOnly=true) public ConfiguracionAlertas configuracion(){return repository.configuracion();}
+    @Transactional(readOnly=true) public ResumenAlertas resumen(){return repository.resumen();}
     @Transactional public ConfiguracionAlertas actualizarConfiguracion(ConfiguracionAlertasRequest request){
-        if(request==null||request.diasAnticipacionCierreLicitacion()==null||request.diasAnticipacionCierreLicitacion()<0||request.diasAnticipacionCierreLicitacion()>365)
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"La anticipación debe estar entre 0 y 365 días.");
-        repository.actualizarConfiguracion(request.diasAnticipacionCierreLicitacion(),ActorActual.idFuncionario());
+        if(request==null)throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Faltan los umbrales de alerta.");
+        var current=repository.configuracion();
+        int tender=request.diasAnticipacionCierreLicitacion()==null?current.diasAnticipacionCierreLicitacion():request.diasAnticipacionCierreLicitacion();
+        int contract=request.diasAnticipacionContrato()==null?current.diasAnticipacionContrato():request.diasAnticipacionContrato();
+        int guarantee=request.diasAnticipacionGarantia()==null?current.diasAnticipacionGarantia():request.diasAnticipacionGarantia();
+        if(tender<0||tender>365||contract<0||contract>3650||guarantee<0||guarantee>3650)
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Los umbrales deben estar entre 0 y 3650 días, y el de licitaciones entre 0 y 365 días.");
+        repository.actualizarConfiguracion(tender,contract,guarantee,ActorActual.idFuncionario());
         sincronizar();return repository.configuracion();
     }
     @Transactional public void revisar(long id){validarId(id);if(!repository.revisar(id,ActorActual.idFuncionario()))exigirActiva(id);}

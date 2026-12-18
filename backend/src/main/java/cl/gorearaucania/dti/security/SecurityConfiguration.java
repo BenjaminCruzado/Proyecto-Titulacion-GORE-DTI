@@ -66,8 +66,9 @@ public class SecurityConfiguration {
                         .requestMatchers(HttpMethod.GET, "/api/induccion/**").hasAnyRole("PersonalDTI", "JefeDTI", "Practicante")
                         .requestMatchers("/api/induccion/**").hasAnyRole("PersonalDTI", "JefeDTI")
                         .requestMatchers(HttpMethod.GET, "/actuator/health/**").permitAll()
-                        .requestMatchers("/api/modulo3/**", "/api/licitaciones/**", "/api/contratos/**", "/api/alertas/**")
-                                .hasRole("PersonalDTI")
+                        .requestMatchers("/api/modulo3/**", "/api/licitaciones/**", "/api/contratos/**", "/api/alertas/**",
+                                "/api/expedientes/**", "/api/integraciones/google-drive/**")
+                                .hasRole("JefeDTI")
                         .requestMatchers("/api/auth/google/authorize").permitAll()
                         .requestMatchers("/api/solicitudes-ficha/**").hasRole("PersonalDTI")
                         .requestMatchers("/api/sistemas-institucionales/**").hasRole("PersonalDTI")

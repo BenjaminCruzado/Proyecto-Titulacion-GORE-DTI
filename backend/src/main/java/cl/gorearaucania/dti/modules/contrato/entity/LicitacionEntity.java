@@ -55,6 +55,8 @@ public class LicitacionEntity {
     private Instant fechaRegistro;
     @Column(name = "id_expediente_origen")
     private Long expedienteOrigenId;
+    @Column(name = "habilitada", nullable = false)
+    private boolean habilitada = true;
 
     protected LicitacionEntity() {}
 
@@ -93,6 +95,7 @@ public class LicitacionEntity {
     }
 
     public void asociarExpediente(Long expedienteId) { this.expedienteOrigenId = expedienteId; }
+    public void setHabilitada(boolean habilitada) { this.habilitada = habilitada; }
     public Integer getId() { return id; }
     public Integer getFuncionarioRegistroId() { return funcionarioRegistroId; }
     public String getNumeroLicitacionId() { return numeroLicitacionId; }
@@ -108,4 +111,5 @@ public class LicitacionEntity {
     public BigDecimal getMontoAdjudicado() { return montoAdjudicado; }
     public Instant getFechaRegistro() { return fechaRegistro; }
     public Long getExpedienteOrigenId() { return expedienteOrigenId; }
+    public boolean isHabilitada() { return habilitada; }
 }

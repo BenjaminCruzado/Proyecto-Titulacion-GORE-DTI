@@ -398,7 +398,7 @@ class RfConsolidationPostgresIntegrationTest {
 
     @Test void v23TracksUnproposedDocumentsAndManualReassociationSurvivesServiceRecreationAndReanalysis(){
         assertEquals("18.6",jdbc.queryForObject("SHOW server_version",String.class).substring(0,4));
-        assertEquals(60,jdbc.queryForObject("SELECT COUNT(*) FROM flyway_schema_history WHERE success=TRUE AND version IS NOT NULL",Integer.class));
+        assertEquals(61,jdbc.queryForObject("SELECT COUNT(*) FROM flyway_schema_history WHERE success=TRUE AND version IS NOT NULL",Integer.class));
         Integer employee=jdbc.queryForObject("INSERT INTO unidad_organizacional(nombre_unidad_org,tipo_nivel) VALUES ('DTI integración','Departamento') RETURNING id_unidad_org",Integer.class);
         String suffix=UUID.randomUUID().toString().substring(0,8);
         Integer employeeId=jdbc.queryForObject("INSERT INTO funcionario(id_unidad_org,rut,primer_nombre,primer_apellido,correo_institucional,cargo,rol_sistema,vinculo_institucional,estado_operativo,fecha_ingreso) VALUES (?,?,'Ana','Prueba',?,'Analista','PersonalDTI','CONTRATA','Activo',CURRENT_DATE) RETURNING id_funcionario",Integer.class,employee,"IT"+suffix,suffix+"@gorearaucania.cl");
@@ -489,7 +489,7 @@ class RfConsolidationPostgresIntegrationTest {
         Flyway.configure().dataSource(ds).locations("classpath:db/migration").load().migrate();
         assertEquals(1,db.queryForObject("SELECT COUNT(*) FROM expediente_propuesta WHERE id_propuesta=? AND estado_revision='CORREGIDA' AND es_consolidada=FALSE",Integer.class,proposal));
         assertEquals(1,db.queryForObject("SELECT COUNT(*) FROM expediente_proceso_documento WHERE id_analisis=? AND id_proceso=? AND id_documento=? AND resultado_analisis='PROPUESTAS'",Integer.class,run,process,doc));
-        assertEquals(60,db.queryForObject("SELECT COUNT(*) FROM flyway_schema_history WHERE success=TRUE AND version IS NOT NULL",Integer.class));
+        assertEquals(61,db.queryForObject("SELECT COUNT(*) FROM flyway_schema_history WHERE success=TRUE AND version IS NOT NULL",Integer.class));
     }
 
     @Test void v23FailedExtractionKeepsLatestSuccessfulSnapshotAndVersionHistory(){

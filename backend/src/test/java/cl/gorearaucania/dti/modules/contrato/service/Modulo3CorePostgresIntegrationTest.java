@@ -150,10 +150,10 @@ class Modulo3CorePostgresIntegrationTest {
         String number = "E2E-" + UUID.randomUUID();
         String body = """
                 {"numeroLicitacionId":"%s","nombreLicitacion":"Servicio de integración frontend backend",
-                 "idEstadoLicitacion":%d,"urlExpedienteDigital":null,"fechaPublicacion":null,"fechaCierre":null,
+                 "idEstadoLicitacion":%d,"urlExpedienteDigital":null,"fechaPublicacion":null,"fechaCierre":"%s",
                  "fechaAdjudicacion":null,"fechaResolucionAdjudicacion":null,"numeroResolucionAdjudicacion":null,
                  "presupuestoEstimado":null,"montoAdjudicado":null}
-                """.formatted(number, stateId);
+                """.formatted(number, stateId, today.plusDays(120));
         MockMvc mvc = MockMvcBuilders.standaloneSetup(new Modulo3Controller(service)).build();
 
         try (MockedStatic<ActorActual> currentActor = actor(actorId)) {
@@ -392,9 +392,9 @@ class Modulo3CorePostgresIntegrationTest {
 
             assertEquals(1, alertCount("LICITACION_CIERRE", fixture.licitacionId(), null, null));
             assertEquals(1, alertCount("CONTRATO_VENCIMIENTO", null, fixture.contratoId(), null));
-            assertEquals(1, alertCount("CONTRATO_RENOVACION", null, fixture.contratoId(), null));
+            assertEquals(0, alertCount("CONTRATO_RENOVACION", null, fixture.contratoId(), null));
             assertEquals(1, alertCount("GARANTIA_VENCIMIENTO", null, null, fixture.garantiaId()));
-            assertEquals(4, activeAlertCount(fixture));
+            assertEquals(3, activeAlertCount(fixture));
 
             var tenderPage = alertService.listar("LICITACION", "LICITACION_CIERRE", "ACTIVA", 0, 100);
             assertTrue(tenderPage.contenido().stream().anyMatch(a -> a.idLicitacion() != null && fixture.licitacionId() == a.idLicitacion()));
@@ -413,9 +413,9 @@ class Modulo3CorePostgresIntegrationTest {
             alertService.sincronizar();
             assertEquals(1, alertCount("LICITACION_CIERRE", fixture.licitacionId(), null, null));
             assertEquals(1, alertCount("CONTRATO_VENCIMIENTO", null, fixture.contratoId(), null));
-            assertEquals(1, alertCount("CONTRATO_RENOVACION", null, fixture.contratoId(), null));
+            assertEquals(0, alertCount("CONTRATO_RENOVACION", null, fixture.contratoId(), null));
             assertEquals(1, alertCount("GARANTIA_VENCIMIENTO", null, null, fixture.garantiaId()));
-            assertEquals(4, activeAlertCount(fixture));
+            assertEquals(3, activeAlertCount(fixture));
         } finally {
             alertRepository.actualizarConfiguracion(0, actorId);
         }
@@ -441,7 +441,7 @@ class Modulo3CorePostgresIntegrationTest {
             jdbc.update("UPDATE boleta_garantia SET estado_garantia='Devuelta'::public.garantia_estado WHERE id_garantia=?", fixture.garantiaId());
             alertService.sincronizar();
 
-            assertEquals(4, resolvedAlertCount(fixture));
+            assertEquals(3, resolvedAlertCount(fixture));
             assertEquals("Revisada por el equipo", alertNote(tenderAlert));
             long contractAlert = alertId("CONTRATO_VENCIMIENTO", null, fixture.contratoId(), null);
             assertEquals("Condición de alerta ya no vigente.", alertNote(contractAlert));
@@ -483,13 +483,13 @@ class Modulo3CorePostgresIntegrationTest {
         alertService.sincronizar();
 
         List<AlertFilterCase> filters = List.of(
-                alertFilter(null, null, null, 4),
+                alertFilter(null, null, null, 3),
                 alertFilter(null, "LICITACION_CIERRE", null, 1),
-                alertFilter("CONTRATO", null, null, 2),
-                alertFilter(null, null, "ACTIVA", 4),
+                alertFilter("CONTRATO", null, null, 1),
+                alertFilter(null, null, "ACTIVA", 3),
                 alertFilter("LICITACION", "LICITACION_CIERRE", "ACTIVA", 1),
-                alertFilter("CONTRATO", "CONTRATO_RENOVACION", null, 1),
-                alertFilter("CONTRATO", null, "ACTIVA", 2),
+                alertFilter("CONTRATO", "CONTRATO_RENOVACION", null, 0),
+                alertFilter("CONTRATO", null, "ACTIVA", 1),
                 alertFilter(null, "GARANTIA_VENCIMIENTO", "ACTIVA", 1),
                 alertFilter("LICITACION", "CONTRATO_RENOVACION", "ACTIVA", 0));
 
@@ -501,7 +501,7 @@ class Modulo3CorePostgresIntegrationTest {
 
         var page0 = alertService.listar("CONTRATO", null, "ACTIVA", 0, 1);
         var page1 = alertService.listar("CONTRATO", null, "ACTIVA", 1, 1);
-        long totalContracts = filters.get(6).baseline() + 2;
+        long totalContracts = filters.get(6).baseline() + 1;
         var pageAfterLast = alertService.listar("CONTRATO", null, "ACTIVA", (int) totalContracts, 1);
         assertEquals(totalContracts, page0.totalElementos());
         assertEquals(totalContracts, page1.totalElementos());
@@ -562,18 +562,18 @@ class Modulo3CorePostgresIntegrationTest {
     @Test
     void flywayHasMigratedTheExpectedSchemaVersion() {
         assertEquals("18.6", jdbc.queryForObject("SHOW server_version", String.class).substring(0, 4));
-        assertEquals(60, jdbc.queryForObject("""
+        assertEquals(61, jdbc.queryForObject("""
                 SELECT COUNT(*) FROM flyway_schema_history
                 WHERE success=TRUE AND version IS NOT NULL
                 """, Integer.class));
-        assertEquals("60", jdbc.queryForObject("""
+        assertEquals("61", jdbc.queryForObject("""
                 SELECT MAX(version::integer)::text FROM flyway_schema_history
                 WHERE success=TRUE AND version IS NOT NULL
                 """, String.class));
     }
 
     private LicitacionRequest licitacion(String number, String name, LocalDate closeDate) {
-        return new LicitacionRequest(number, name, stateId, null, today, closeDate, null, null, null,
+        return new LicitacionRequest(number, name, stateId, null, today, closeDate==null?today.plusDays(120):closeDate, null, null, null,
                 new BigDecimal("2000000.00"), null);
     }
 

@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { firstValueFrom, Observable, of } from 'rxjs';
-import { activoConsultaGuard, induccionGuard, personalDtiGuard, supportDtiGuard, supportReadGuard } from './auth.guards';
+import { activoConsultaGuard, induccionGuard, jefeDtiGuard, personalDtiGuard, supportDtiGuard, supportReadGuard } from './auth.guards';
 import { AuthService } from './auth.service';
 
 describe('asset access guards', () => {
@@ -37,6 +37,17 @@ describe('asset access guards', () => {
     const result = TestBed.runInInjectionContext(() => personalDtiGuard({} as never, { url: '/solicitudes' } as never));
     expect(await firstValueFrom(result as Observable<unknown>)).toEqual({ redirect: true });
     expect(router.createUrlTree).toHaveBeenCalledWith(['/funcionarios']);
+  });
+
+  it('reserva el módulo 3 exclusivamente a JefeDTI', async () => {
+    rol = 'JefeDTI'; auth.cargarUsuario.mockReturnValue(of({ rol }));
+    const allowed = TestBed.runInInjectionContext(() => jefeDtiGuard({} as never, { url: '/contratos-licitaciones' } as never));
+    expect(await firstValueFrom(allowed as Observable<unknown>)).toBe(true);
+    for (const profile of ['PersonalDTI', 'Practicante'] as const) {
+      rol = profile; auth.cargarUsuario.mockReturnValue(of({ rol }));
+      const denied = TestBed.runInInjectionContext(() => jefeDtiGuard({} as never, { url: '/contratos-licitaciones' } as never));
+      expect(await firstValueFrom(denied as Observable<unknown>)).toEqual({ redirect: true });
+    }
   });
 
   it('permite que PersonalDTI y JefeDTI accedan a Mesa de Soporte', async () => {

@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/alertas")
-@PreAuthorize("hasRole('PersonalDTI')")
+@PreAuthorize("hasRole('JefeDTI')")
 @Validated
 public class Modulo3AlertController {
     private final Modulo3AlertService service;
@@ -21,6 +21,7 @@ public class Modulo3AlertController {
             @RequestParam(defaultValue="20") @Min(1) @Max(100) int size){service.sincronizar();return service.listar(categoria,tipo,estado,page,size);}
     @GetMapping("/configuracion") public ConfiguracionAlertas configuracion(){return service.configuracion();}
     @PutMapping("/configuracion") public ConfiguracionAlertas actualizar(@RequestBody ConfiguracionAlertasRequest body){return service.actualizarConfiguracion(body);}
+    @GetMapping("/resumen") public ResumenAlertas resumen(){service.sincronizar();return service.resumen();}
     @PostMapping("/{id}/revisada") @ResponseStatus(HttpStatus.NO_CONTENT) public void revisar(@PathVariable long id){service.revisar(id);}
     @PostMapping("/{id}/resolver") @ResponseStatus(HttpStatus.NO_CONTENT) public void resolver(@PathVariable long id,@RequestBody(required=false) ResolverAlertaRequest body){service.resolver(id,body==null?null:body.nota());}
 }

@@ -16,7 +16,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 @RequestMapping("/api/expedientes/restablecimiento-pruebas")
-@PreAuthorize("hasRole('PersonalDTI')")
+@PreAuthorize("hasRole('JefeDTI')")
 public class ExpedienteTestDataResetController {
     private final ExpedienteTestDataResetService service;
 
@@ -40,8 +40,8 @@ public class ExpedienteTestDataResetController {
     private static FuncionarioPrincipal principal(Authentication authentication) {
         if(authentication==null||!(authentication.getPrincipal() instanceof FuncionarioPrincipal principal))
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED,"Inicia sesión para administrar expedientes.");
-        if(!"PersonalDTI".equals(principal.rol()) && !"JefeDTI".equals(principal.rol()))
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN,"Esta operación requiere rol PersonalDTI o JefeDTI.");
+        if(!"JefeDTI".equals(principal.rol()))
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN,"Esta operación requiere rol JefeDTI.");
         return principal;
     }
 

@@ -63,6 +63,16 @@ class GroqAnalysisResponseValidatorTest {
         assertEquals("IDENTIFICADO",clean.path("estado").asText());assertEquals(1,clean.path("alternativas").get(0).path("evidencias").size());
     }
 
+    @Test void incrementalTenderStateAcceptsOnlyCatalogValuesAndCanonicalizesThem(){
+        var input=mapper.createObjectNode();var fields=input.putObject("licitacion").putObject("campos");var field=fields.putObject("estadoLicitacion");field.put("estado","IDENTIFICADO");var alternative=field.putArray("alternativas").addObject();alternative.put("valor","en evaluacion");
+        alternative.set("evidencias",mapper.readTree("[{\"tipo\":\"INFERIDA\",\"driveFileId\":\"file-1\",\"nombreDocumento\":\"Bases.pdf\",\"pagina\":1,\"ubicacion\":\"Acta oficial\",\"fragmento\":\"Nombre contractual exacto\"}]"));input.putArray("contratos");
+        JsonNode output=validator.validateIncremental(input,java.util.Map.of("file-1",document()),java.util.Map.of("file-1","Nombre contractual exacto"));
+        assertEquals("En evaluación",output.path("licitacion").path("campos").path("estadoLicitacion").path("alternativas").get(0).path("valor").asText());
+        alternative.put("valor","Proceso cerrado por plazo vencido");
+        var error=assertThrows(GroqAnalysisResponseValidator.ResponseValidationException.class,()->validator.validateIncremental(input,java.util.Map.of("file-1",document()),java.util.Map.of("file-1","Nombre contractual exacto")));
+        assertEquals("licitacion.campos.estadoLicitacion.alternativas[0].valor",error.path());
+    }
+
     @Test void exactDuplicateCitationsFromChunkOverlapAreRemovedButIndependentLocationsRemain(){
         String exact=evidence("file-1","Bases.pdf",1,"Nombre contractual exacto");
         String otherLocation=exact.replace("\"ubicacion\":null","\"ubicacion\":\"Sección 2\"");
