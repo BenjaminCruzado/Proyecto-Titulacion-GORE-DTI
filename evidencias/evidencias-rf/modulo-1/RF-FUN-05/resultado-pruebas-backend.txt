@@ -1,0 +1,817 @@
+[INFO] Scanning for projects...
+[INFO] Loaded 24941 auto-discovered prefixes for remote repository central (prefixes-central.txt)
+[INFO]
+[INFO] -------------------< cl.gorearaucania:gore-dti-api >--------------------
+[INFO] Building gore-dti-api 0.0.1-SNAPSHOT
+[INFO]   from pom.xml
+[INFO] --------------------------------[ jar ]---------------------------------
+[INFO] Loaded 64 auto-discovered prefixes for remote repository apache.snapshots (prefixes-apache.snapshots.txt)
+[INFO] Loaded 24941 auto-discovered prefixes for remote repository maven-central (prefixes-maven-central.txt)
+[WARNING] Could not transfer metadata /.meta/prefixes.txt from/to flyway-community-db-support (https://maven.pkg.github.com/flyway/flyway-community-db-support): HTTP Status: 401
+[INFO]
+[INFO] --- resources:3.3.1:resources (default-resources) @ gore-dti-api ---
+[INFO] Copying 2 resources from src\main\resources to target\classes
+[INFO] Copying 62 resources from src\main\resources to target\classes
+[INFO]
+[INFO] --- compiler:3.14.1:compile (default-compile) @ gore-dti-api ---
+[INFO] Recompiling the module because of changed source code.
+[INFO] Compiling 263 source files with javac [debug parameters release 21] to target\classes
+[INFO] /C:/Users/jared/OneDrive/Documents/Proyecto-Titulacion-GORE-DTI/backend/src/main/java/cl/gorearaucania/dti/modules/contrato/service/ExpedienteAnalysisService.java: Some input files use or override a deprecated API.
+[INFO] /C:/Users/jared/OneDrive/Documents/Proyecto-Titulacion-GORE-DTI/backend/src/main/java/cl/gorearaucania/dti/modules/contrato/service/ExpedienteAnalysisService.java: Recompile with -Xlint:deprecation for details.
+[INFO] /C:/Users/jared/OneDrive/Documents/Proyecto-Titulacion-GORE-DTI/backend/src/main/java/cl/gorearaucania/dti/common/persistence/JpaQueryExecutor.java: Some input files use unchecked or unsafe operations.
+[INFO] /C:/Users/jared/OneDrive/Documents/Proyecto-Titulacion-GORE-DTI/backend/src/main/java/cl/gorearaucania/dti/common/persistence/JpaQueryExecutor.java: Recompile with -Xlint:unchecked for details.
+[INFO]
+[INFO] --- resources:3.3.1:testResources (default-testResources) @ gore-dti-api ---
+[INFO] skip non existing resourceDirectory C:\Users\jared\OneDrive\Documents\Proyecto-Titulacion-GORE-DTI\backend\src\test\resources
+[INFO]
+[INFO] --- compiler:3.14.1:testCompile (default-testCompile) @ gore-dti-api ---
+[INFO] Recompiling the module because of changed dependency.
+[INFO] Compiling 111 source files with javac [debug parameters release 21] to target\test-classes
+[INFO] /C:/Users/jared/OneDrive/Documents/Proyecto-Titulacion-GORE-DTI/backend/src/test/java/cl/gorearaucania/dti/modules/activo/service/AsignacionServiceTest.java: Some input files use or override a deprecated API.
+[INFO] /C:/Users/jared/OneDrive/Documents/Proyecto-Titulacion-GORE-DTI/backend/src/test/java/cl/gorearaucania/dti/modules/activo/service/AsignacionServiceTest.java: Recompile with -Xlint:deprecation for details.
+[INFO] /C:/Users/jared/OneDrive/Documents/Proyecto-Titulacion-GORE-DTI/backend/src/test/java/cl/gorearaucania/dti/modules/acceso/repository/AccesoRepositoryTest.java: Some input files use unchecked or unsafe operations.
+[INFO] /C:/Users/jared/OneDrive/Documents/Proyecto-Titulacion-GORE-DTI/backend/src/test/java/cl/gorearaucania/dti/modules/acceso/repository/AccesoRepositoryTest.java: Recompile with -Xlint:unchecked for details.
+[INFO]
+[INFO] --- surefire:3.5.6:test (default-test) @ gore-dti-api ---
+[INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
+[INFO]
+[INFO] -------------------------------------------------------
+[INFO]  T E S T S
+[INFO] -------------------------------------------------------
+[INFO] Running cl.gorearaucania.dti.modules.solicitud.controller.ConsultaSolicitudFichaControllerTest
+Mockito is currently self-attaching to enable the inline-mock-maker. This will no longer work in future releases of the JDK. Please add Mockito as an agent to your build as described in Mockito's documentation: https://javadoc.io/doc/org.mockito/mockito-core/latest/org.mockito/org/mockito/Mockito.html#0.3
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+WARNING: A Java agent has been loaded dynamically (C:\Users\jared\.m2\repository\net\bytebuddy\byte-buddy-agent\1.17.8\byte-buddy-agent-1.17.8.jar)
+WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
+WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
+WARNING: Dynamic loading of agents will be disallowed by default in a future release
+02:14:48.228 [main] INFO org.hibernate.validator.internal.util.Version -- HV000001: Hibernate Validator 9.0.2.Final
+02:14:48.594 [main] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+02:14:48.595 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+02:14:48.599 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 3 ms
+02:14:48.856 [main] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+02:14:48.856 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+02:14:48.856 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.274 s -- in cl.gorearaucania.dti.modules.solicitud.controller.ConsultaSolicitudFichaControllerTest
+[INFO] Running cl.gorearaucania.dti.modules.solicitud.controller.SolicitudFichaControllerTest
+02:14:48.905 [main] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+02:14:48.905 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+02:14:48.905 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+02:14:49.048 [main] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+02:14:49.048 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+02:14:49.048 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+02:14:49.071 [main] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+02:14:49.071 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+02:14:49.071 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+02:14:49.088 [main] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+02:14:49.088 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+02:14:49.089 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 1 ms
+02:14:49.155 [main] WARN org.springframework.web.servlet.mvc.support.DefaultHandlerExceptionResolver -- Resolved [org.springframework.web.bind.MethodArgumentNotValidException: Validation failed for argument [0] in public org.springframework.http.ResponseEntity<cl.gorearaucania.dti.modules.solicitud.dto.RecepcionSolicitudFichaResponse> cl.gorearaucania.dti.modules.solicitud.controller.SolicitudFichaController.recibir(cl.gorearaucania.dti.modules.solicitud.dto.RecepcionSolicitudFichaRequest): [Field error in object 'recepcionSolicitudFichaRequest' on field 'tipoSolicitud': rejected value [Otro]; codes [Pattern.recepcionSolicitudFichaRequest.tipoSolicitud,Pattern.tipoSolicitud,Pattern.java.lang.String,Pattern]; arguments [org.springframework.context.support.DefaultMessageSourceResolvable: codes [recepcionSolicitudFichaRequest.tipoSolicitud,tipoSolicitud]; arguments []; default message [tipoSolicitud],[Ljakarta.validation.constraints.Pattern$Flag;@2a631049,(?iu)(Habilitaci[oó]n|Modificaci[oó]n|Deshabilitaci[oó]n)]; default message [must match "(?iu)(Habilitaci[oó]n|Modificaci[oó]n|Deshabilitaci[oó]n)"]] ]
+02:14:49.159 [main] WARN org.springframework.web.servlet.mvc.support.DefaultHandlerExceptionResolver -- Resolved [org.springframework.web.bind.MethodArgumentNotValidException: Validation failed for argument [0] in public org.springframework.http.ResponseEntity<cl.gorearaucania.dti.modules.solicitud.dto.RecepcionSolicitudFichaResponse> cl.gorearaucania.dti.modules.solicitud.controller.SolicitudFichaController.recibir(cl.gorearaucania.dti.modules.solicitud.dto.RecepcionSolicitudFichaRequest): [Field error in object 'recepcionSolicitudFichaRequest' on field 'tipoSolicitud': rejected value [Habilitaciones]; codes [Pattern.recepcionSolicitudFichaRequest.tipoSolicitud,Pattern.tipoSolicitud,Pattern.java.lang.String,Pattern]; arguments [org.springframework.context.support.DefaultMessageSourceResolvable: codes [recepcionSolicitudFichaRequest.tipoSolicitud,tipoSolicitud]; arguments []; default message [tipoSolicitud],[Ljakarta.validation.constraints.Pattern$Flag;@2a631049,(?iu)(Habilitaci[oó]n|Modificaci[oó]n|Deshabilitaci[oó]n)]; default message [must match "(?iu)(Habilitaci[oó]n|Modificaci[oó]n|Deshabilitaci[oó]n)"]] ]
+02:14:49.160 [main] WARN org.springframework.web.servlet.mvc.support.DefaultHandlerExceptionResolver -- Resolved [org.springframework.web.bind.MethodArgumentNotValidException: Validation failed for argument [0] in public org.springframework.http.ResponseEntity<cl.gorearaucania.dti.modules.solicitud.dto.RecepcionSolicitudFichaResponse> cl.gorearaucania.dti.modules.solicitud.controller.SolicitudFichaController.recibir(cl.gorearaucania.dti.modules.solicitud.dto.RecepcionSolicitudFichaRequest): [Field error in object 'recepcionSolicitudFichaRequest' on field 'tipoSolicitud': rejected value [Solicitud de modificación]; codes [Pattern.recepcionSolicitudFichaRequest.tipoSolicitud,Pattern.tipoSolicitud,Pattern.java.lang.String,Pattern]; arguments [org.springframework.context.support.DefaultMessageSourceResolvable: codes [recepcionSolicitudFichaRequest.tipoSolicitud,tipoSolicitud]; arguments []; default message [tipoSolicitud],[Ljakarta.validation.constraints.Pattern$Flag;@2a631049,(?iu)(Habilitaci[oó]n|Modificaci[oó]n|Deshabilitaci[oó]n)]; default message [must match "(?iu)(Habilitaci[oó]n|Modificaci[oó]n|Deshabilitaci[oó]n)"]] ]
+02:14:49.161 [main] WARN org.springframework.web.servlet.mvc.support.DefaultHandlerExceptionResolver -- Resolved [org.springframework.web.bind.MethodArgumentNotValidException: Validation failed for argument [0] in public org.springframework.http.ResponseEntity<cl.gorearaucania.dti.modules.solicitud.dto.RecepcionSolicitudFichaResponse> cl.gorearaucania.dti.modules.solicitud.controller.SolicitudFichaController.recibir(cl.gorearaucania.dti.modules.solicitud.dto.RecepcionSolicitudFichaRequest): [Field error in object 'recepcionSolicitudFichaRequest' on field 'tipoSolicitud': rejected value [HABILITACIÓN 1]; codes [Pattern.recepcionSolicitudFichaRequest.tipoSolicitud,Pattern.tipoSolicitud,Pattern.java.lang.String,Pattern]; arguments [org.springframework.context.support.DefaultMessageSourceResolvable: codes [recepcionSolicitudFichaRequest.tipoSolicitud,tipoSolicitud]; arguments []; default message [tipoSolicitud],[Ljakarta.validation.constraints.Pattern$Flag;@2a631049,(?iu)(Habilitaci[oó]n|Modificaci[oó]n|Deshabilitaci[oó]n)]; default message [must match "(?iu)(Habilitaci[oó]n|Modificaci[oó]n|Deshabilitaci[oó]n)"]] ]
+02:14:49.170 [main] INFO org.springframework.mock.web.MockServletContext -- Initializing Spring TestDispatcherServlet ''
+02:14:49.170 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Initializing Servlet ''
+02:14:49.170 [main] INFO org.springframework.test.web.servlet.TestDispatcherServlet -- Completed initialization in 0 ms
+02:14:49.176 [main] WARN org.springframework.web.servlet.mvc.support.DefaultHandlerExceptionResolver -- Resolved [org.springframework.web.bind.MethodArgumentNotValidException: Validation failed for argument [0] in public org.springframework.http.ResponseEntity<cl.gorearaucania.dti.modules.solicitud.dto.RecepcionSolicitudFichaResponse> cl.gorearaucania.dti.modules.solicitud.controller.SolicitudFichaController.recibir(cl.gorearaucania.dti.modules.solicitud.dto.RecepcionSolicitudFichaRequest): [Field error in object 'recepcionSolicitudFichaRequest' on field 'tipoSolicitud': rejected value [Otro]; codes [Pattern.recepcionSolicitudFichaRequest.tipoSolicitud,Pattern.tipoSolicitud,Pattern.java.lang.String,Pattern]; arguments [org.springframework.context.support.DefaultMessageSourceResolvable: codes [recepcionSolicitudFichaRequest.tipoSolicitud,tipoSolicitud]; arguments []; default message [tipoSolicitud],[Ljakarta.validation.constraints.Pattern$Flag;@2a631049,(?iu)(Habilitaci[oó]n|Modificaci[oó]n|Deshabilitaci[oó]n)]; default message [must match "(?iu)(Habilitaci[oó]n|Modificaci[oó]n|Deshabilitaci[oó]n)"]] ]
+02:14:49.180 [main] WARN org.springframework.web.servlet.mvc.support.DefaultHandlerExceptionResolver -- Resolved [org.springframework.web.bind.MethodArgumentNotValidException: Validation failed for argument [0] in public org.springframework.http.ResponseEntity<cl.gorearaucania.dti.modules.solicitud.dto.RecepcionSolicitudFichaResponse> cl.gorearaucania.dti.modules.solicitud.controller.SolicitudFichaController.recibir(cl.gorearaucania.dti.modules.solicitud.dto.RecepcionSolicitudFichaRequest) with 3 errors: [Field error in object 'recepcionSolicitudFichaRequest' on field 'tipoSolicitud': rejected value [null]; codes [NotBlank.recepcionSolicitudFichaRequest.tipoSolicitud,NotBlank.tipoSolicitud,NotBlank.java.lang.String,NotBlank]; arguments [org.springframework.context.support.DefaultMessageSourceResolvable: codes [recepcionSolicitudFichaRequest.tipoSolicitud,tipoSolicitud]; arguments []; default message [tipoSolicitud]]; default message [must not be blank]] [Field error in object 'recepcionSolicitudFichaRequest' on field 'payload': rejected value [null]; codes [NotNull.recepcionSolicitudFichaRequest.payload,NotNull.payload,NotNull.tools.jackson.databind.JsonNode,NotNull]; arguments [org.springframework.context.support.DefaultMessageSourceResolvable: codes [recepcionSolicitudFichaRequest.payload,payload]; arguments []; default message [payload]]; default message [must not be null]] [Field error in object 'recepcionSolicitudFichaRequest' on field 'codigoSolicitud': rejected value [null]; codes [NotBlank.recepcionSolicitudFichaRequest.codigoSolicitud,NotBlank.codigoSolicitud,NotBlank.java.lang.String,NotBlank]; arguments [org.springframework.context.support.DefaultMessageSourceResolvable: codes [recepcionSolicitudFichaRequest.codigoSolicitud,codigoSolicitud]; arguments []; default message [codigoSolicitud]]; default message [must not be blank]] ]
+[INFO] Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.287 s -- in cl.gorearaucania.dti.modules.solicitud.controller.SolicitudFichaControllerTest
+[INFO] Running cl.gorearaucania.dti.modules.solicitud.repository.SolicitudAprobacionRepositoryTest
+[INFO] Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.077 s -- in cl.gorearaucania.dti.modules.solicitud.repository.SolicitudAprobacionRepositoryTest
+[INFO] Running cl.gorearaucania.dti.modules.solicitud.repository.SolicitudFichaRepositoryTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.031 s -- in cl.gorearaucania.dti.modules.solicitud.repository.SolicitudFichaRepositoryTest
+[INFO] Running cl.gorearaucania.dti.modules.solicitud.service.SolicitudAprobacionServiceTest
+[INFO] Tests run: 49, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.372 s -- in cl.gorearaucania.dti.modules.solicitud.service.SolicitudAprobacionServiceTest
+02:14:49.687 [main] INFO org.testcontainers.DockerClientFactory -- Testcontainers version: 2.0.5
+02:14:50.007 [main] INFO org.testcontainers.dockerclient.DockerClientProviderStrategy -- Loaded org.testcontainers.dockerclient.NpipeSocketClientProviderStrategy from ~/.testcontainers.properties, will try it first
+02:14:50.520 [main] INFO org.testcontainers.dockerclient.DockerClientProviderStrategy -- Found Docker environment with local Npipe socket (npipe:////./pipe/docker_engine)
+02:14:50.521 [main] INFO org.testcontainers.DockerClientFactory -- Docker host IP address is localhost
+02:14:50.539 [main] INFO org.testcontainers.DockerClientFactory -- Connected to docker:
+  Server Version: 29.9.2
+  API Version: 1.56
+  Operating System: Docker Desktop
+  Total Memory: 7591 MB
+  Labels:
+    com.docker.desktop.address=npipe://\\.\pipe\docker_cli
+02:14:50.553 [main] INFO org.testcontainers.images.PullPolicy -- Image pull policy will be performed by: DefaultPullPolicy()
+02:14:50.556 [main] INFO org.testcontainers.utility.ImageNameSubstitutor -- Image name substitution will be performed by: DefaultImageNameSubstitutor (composite of 'ConfigurationFileImageNameSubstitutor' and 'PrefixingImageNameSubstitutor')
+02:14:50.657 [main] INFO tc.testcontainers/ryuk:0.14.0 -- Creating container for image: testcontainers/ryuk:0.14.0
+02:14:50.813 [main] INFO org.testcontainers.utility.RegistryAuthLocator -- Credential helper/store (docker-credential-desktop) does not have credentials for https://index.docker.io/v1/
+02:14:50.986 [main] INFO tc.testcontainers/ryuk:0.14.0 -- Container testcontainers/ryuk:0.14.0 is starting: 2f94deec542829001823aeaa46d4d75b0cd24b076ffc9fa170b0b5469d4ad184
+02:14:51.502 [main] INFO tc.testcontainers/ryuk:0.14.0 -- Container testcontainers/ryuk:0.14.0 started in PT0.8446917S
+02:14:51.509 [main] INFO org.testcontainers.utility.RyukResourceReaper -- Ryuk started - will monitor and terminate Testcontainers containers on JVM exit
+02:14:51.509 [main] INFO org.testcontainers.DockerClientFactory -- Checking the system...
+02:14:51.510 [main] INFO org.testcontainers.DockerClientFactory -- ✔︎ Docker server version should be at least 1.6.0
+[INFO] Running cl.gorearaucania.dti.modules.solicitud.service.SolicitudDeshabilitacionPostgresIntegrationTest
+02:14:51.516 [main] INFO tc.postgres:18.6-alpine -- Creating container for image: postgres:18.6-alpine
+02:14:51.609 [main] INFO tc.postgres:18.6-alpine -- Container postgres:18.6-alpine is starting: 6b703040a2a8786e1695da1d59b556866184e9a180be2566aa7a09d32060fc64
+02:14:54.248 [main] INFO tc.postgres:18.6-alpine -- Container postgres:18.6-alpine started in PT2.7320844S
+02:14:54.249 [main] INFO tc.postgres:18.6-alpine -- Container is started (JDBC URL: jdbc:postgresql://localhost:60355/test?loggerLevel=OFF)
+02:14:54.762 [main] INFO org.flywaydb.core.FlywayExecutor -- Database: jdbc:postgresql://localhost:60355/test?loggerLevel=OFF (PostgreSQL 18.6)
+02:14:54.844 [main] INFO org.flywaydb.core.internal.schemahistory.JdbcTableSchemaHistory -- Schema history table "public"."flyway_schema_history" does not exist yet
+02:14:54.850 [main] INFO org.flywaydb.core.internal.command.DbValidate -- Successfully validated 61 migrations (execution time 00:00.049s)
+02:14:54.873 [main] INFO org.flywaydb.core.internal.schemahistory.JdbcTableSchemaHistory -- Creating Schema History table "public"."flyway_schema_history" ...
+02:14:54.964 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Current version of schema "public": << Empty Schema >>
+02:14:54.991 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "public" to version "1 - create gore dti schema"
+02:14:55.252 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "public" to version "2 - enforce required histories"
+02:14:55.302 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "public" to version "3 - modify asset and system catalog"
+02:14:55.321 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "public" to version "4 - update unidad tipo nivel enum"
+02:14:55.340 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "public" to version "5 - add unique funcionario sistema access"
+02:14:55.361 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "public" to version "6 - add janis access fields and mail groups"
+02:14:55.391 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "public" to version "7 - add solicitud preparacion json"
+02:14:55.408 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "public" to version "8 - add specific processor model"
+02:14:55.421 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "public" to version "9 - add stock exit asset movement"
+02:14:55.434 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "public" to version "10 - add asset modification movement"
+02:14:55.448 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "public" to version "11 - unique asset serial per brand"
+02:14:55.466 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "public" to version "12 - link asset history to assignment"
+02:14:55.484 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "public" to version "13 - create google drive credencial"
+02:14:55.504 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "public" to version "14 - modulo3 registros y alertas"
+02:14:55.550 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "public" to version "15 - rf con 01 expedientes analisis"
+02:14:55.593 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "public" to version "16 - link expedientes to confirmed contracts"
+02:14:55.615 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "public" to version "17 - rf con 01 analysis progress"
+02:14:55.632 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "public" to version "18 - rf con 01 analysis partial status"
+02:14:55.648 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "public" to version "19 - rf con 01 confirmed record changes"
+02:14:55.670 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "public" to version "20 - rf con 01 process consolidation"
+02:14:55.709 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "public" to version "21 - rf con 01 document tracking and review history"
+02:14:55.737 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "public" to version "22 - rf con 01 extraction integrity"
+02:14:55.768 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "public" to version "23 - rf con 01 drive snapshot integrity"
+02:14:55.803 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "public" to version "24 - rf con 01 folder analysis context"
+02:14:55.829 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "public" to version "25 - rf con 01 folder lock and registry snapshots"
+02:14:55.838 [main] INFO org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- DB: constraint "ck_contrato_tipo_relacion_origen" of relation "contrato" does not exist, skipping
+02:14:55.878 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "public" to version "26 - rf con 01 analysis error history"
+02:14:55.905 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "public" to version "27 - rf con 01 sequential document selection"
+02:14:55.930 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "public" to version "28 - rf con 01 catalog exclusion reasons"
+02:14:55.943 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "public" to version "29 - rf con 01 catalog manifest"
+02:14:55.966 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "public" to version "30 - rf con 01 selection batches"
+02:14:55.993 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "public" to version "31 - rf con 01 groq quota coordination"
+02:14:56.019 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "public" to version "32 - add solicitud recibida state"
+02:14:56.030 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "public" to version "33 - rename solicitud estado procesado to procesada"
+02:14:56.044 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "public" to version "34 - make funcionario fecha ingreso optional"
+02:14:56.057 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "public" to version "35 - create funcionario verification codes"
+02:14:56.076 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "public" to version "36 - create disablement operational checklist"
+02:14:56.111 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "public" to version "37 - add cancelled correction state"
+02:14:56.123 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "public" to version "38 - make baja resolution fields optional"
+02:14:56.138 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "public" to version "39 - centralize asset category by equipment type"
+02:14:56.157 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "public" to version "40 - make type category a default"
+02:14:56.173 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "public" to version "41 - restore default equipment categories"
+02:14:56.187 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "public" to version "42 - remove repair history events"
+02:14:56.218 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "public" to version "43 - add license soft deactivation"
+02:14:56.232 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "public" to version "44 - add license reactivation event"
+02:14:56.243 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "public" to version "45 - create support gmail oauth credential"
+02:14:56.261 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "public" to version "46 - support ticket email ingestion"
+02:14:56.308 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "public" to version "47 - persist original support email sent at"
+02:14:56.320 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "public" to version "48 - support ticket management"
+02:14:56.354 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "public" to version "49 - support communication mode history notifications"
+02:14:56.387 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "public" to version "50 - support ticket communication channels"
+02:14:56.436 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "public" to version "51 - support historical notification chronology"
+02:14:56.458 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "public" to version "52 - support ticket multicriteria search"
+02:14:56.480 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "public" to version "53 - support gmail label sync"
+02:14:56.519 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "public" to version "54 - support manual review ticket creation and discard"
+02:14:56.534 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "public" to version "55 - support ticket assignment resolution attribution"
+02:14:56.566 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "public" to version "56 - support explicit email discard decisions"
+02:14:56.583 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "public" to version "57 - reconcile existing support gmail thread labels"
+02:14:56.585 [main] INFO org.flywaydb.core.internal.sqlscript.DefaultSqlScriptExecutor -- +-----------------------+
+| pg_advisory_xact_lock |
++-----------------------+
+|                       |
++-----------------------+
+
+02:14:56.597 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "public" to version "58 - support sla alerts and audit"
+02:14:56.623 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "public" to version "59 - ficha induccion many to many categories"
+02:14:56.650 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "public" to version "60 - add contract registration timestamp"
+02:14:56.666 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Migrating schema "public" to version "61 - modulo3 habilitation and global alert thresholds"
+02:14:56.696 [main] INFO org.flywaydb.core.internal.command.DbMigrate -- Successfully applied 61 migrations to schema "public", now at version v61 (execution time 00:01.083s)
+02:14:57.002 [main] INFO org.hibernate.orm.jpa -- HHH008540: Processing PersistenceUnitInfo [name: default]
+02:14:57.103 [main] INFO org.hibernate.orm.core -- HHH000001: Hibernate ORM core version 7.2.25.Final
+02:14:57.492 [main] INFO org.springframework.orm.jpa.persistenceunit.SpringPersistenceUnitInfo -- No LoadTimeWeaver setup: ignoring JPA class transformer
+02:14:57.611 [main] INFO org.hibernate.orm.connections.pooling -- HHH10001005: Database info:
+	Database JDBC URL [jdbc:postgresql://localhost:60355/test?loggerLevel=OFF]
+	Database driver: PostgreSQL JDBC Driver
+	Database dialect: PostgreSQLDialect
+	Database version: 18.6
+	Default catalog/schema: test/public
+	Autocommit mode: undefined/unknown
+	Isolation level: READ_COMMITTED [default READ_COMMITTED]
+	JDBC fetch size: none
+	Pool: DataSourceConnectionProvider
+	Minimum pool size: undefined/unknown
+	Maximum pool size: undefined/unknown
+02:14:58.795 [main] INFO org.hibernate.orm.core -- HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
+02:14:58.803 [main] INFO org.springframework.orm.jpa.LocalContainerEntityManagerFactoryBean -- Initialized JPA EntityManagerFactory for persistence unit 'default'
+dic 18, 2026 2:15:05 A. M. org.junit.jupiter.engine.descriptor.AbstractExtensionContext lambda$createCloseAction$1
+ADVERTENCIA: Type implements CloseableResource but not AutoCloseable: org.testcontainers.junit.jupiter.TestcontainersExtension$StoreAdapter
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 14.40 s -- in cl.gorearaucania.dti.modules.solicitud.service.SolicitudDeshabilitacionPostgresIntegrationTest
+[INFO] Running cl.gorearaucania.dti.modules.solicitud.service.SolicitudDeshabilitacionServiceTest
+[INFO] Tests run: 18, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.354 s -- in cl.gorearaucania.dti.modules.solicitud.service.SolicitudDeshabilitacionServiceTest
+[INFO] Running cl.gorearaucania.dti.modules.solicitud.service.SolicitudFichaServiceTest
+[INFO] Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.019 s -- in cl.gorearaucania.dti.modules.solicitud.service.SolicitudFichaServiceTest
+[INFO] Running cl.gorearaucania.dti.modules.solicitud.service.SolicitudPreparacionServiceTest
+[INFO] Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.018 s -- in cl.gorearaucania.dti.modules.solicitud.service.SolicitudPreparacionServiceTest
+[INFO] Running cl.gorearaucania.dti.modules.solicitud.SolicitudAprobacionPostgresIntegrationTest
+02:15:06.310 [main] INFO tc.postgres:16-alpine -- Creating container for image: postgres:16-alpine
+02:15:06.399 [main] INFO tc.postgres:16-alpine -- Container postgres:16-alpine is starting: a671b6fbe0ded2cacce03b817b1784e296432f4536049d5a2338267b828b7c0e
+02:15:08.040 [main] INFO tc.postgres:16-alpine -- Container postgres:16-alpine started in PT1.7304351S
+02:15:08.040 [main] INFO tc.postgres:16-alpine -- Container is started (JDBC URL: jdbc:postgresql://localhost:53508/test?loggerLevel=OFF)
+02:15:08.189 [main] INFO org.springframework.boot.test.context.SpringBootTestContextBootstrapper -- Found @SpringBootConfiguration cl.gorearaucania.dti.GoreDtiApplication for test class cl.gorearaucania.dti.modules.solicitud.SolicitudAprobacionPostgresIntegrationTest
+02:15:08.204 [main] INFO org.springframework.boot.test.context.SpringBootTestContextBootstrapper -- Found @SpringBootConfiguration cl.gorearaucania.dti.GoreDtiApplication for test class cl.gorearaucania.dti.modules.solicitud.SolicitudAprobacionPostgresIntegrationTest
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v4.0.9)
+
+2026-12-18T02:15:08.599-03:00  INFO 70200 --- [gore-dti-api] [           main] licitudAprobacionPostgresIntegrationTest : Starting SolicitudAprobacionPostgresIntegrationTest using Java 21.0.13.0.2 with PID 70200 (started by jared in C:\Users\jared\OneDrive\Documents\Proyecto-Titulacion-GORE-DTI\backend)
+2026-12-18T02:15:08.600-03:00  INFO 70200 --- [gore-dti-api] [           main] licitudAprobacionPostgresIntegrationTest : No active profile set, falling back to 1 default profile: "default"
+2026-12-18T02:15:09.255-03:00  INFO 70200 --- [gore-dti-api] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+2026-12-18T02:15:09.469-03:00  INFO 70200 --- [gore-dti-api] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 201 ms. Found 23 JPA repository interfaces.
+2026-12-18T02:15:09.988-03:00  INFO 70200 --- [gore-dti-api] [           main] org.flywaydb.core.FlywayExecutor         : Database: jdbc:postgresql://localhost:53508/test?loggerLevel=OFF (PostgreSQL 16.16)
+2026-12-18T02:15:10.076-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.c.i.s.JdbcTableSchemaHistory         : Schema history table "public"."flyway_schema_history" does not exist yet
+2026-12-18T02:15:10.077-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbValidate     : Successfully validated 61 migrations (execution time 00:00.071s)
+2026-12-18T02:15:10.091-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.c.i.s.JdbcTableSchemaHistory         : Creating Schema History table "public"."flyway_schema_history" ...
+2026-12-18T02:15:10.130-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Current version of schema "public": << Empty Schema >>
+2026-12-18T02:15:10.149-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "1 - create gore dti schema"
+2026-12-18T02:15:10.388-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "2 - enforce required histories"
+2026-12-18T02:15:10.434-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "3 - modify asset and system catalog"
+2026-12-18T02:15:10.453-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "4 - update unidad tipo nivel enum"
+2026-12-18T02:15:10.470-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "5 - add unique funcionario sistema access"
+2026-12-18T02:15:10.484-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "6 - add janis access fields and mail groups"
+2026-12-18T02:15:10.513-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "7 - add solicitud preparacion json"
+2026-12-18T02:15:10.526-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "8 - add specific processor model"
+2026-12-18T02:15:10.538-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "9 - add stock exit asset movement"
+2026-12-18T02:15:10.552-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "10 - add asset modification movement"
+2026-12-18T02:15:10.564-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "11 - unique asset serial per brand"
+2026-12-18T02:15:10.581-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "12 - link asset history to assignment"
+2026-12-18T02:15:10.600-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "13 - create google drive credencial"
+2026-12-18T02:15:10.618-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "14 - modulo3 registros y alertas"
+2026-12-18T02:15:10.658-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "15 - rf con 01 expedientes analisis"
+2026-12-18T02:15:10.699-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "16 - link expedientes to confirmed contracts"
+2026-12-18T02:15:10.720-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "17 - rf con 01 analysis progress"
+2026-12-18T02:15:10.734-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "18 - rf con 01 analysis partial status"
+2026-12-18T02:15:10.748-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "19 - rf con 01 confirmed record changes"
+2026-12-18T02:15:10.767-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "20 - rf con 01 process consolidation"
+2026-12-18T02:15:10.803-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "21 - rf con 01 document tracking and review history"
+2026-12-18T02:15:10.832-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "22 - rf con 01 extraction integrity"
+2026-12-18T02:15:10.863-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "23 - rf con 01 drive snapshot integrity"
+2026-12-18T02:15:10.896-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "24 - rf con 01 folder analysis context"
+2026-12-18T02:15:10.925-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "25 - rf con 01 folder lock and registry snapshots"
+2026-12-18T02:15:10.932-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.c.i.s.DefaultSqlScriptExecutor       : DB: constraint "ck_contrato_tipo_relacion_origen" of relation "contrato" does not exist, skipping
+2026-12-18T02:15:10.976-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "26 - rf con 01 analysis error history"
+2026-12-18T02:15:11.002-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "27 - rf con 01 sequential document selection"
+2026-12-18T02:15:11.026-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "28 - rf con 01 catalog exclusion reasons"
+2026-12-18T02:15:11.041-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "29 - rf con 01 catalog manifest"
+2026-12-18T02:15:11.061-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "30 - rf con 01 selection batches"
+2026-12-18T02:15:11.089-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "31 - rf con 01 groq quota coordination"
+2026-12-18T02:15:11.118-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "32 - add solicitud recibida state"
+2026-12-18T02:15:11.131-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "33 - rename solicitud estado procesado to procesada"
+2026-12-18T02:15:11.144-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "34 - make funcionario fecha ingreso optional"
+2026-12-18T02:15:11.155-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "35 - create funcionario verification codes"
+2026-12-18T02:15:11.175-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "36 - create disablement operational checklist"
+2026-12-18T02:15:11.205-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "37 - add cancelled correction state"
+2026-12-18T02:15:11.218-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "38 - make baja resolution fields optional"
+2026-12-18T02:15:11.233-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "39 - centralize asset category by equipment type"
+2026-12-18T02:15:11.252-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "40 - make type category a default"
+2026-12-18T02:15:11.268-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "41 - restore default equipment categories"
+2026-12-18T02:15:11.282-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "42 - remove repair history events"
+2026-12-18T02:15:11.316-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "43 - add license soft deactivation"
+2026-12-18T02:15:11.331-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "44 - add license reactivation event"
+2026-12-18T02:15:11.344-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "45 - create support gmail oauth credential"
+2026-12-18T02:15:11.360-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "46 - support ticket email ingestion"
+2026-12-18T02:15:11.402-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "47 - persist original support email sent at"
+2026-12-18T02:15:11.416-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "48 - support ticket management"
+2026-12-18T02:15:11.447-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "49 - support communication mode history notifications"
+2026-12-18T02:15:11.482-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "50 - support ticket communication channels"
+2026-12-18T02:15:11.526-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "51 - support historical notification chronology"
+2026-12-18T02:15:11.547-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "52 - support ticket multicriteria search"
+2026-12-18T02:15:11.567-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "53 - support gmail label sync"
+2026-12-18T02:15:11.605-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "54 - support manual review ticket creation and discard"
+2026-12-18T02:15:11.620-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "55 - support ticket assignment resolution attribution"
+2026-12-18T02:15:11.647-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "56 - support explicit email discard decisions"
+2026-12-18T02:15:11.663-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "57 - reconcile existing support gmail thread labels"
+2026-12-18T02:15:11.666-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.c.i.s.DefaultSqlScriptExecutor       : +-----------------------+
+| pg_advisory_xact_lock |
++-----------------------+
+|                       |
++-----------------------+
+
+2026-12-18T02:15:11.678-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "58 - support sla alerts and audit"
+2026-12-18T02:15:11.701-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "59 - ficha induccion many to many categories"
+2026-12-18T02:15:11.728-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "60 - add contract registration timestamp"
+2026-12-18T02:15:11.743-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "61 - modulo3 habilitation and global alert thresholds"
+2026-12-18T02:15:11.768-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Successfully applied 61 migrations to schema "public", now at version v61 (execution time 00:01.010s)
+2026-12-18T02:15:11.873-03:00  INFO 70200 --- [gore-dti-api] [           main] org.hibernate.orm.jpa                    : HHH008540: Processing PersistenceUnitInfo [name: default]
+2026-12-18T02:15:11.926-03:00  INFO 70200 --- [gore-dti-api] [           main] o.s.o.j.p.SpringPersistenceUnitInfo      : No LoadTimeWeaver setup: ignoring JPA class transformer
+2026-12-18T02:15:11.927-03:00  INFO 70200 --- [gore-dti-api] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Starting...
+2026-12-18T02:15:11.958-03:00  INFO 70200 --- [gore-dti-api] [           main] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Added connection org.postgresql.jdbc.PgConnection@1c18d0d7
+2026-12-18T02:15:11.960-03:00  INFO 70200 --- [gore-dti-api] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Start completed.
+2026-12-18T02:15:11.994-03:00  INFO 70200 --- [gore-dti-api] [           main] org.hibernate.orm.connections.pooling    : HHH10001005: Database info:
+	Database JDBC URL [jdbc:postgresql://localhost:53508/test?loggerLevel=OFF]
+	Database driver: PostgreSQL JDBC Driver
+	Database dialect: PostgreSQLDialect
+	Database version: 16.16
+	Default catalog/schema: test/public
+	Autocommit mode: undefined/unknown
+	Isolation level: READ_COMMITTED [default READ_COMMITTED]
+	JDBC fetch size: none
+	Pool: DataSourceConnectionProvider
+	Minimum pool size: undefined/unknown
+	Maximum pool size: undefined/unknown
+2026-12-18T02:15:12.212-03:00  INFO 70200 --- [gore-dti-api] [           main] org.hibernate.orm.core                   : HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
+2026-12-18T02:15:12.215-03:00  INFO 70200 --- [gore-dti-api] [           main] j.LocalContainerEntityManagerFactoryBean : Initialized JPA EntityManagerFactory for persistence unit 'default'
+2026-12-18T02:15:12.333-03:00  INFO 70200 --- [gore-dti-api] [           main] o.s.d.j.r.query.QueryEnhancerFactories   : Hibernate is in classpath; If applicable, HQL parser will be used.
+2026-12-18T02:15:15.016-03:00  INFO 70200 --- [gore-dti-api] [           main] licitudAprobacionPostgresIntegrationTest : Started SolicitudAprobacionPostgresIntegrationTest in 6.756 seconds (process running for 29.197)
+Hibernate: INSERT INTO public.solicitud_ficha
+    (id_ticket, codigo_solicitud, tipo_solicitud,
+     datos_json_recibidos, estado_solicitud)
+VALUES (NULL, ?, CAST(? AS public.solicitud_ficha_tipo),
+        CAST(? AS jsonb), CAST('Recibida' AS public.solicitud_ficha_estado))
+ON CONFLICT (codigo_solicitud) DO NOTHING
+RETURNING id_solicitud, codigo_solicitud,
+          tipo_solicitud::text AS tipo_solicitud,
+          estado_solicitud::text AS estado_solicitud, fecha_recepcion
+
+Hibernate: UPDATE public.solicitud_ficha
+SET datos_json_preparacion = jsonb_set(CAST(? AS jsonb), '{revision}', to_jsonb(? ::integer), true),
+    estado_solicitud = CASE
+        WHEN estado_solicitud = 'Recibida'::public.solicitud_ficha_estado
+        THEN 'Pendiente'::public.solicitud_ficha_estado
+        ELSE estado_solicitud
+    END
+WHERE id_solicitud = ?
+  AND estado_solicitud NOT IN ('Procesada'::public.solicitud_ficha_estado,
+                               'Rechazado'::public.solicitud_ficha_estado)
+  AND COALESCE((datos_json_preparacion->>'revision')::integer, 0) = ?
+RETURNING datos_json_preparacion::text, estado_solicitud::text AS estado_solicitud
+
+Hibernate: SELECT id_solicitud, codigo_solicitud, tipo_solicitud::text AS tipo_solicitud,
+       estado_solicitud::text AS estado_solicitud,
+       datos_json_recibidos::text AS datos_json_recibidos,
+       datos_json_preparacion::text AS datos_json_preparacion
+FROM public.solicitud_ficha
+WHERE id_solicitud = ?
+FOR UPDATE
+
+Hibernate: SELECT COUNT(*) FROM public.funcionario
+WHERE REGEXP_REPLACE(UPPER(rut), '[^0-9K]', '', 'g') =
+      REGEXP_REPLACE(UPPER(?), '[^0-9K]', '', 'g')
+
+Hibernate: SELECT COUNT(*) FROM public.funcionario WHERE LOWER(correo_institucional) = LOWER(?)
+Hibernate: SELECT COUNT(*) FROM public.unidad_organizacional WHERE id_unidad_org = ?
+Hibernate: SELECT codigo_catalogo, id_sistema, nombre_sistema, estado::text AS estado,
+       grupo, subgrupo
+FROM public.sistema_institucional
+WHERE codigo_catalogo IN (?)
+
+Hibernate: SELECT id_grupo_correo, nombre, correo
+FROM public.grupo_correo
+WHERE LOWER(correo) IN (LOWER(BTRIM(?)))
+
+Hibernate: INSERT INTO public.funcionario (
+    id_unidad_org, id_jefe_directo, rut, primer_nombre, segundo_nombre,
+    primer_apellido, segundo_apellido, telefono_personal, correo_personal,
+    correo_institucional, cargo, vinculo_institucional, estado_operativo,
+    fecha_ingreso, piso_ubicacion, codigo_methasys
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+    CAST(? AS public.funcionario_vinculo), 'Activo'::public.funcionario_estado_operativo, ?, ?, ?)
+RETURNING id_funcionario
+
+Hibernate: SELECT id_solicitud, codigo_solicitud, tipo_solicitud::text AS tipo_solicitud,
+       estado_solicitud::text AS estado_solicitud,
+       datos_json_recibidos::text AS datos_json_recibidos,
+       datos_json_preparacion::text AS datos_json_preparacion
+FROM public.solicitud_ficha
+WHERE id_solicitud = ?
+FOR UPDATE
+
+Hibernate: INSERT INTO public.acceso_funcionario
+    (id_funcionario, id_sistema, id_funcionario_ti_registro,
+     estado_acceso, observaciones, permiso_carpeta)
+VALUES (?, ?, ?, 'Habilitado'::public.acceso_estado, ?,
+        CAST(? AS public.permiso_carpeta))
+
+Hibernate: INSERT INTO public.funcionario_grupo_correo (id_funcionario, id_grupo_correo, estado)
+VALUES (?, ?, 'Habilitado'::public.acceso_estado)
+
+Hibernate: SELECT nombre_unidad_org AS nombre, tipo_nivel::text AS tipo_nivel FROM public.unidad_organizacional WHERE id_unidad_org = ?
+Hibernate: SELECT id_grupo_correo, nombre, correo FROM public.grupo_correo WHERE id_grupo_correo IN (?)
+Hibernate: INSERT INTO public.auditoria_ficha
+    (id_solicitud, id_funcionario, id_funcionario_ti_registro,
+     accion_realizada, resumen_cambios)
+VALUES (?, ?, ?, 'Aprobacion_Habilitacion'::public.auditoria_ficha_accion, CAST(? AS jsonb))
+RETURNING id_auditoria, fecha_procesamiento
+
+Hibernate: UPDATE public.solicitud_ficha
+SET estado_solicitud = 'Procesada'::public.solicitud_ficha_estado
+WHERE id_solicitud = ?
+
+Hibernate: INSERT INTO public.solicitud_ficha
+    (id_ticket, codigo_solicitud, tipo_solicitud,
+     datos_json_recibidos, estado_solicitud)
+VALUES (NULL, ?, CAST(? AS public.solicitud_ficha_tipo),
+        CAST(? AS jsonb), CAST('Recibida' AS public.solicitud_ficha_estado))
+ON CONFLICT (codigo_solicitud) DO NOTHING
+RETURNING id_solicitud, codigo_solicitud,
+          tipo_solicitud::text AS tipo_solicitud,
+          estado_solicitud::text AS estado_solicitud, fecha_recepcion
+
+Hibernate: UPDATE public.solicitud_ficha
+SET datos_json_preparacion = jsonb_set(CAST(? AS jsonb), '{revision}', to_jsonb(? ::integer), true),
+    estado_solicitud = CASE
+        WHEN estado_solicitud = 'Recibida'::public.solicitud_ficha_estado
+        THEN 'Pendiente'::public.solicitud_ficha_estado
+        ELSE estado_solicitud
+    END
+WHERE id_solicitud = ?
+  AND estado_solicitud NOT IN ('Procesada'::public.solicitud_ficha_estado,
+                               'Rechazado'::public.solicitud_ficha_estado)
+  AND COALESCE((datos_json_preparacion->>'revision')::integer, 0) = ?
+RETURNING datos_json_preparacion::text, estado_solicitud::text AS estado_solicitud
+
+Hibernate: SELECT id_solicitud, codigo_solicitud, tipo_solicitud::text AS tipo_solicitud,
+       estado_solicitud::text AS estado_solicitud,
+       datos_json_recibidos::text AS datos_json_recibidos,
+       datos_json_preparacion::text AS datos_json_preparacion
+FROM public.solicitud_ficha
+WHERE id_solicitud = ?
+FOR UPDATE
+
+Hibernate: SELECT COUNT(*) FROM public.funcionario
+WHERE REGEXP_REPLACE(UPPER(rut), '[^0-9K]', '', 'g') =
+      REGEXP_REPLACE(UPPER(?), '[^0-9K]', '', 'g')
+
+Hibernate: SELECT COUNT(*) FROM public.funcionario WHERE LOWER(correo_institucional) = LOWER(?)
+Hibernate: SELECT COUNT(*) FROM public.unidad_organizacional WHERE id_unidad_org = ?
+Hibernate: SELECT codigo_catalogo, id_sistema, nombre_sistema, estado::text AS estado,
+       grupo, subgrupo
+FROM public.sistema_institucional
+WHERE codigo_catalogo IN (?)
+
+Hibernate: SELECT id_grupo_correo, nombre, correo
+FROM public.grupo_correo
+WHERE LOWER(correo) IN (LOWER(BTRIM(?)))
+
+Hibernate: INSERT INTO public.funcionario (
+    id_unidad_org, id_jefe_directo, rut, primer_nombre, segundo_nombre,
+    primer_apellido, segundo_apellido, telefono_personal, correo_personal,
+    correo_institucional, cargo, vinculo_institucional, estado_operativo,
+    fecha_ingreso, piso_ubicacion, codigo_methasys
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+    CAST(? AS public.funcionario_vinculo), 'Activo'::public.funcionario_estado_operativo, ?, ?, ?)
+RETURNING id_funcionario
+
+Hibernate: INSERT INTO public.solicitud_ficha
+    (id_ticket, codigo_solicitud, tipo_solicitud,
+     datos_json_recibidos, estado_solicitud)
+VALUES (NULL, ?, CAST(? AS public.solicitud_ficha_tipo),
+        CAST(? AS jsonb), CAST('Recibida' AS public.solicitud_ficha_estado))
+ON CONFLICT (codigo_solicitud) DO NOTHING
+RETURNING id_solicitud, codigo_solicitud,
+          tipo_solicitud::text AS tipo_solicitud,
+          estado_solicitud::text AS estado_solicitud, fecha_recepcion
+
+Hibernate: UPDATE public.solicitud_ficha
+SET datos_json_preparacion = jsonb_set(CAST(? AS jsonb), '{revision}', to_jsonb(? ::integer), true),
+    estado_solicitud = CASE
+        WHEN estado_solicitud = 'Recibida'::public.solicitud_ficha_estado
+        THEN 'Pendiente'::public.solicitud_ficha_estado
+        ELSE estado_solicitud
+    END
+WHERE id_solicitud = ?
+  AND estado_solicitud NOT IN ('Procesada'::public.solicitud_ficha_estado,
+                               'Rechazado'::public.solicitud_ficha_estado)
+  AND COALESCE((datos_json_preparacion->>'revision')::integer, 0) = ?
+RETURNING datos_json_preparacion::text, estado_solicitud::text AS estado_solicitud
+
+Hibernate: SELECT id_solicitud, codigo_solicitud, tipo_solicitud::text AS tipo_solicitud,
+       estado_solicitud::text AS estado_solicitud,
+       datos_json_recibidos::text AS datos_json_recibidos,
+       datos_json_preparacion::text AS datos_json_preparacion
+FROM public.solicitud_ficha
+WHERE id_solicitud = ?
+FOR UPDATE
+
+Hibernate: SELECT COUNT(*) FROM public.funcionario
+WHERE REGEXP_REPLACE(UPPER(rut), '[^0-9K]', '', 'g') =
+      REGEXP_REPLACE(UPPER(?), '[^0-9K]', '', 'g')
+
+Hibernate: SELECT COUNT(*) FROM public.funcionario WHERE LOWER(correo_institucional) = LOWER(?)
+Hibernate: SELECT COUNT(*) FROM public.unidad_organizacional WHERE id_unidad_org = ?
+Hibernate: SELECT codigo_catalogo, id_sistema, nombre_sistema, estado::text AS estado,
+       grupo, subgrupo
+FROM public.sistema_institucional
+WHERE codigo_catalogo IN (?)
+
+Hibernate: SELECT id_grupo_correo, nombre, correo
+FROM public.grupo_correo
+WHERE LOWER(correo) IN (LOWER(BTRIM(?)))
+
+Hibernate: INSERT INTO public.funcionario (
+    id_unidad_org, id_jefe_directo, rut, primer_nombre, segundo_nombre,
+    primer_apellido, segundo_apellido, telefono_personal, correo_personal,
+    correo_institucional, cargo, vinculo_institucional, estado_operativo,
+    fecha_ingreso, piso_ubicacion, codigo_methasys
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+    CAST(? AS public.funcionario_vinculo), 'Activo'::public.funcionario_estado_operativo, ?, ?, ?)
+RETURNING id_funcionario
+
+Hibernate: INSERT INTO public.acceso_funcionario
+    (id_funcionario, id_sistema, id_funcionario_ti_registro,
+     estado_acceso, observaciones, permiso_carpeta)
+VALUES (?, ?, ?, 'Habilitado'::public.acceso_estado, ?,
+        CAST(? AS public.permiso_carpeta))
+
+Hibernate: INSERT INTO public.solicitud_ficha
+    (id_ticket, codigo_solicitud, tipo_solicitud,
+     datos_json_recibidos, estado_solicitud)
+VALUES (NULL, ?, CAST(? AS public.solicitud_ficha_tipo),
+        CAST(? AS jsonb), CAST('Recibida' AS public.solicitud_ficha_estado))
+ON CONFLICT (codigo_solicitud) DO NOTHING
+RETURNING id_solicitud, codigo_solicitud,
+          tipo_solicitud::text AS tipo_solicitud,
+          estado_solicitud::text AS estado_solicitud, fecha_recepcion
+
+Hibernate: UPDATE public.solicitud_ficha
+SET datos_json_preparacion = jsonb_set(CAST(? AS jsonb), '{revision}', to_jsonb(? ::integer), true),
+    estado_solicitud = CASE
+        WHEN estado_solicitud = 'Recibida'::public.solicitud_ficha_estado
+        THEN 'Pendiente'::public.solicitud_ficha_estado
+        ELSE estado_solicitud
+    END
+WHERE id_solicitud = ?
+  AND estado_solicitud NOT IN ('Procesada'::public.solicitud_ficha_estado,
+                               'Rechazado'::public.solicitud_ficha_estado)
+  AND COALESCE((datos_json_preparacion->>'revision')::integer, 0) = ?
+RETURNING datos_json_preparacion::text, estado_solicitud::text AS estado_solicitud
+
+Hibernate: SELECT id_solicitud, codigo_solicitud, tipo_solicitud::text AS tipo_solicitud,
+       estado_solicitud::text AS estado_solicitud,
+       datos_json_recibidos::text AS datos_json_recibidos,
+       datos_json_preparacion::text AS datos_json_preparacion
+FROM public.solicitud_ficha
+WHERE id_solicitud = ?
+FOR UPDATE
+
+Hibernate: SELECT COUNT(*) FROM public.funcionario
+WHERE REGEXP_REPLACE(UPPER(rut), '[^0-9K]', '', 'g') =
+      REGEXP_REPLACE(UPPER(?), '[^0-9K]', '', 'g')
+
+Hibernate: SELECT COUNT(*) FROM public.funcionario WHERE LOWER(correo_institucional) = LOWER(?)
+Hibernate: SELECT COUNT(*) FROM public.unidad_organizacional WHERE id_unidad_org = ?
+Hibernate: SELECT codigo_catalogo, id_sistema, nombre_sistema, estado::text AS estado,
+       grupo, subgrupo
+FROM public.sistema_institucional
+WHERE codigo_catalogo IN (?)
+
+Hibernate: SELECT id_grupo_correo, nombre, correo
+FROM public.grupo_correo
+WHERE LOWER(correo) IN (LOWER(BTRIM(?)))
+
+Hibernate: INSERT INTO public.funcionario (
+    id_unidad_org, id_jefe_directo, rut, primer_nombre, segundo_nombre,
+    primer_apellido, segundo_apellido, telefono_personal, correo_personal,
+    correo_institucional, cargo, vinculo_institucional, estado_operativo,
+    fecha_ingreso, piso_ubicacion, codigo_methasys
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+    CAST(? AS public.funcionario_vinculo), 'Activo'::public.funcionario_estado_operativo, ?, ?, ?)
+RETURNING id_funcionario
+
+Hibernate: INSERT INTO public.acceso_funcionario
+    (id_funcionario, id_sistema, id_funcionario_ti_registro,
+     estado_acceso, observaciones, permiso_carpeta)
+VALUES (?, ?, ?, 'Habilitado'::public.acceso_estado, ?,
+        CAST(? AS public.permiso_carpeta))
+
+Hibernate: INSERT INTO public.funcionario_grupo_correo (id_funcionario, id_grupo_correo, estado)
+VALUES (?, ?, 'Habilitado'::public.acceso_estado)
+
+Hibernate: SELECT nombre_unidad_org AS nombre, tipo_nivel::text AS tipo_nivel FROM public.unidad_organizacional WHERE id_unidad_org = ?
+Hibernate: SELECT id_grupo_correo, nombre, correo FROM public.grupo_correo WHERE id_grupo_correo IN (?)
+Hibernate: INSERT INTO public.auditoria_ficha
+    (id_solicitud, id_funcionario, id_funcionario_ti_registro,
+     accion_realizada, resumen_cambios)
+VALUES (?, ?, ?, 'Aprobacion_Habilitacion'::public.auditoria_ficha_accion, CAST(? AS jsonb))
+RETURNING id_auditoria, fecha_procesamiento
+
+Hibernate: UPDATE public.solicitud_ficha
+SET estado_solicitud = 'Procesada'::public.solicitud_ficha_estado
+WHERE id_solicitud = ?
+
+[INFO] Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 9.551 s -- in cl.gorearaucania.dti.modules.solicitud.SolicitudAprobacionPostgresIntegrationTest
+[INFO] Running cl.gorearaucania.dti.modules.solicitud.SolicitudFichaJpaPostgresIntegrationTest
+2026-12-18T02:15:15.862-03:00  INFO 70200 --- [gore-dti-api] [           main] tc.postgres:16-alpine                    : Creating container for image: postgres:16-alpine
+2026-12-18T02:15:15.958-03:00  INFO 70200 --- [gore-dti-api] [           main] tc.postgres:16-alpine                    : Container postgres:16-alpine is starting: c41f3a5014270ac81649be188c0da841bed9e48fd1bc122804c1a22ad7867ef0
+2026-12-18T02:15:17.421-03:00  INFO 70200 --- [gore-dti-api] [           main] tc.postgres:16-alpine                    : Container postgres:16-alpine started in PT1.5585413S
+2026-12-18T02:15:17.421-03:00  INFO 70200 --- [gore-dti-api] [           main] tc.postgres:16-alpine                    : Container is started (JDBC URL: jdbc:postgresql://localhost:60143/test?loggerLevel=OFF)
+2026-12-18T02:15:17.442-03:00  INFO 70200 --- [gore-dti-api] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration cl.gorearaucania.dti.GoreDtiApplication for test class cl.gorearaucania.dti.modules.solicitud.SolicitudFichaJpaPostgresIntegrationTest
+2026-12-18T02:15:17.463-03:00  INFO 70200 --- [gore-dti-api] [           main] .b.t.c.SpringBootTestContextBootstrapper : Found @SpringBootConfiguration cl.gorearaucania.dti.GoreDtiApplication for test class cl.gorearaucania.dti.modules.solicitud.SolicitudFichaJpaPostgresIntegrationTest
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v4.0.9)
+
+2026-12-18T02:15:17.505-03:00  INFO 70200 --- [gore-dti-api] [           main] SolicitudFichaJpaPostgresIntegrationTest : Starting SolicitudFichaJpaPostgresIntegrationTest using Java 21.0.13.0.2 with PID 70200 (started by jared in C:\Users\jared\OneDrive\Documents\Proyecto-Titulacion-GORE-DTI\backend)
+2026-12-18T02:15:17.506-03:00  INFO 70200 --- [gore-dti-api] [           main] SolicitudFichaJpaPostgresIntegrationTest : No active profile set, falling back to 1 default profile: "default"
+2026-12-18T02:15:17.954-03:00  INFO 70200 --- [gore-dti-api] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+2026-12-18T02:15:18.102-03:00  INFO 70200 --- [gore-dti-api] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 146 ms. Found 23 JPA repository interfaces.
+2026-12-18T02:15:18.238-03:00  INFO 70200 --- [gore-dti-api] [           main] org.flywaydb.core.FlywayExecutor         : Database: jdbc:postgresql://localhost:60143/test?loggerLevel=OFF (PostgreSQL 16.16)
+2026-12-18T02:15:18.288-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.c.i.s.JdbcTableSchemaHistory         : Schema history table "public"."flyway_schema_history" does not exist yet
+2026-12-18T02:15:18.290-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbValidate     : Successfully validated 61 migrations (execution time 00:00.037s)
+2026-12-18T02:15:18.301-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.c.i.s.JdbcTableSchemaHistory         : Creating Schema History table "public"."flyway_schema_history" ...
+2026-12-18T02:15:18.332-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Current version of schema "public": << Empty Schema >>
+2026-12-18T02:15:18.343-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "1 - create gore dti schema"
+2026-12-18T02:15:18.557-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "2 - enforce required histories"
+2026-12-18T02:15:18.598-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "3 - modify asset and system catalog"
+2026-12-18T02:15:18.617-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "4 - update unidad tipo nivel enum"
+2026-12-18T02:15:18.632-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "5 - add unique funcionario sistema access"
+2026-12-18T02:15:18.647-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "6 - add janis access fields and mail groups"
+2026-12-18T02:15:18.672-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "7 - add solicitud preparacion json"
+2026-12-18T02:15:18.684-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "8 - add specific processor model"
+2026-12-18T02:15:18.697-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "9 - add stock exit asset movement"
+2026-12-18T02:15:18.711-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "10 - add asset modification movement"
+2026-12-18T02:15:18.725-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "11 - unique asset serial per brand"
+2026-12-18T02:15:18.741-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "12 - link asset history to assignment"
+2026-12-18T02:15:18.760-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "13 - create google drive credencial"
+2026-12-18T02:15:18.779-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "14 - modulo3 registros y alertas"
+2026-12-18T02:15:18.825-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "15 - rf con 01 expedientes analisis"
+2026-12-18T02:15:18.869-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "16 - link expedientes to confirmed contracts"
+2026-12-18T02:15:18.892-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "17 - rf con 01 analysis progress"
+2026-12-18T02:15:18.908-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "18 - rf con 01 analysis partial status"
+2026-12-18T02:15:18.924-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "19 - rf con 01 confirmed record changes"
+2026-12-18T02:15:18.948-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "20 - rf con 01 process consolidation"
+2026-12-18T02:15:18.982-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "21 - rf con 01 document tracking and review history"
+2026-12-18T02:15:19.007-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "22 - rf con 01 extraction integrity"
+2026-12-18T02:15:19.035-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "23 - rf con 01 drive snapshot integrity"
+2026-12-18T02:15:19.066-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "24 - rf con 01 folder analysis context"
+2026-12-18T02:15:19.092-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "25 - rf con 01 folder lock and registry snapshots"
+2026-12-18T02:15:19.099-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.c.i.s.DefaultSqlScriptExecutor       : DB: constraint "ck_contrato_tipo_relacion_origen" of relation "contrato" does not exist, skipping
+2026-12-18T02:15:19.139-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "26 - rf con 01 analysis error history"
+2026-12-18T02:15:19.163-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "27 - rf con 01 sequential document selection"
+2026-12-18T02:15:19.186-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "28 - rf con 01 catalog exclusion reasons"
+2026-12-18T02:15:19.202-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "29 - rf con 01 catalog manifest"
+2026-12-18T02:15:19.225-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "30 - rf con 01 selection batches"
+2026-12-18T02:15:19.253-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "31 - rf con 01 groq quota coordination"
+2026-12-18T02:15:19.282-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "32 - add solicitud recibida state"
+2026-12-18T02:15:19.295-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "33 - rename solicitud estado procesado to procesada"
+2026-12-18T02:15:19.307-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "34 - make funcionario fecha ingreso optional"
+2026-12-18T02:15:19.320-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "35 - create funcionario verification codes"
+2026-12-18T02:15:19.336-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "36 - create disablement operational checklist"
+2026-12-18T02:15:19.366-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "37 - add cancelled correction state"
+2026-12-18T02:15:19.378-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "38 - make baja resolution fields optional"
+2026-12-18T02:15:19.392-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "39 - centralize asset category by equipment type"
+2026-12-18T02:15:19.413-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "40 - make type category a default"
+2026-12-18T02:15:19.428-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "41 - restore default equipment categories"
+2026-12-18T02:15:19.438-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "42 - remove repair history events"
+2026-12-18T02:15:19.468-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "43 - add license soft deactivation"
+2026-12-18T02:15:19.481-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "44 - add license reactivation event"
+2026-12-18T02:15:19.492-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "45 - create support gmail oauth credential"
+2026-12-18T02:15:19.506-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "46 - support ticket email ingestion"
+2026-12-18T02:15:19.540-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "47 - persist original support email sent at"
+2026-12-18T02:15:19.555-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "48 - support ticket management"
+2026-12-18T02:15:19.584-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "49 - support communication mode history notifications"
+2026-12-18T02:15:19.614-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "50 - support ticket communication channels"
+2026-12-18T02:15:19.655-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "51 - support historical notification chronology"
+2026-12-18T02:15:19.675-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "52 - support ticket multicriteria search"
+2026-12-18T02:15:19.695-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "53 - support gmail label sync"
+2026-12-18T02:15:19.728-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "54 - support manual review ticket creation and discard"
+2026-12-18T02:15:19.740-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "55 - support ticket assignment resolution attribution"
+2026-12-18T02:15:19.767-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "56 - support explicit email discard decisions"
+2026-12-18T02:15:19.779-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "57 - reconcile existing support gmail thread labels"
+2026-12-18T02:15:19.780-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.c.i.s.DefaultSqlScriptExecutor       : +-----------------------+
+| pg_advisory_xact_lock |
++-----------------------+
+|                       |
++-----------------------+
+
+2026-12-18T02:15:19.791-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "58 - support sla alerts and audit"
+2026-12-18T02:15:19.814-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "59 - ficha induccion many to many categories"
+2026-12-18T02:15:19.840-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "60 - add contract registration timestamp"
+2026-12-18T02:15:19.852-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "61 - modulo3 habilitation and global alert thresholds"
+2026-12-18T02:15:19.875-03:00  INFO 70200 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Successfully applied 61 migrations to schema "public", now at version v61 (execution time 00:00.953s)
+2026-12-18T02:15:19.938-03:00  INFO 70200 --- [gore-dti-api] [           main] org.hibernate.orm.jpa                    : HHH008540: Processing PersistenceUnitInfo [name: default]
+2026-12-18T02:15:19.970-03:00  INFO 70200 --- [gore-dti-api] [           main] o.s.o.j.p.SpringPersistenceUnitInfo      : No LoadTimeWeaver setup: ignoring JPA class transformer
+2026-12-18T02:15:19.971-03:00  INFO 70200 --- [gore-dti-api] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-2 - Starting...
+2026-12-18T02:15:19.985-03:00  INFO 70200 --- [gore-dti-api] [           main] com.zaxxer.hikari.pool.HikariPool        : HikariPool-2 - Added connection org.postgresql.jdbc.PgConnection@cdbfd6b
+2026-12-18T02:15:19.985-03:00  INFO 70200 --- [gore-dti-api] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-2 - Start completed.
+2026-12-18T02:15:19.994-03:00  INFO 70200 --- [gore-dti-api] [           main] org.hibernate.orm.connections.pooling    : HHH10001005: Database info:
+	Database JDBC URL [jdbc:postgresql://localhost:60143/test?loggerLevel=OFF]
+	Database driver: PostgreSQL JDBC Driver
+	Database dialect: PostgreSQLDialect
+	Database version: 16.16
+	Default catalog/schema: test/public
+	Autocommit mode: undefined/unknown
+	Isolation level: READ_COMMITTED [default READ_COMMITTED]
+	JDBC fetch size: none
+	Pool: DataSourceConnectionProvider
+	Minimum pool size: undefined/unknown
+	Maximum pool size: undefined/unknown
+2026-12-18T02:15:20.162-03:00  INFO 70200 --- [gore-dti-api] [           main] org.hibernate.orm.core                   : HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
+2026-12-18T02:15:20.163-03:00  INFO 70200 --- [gore-dti-api] [           main] j.LocalContainerEntityManagerFactoryBean : Initialized JPA EntityManagerFactory for persistence unit 'default'
+2026-12-18T02:15:20.395-03:00  INFO 70200 --- [gore-dti-api] [           main] SolicitudFichaJpaPostgresIntegrationTest : Started SolicitudFichaJpaPostgresIntegrationTest in 2.926 seconds (process running for 34.577)
+Hibernate: INSERT INTO public.solicitud_ficha
+    (id_ticket, codigo_solicitud, tipo_solicitud,
+     datos_json_recibidos, estado_solicitud)
+VALUES (NULL, ?, CAST(? AS public.solicitud_ficha_tipo),
+        CAST(? AS jsonb), CAST('Recibida' AS public.solicitud_ficha_estado))
+ON CONFLICT (codigo_solicitud) DO NOTHING
+RETURNING id_solicitud, codigo_solicitud,
+          tipo_solicitud::text AS tipo_solicitud,
+          estado_solicitud::text AS estado_solicitud, fecha_recepcion
+
+Hibernate: INSERT INTO public.funcionario (
+    id_unidad_org, id_jefe_directo, rut, primer_nombre, segundo_nombre,
+    primer_apellido, segundo_apellido, telefono_personal, correo_personal,
+    correo_institucional, cargo, vinculo_institucional, estado_operativo,
+    fecha_ingreso, piso_ubicacion, codigo_methasys
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?,
+    CAST(? AS public.funcionario_vinculo), 'Activo'::public.funcionario_estado_operativo, ?, ?, ?)
+RETURNING id_funcionario
+
+Hibernate: INSERT INTO public.auditoria_ficha
+    (id_solicitud, id_funcionario, id_funcionario_ti_registro,
+     accion_realizada, resumen_cambios)
+VALUES (?, ?, ?, 'Aprobacion_Habilitacion'::public.auditoria_ficha_accion, CAST(? AS jsonb))
+RETURNING id_auditoria, fecha_procesamiento
+
+Hibernate: INSERT INTO public.solicitud_ficha
+    (id_ticket, codigo_solicitud, tipo_solicitud,
+     datos_json_recibidos, estado_solicitud)
+VALUES (NULL, ?, CAST(? AS public.solicitud_ficha_tipo),
+        CAST(? AS jsonb), CAST('Recibida' AS public.solicitud_ficha_estado))
+ON CONFLICT (codigo_solicitud) DO NOTHING
+RETURNING id_solicitud, codigo_solicitud,
+          tipo_solicitud::text AS tipo_solicitud,
+          estado_solicitud::text AS estado_solicitud, fecha_recepcion
+
+Hibernate: UPDATE public.solicitud_ficha
+SET datos_json_preparacion = jsonb_set(CAST(? AS jsonb), '{revision}', to_jsonb(? ::integer), true),
+    estado_solicitud = CASE
+        WHEN estado_solicitud = 'Recibida'::public.solicitud_ficha_estado
+        THEN 'Pendiente'::public.solicitud_ficha_estado
+        ELSE estado_solicitud
+    END
+WHERE id_solicitud = ?
+  AND estado_solicitud NOT IN ('Procesada'::public.solicitud_ficha_estado,
+                               'Rechazado'::public.solicitud_ficha_estado)
+  AND COALESCE((datos_json_preparacion->>'revision')::integer, 0) = ?
+RETURNING datos_json_preparacion::text, estado_solicitud::text AS estado_solicitud
+
+Hibernate: select sfe1_0.id_solicitud,sfe1_0.codigo_solicitud,sfe1_0.datos_json_preparacion,sfe1_0.datos_json_recibidos,sfe1_0.estado_solicitud,sfe1_0.fecha_recepcion,sfe1_0.id_ticket,sfe1_0.tipo_solicitud from public.solicitud_ficha sfe1_0 where sfe1_0.id_solicitud=?
+Hibernate: select sfe1_0.id_solicitud,sfe1_0.codigo_solicitud,sfe1_0.datos_json_preparacion,sfe1_0.datos_json_recibidos,sfe1_0.estado_solicitud,sfe1_0.fecha_recepcion,sfe1_0.id_ticket,sfe1_0.tipo_solicitud from public.solicitud_ficha sfe1_0 where sfe1_0.id_solicitud=?
+Hibernate: INSERT INTO public.solicitud_ficha
+    (id_ticket, codigo_solicitud, tipo_solicitud,
+     datos_json_recibidos, estado_solicitud)
+VALUES (NULL, ?, CAST(? AS public.solicitud_ficha_tipo),
+        CAST(? AS jsonb), CAST('Recibida' AS public.solicitud_ficha_estado))
+ON CONFLICT (codigo_solicitud) DO NOTHING
+RETURNING id_solicitud, codigo_solicitud,
+          tipo_solicitud::text AS tipo_solicitud,
+          estado_solicitud::text AS estado_solicitud, fecha_recepcion
+
+Hibernate: UPDATE public.solicitud_ficha
+SET datos_json_preparacion = jsonb_set(CAST(? AS jsonb), '{revision}', to_jsonb(? ::integer), true),
+    estado_solicitud = CASE
+        WHEN estado_solicitud = 'Recibida'::public.solicitud_ficha_estado
+        THEN 'Pendiente'::public.solicitud_ficha_estado
+        ELSE estado_solicitud
+    END
+WHERE id_solicitud = ?
+  AND estado_solicitud NOT IN ('Procesada'::public.solicitud_ficha_estado,
+                               'Rechazado'::public.solicitud_ficha_estado)
+  AND COALESCE((datos_json_preparacion->>'revision')::integer, 0) = ?
+RETURNING datos_json_preparacion::text, estado_solicitud::text AS estado_solicitud
+
+Hibernate: UPDATE public.solicitud_ficha
+SET datos_json_preparacion = jsonb_set(CAST(? AS jsonb), '{revision}', to_jsonb(? ::integer), true),
+    estado_solicitud = CASE
+        WHEN estado_solicitud = 'Recibida'::public.solicitud_ficha_estado
+        THEN 'Pendiente'::public.solicitud_ficha_estado
+        ELSE estado_solicitud
+    END
+WHERE id_solicitud = ?
+  AND estado_solicitud NOT IN ('Procesada'::public.solicitud_ficha_estado,
+                               'Rechazado'::public.solicitud_ficha_estado)
+  AND COALESCE((datos_json_preparacion->>'revision')::integer, 0) = ?
+RETURNING datos_json_preparacion::text, estado_solicitud::text AS estado_solicitud
+
+Hibernate: select sfe1_0.id_solicitud,sfe1_0.codigo_solicitud,sfe1_0.datos_json_preparacion,sfe1_0.datos_json_recibidos,sfe1_0.estado_solicitud,sfe1_0.fecha_recepcion,sfe1_0.id_ticket,sfe1_0.tipo_solicitud from public.solicitud_ficha sfe1_0 where sfe1_0.id_solicitud=?
+Hibernate: select sfe1_0.id_solicitud,sfe1_0.codigo_solicitud,sfe1_0.datos_json_preparacion,sfe1_0.datos_json_recibidos,sfe1_0.estado_solicitud,sfe1_0.fecha_recepcion,sfe1_0.id_ticket,sfe1_0.tipo_solicitud from public.solicitud_ficha sfe1_0 where sfe1_0.id_solicitud=?
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 5.022 s -- in cl.gorearaucania.dti.modules.solicitud.SolicitudFichaJpaPostgresIntegrationTest
+[INFO]
+[INFO] Results:
+[INFO]
+[INFO] Tests run: 113, Failures: 0, Errors: 0, Skipped: 0
+[INFO]
+[INFO] ------------------------------------------------------------------------
+[INFO] BUILD SUCCESS
+[INFO] ------------------------------------------------------------------------
+[INFO] Total time:  48.622 s
+[INFO] Finished at: 2026-12-18T02:15:21-03:00
+[INFO] ------------------------------------------------------------------------
