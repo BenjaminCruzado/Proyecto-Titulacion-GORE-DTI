@@ -235,6 +235,20 @@ class BodegaServiceTest {
     }
 
     @Test
+    void salidaStockRequiereObservacionYNoModificaElActivoCuandoEstaVacia() {
+        when(repository.bloquear(4)).thenReturn(new ActivoLock("En Bodega", 2));
+        when(repository.tieneAsignacionVigente(4)).thenReturn(false);
+
+        ResponseStatusException error = assertThrows(ResponseStatusException.class,
+                () -> service.salidaStock(4, new cl.gorearaucania.dti.modules.activo.dto.BodegaDtos.SalidaStockRequest("  ", false)));
+
+        assertEquals(HttpStatus.BAD_REQUEST, error.getStatusCode());
+        verify(repository, org.mockito.Mockito.never()).actualizarEstadoUbicacion(
+                org.mockito.ArgumentMatchers.anyInt(), org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.any());
+        verifyNoInteractions(historialService);
+    }
+
+    @Test
     void bajaGuardaResolucionYUnSoloEventoConMotivoDestinoYComentario() {
         when(repository.bloquear(7)).thenReturn(new ActivoLock("En Bodega", 1));
         when(repository.tieneAsignacionVigente(7)).thenReturn(false);
@@ -252,6 +266,23 @@ class BodegaServiceTest {
             verify(historialService).registrarMovimiento(7, 22, 1, "Baja",
                     "Motivo formal: Obsolescencia\nDestino: Reciclaje\nResolución: RES-2026-10\nFecha de resolución: 2026-11-02\nObservación: Equipo sin reparación posible");
         }
+    }
+
+    @Test
+    void bajaPermiteNumeroDeResolucionOpcionalYConservaLaFecha() {
+        when(repository.bloquear(9)).thenReturn(new ActivoLock("En Bodega", 1));
+        when(repository.tieneAsignacionVigente(9)).thenReturn(false);
+        when(repository.obtener(9)).thenReturn(activo(9, "Dado de Baja", null));
+        var fecha = LocalDate.of(2026, 12, 18);
+
+        try (MockedStatic<ActorActual> actor = mockStatic(ActorActual.class)) {
+            actor.when(ActorActual::idFuncionario).thenReturn(22);
+            service.darDeBaja(9, new BajaActivoRequest("Obsolescencia", "  ", fecha, null, null));
+        }
+
+        verify(repository).registrarResolucionBaja(9, null, fecha);
+        verify(historialService).registrarMovimiento(9, 22, 1, "Baja",
+                "Motivo formal: Obsolescencia\nFecha de resolución: 2026-12-18");
     }
 
     @Test

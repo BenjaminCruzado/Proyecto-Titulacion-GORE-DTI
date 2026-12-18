@@ -28,6 +28,44 @@ describe('OperacionBodegaDialogComponent', () => {
     fixture.destroy();
   });
 
+  it('exige observación para un traslado y envía la bodega de destino', () => {
+    const fixture = TestBed.createComponent(OperacionBodegaDialogComponent);
+    fixture.componentRef.setInput('tipo', 'traslado');
+    fixture.componentRef.setInput('activoId', 5);
+    fixture.componentRef.setInput('ubicacionActualId', 1);
+    fixture.componentRef.setInput('ubicaciones', [
+      { id: 1, nombre: 'Bodega DTI', descripcion: null },
+      { id: 2, nombre: 'Bodega Maquehue', descripcion: null },
+    ]);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+
+    component.continuar(true);
+    expect(component.error).toContain('observación');
+    expect(api.operar).not.toHaveBeenCalled();
+
+    component.observacion = 'Liberar espacio en DTI';
+    component.continuar(true);
+    expect(api.operar).toHaveBeenCalledWith('traslado', 5, {
+      idBodegaDestino: 2, motivo: 'Traslado entre bodegas', observacion: 'Liberar espacio en DTI',
+    });
+    fixture.destroy();
+  });
+
+  it('muestra la fecha de registro de la baja antes de confirmar', () => {
+    const fixture = TestBed.createComponent(OperacionBodegaDialogComponent);
+    fixture.componentRef.setInput('tipo', 'baja');
+    fixture.componentRef.setInput('activoId', 7);
+    fixture.detectChanges();
+    const component = fixture.componentInstance;
+    component.fechaResolucion = '2026-12-18';
+    fixture.detectChanges();
+
+    expect(component.confirmando).toBe(false);
+    expect(fixture.nativeElement.textContent.replace(/\s+/g, ' ')).toContain('Registro en el sistema · 18-12-2026');
+    fixture.destroy();
+  });
+
   it('envía los antecedentes administrativos completos de baja sin archivos', () => {
     const fixture = TestBed.createComponent(OperacionBodegaDialogComponent);
     fixture.componentRef.setInput('tipo', 'baja');

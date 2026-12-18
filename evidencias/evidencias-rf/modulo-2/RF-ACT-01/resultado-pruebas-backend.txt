@@ -1,0 +1,19 @@
+RF-ACT-01 — Resumen de ejecución backend
+
+Rama: prototipo7
+Commit base: 18089d7, más los cambios locales del RF-ACT-01 incluidos en esta entrega.
+Fecha: 18-12-2026
+Java: OpenJDK 21.0.13
+PostgreSQL de integración: 16.16, mediante Testcontainers y Docker Desktop.
+
+Comando ejecutado desde la raíz:
+mvn -f backend/pom.xml "-Dtest=BodegaServiceTest,BodegaRepositoryTest,BodegaSecurityTest,ActivoJpaPostgresIntegrationTest" test
+
+Resultados Surefire:
+- BodegaRepositoryTest: 4 pruebas, 0 fallas, 0 errores, 0 omitidas.
+- BodegaServiceTest: 15 pruebas, 0 fallas, 0 errores, 0 omitidas.
+- BodegaSecurityTest: 10 pruebas, 0 fallas, 0 errores, 0 omitidas.
+- ActivoJpaPostgresIntegrationTest: 8 pruebas, 0 fallas, 0 errores, 0 omitidas.
+- Total: 37 pruebas, 0 fallas, 0 errores, 0 omitidas.
+
+Los archivos XML y TXT anexos son los reportes originales generados por Surefire para estas clases. La prueba de integración usó un contenedor PostgreSQL temporal.

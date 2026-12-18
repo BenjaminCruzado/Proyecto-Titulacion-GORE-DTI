@@ -2,6 +2,7 @@ package cl.gorearaucania.dti.modules.activo.repository;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.verify;
@@ -91,5 +92,21 @@ class BodegaRepositoryTest {
         assertTrue(conteoSql.getValue().contains("ai.id_bodega IS NOT NULL"));
         assertTrue(conteoSql.getValue().contains("ai.estado_operativo::text <> 'Dado de Baja'"));
         assertTrue(conteoSql.getValue().contains("ai.estado_operativo::text = ?"));
+    }
+
+    @Test
+    void listadoBuscaPorIdentificadorSerieMarcaModeloYTipoYCombinaFiltros() {
+        when(jdbc.query(anyString(), any(RowMapper.class), any(Object[].class))).thenReturn(List.of());
+
+        repository.listar(4, "Principal", "Notebook", "", "INV-42", 25, 50);
+
+        ArgumentCaptor<String> sql = ArgumentCaptor.forClass(String.class);
+        ArgumentCaptor<Object[]> parametros = ArgumentCaptor.forClass(Object[].class);
+        verify(jdbc).query(sql.capture(), any(RowMapper.class), parametros.capture());
+        assertTrue(sql.getValue().contains("ai.id_bodega = ?"));
+        assertTrue(sql.getValue().contains("ai.categoria_equipo::text = ?"));
+        assertTrue(sql.getValue().contains("te.nombre_tipo = ?"));
+        assertTrue(sql.getValue().contains("ai.identificador_visual, ai.numero_serie, ai.marca, ai.modelo, te.nombre_tipo) ILIKE ?"));
+        assertArrayEquals(new Object[] {4, "Principal", "Notebook", "%INV-42%", 25, 50L}, parametros.getValue());
     }
 }

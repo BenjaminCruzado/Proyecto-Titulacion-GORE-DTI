@@ -1,0 +1,686 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report.xsd" version="3.0.2" name="cl.gorearaucania.dti.modules.activo.ActivoJpaPostgresIntegrationTest" time="16.993" tests="8" errors="0" skipped="0" failures="0" flakes="0">
+  <properties>
+    <property name="java.specification.version" value="21"/>
+    <property name="sun.cpu.isalist" value="amd64"/>
+    <property name="sun.jnu.encoding" value="Cp1252"/>
+    <property name="java.class.path" value="C:\Users\jared\OneDrive\Documents\Proyecto-Titulacion-GORE-DTI\backend\target\test-classes;C:\Users\jared\OneDrive\Documents\Proyecto-Titulacion-GORE-DTI\backend\target\classes;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-starter-web\4.0.9\spring-boot-starter-web-4.0.9.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-starter-jackson\4.0.9\spring-boot-starter-jackson-4.0.9.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-jackson\4.0.9\spring-boot-jackson-4.0.9.jar;C:\Users\jared\.m2\repository\tools\jackson\core\jackson-databind\3.1.7\jackson-databind-3.1.7.jar;C:\Users\jared\.m2\repository\tools\jackson\core\jackson-core\3.1.7\jackson-core-3.1.7.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-starter-tomcat\4.0.9\spring-boot-starter-tomcat-4.0.9.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-starter-tomcat-runtime\4.0.9\spring-boot-starter-tomcat-runtime-4.0.9.jar;C:\Users\jared\.m2\repository\org\apache\tomcat\embed\tomcat-embed-core\11.0.27\tomcat-embed-core-11.0.27.jar;C:\Users\jared\.m2\repository\org\apache\tomcat\embed\tomcat-embed-websocket\11.0.27\tomcat-embed-websocket-11.0.27.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-tomcat\4.0.9\spring-boot-tomcat-4.0.9.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-http-converter\4.0.9\spring-boot-http-converter-4.0.9.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot\4.0.9\spring-boot-4.0.9.jar;C:\Users\jared\.m2\repository\org\springframework\spring-web\7.0.10\spring-web-7.0.10.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-webmvc\4.0.9\spring-boot-webmvc-4.0.9.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-servlet\4.0.9\spring-boot-servlet-4.0.9.jar;C:\Users\jared\.m2\repository\org\springframework\spring-webmvc\7.0.10\spring-webmvc-7.0.10.jar;C:\Users\jared\.m2\repository\org\apache\pdfbox\pdfbox\3.0.8\pdfbox-3.0.8.jar;C:\Users\jared\.m2\repository\org\apache\pdfbox\pdfbox-io\3.0.8\pdfbox-io-3.0.8.jar;C:\Users\jared\.m2\repository\org\apache\pdfbox\fontbox\3.0.8\fontbox-3.0.8.jar;C:\Users\jared\.m2\repository\commons-logging\commons-logging\1.3.6\commons-logging-1.3.6.jar;C:\Users\jared\.m2\repository\org\apache\poi\poi-ooxml\6.0.0\poi-ooxml-6.0.0.jar;C:\Users\jared\.m2\repository\org\apache\poi\poi\6.0.0\poi-6.0.0.jar;C:\Users\jared\.m2\repository\commons-codec\commons-codec\1.19.0\commons-codec-1.19.0.jar;C:\Users\jared\.m2\repository\org\apache\commons\commons-math3\3.6.1\commons-math3-3.6.1.jar;C:\Users\jared\.m2\repository\com\zaxxer\SparseBitSet\1.3\SparseBitSet-1.3.jar;C:\Users\jared\.m2\repository\org\apache\poi\poi-ooxml-lite\6.0.0\poi-ooxml-lite-6.0.0.jar;C:\Users\jared\.m2\repository\org\apache\xmlbeans\xmlbeans\5.4.1\xmlbeans-5.4.1.jar;C:\Users\jared\.m2\repository\org\apache\commons\commons-compress\1.28.0\commons-compress-1.28.0.jar;C:\Users\jared\.m2\repository\org\apache\commons\commons-lang3\3.19.0\commons-lang3-3.19.0.jar;C:\Users\jared\.m2\repository\commons-io\commons-io\2.22.0\commons-io-2.22.0.jar;C:\Users\jared\.m2\repository\com\github\virtuald\curvesapi\1.08\curvesapi-1.08.jar;C:\Users\jared\.m2\repository\org\apache\logging\log4j\log4j-api\2.25.5\log4j-api-2.25.5.jar;C:\Users\jared\.m2\repository\org\apache\commons\commons-collections4\4.6.0\commons-collections4-4.6.0.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-starter-data-jpa\4.0.9\spring-boot-starter-data-jpa-4.0.9.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-starter\4.0.9\spring-boot-starter-4.0.9.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-starter-logging\4.0.9\spring-boot-starter-logging-4.0.9.jar;C:\Users\jared\.m2\repository\ch\qos\logback\logback-classic\1.5.38\logback-classic-1.5.38.jar;C:\Users\jared\.m2\repository\ch\qos\logback\logback-core\1.5.38\logback-core-1.5.38.jar;C:\Users\jared\.m2\repository\org\apache\logging\log4j\log4j-to-slf4j\2.25.5\log4j-to-slf4j-2.25.5.jar;C:\Users\jared\.m2\repository\org\slf4j\jul-to-slf4j\2.0.20\jul-to-slf4j-2.0.20.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-autoconfigure\4.0.9\spring-boot-autoconfigure-4.0.9.jar;C:\Users\jared\.m2\repository\jakarta\annotation\jakarta.annotation-api\3.0.0\jakarta.annotation-api-3.0.0.jar;C:\Users\jared\.m2\repository\org\yaml\snakeyaml\2.5\snakeyaml-2.5.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-starter-jdbc\4.0.9\spring-boot-starter-jdbc-4.0.9.jar;C:\Users\jared\.m2\repository\com\zaxxer\HikariCP\7.0.2\HikariCP-7.0.2.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-data-jpa\4.0.9\spring-boot-data-jpa-4.0.9.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-data-commons\4.0.9\spring-boot-data-commons-4.0.9.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-persistence\4.0.9\spring-boot-persistence-4.0.9.jar;C:\Users\jared\.m2\repository\org\springframework\data\spring-data-commons\4.0.8\spring-data-commons-4.0.8.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-hibernate\4.0.9\spring-boot-hibernate-4.0.9.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-jpa\4.0.9\spring-boot-jpa-4.0.9.jar;C:\Users\jared\.m2\repository\jakarta\persistence\jakarta.persistence-api\3.2.0\jakarta.persistence-api-3.2.0.jar;C:\Users\jared\.m2\repository\org\hibernate\orm\hibernate-core\7.2.25.Final\hibernate-core-7.2.25.Final.jar;C:\Users\jared\.m2\repository\jakarta\transaction\jakarta.transaction-api\2.0.1\jakarta.transaction-api-2.0.1.jar;C:\Users\jared\.m2\repository\org\hibernate\models\hibernate-models\1.0.1\hibernate-models-1.0.1.jar;C:\Users\jared\.m2\repository\org\glassfish\jaxb\jaxb-runtime\4.0.9\jaxb-runtime-4.0.9.jar;C:\Users\jared\.m2\repository\org\glassfish\jaxb\jaxb-core\4.0.9\jaxb-core-4.0.9.jar;C:\Users\jared\.m2\repository\org\glassfish\jaxb\txw2\4.0.9\txw2-4.0.9.jar;C:\Users\jared\.m2\repository\com\sun\istack\istack-commons-runtime\4.1.2\istack-commons-runtime-4.1.2.jar;C:\Users\jared\.m2\repository\jakarta\inject\jakarta.inject-api\2.0.1\jakarta.inject-api-2.0.1.jar;C:\Users\jared\.m2\repository\org\springframework\spring-orm\7.0.10\spring-orm-7.0.10.jar;C:\Users\jared\.m2\repository\org\springframework\data\spring-data-jpa\4.0.8\spring-data-jpa-4.0.8.jar;C:\Users\jared\.m2\repository\org\springframework\spring-tx\7.0.10\spring-tx-7.0.10.jar;C:\Users\jared\.m2\repository\org\antlr\antlr4-runtime\4.13.2\antlr4-runtime-4.13.2.jar;C:\Users\jared\.m2\repository\org\springframework\spring-aspects\7.0.10\spring-aspects-7.0.10.jar;C:\Users\jared\.m2\repository\org\aspectj\aspectjweaver\1.9.25.1\aspectjweaver-1.9.25.1.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-jdbc\4.0.9\spring-boot-jdbc-4.0.9.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-sql\4.0.9\spring-boot-sql-4.0.9.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-transaction\4.0.9\spring-boot-transaction-4.0.9.jar;C:\Users\jared\.m2\repository\org\springframework\spring-jdbc\7.0.10\spring-jdbc-7.0.10.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-starter-validation\4.0.9\spring-boot-starter-validation-4.0.9.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-validation\4.0.9\spring-boot-validation-4.0.9.jar;C:\Users\jared\.m2\repository\org\apache\tomcat\embed\tomcat-embed-el\11.0.27\tomcat-embed-el-11.0.27.jar;C:\Users\jared\.m2\repository\org\hibernate\validator\hibernate-validator\9.0.2.Final\hibernate-validator-9.0.2.Final.jar;C:\Users\jared\.m2\repository\jakarta\validation\jakarta.validation-api\3.1.1\jakarta.validation-api-3.1.1.jar;C:\Users\jared\.m2\repository\org\jboss\logging\jboss-logging\3.6.3.Final\jboss-logging-3.6.3.Final.jar;C:\Users\jared\.m2\repository\com\fasterxml\classmate\1.7.3\classmate-1.7.3.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-starter-security\4.0.9\spring-boot-starter-security-4.0.9.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-security\4.0.9\spring-boot-security-4.0.9.jar;C:\Users\jared\.m2\repository\org\springframework\security\spring-security-config\7.0.8\spring-security-config-7.0.8.jar;C:\Users\jared\.m2\repository\org\springframework\spring-aop\7.0.10\spring-aop-7.0.10.jar;C:\Users\jared\.m2\repository\org\springframework\spring-beans\7.0.10\spring-beans-7.0.10.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-starter-actuator\4.0.9\spring-boot-starter-actuator-4.0.9.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-starter-micrometer-metrics\4.0.9\spring-boot-starter-micrometer-metrics-4.0.9.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-micrometer-metrics\4.0.9\spring-boot-micrometer-metrics-4.0.9.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-micrometer-observation\4.0.9\spring-boot-micrometer-observation-4.0.9.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-actuator-autoconfigure\4.0.9\spring-boot-actuator-autoconfigure-4.0.9.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-actuator\4.0.9\spring-boot-actuator-4.0.9.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-health\4.0.9\spring-boot-health-4.0.9.jar;C:\Users\jared\.m2\repository\io\micrometer\micrometer-observation\1.16.8\micrometer-observation-1.16.8.jar;C:\Users\jared\.m2\repository\org\jspecify\jspecify\1.0.1\jspecify-1.0.1.jar;C:\Users\jared\.m2\repository\io\micrometer\micrometer-commons\1.16.8\micrometer-commons-1.16.8.jar;C:\Users\jared\.m2\repository\io\micrometer\micrometer-jakarta9\1.16.8\micrometer-jakarta9-1.16.8.jar;C:\Users\jared\.m2\repository\io\micrometer\micrometer-core\1.16.8\micrometer-core-1.16.8.jar;C:\Users\jared\.m2\repository\org\hdrhistogram\HdrHistogram\2.2.2\HdrHistogram-2.2.2.jar;C:\Users\jared\.m2\repository\org\latencyutils\LatencyUtils\2.0.3\LatencyUtils-2.0.3.jar;C:\Users\jared\.m2\repository\org\eclipse\angus\jakarta.mail\2.0.5\jakarta.mail-2.0.5.jar;C:\Users\jared\.m2\repository\jakarta\activation\jakarta.activation-api\2.1.4\jakarta.activation-api-2.1.4.jar;C:\Users\jared\.m2\repository\org\eclipse\angus\angus-activation\2.0.3\angus-activation-2.0.3.jar;C:\Users\jared\.m2\repository\org\postgresql\postgresql\42.7.14\postgresql-42.7.14.jar;C:\Users\jared\.m2\repository\org\checkerframework\checker-qual\3.55.1\checker-qual-3.55.1.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-starter-flyway\4.0.9\spring-boot-starter-flyway-4.0.9.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-flyway\4.0.9\spring-boot-flyway-4.0.9.jar;C:\Users\jared\.m2\repository\org\flywaydb\flyway-database-postgresql\11.14.1\flyway-database-postgresql-11.14.1.jar;C:\Users\jared\.m2\repository\org\flywaydb\flyway-core\11.14.1\flyway-core-11.14.1.jar;C:\Users\jared\.m2\repository\com\fasterxml\jackson\core\jackson-databind\2.21.7\jackson-databind-2.21.7.jar;C:\Users\jared\.m2\repository\com\fasterxml\jackson\core\jackson-annotations\2.21\jackson-annotations-2.21.jar;C:\Users\jared\.m2\repository\com\fasterxml\jackson\core\jackson-core\2.21.7\jackson-core-2.21.7.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-starter-test\4.0.9\spring-boot-starter-test-4.0.9.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-test\4.0.9\spring-boot-test-4.0.9.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-test-autoconfigure\4.0.9\spring-boot-test-autoconfigure-4.0.9.jar;C:\Users\jared\.m2\repository\com\jayway\jsonpath\json-path\2.10.0\json-path-2.10.0.jar;C:\Users\jared\.m2\repository\org\slf4j\slf4j-api\2.0.20\slf4j-api-2.0.20.jar;C:\Users\jared\.m2\repository\jakarta\xml\bind\jakarta.xml.bind-api\4.0.5\jakarta.xml.bind-api-4.0.5.jar;C:\Users\jared\.m2\repository\net\minidev\json-smart\2.6.0\json-smart-2.6.0.jar;C:\Users\jared\.m2\repository\net\minidev\accessors-smart\2.6.0\accessors-smart-2.6.0.jar;C:\Users\jared\.m2\repository\org\ow2\asm\asm\9.7.1\asm-9.7.1.jar;C:\Users\jared\.m2\repository\org\assertj\assertj-core\3.27.7\assertj-core-3.27.7.jar;C:\Users\jared\.m2\repository\net\bytebuddy\byte-buddy\1.17.8\byte-buddy-1.17.8.jar;C:\Users\jared\.m2\repository\org\awaitility\awaitility\4.3.0\awaitility-4.3.0.jar;C:\Users\jared\.m2\repository\org\hamcrest\hamcrest\3.0\hamcrest-3.0.jar;C:\Users\jared\.m2\repository\org\junit\jupiter\junit-jupiter\6.0.3\junit-jupiter-6.0.3.jar;C:\Users\jared\.m2\repository\org\junit\jupiter\junit-jupiter-api\6.0.3\junit-jupiter-api-6.0.3.jar;C:\Users\jared\.m2\repository\org\opentest4j\opentest4j\1.3.0\opentest4j-1.3.0.jar;C:\Users\jared\.m2\repository\org\junit\platform\junit-platform-commons\6.0.3\junit-platform-commons-6.0.3.jar;C:\Users\jared\.m2\repository\org\apiguardian\apiguardian-api\1.1.2\apiguardian-api-1.1.2.jar;C:\Users\jared\.m2\repository\org\junit\jupiter\junit-jupiter-params\6.0.3\junit-jupiter-params-6.0.3.jar;C:\Users\jared\.m2\repository\org\junit\jupiter\junit-jupiter-engine\6.0.3\junit-jupiter-engine-6.0.3.jar;C:\Users\jared\.m2\repository\org\junit\platform\junit-platform-engine\6.0.3\junit-platform-engine-6.0.3.jar;C:\Users\jared\.m2\repository\org\mockito\mockito-core\5.20.0\mockito-core-5.20.0.jar;C:\Users\jared\.m2\repository\net\bytebuddy\byte-buddy-agent\1.17.8\byte-buddy-agent-1.17.8.jar;C:\Users\jared\.m2\repository\org\objenesis\objenesis\3.3\objenesis-3.3.jar;C:\Users\jared\.m2\repository\org\mockito\mockito-junit-jupiter\5.20.0\mockito-junit-jupiter-5.20.0.jar;C:\Users\jared\.m2\repository\org\skyscreamer\jsonassert\1.5.3\jsonassert-1.5.3.jar;C:\Users\jared\.m2\repository\com\vaadin\external\google\android-json\0.0.20131108.vaadin1\android-json-0.0.20131108.vaadin1.jar;C:\Users\jared\.m2\repository\org\springframework\spring-core\7.0.10\spring-core-7.0.10.jar;C:\Users\jared\.m2\repository\org\springframework\spring-test\7.0.10\spring-test-7.0.10.jar;C:\Users\jared\.m2\repository\org\xmlunit\xmlunit-core\2.10.4\xmlunit-core-2.10.4.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-starter-data-jpa-test\4.0.9\spring-boot-starter-data-jpa-test-4.0.9.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-starter-jdbc-test\4.0.9\spring-boot-starter-jdbc-test-4.0.9.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-jdbc-test\4.0.9\spring-boot-jdbc-test-4.0.9.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-data-jpa-test\4.0.9\spring-boot-data-jpa-test-4.0.9.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-jpa-test\4.0.9\spring-boot-jpa-test-4.0.9.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-starter-webmvc-test\4.0.9\spring-boot-starter-webmvc-test-4.0.9.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-starter-jackson-test\4.0.9\spring-boot-starter-jackson-test-4.0.9.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-starter-webmvc\4.0.9\spring-boot-starter-webmvc-4.0.9.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-webmvc-test\4.0.9\spring-boot-webmvc-test-4.0.9.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-web-server\4.0.9\spring-boot-web-server-4.0.9.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-resttestclient\4.0.9\spring-boot-resttestclient-4.0.9.jar;C:\Users\jared\.m2\repository\org\springframework\security\spring-security-test\7.0.8\spring-security-test-7.0.8.jar;C:\Users\jared\.m2\repository\org\springframework\security\spring-security-core\7.0.8\spring-security-core-7.0.8.jar;C:\Users\jared\.m2\repository\org\springframework\security\spring-security-crypto\7.0.8\spring-security-crypto-7.0.8.jar;C:\Users\jared\.m2\repository\org\springframework\spring-context\7.0.10\spring-context-7.0.10.jar;C:\Users\jared\.m2\repository\org\springframework\spring-expression\7.0.10\spring-expression-7.0.10.jar;C:\Users\jared\.m2\repository\org\springframework\security\spring-security-web\7.0.8\spring-security-web-7.0.8.jar;C:\Users\jared\.m2\repository\org\testcontainers\postgresql\1.21.3\postgresql-1.21.3.jar;C:\Users\jared\.m2\repository\org\testcontainers\jdbc\1.21.3\jdbc-1.21.3.jar;C:\Users\jared\.m2\repository\org\testcontainers\database-commons\1.21.3\database-commons-1.21.3.jar;C:\Users\jared\.m2\repository\org\testcontainers\junit-jupiter\1.21.3\junit-jupiter-1.21.3.jar;C:\Users\jared\.m2\repository\org\testcontainers\testcontainers\2.0.5\testcontainers-2.0.5.jar;C:\Users\jared\.m2\repository\org\rnorth\duct-tape\duct-tape\1.0.8\duct-tape-1.0.8.jar;C:\Users\jared\.m2\repository\org\jetbrains\annotations\17.0.0\annotations-17.0.0.jar;C:\Users\jared\.m2\repository\com\github\docker-java\docker-java-api\3.7.1\docker-java-api-3.7.1.jar;C:\Users\jared\.m2\repository\com\github\docker-java\docker-java-transport-zerodep\3.7.1\docker-java-transport-zerodep-3.7.1.jar;C:\Users\jared\.m2\repository\com\github\docker-java\docker-java-transport\3.7.1\docker-java-transport-3.7.1.jar;C:\Users\jared\.m2\repository\net\java\dev\jna\jna\5.18.1\jna-5.18.1.jar;"/>
+    <property name="java.vm.vendor" value="Microsoft"/>
+    <property name="sun.arch.data.model" value="64"/>
+    <property name="user.variant" value=""/>
+    <property name="java.vendor.url" value="https://www.microsoft.com"/>
+    <property name="user.timezone" value="America/Santiago"/>
+    <property name="org.jboss.logging.provider" value="slf4j"/>
+    <property name="os.name" value="Windows 11"/>
+    <property name="java.vm.specification.version" value="21"/>
+    <property name="APPLICATION_NAME" value="gore-dti-api"/>
+    <property name="sun.java.launcher" value="SUN_STANDARD"/>
+    <property name="user.country" value="CL"/>
+    <property name="sun.boot.library.path" value="C:\Program Files\Microsoft\jdk-21.0.13.21-hotspot\bin"/>
+    <property name="sun.java.command" value="C:\Users\jared\AppData\Local\Temp\surefire8915467423776395580\surefirebooter-20261218033726618_3.jar C:\Users\jared\AppData\Local\Temp\surefire8915467423776395580 2026-12-18T03-37-26_416-jvmRun1 surefire-20261218033726618_1tmp surefire_0-20261218033726618_2tmp"/>
+    <property name="jdk.debug" value="release"/>
+    <property name="test" value="BodegaServiceTest,BodegaRepositoryTest,BodegaSecurityTest,ActivoJpaPostgresIntegrationTest"/>
+    <property name="surefire.test.class.path" value="C:\Users\jared\OneDrive\Documents\Proyecto-Titulacion-GORE-DTI\backend\target\test-classes;C:\Users\jared\OneDrive\Documents\Proyecto-Titulacion-GORE-DTI\backend\target\classes;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-starter-web\4.0.9\spring-boot-starter-web-4.0.9.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-starter-jackson\4.0.9\spring-boot-starter-jackson-4.0.9.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-jackson\4.0.9\spring-boot-jackson-4.0.9.jar;C:\Users\jared\.m2\repository\tools\jackson\core\jackson-databind\3.1.7\jackson-databind-3.1.7.jar;C:\Users\jared\.m2\repository\tools\jackson\core\jackson-core\3.1.7\jackson-core-3.1.7.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-starter-tomcat\4.0.9\spring-boot-starter-tomcat-4.0.9.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-starter-tomcat-runtime\4.0.9\spring-boot-starter-tomcat-runtime-4.0.9.jar;C:\Users\jared\.m2\repository\org\apache\tomcat\embed\tomcat-embed-core\11.0.27\tomcat-embed-core-11.0.27.jar;C:\Users\jared\.m2\repository\org\apache\tomcat\embed\tomcat-embed-websocket\11.0.27\tomcat-embed-websocket-11.0.27.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-tomcat\4.0.9\spring-boot-tomcat-4.0.9.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-http-converter\4.0.9\spring-boot-http-converter-4.0.9.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot\4.0.9\spring-boot-4.0.9.jar;C:\Users\jared\.m2\repository\org\springframework\spring-web\7.0.10\spring-web-7.0.10.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-webmvc\4.0.9\spring-boot-webmvc-4.0.9.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-servlet\4.0.9\spring-boot-servlet-4.0.9.jar;C:\Users\jared\.m2\repository\org\springframework\spring-webmvc\7.0.10\spring-webmvc-7.0.10.jar;C:\Users\jared\.m2\repository\org\apache\pdfbox\pdfbox\3.0.8\pdfbox-3.0.8.jar;C:\Users\jared\.m2\repository\org\apache\pdfbox\pdfbox-io\3.0.8\pdfbox-io-3.0.8.jar;C:\Users\jared\.m2\repository\org\apache\pdfbox\fontbox\3.0.8\fontbox-3.0.8.jar;C:\Users\jared\.m2\repository\commons-logging\commons-logging\1.3.6\commons-logging-1.3.6.jar;C:\Users\jared\.m2\repository\org\apache\poi\poi-ooxml\6.0.0\poi-ooxml-6.0.0.jar;C:\Users\jared\.m2\repository\org\apache\poi\poi\6.0.0\poi-6.0.0.jar;C:\Users\jared\.m2\repository\commons-codec\commons-codec\1.19.0\commons-codec-1.19.0.jar;C:\Users\jared\.m2\repository\org\apache\commons\commons-math3\3.6.1\commons-math3-3.6.1.jar;C:\Users\jared\.m2\repository\com\zaxxer\SparseBitSet\1.3\SparseBitSet-1.3.jar;C:\Users\jared\.m2\repository\org\apache\poi\poi-ooxml-lite\6.0.0\poi-ooxml-lite-6.0.0.jar;C:\Users\jared\.m2\repository\org\apache\xmlbeans\xmlbeans\5.4.1\xmlbeans-5.4.1.jar;C:\Users\jared\.m2\repository\org\apache\commons\commons-compress\1.28.0\commons-compress-1.28.0.jar;C:\Users\jared\.m2\repository\org\apache\commons\commons-lang3\3.19.0\commons-lang3-3.19.0.jar;C:\Users\jared\.m2\repository\commons-io\commons-io\2.22.0\commons-io-2.22.0.jar;C:\Users\jared\.m2\repository\com\github\virtuald\curvesapi\1.08\curvesapi-1.08.jar;C:\Users\jared\.m2\repository\org\apache\logging\log4j\log4j-api\2.25.5\log4j-api-2.25.5.jar;C:\Users\jared\.m2\repository\org\apache\commons\commons-collections4\4.6.0\commons-collections4-4.6.0.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-starter-data-jpa\4.0.9\spring-boot-starter-data-jpa-4.0.9.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-starter\4.0.9\spring-boot-starter-4.0.9.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-starter-logging\4.0.9\spring-boot-starter-logging-4.0.9.jar;C:\Users\jared\.m2\repository\ch\qos\logback\logback-classic\1.5.38\logback-classic-1.5.38.jar;C:\Users\jared\.m2\repository\ch\qos\logback\logback-core\1.5.38\logback-core-1.5.38.jar;C:\Users\jared\.m2\repository\org\apache\logging\log4j\log4j-to-slf4j\2.25.5\log4j-to-slf4j-2.25.5.jar;C:\Users\jared\.m2\repository\org\slf4j\jul-to-slf4j\2.0.20\jul-to-slf4j-2.0.20.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-autoconfigure\4.0.9\spring-boot-autoconfigure-4.0.9.jar;C:\Users\jared\.m2\repository\jakarta\annotation\jakarta.annotation-api\3.0.0\jakarta.annotation-api-3.0.0.jar;C:\Users\jared\.m2\repository\org\yaml\snakeyaml\2.5\snakeyaml-2.5.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-starter-jdbc\4.0.9\spring-boot-starter-jdbc-4.0.9.jar;C:\Users\jared\.m2\repository\com\zaxxer\HikariCP\7.0.2\HikariCP-7.0.2.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-data-jpa\4.0.9\spring-boot-data-jpa-4.0.9.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-data-commons\4.0.9\spring-boot-data-commons-4.0.9.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-persistence\4.0.9\spring-boot-persistence-4.0.9.jar;C:\Users\jared\.m2\repository\org\springframework\data\spring-data-commons\4.0.8\spring-data-commons-4.0.8.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-hibernate\4.0.9\spring-boot-hibernate-4.0.9.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-jpa\4.0.9\spring-boot-jpa-4.0.9.jar;C:\Users\jared\.m2\repository\jakarta\persistence\jakarta.persistence-api\3.2.0\jakarta.persistence-api-3.2.0.jar;C:\Users\jared\.m2\repository\org\hibernate\orm\hibernate-core\7.2.25.Final\hibernate-core-7.2.25.Final.jar;C:\Users\jared\.m2\repository\jakarta\transaction\jakarta.transaction-api\2.0.1\jakarta.transaction-api-2.0.1.jar;C:\Users\jared\.m2\repository\org\hibernate\models\hibernate-models\1.0.1\hibernate-models-1.0.1.jar;C:\Users\jared\.m2\repository\org\glassfish\jaxb\jaxb-runtime\4.0.9\jaxb-runtime-4.0.9.jar;C:\Users\jared\.m2\repository\org\glassfish\jaxb\jaxb-core\4.0.9\jaxb-core-4.0.9.jar;C:\Users\jared\.m2\repository\org\glassfish\jaxb\txw2\4.0.9\txw2-4.0.9.jar;C:\Users\jared\.m2\repository\com\sun\istack\istack-commons-runtime\4.1.2\istack-commons-runtime-4.1.2.jar;C:\Users\jared\.m2\repository\jakarta\inject\jakarta.inject-api\2.0.1\jakarta.inject-api-2.0.1.jar;C:\Users\jared\.m2\repository\org\springframework\spring-orm\7.0.10\spring-orm-7.0.10.jar;C:\Users\jared\.m2\repository\org\springframework\data\spring-data-jpa\4.0.8\spring-data-jpa-4.0.8.jar;C:\Users\jared\.m2\repository\org\springframework\spring-tx\7.0.10\spring-tx-7.0.10.jar;C:\Users\jared\.m2\repository\org\antlr\antlr4-runtime\4.13.2\antlr4-runtime-4.13.2.jar;C:\Users\jared\.m2\repository\org\springframework\spring-aspects\7.0.10\spring-aspects-7.0.10.jar;C:\Users\jared\.m2\repository\org\aspectj\aspectjweaver\1.9.25.1\aspectjweaver-1.9.25.1.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-jdbc\4.0.9\spring-boot-jdbc-4.0.9.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-sql\4.0.9\spring-boot-sql-4.0.9.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-transaction\4.0.9\spring-boot-transaction-4.0.9.jar;C:\Users\jared\.m2\repository\org\springframework\spring-jdbc\7.0.10\spring-jdbc-7.0.10.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-starter-validation\4.0.9\spring-boot-starter-validation-4.0.9.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-validation\4.0.9\spring-boot-validation-4.0.9.jar;C:\Users\jared\.m2\repository\org\apache\tomcat\embed\tomcat-embed-el\11.0.27\tomcat-embed-el-11.0.27.jar;C:\Users\jared\.m2\repository\org\hibernate\validator\hibernate-validator\9.0.2.Final\hibernate-validator-9.0.2.Final.jar;C:\Users\jared\.m2\repository\jakarta\validation\jakarta.validation-api\3.1.1\jakarta.validation-api-3.1.1.jar;C:\Users\jared\.m2\repository\org\jboss\logging\jboss-logging\3.6.3.Final\jboss-logging-3.6.3.Final.jar;C:\Users\jared\.m2\repository\com\fasterxml\classmate\1.7.3\classmate-1.7.3.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-starter-security\4.0.9\spring-boot-starter-security-4.0.9.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-security\4.0.9\spring-boot-security-4.0.9.jar;C:\Users\jared\.m2\repository\org\springframework\security\spring-security-config\7.0.8\spring-security-config-7.0.8.jar;C:\Users\jared\.m2\repository\org\springframework\spring-aop\7.0.10\spring-aop-7.0.10.jar;C:\Users\jared\.m2\repository\org\springframework\spring-beans\7.0.10\spring-beans-7.0.10.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-starter-actuator\4.0.9\spring-boot-starter-actuator-4.0.9.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-starter-micrometer-metrics\4.0.9\spring-boot-starter-micrometer-metrics-4.0.9.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-micrometer-metrics\4.0.9\spring-boot-micrometer-metrics-4.0.9.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-micrometer-observation\4.0.9\spring-boot-micrometer-observation-4.0.9.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-actuator-autoconfigure\4.0.9\spring-boot-actuator-autoconfigure-4.0.9.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-actuator\4.0.9\spring-boot-actuator-4.0.9.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-health\4.0.9\spring-boot-health-4.0.9.jar;C:\Users\jared\.m2\repository\io\micrometer\micrometer-observation\1.16.8\micrometer-observation-1.16.8.jar;C:\Users\jared\.m2\repository\org\jspecify\jspecify\1.0.1\jspecify-1.0.1.jar;C:\Users\jared\.m2\repository\io\micrometer\micrometer-commons\1.16.8\micrometer-commons-1.16.8.jar;C:\Users\jared\.m2\repository\io\micrometer\micrometer-jakarta9\1.16.8\micrometer-jakarta9-1.16.8.jar;C:\Users\jared\.m2\repository\io\micrometer\micrometer-core\1.16.8\micrometer-core-1.16.8.jar;C:\Users\jared\.m2\repository\org\hdrhistogram\HdrHistogram\2.2.2\HdrHistogram-2.2.2.jar;C:\Users\jared\.m2\repository\org\latencyutils\LatencyUtils\2.0.3\LatencyUtils-2.0.3.jar;C:\Users\jared\.m2\repository\org\eclipse\angus\jakarta.mail\2.0.5\jakarta.mail-2.0.5.jar;C:\Users\jared\.m2\repository\jakarta\activation\jakarta.activation-api\2.1.4\jakarta.activation-api-2.1.4.jar;C:\Users\jared\.m2\repository\org\eclipse\angus\angus-activation\2.0.3\angus-activation-2.0.3.jar;C:\Users\jared\.m2\repository\org\postgresql\postgresql\42.7.14\postgresql-42.7.14.jar;C:\Users\jared\.m2\repository\org\checkerframework\checker-qual\3.55.1\checker-qual-3.55.1.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-starter-flyway\4.0.9\spring-boot-starter-flyway-4.0.9.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-flyway\4.0.9\spring-boot-flyway-4.0.9.jar;C:\Users\jared\.m2\repository\org\flywaydb\flyway-database-postgresql\11.14.1\flyway-database-postgresql-11.14.1.jar;C:\Users\jared\.m2\repository\org\flywaydb\flyway-core\11.14.1\flyway-core-11.14.1.jar;C:\Users\jared\.m2\repository\com\fasterxml\jackson\core\jackson-databind\2.21.7\jackson-databind-2.21.7.jar;C:\Users\jared\.m2\repository\com\fasterxml\jackson\core\jackson-annotations\2.21\jackson-annotations-2.21.jar;C:\Users\jared\.m2\repository\com\fasterxml\jackson\core\jackson-core\2.21.7\jackson-core-2.21.7.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-starter-test\4.0.9\spring-boot-starter-test-4.0.9.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-test\4.0.9\spring-boot-test-4.0.9.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-test-autoconfigure\4.0.9\spring-boot-test-autoconfigure-4.0.9.jar;C:\Users\jared\.m2\repository\com\jayway\jsonpath\json-path\2.10.0\json-path-2.10.0.jar;C:\Users\jared\.m2\repository\org\slf4j\slf4j-api\2.0.20\slf4j-api-2.0.20.jar;C:\Users\jared\.m2\repository\jakarta\xml\bind\jakarta.xml.bind-api\4.0.5\jakarta.xml.bind-api-4.0.5.jar;C:\Users\jared\.m2\repository\net\minidev\json-smart\2.6.0\json-smart-2.6.0.jar;C:\Users\jared\.m2\repository\net\minidev\accessors-smart\2.6.0\accessors-smart-2.6.0.jar;C:\Users\jared\.m2\repository\org\ow2\asm\asm\9.7.1\asm-9.7.1.jar;C:\Users\jared\.m2\repository\org\assertj\assertj-core\3.27.7\assertj-core-3.27.7.jar;C:\Users\jared\.m2\repository\net\bytebuddy\byte-buddy\1.17.8\byte-buddy-1.17.8.jar;C:\Users\jared\.m2\repository\org\awaitility\awaitility\4.3.0\awaitility-4.3.0.jar;C:\Users\jared\.m2\repository\org\hamcrest\hamcrest\3.0\hamcrest-3.0.jar;C:\Users\jared\.m2\repository\org\junit\jupiter\junit-jupiter\6.0.3\junit-jupiter-6.0.3.jar;C:\Users\jared\.m2\repository\org\junit\jupiter\junit-jupiter-api\6.0.3\junit-jupiter-api-6.0.3.jar;C:\Users\jared\.m2\repository\org\opentest4j\opentest4j\1.3.0\opentest4j-1.3.0.jar;C:\Users\jared\.m2\repository\org\junit\platform\junit-platform-commons\6.0.3\junit-platform-commons-6.0.3.jar;C:\Users\jared\.m2\repository\org\apiguardian\apiguardian-api\1.1.2\apiguardian-api-1.1.2.jar;C:\Users\jared\.m2\repository\org\junit\jupiter\junit-jupiter-params\6.0.3\junit-jupiter-params-6.0.3.jar;C:\Users\jared\.m2\repository\org\junit\jupiter\junit-jupiter-engine\6.0.3\junit-jupiter-engine-6.0.3.jar;C:\Users\jared\.m2\repository\org\junit\platform\junit-platform-engine\6.0.3\junit-platform-engine-6.0.3.jar;C:\Users\jared\.m2\repository\org\mockito\mockito-core\5.20.0\mockito-core-5.20.0.jar;C:\Users\jared\.m2\repository\net\bytebuddy\byte-buddy-agent\1.17.8\byte-buddy-agent-1.17.8.jar;C:\Users\jared\.m2\repository\org\objenesis\objenesis\3.3\objenesis-3.3.jar;C:\Users\jared\.m2\repository\org\mockito\mockito-junit-jupiter\5.20.0\mockito-junit-jupiter-5.20.0.jar;C:\Users\jared\.m2\repository\org\skyscreamer\jsonassert\1.5.3\jsonassert-1.5.3.jar;C:\Users\jared\.m2\repository\com\vaadin\external\google\android-json\0.0.20131108.vaadin1\android-json-0.0.20131108.vaadin1.jar;C:\Users\jared\.m2\repository\org\springframework\spring-core\7.0.10\spring-core-7.0.10.jar;C:\Users\jared\.m2\repository\org\springframework\spring-test\7.0.10\spring-test-7.0.10.jar;C:\Users\jared\.m2\repository\org\xmlunit\xmlunit-core\2.10.4\xmlunit-core-2.10.4.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-starter-data-jpa-test\4.0.9\spring-boot-starter-data-jpa-test-4.0.9.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-starter-jdbc-test\4.0.9\spring-boot-starter-jdbc-test-4.0.9.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-jdbc-test\4.0.9\spring-boot-jdbc-test-4.0.9.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-data-jpa-test\4.0.9\spring-boot-data-jpa-test-4.0.9.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-jpa-test\4.0.9\spring-boot-jpa-test-4.0.9.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-starter-webmvc-test\4.0.9\spring-boot-starter-webmvc-test-4.0.9.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-starter-jackson-test\4.0.9\spring-boot-starter-jackson-test-4.0.9.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-starter-webmvc\4.0.9\spring-boot-starter-webmvc-4.0.9.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-webmvc-test\4.0.9\spring-boot-webmvc-test-4.0.9.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-web-server\4.0.9\spring-boot-web-server-4.0.9.jar;C:\Users\jared\.m2\repository\org\springframework\boot\spring-boot-resttestclient\4.0.9\spring-boot-resttestclient-4.0.9.jar;C:\Users\jared\.m2\repository\org\springframework\security\spring-security-test\7.0.8\spring-security-test-7.0.8.jar;C:\Users\jared\.m2\repository\org\springframework\security\spring-security-core\7.0.8\spring-security-core-7.0.8.jar;C:\Users\jared\.m2\repository\org\springframework\security\spring-security-crypto\7.0.8\spring-security-crypto-7.0.8.jar;C:\Users\jared\.m2\repository\org\springframework\spring-context\7.0.10\spring-context-7.0.10.jar;C:\Users\jared\.m2\repository\org\springframework\spring-expression\7.0.10\spring-expression-7.0.10.jar;C:\Users\jared\.m2\repository\org\springframework\security\spring-security-web\7.0.8\spring-security-web-7.0.8.jar;C:\Users\jared\.m2\repository\org\testcontainers\postgresql\1.21.3\postgresql-1.21.3.jar;C:\Users\jared\.m2\repository\org\testcontainers\jdbc\1.21.3\jdbc-1.21.3.jar;C:\Users\jared\.m2\repository\org\testcontainers\database-commons\1.21.3\database-commons-1.21.3.jar;C:\Users\jared\.m2\repository\org\testcontainers\junit-jupiter\1.21.3\junit-jupiter-1.21.3.jar;C:\Users\jared\.m2\repository\org\testcontainers\testcontainers\2.0.5\testcontainers-2.0.5.jar;C:\Users\jared\.m2\repository\org\rnorth\duct-tape\duct-tape\1.0.8\duct-tape-1.0.8.jar;C:\Users\jared\.m2\repository\org\jetbrains\annotations\17.0.0\annotations-17.0.0.jar;C:\Users\jared\.m2\repository\com\github\docker-java\docker-java-api\3.7.1\docker-java-api-3.7.1.jar;C:\Users\jared\.m2\repository\com\github\docker-java\docker-java-transport-zerodep\3.7.1\docker-java-transport-zerodep-3.7.1.jar;C:\Users\jared\.m2\repository\com\github\docker-java\docker-java-transport\3.7.1\docker-java-transport-3.7.1.jar;C:\Users\jared\.m2\repository\net\java\dev\jna\jna\5.18.1\jna-5.18.1.jar;"/>
+    <property name="sun.cpu.endian" value="little"/>
+    <property name="user.home" value="C:\Users\jared"/>
+    <property name="user.language" value="es"/>
+    <property name="java.specification.vendor" value="Oracle Corporation"/>
+    <property name="java.version.date" value="2026-10-22"/>
+    <property name="java.home" value="C:\Program Files\Microsoft\jdk-21.0.13.21-hotspot"/>
+    <property name="file.separator" value="\"/>
+    <property name="basedir" value="C:\Users\jared\OneDrive\Documents\Proyecto-Titulacion-GORE-DTI\backend"/>
+    <property name="java.vm.compressedOopsMode" value="Zero based"/>
+    <property name="line.separator" value="&#10;"/>
+    <property name="java.vm.specification.vendor" value="Oracle Corporation"/>
+    <property name="java.specification.name" value="Java Platform API Specification"/>
+    <property name="FILE_LOG_CHARSET" value="UTF-8"/>
+    <property name="java.awt.headless" value="true"/>
+    <property name="surefire.real.class.path" value="C:\Users\jared\AppData\Local\Temp\surefire8915467423776395580\surefirebooter-20261218033726618_3.jar"/>
+    <property name="user.script" value=""/>
+    <property name="polyglot.engine.WarnInterpreterOnly" value="false"/>
+    <property name="sun.management.compiler" value="HotSpot 64-Bit Tiered Compilers"/>
+    <property name="java.runtime.version" value="21.0.13.0.2+1-LTS"/>
+    <property name="user.name" value="jared"/>
+    <property name="stdout.encoding" value="Cp1252"/>
+    <property name="path.separator" value=";"/>
+    <property name="os.version" value="10.0"/>
+    <property name="java.runtime.name" value="OpenJDK Runtime Environment"/>
+    <property name="file.encoding" value="UTF-8"/>
+    <property name="java.vm.name" value="OpenJDK 64-Bit Server VM"/>
+    <property name="java.vendor.version" value="Microsoft-15780113"/>
+    <property name="localRepository" value="C:\Users\jared\.m2\repository"/>
+    <property name="java.vendor.url.bug" value="https://github.com/microsoft/openjdk/issues"/>
+    <property name="java.io.tmpdir" value="C:\Users\jared\AppData\Local\Temp\"/>
+    <property name="com.zaxxer.hikari.pool_number" value="1"/>
+    <property name="java.version" value="21.0.13.0.2"/>
+    <property name="user.dir" value="C:\Users\jared\OneDrive\Documents\Proyecto-Titulacion-GORE-DTI\backend"/>
+    <property name="os.arch" value="amd64"/>
+    <property name="java.vm.specification.name" value="Java Virtual Machine Specification"/>
+    <property name="PID" value="52596"/>
+    <property name="sun.os.patch.level" value=""/>
+    <property name="CONSOLE_LOG_CHARSET" value="UTF-8"/>
+    <property name="native.encoding" value="Cp1252"/>
+    <property name="java.library.path" value="C:\Program Files\Microsoft\jdk-21.0.13.21-hotspot\bin;C:\WINDOWS\Sun\Java\bin;C:\WINDOWS\system32;C:\WINDOWS;C:\Program Files\WindowsApps\OpenAI.CodexPrimaryRuntime.v26-1216-1161-0_26.1216.1161.0_x64__3k8sg7r9htsxt\dependencies\native\powershell;C:\Users\jared\.codex\tmp\arg0-windows\codex-arg0BkUCj5;C:\Program Files\WindowsApps\OpenAI.CodexPrimaryRuntime.v26-1216-1161-0_26.1216.1161.0_x64__3k8sg7r9htsxt\dependencies\native\powershell;C:\Program Files\WindowsApps\OpenAI.CodexPrimaryRuntime.v26-1216-1161-0_26.1216.1161.0_x64__3k8sg7r9htsxt\dependencies\native\libheif\libheif\bin;C:\Program Files\WindowsApps\OpenAI.CodexPrimaryRuntime.v26-1216-1161-0_26.1216.1161.0_x64__3k8sg7r9htsxt\dependencies\native\jxrlib\jxrlib\bin;C:\Program Files\WindowsApps\OpenAI.CodexPrimaryRuntime.v26-1216-1161-0_26.1216.1161.0_x64__3k8sg7r9htsxt\dependencies\native\poppler\Library\bin;C:\Program Files\WindowsApps\OpenAI.CodexPrimaryRuntime.v26-1216-1161-0_26.1216.1161.0_x64__3k8sg7r9htsxt\dependencies\native\tectonic;C:\Program Files\WindowsApps\OpenAI.CodexPrimaryRuntime.v26-1216-1161-0_26.1216.1161.0_x64__3k8sg7r9htsxt\dependencies\bin\override;C:\Program Files\Microsoft\jdk-21.0.13.21-hotspot\bin;C:\WINDOWS\system32;C:\WINDOWS;C:\WINDOWS\System32\Wbem;C:\WINDOWS\System32\WindowsPowerShell\v1.0\;C:\WINDOWS\System32\OpenSSH\;C:\Program Files (x86)\NVIDIA Corporation\PhysX\Common;C:\Program Files\NVIDIA Corporation\NVIDIA NvDLISR;C:\Program Files\Git\cmd;C:\Program Files\nodejs\;C:\Program Files (x86)\cloudflared\;C:\Program Files\WSL\;C:\Users\jared\AppData\Local\Microsoft\WindowsApps;C:\Users\jared\AppData\Local\Programs\GORE-DTI-DevTools\jdk-21\bin;C:\Users\jared\AppData\Local\Programs\GORE-DTI-DevTools\apache-maven-3.10.0\bin;C:\Users\jared\AppData\Local\Programs\GORE-DTI-DevTools\node-v24.22.1-win-x64;C:\Users\jared\AppData\Local\Programs\GORE-DTI-DevTools\npm-global;C:\Users\jared\AppData\Local\Programs\DockerDesktop\resources\bin;C:\Users\jared\AppData\Roaming\npm;C:\Program Files\Apache\apache-maven-3.10.0\bin;C:\Program Files\WindowsApps\OpenAI.CodexPrimaryRuntime.v26-1216-1161-0_26.1216.1161.0_x64__3k8sg7r9htsxt\dependencies\bin\fallback;C:\Program Files\WindowsApps\OpenAI.CodexPrimaryRuntime.v26-1216-1161-0_26.1216.1161.0_x64__3k8sg7r9htsxt\dependencies\node\bin;C:\Program Files\WindowsApps\OpenAI.CodexPrimaryRuntime.v26-1216-1161-0_26.1216.1161.0_x64__3k8sg7r9htsxt\dependencies\native\git\cmd;C:\Program Files\WindowsApps\OpenAI.Codex_26.1215.2850.0_x64__2p2nqsd0c76g0\app\resources;."/>
+    <property name="java.vm.info" value="mixed mode, sharing"/>
+    <property name="stderr.encoding" value="Cp1252"/>
+    <property name="java.vendor" value="Microsoft"/>
+    <property name="java.vm.version" value="21.0.13.0.2+1-LTS"/>
+    <property name="sun.io.unicode.encoding" value="UnicodeLittle"/>
+    <property name="java.class.version" value="65.0"/>
+    <property name="LOGGED_APPLICATION_NAME" value="[gore-dti-api] "/>
+  </properties>
+  <testcase name="returnRollsBackCustodyAssetAndHistoryWhenHistoryInsertFails" classname="cl.gorearaucania.dti.modules.activo.ActivoJpaPostgresIntegrationTest" time="0.483">
+    <system-out><![CDATA[03:37:28.227 [main] INFO org.testcontainers.DockerClientFactory -- Testcontainers version: 2.0.5
+03:37:28.732 [main] INFO org.testcontainers.dockerclient.DockerClientProviderStrategy -- Loaded org.testcontainers.dockerclient.NpipeSocketClientProviderStrategy from ~/.testcontainers.properties, will try it first
+03:37:29.430 [main] INFO org.testcontainers.dockerclient.DockerClientProviderStrategy -- Found Docker environment with local Npipe socket (npipe:////./pipe/docker_engine)
+03:37:29.433 [main] INFO org.testcontainers.DockerClientFactory -- Docker host IP address is localhost
+03:37:29.460 [main] INFO org.testcontainers.DockerClientFactory -- Connected to docker:
+  Server Version: 29.9.2
+  API Version: 1.56
+  Operating System: Docker Desktop
+  Total Memory: 7591 MB
+  Labels:
+    com.docker.desktop.address=npipe://\\.\pipe\docker_cli
+03:37:29.478 [main] INFO org.testcontainers.images.PullPolicy -- Image pull policy will be performed by: DefaultPullPolicy()
+03:37:29.481 [main] INFO org.testcontainers.utility.ImageNameSubstitutor -- Image name substitution will be performed by: DefaultImageNameSubstitutor (composite of 'ConfigurationFileImageNameSubstitutor' and 'PrefixingImageNameSubstitutor')
+03:37:29.586 [main] INFO tc.testcontainers/ryuk:0.14.0 -- Creating container for image: testcontainers/ryuk:0.14.0
+03:37:29.735 [main] INFO org.testcontainers.utility.RegistryAuthLocator -- Credential helper/store (docker-credential-desktop) does not have credentials for https://index.docker.io/v1/
+03:37:29.938 [main] INFO tc.testcontainers/ryuk:0.14.0 -- Container testcontainers/ryuk:0.14.0 is starting: 447b696cafc85ed8adc2a7d4b9430e58216c41d03727c3ef90faebaeab5ead73
+03:37:30.438 [main] INFO tc.testcontainers/ryuk:0.14.0 -- Container testcontainers/ryuk:0.14.0 started in PT0.8526557S
+03:37:30.448 [main] INFO org.testcontainers.utility.RyukResourceReaper -- Ryuk started - will monitor and terminate Testcontainers containers on JVM exit
+03:37:30.448 [main] INFO org.testcontainers.DockerClientFactory -- Checking the system...
+03:37:30.449 [main] INFO org.testcontainers.DockerClientFactory -- ✔︎ Docker server version should be at least 1.6.0
+03:37:30.477 [main] INFO tc.postgres:16-alpine -- Creating container for image: postgres:16-alpine
+03:37:30.564 [main] INFO tc.postgres:16-alpine -- Container postgres:16-alpine is starting: b23af6e1785d14c1c5c1b1eabdcc2004f8d49f6f381619d43636e1924cc93a66
+03:37:32.324 [main] INFO tc.postgres:16-alpine -- Container postgres:16-alpine started in PT1.8467667S
+03:37:32.325 [main] INFO tc.postgres:16-alpine -- Container is started (JDBC URL: jdbc:postgresql://localhost:65342/test?loggerLevel=OFF)
+
+  .   ____          _            __ _ _
+ /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
+( ( )\___ | '_ | '_| | '_ \/ _` | \ \ \ \
+ \\/  ___)| |_)| | | | | || (_| |  ) ) ) )
+  '  |____| .__|_| |_|_| |_\__, | / / / /
+ =========|_|==============|___/=/_/_/_/
+
+ :: Spring Boot ::                (v4.0.9)
+
+2026-12-18T03:37:33.355-03:00  INFO 52596 --- [gore-dti-api] [           main] g.d.m.a.ActivoJpaPostgresIntegrationTest : Starting ActivoJpaPostgresIntegrationTest using Java 21.0.13.0.2 with PID 52596 (started by jared in C:\Users\jared\OneDrive\Documents\Proyecto-Titulacion-GORE-DTI\backend)
+2026-12-18T03:37:33.357-03:00  INFO 52596 --- [gore-dti-api] [           main] g.d.m.a.ActivoJpaPostgresIntegrationTest : No active profile set, falling back to 1 default profile: "default"
+2026-12-18T03:37:34.502-03:00  INFO 52596 --- [gore-dti-api] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+2026-12-18T03:37:34.795-03:00  INFO 52596 --- [gore-dti-api] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 274 ms. Found 23 JPA repository interfaces.
+2026-12-18T03:37:35.947-03:00  INFO 52596 --- [gore-dti-api] [           main] org.flywaydb.core.FlywayExecutor         : Database: jdbc:postgresql://localhost:65342/test?loggerLevel=OFF (PostgreSQL 16.16)
+2026-12-18T03:37:36.098-03:00  INFO 52596 --- [gore-dti-api] [           main] o.f.c.i.s.JdbcTableSchemaHistory         : Schema history table "public"."flyway_schema_history" does not exist yet
+2026-12-18T03:37:36.107-03:00  INFO 52596 --- [gore-dti-api] [           main] o.f.core.internal.command.DbValidate     : Successfully validated 61 migrations (execution time 00:00.098s)
+2026-12-18T03:37:36.132-03:00  INFO 52596 --- [gore-dti-api] [           main] o.f.c.i.s.JdbcTableSchemaHistory         : Creating Schema History table "public"."flyway_schema_history" ...
+2026-12-18T03:37:36.224-03:00  INFO 52596 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Current version of schema "public": << Empty Schema >>
+2026-12-18T03:37:36.266-03:00  INFO 52596 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "1 - create gore dti schema"
+2026-12-18T03:37:36.544-03:00  INFO 52596 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "2 - enforce required histories"
+2026-12-18T03:37:36.600-03:00  INFO 52596 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "3 - modify asset and system catalog"
+2026-12-18T03:37:36.624-03:00  INFO 52596 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "4 - update unidad tipo nivel enum"
+2026-12-18T03:37:36.643-03:00  INFO 52596 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "5 - add unique funcionario sistema access"
+2026-12-18T03:37:36.662-03:00  INFO 52596 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "6 - add janis access fields and mail groups"
+2026-12-18T03:37:36.691-03:00  INFO 52596 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "7 - add solicitud preparacion json"
+2026-12-18T03:37:36.709-03:00  INFO 52596 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "8 - add specific processor model"
+2026-12-18T03:37:36.725-03:00  INFO 52596 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "9 - add stock exit asset movement"
+2026-12-18T03:37:36.740-03:00  INFO 52596 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "10 - add asset modification movement"
+2026-12-18T03:37:36.755-03:00  INFO 52596 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "11 - unique asset serial per brand"
+2026-12-18T03:37:36.775-03:00  INFO 52596 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "12 - link asset history to assignment"
+2026-12-18T03:37:36.800-03:00  INFO 52596 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "13 - create google drive credencial"
+2026-12-18T03:37:36.820-03:00  INFO 52596 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "14 - modulo3 registros y alertas"
+2026-12-18T03:37:36.874-03:00  INFO 52596 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "15 - rf con 01 expedientes analisis"
+2026-12-18T03:37:36.918-03:00  INFO 52596 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "16 - link expedientes to confirmed contracts"
+2026-12-18T03:37:36.942-03:00  INFO 52596 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "17 - rf con 01 analysis progress"
+2026-12-18T03:37:36.958-03:00  INFO 52596 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "18 - rf con 01 analysis partial status"
+2026-12-18T03:37:36.974-03:00  INFO 52596 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "19 - rf con 01 confirmed record changes"
+2026-12-18T03:37:37.000-03:00  INFO 52596 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "20 - rf con 01 process consolidation"
+2026-12-18T03:37:37.038-03:00  INFO 52596 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "21 - rf con 01 document tracking and review history"
+2026-12-18T03:37:37.070-03:00  INFO 52596 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "22 - rf con 01 extraction integrity"
+2026-12-18T03:37:37.103-03:00  INFO 52596 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "23 - rf con 01 drive snapshot integrity"
+2026-12-18T03:37:37.136-03:00  INFO 52596 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "24 - rf con 01 folder analysis context"
+2026-12-18T03:37:37.166-03:00  INFO 52596 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "25 - rf con 01 folder lock and registry snapshots"
+2026-12-18T03:37:37.174-03:00  INFO 52596 --- [gore-dti-api] [           main] o.f.c.i.s.DefaultSqlScriptExecutor       : DB: constraint "ck_contrato_tipo_relacion_origen" of relation "contrato" does not exist, skipping
+2026-12-18T03:37:37.213-03:00  INFO 52596 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "26 - rf con 01 analysis error history"
+2026-12-18T03:37:37.238-03:00  INFO 52596 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "27 - rf con 01 sequential document selection"
+2026-12-18T03:37:37.263-03:00  INFO 52596 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "28 - rf con 01 catalog exclusion reasons"
+2026-12-18T03:37:37.279-03:00  INFO 52596 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "29 - rf con 01 catalog manifest"
+2026-12-18T03:37:37.300-03:00  INFO 52596 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "30 - rf con 01 selection batches"
+2026-12-18T03:37:37.327-03:00  INFO 52596 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "31 - rf con 01 groq quota coordination"
+2026-12-18T03:37:37.359-03:00  INFO 52596 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "32 - add solicitud recibida state"
+2026-12-18T03:37:37.374-03:00  INFO 52596 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "33 - rename solicitud estado procesado to procesada"
+2026-12-18T03:37:37.389-03:00  INFO 52596 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "34 - make funcionario fecha ingreso optional"
+2026-12-18T03:37:37.404-03:00  INFO 52596 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "35 - create funcionario verification codes"
+2026-12-18T03:37:37.426-03:00  INFO 52596 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "36 - create disablement operational checklist"
+2026-12-18T03:37:37.460-03:00  INFO 52596 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "37 - add cancelled correction state"
+2026-12-18T03:37:37.477-03:00  INFO 52596 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "38 - make baja resolution fields optional"
+2026-12-18T03:37:37.494-03:00  INFO 52596 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "39 - centralize asset category by equipment type"
+2026-12-18T03:37:37.517-03:00  INFO 52596 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "40 - make type category a default"
+2026-12-18T03:37:37.536-03:00  INFO 52596 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "41 - restore default equipment categories"
+2026-12-18T03:37:37.549-03:00  INFO 52596 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "42 - remove repair history events"
+2026-12-18T03:37:37.584-03:00  INFO 52596 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "43 - add license soft deactivation"
+2026-12-18T03:37:37.599-03:00  INFO 52596 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "44 - add license reactivation event"
+2026-12-18T03:37:37.611-03:00  INFO 52596 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "45 - create support gmail oauth credential"
+2026-12-18T03:37:37.628-03:00  INFO 52596 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "46 - support ticket email ingestion"
+2026-12-18T03:37:37.673-03:00  INFO 52596 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "47 - persist original support email sent at"
+2026-12-18T03:37:37.689-03:00  INFO 52596 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "48 - support ticket management"
+2026-12-18T03:37:37.722-03:00  INFO 52596 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "49 - support communication mode history notifications"
+2026-12-18T03:37:37.758-03:00  INFO 52596 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "50 - support ticket communication channels"
+2026-12-18T03:37:37.806-03:00  INFO 52596 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "51 - support historical notification chronology"
+2026-12-18T03:37:37.829-03:00  INFO 52596 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "52 - support ticket multicriteria search"
+2026-12-18T03:37:37.848-03:00  INFO 52596 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "53 - support gmail label sync"
+2026-12-18T03:37:37.884-03:00  INFO 52596 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "54 - support manual review ticket creation and discard"
+2026-12-18T03:37:37.901-03:00  INFO 52596 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "55 - support ticket assignment resolution attribution"
+2026-12-18T03:37:37.926-03:00  INFO 52596 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "56 - support explicit email discard decisions"
+2026-12-18T03:37:37.942-03:00  INFO 52596 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "57 - reconcile existing support gmail thread labels"
+2026-12-18T03:37:37.945-03:00  INFO 52596 --- [gore-dti-api] [           main] o.f.c.i.s.DefaultSqlScriptExecutor       : +-----------------------+
+| pg_advisory_xact_lock |
++-----------------------+
+|                       |
++-----------------------+
+
+2026-12-18T03:37:37.959-03:00  INFO 52596 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "58 - support sla alerts and audit"
+2026-12-18T03:37:37.988-03:00  INFO 52596 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "59 - ficha induccion many to many categories"
+2026-12-18T03:37:38.018-03:00  INFO 52596 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "60 - add contract registration timestamp"
+2026-12-18T03:37:38.033-03:00  INFO 52596 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "61 - modulo3 habilitation and global alert thresholds"
+2026-12-18T03:37:38.061-03:00  INFO 52596 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Successfully applied 61 migrations to schema "public", now at version v61 (execution time 00:01.095s)
+2026-12-18T03:37:38.298-03:00  INFO 52596 --- [gore-dti-api] [           main] org.hibernate.orm.jpa                    : HHH008540: Processing PersistenceUnitInfo [name: default]
+2026-12-18T03:37:38.407-03:00  INFO 52596 --- [gore-dti-api] [           main] org.hibernate.orm.core                   : HHH000001: Hibernate ORM core version 7.2.25.Final
+2026-12-18T03:37:39.160-03:00  INFO 52596 --- [gore-dti-api] [           main] o.s.o.j.p.SpringPersistenceUnitInfo      : No LoadTimeWeaver setup: ignoring JPA class transformer
+2026-12-18T03:37:39.204-03:00  INFO 52596 --- [gore-dti-api] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Starting...
+2026-12-18T03:37:39.240-03:00  INFO 52596 --- [gore-dti-api] [           main] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Added connection org.postgresql.jdbc.PgConnection@65dafe50
+2026-12-18T03:37:39.242-03:00  INFO 52596 --- [gore-dti-api] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Start completed.
+2026-12-18T03:37:39.331-03:00  INFO 52596 --- [gore-dti-api] [           main] org.hibernate.orm.connections.pooling    : HHH10001005: Database info:
+	Database JDBC URL [jdbc:postgresql://localhost:65342/test?loggerLevel=OFF]
+	Database driver: PostgreSQL JDBC Driver
+	Database dialect: PostgreSQLDialect
+	Database version: 16.16
+	Default catalog/schema: test/public
+	Autocommit mode: undefined/unknown
+	Isolation level: READ_COMMITTED [default READ_COMMITTED]
+	JDBC fetch size: none
+	Pool: DataSourceConnectionProvider
+	Minimum pool size: undefined/unknown
+	Maximum pool size: undefined/unknown
+2026-12-18T03:37:41.114-03:00  INFO 52596 --- [gore-dti-api] [           main] org.hibernate.orm.core                   : HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
+2026-12-18T03:37:41.125-03:00  INFO 52596 --- [gore-dti-api] [           main] j.LocalContainerEntityManagerFactoryBean : Initialized JPA EntityManagerFactory for persistence unit 'default'
+2026-12-18T03:37:42.593-03:00  INFO 52596 --- [gore-dti-api] [           main] o.s.d.j.r.query.QueryEnhancerFactories   : Hibernate is in classpath; If applicable, HQL parser will be used.
+2026-12-18T03:37:45.620-03:00  INFO 52596 --- [gore-dti-api] [           main] g.d.m.a.ActivoJpaPostgresIntegrationTest : Started ActivoJpaPostgresIntegrationTest in 12.881 seconds (process running for 18.787)
+Hibernate: SELECT estado_operativo::text FROM public.funcionario WHERE id_funcionario=? FOR UPDATE
+Hibernate: SELECT id_activo, estado_operativo::text, id_bodega
+FROM public.activo_inventario WHERE id_activo=? FOR UPDATE
+
+Hibernate: SELECT id_asignacion, id_funcionario
+FROM public.asignacion_activo
+WHERE id_activo=? AND estado_custodia IN (
+    'Vigente'::public.asignacion_estado_custodia,
+    CASE WHEN ? THEN 'Pendiente_Correccion'::public.asignacion_estado_custodia
+         ELSE 'Vigente'::public.asignacion_estado_custodia END)
+ORDER BY id_asignacion FOR UPDATE
+
+Hibernate: INSERT INTO public.asignacion_activo
+    (id_funcionario,id_activo,id_funcionario_ti_registro,estado_custodia)
+VALUES (?, ?, ?, 'Vigente'::public.asignacion_estado_custodia)
+RETURNING id_asignacion
+
+Hibernate: UPDATE public.activo_inventario
+SET estado_operativo=CAST(? AS public.activo_estado_operativo), id_bodega=?
+WHERE id_activo=?
+
+Hibernate: INSERT INTO public.historial_activo
+    (id_activo, id_funcionario, id_funcionario_ti_registro, id_bodega,
+     id_asignacion, tipo_movimiento, observacion)
+VALUES (?, ?, ?, ?, ?, CAST(? AS public.activo_tipo_movimiento), ?)
+
+Hibernate: SELECT id_asignacion,id_funcionario FROM public.asignacion_activo WHERE id_asignacion=?
+Hibernate: SELECT estado_operativo::text FROM public.funcionario WHERE id_funcionario=? FOR UPDATE
+Hibernate: SELECT id_activo FROM public.asignacion_activo WHERE id_asignacion=?
+Hibernate: SELECT id_activo, estado_operativo::text, id_bodega
+FROM public.activo_inventario WHERE id_activo=? FOR UPDATE
+
+Hibernate: SELECT id_asignacion, id_funcionario
+FROM public.asignacion_activo
+WHERE id_activo=? AND estado_custodia IN (
+    'Vigente'::public.asignacion_estado_custodia,
+    CASE WHEN ? THEN 'Pendiente_Correccion'::public.asignacion_estado_custodia
+         ELSE 'Vigente'::public.asignacion_estado_custodia END)
+ORDER BY id_asignacion FOR UPDATE
+
+Hibernate: SELECT EXISTS(SELECT 1 FROM public.solicitud_correccion
+WHERE id_asignacion=? AND estado_solicitud='Pendiente'::public.correccion_estado)
+
+Hibernate: UPDATE public.asignacion_activo SET estado_custodia='Devuelto'::public.asignacion_estado_custodia
+WHERE id_asignacion=? AND estado_custodia IN (
+    'Vigente'::public.asignacion_estado_custodia,
+    CASE WHEN ? THEN 'Pendiente_Correccion'::public.asignacion_estado_custodia
+         ELSE 'Vigente'::public.asignacion_estado_custodia END)
+
+Hibernate: UPDATE public.activo_inventario
+SET estado_operativo=CAST(? AS public.activo_estado_operativo), id_bodega=?
+WHERE id_activo=?
+
+Hibernate: INSERT INTO public.historial_activo
+    (id_activo, id_funcionario, id_funcionario_ti_registro, id_bodega,
+     id_asignacion, tipo_movimiento, observacion)
+VALUES (?, ?, ?, ?, ?, CAST(? AS public.activo_tipo_movimiento), ?)
+
+]]></system-out>
+    <system-err><![CDATA[Mockito is currently self-attaching to enable the inline-mock-maker. This will no longer work in future releases of the JDK. Please add Mockito as an agent to your build as described in Mockito's documentation: https://javadoc.io/doc/org.mockito/mockito-core/latest/org.mockito/org/mockito/Mockito.html#0.3
+WARNING: A Java agent has been loaded dynamically (C:\Users\jared\.m2\repository\net\bytebuddy\byte-buddy-agent\1.17.8\byte-buddy-agent-1.17.8.jar)
+WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
+WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
+WARNING: Dynamic loading of agents will be disallowed by default in a future release
+]]></system-err>
+  </testcase>
+  <testcase name="concurrentAssignmentsCannotAssignTheSameAssetTwice" classname="cl.gorearaucania.dti.modules.activo.ActivoJpaPostgresIntegrationTest" time="0.144">
+    <system-out><![CDATA[Hibernate: SELECT estado_operativo::text FROM public.funcionario WHERE id_funcionario=? FOR UPDATE
+Hibernate: SELECT estado_operativo::text FROM public.funcionario WHERE id_funcionario=? FOR UPDATE
+Hibernate: SELECT id_activo, estado_operativo::text, id_bodega
+FROM public.activo_inventario WHERE id_activo=? FOR UPDATE
+
+Hibernate: SELECT id_activo, estado_operativo::text, id_bodega
+FROM public.activo_inventario WHERE id_activo=? FOR UPDATE
+
+Hibernate: SELECT id_asignacion, id_funcionario
+FROM public.asignacion_activo
+WHERE id_activo=? AND estado_custodia IN (
+    'Vigente'::public.asignacion_estado_custodia,
+    CASE WHEN ? THEN 'Pendiente_Correccion'::public.asignacion_estado_custodia
+         ELSE 'Vigente'::public.asignacion_estado_custodia END)
+ORDER BY id_asignacion FOR UPDATE
+
+Hibernate: INSERT INTO public.asignacion_activo
+    (id_funcionario,id_activo,id_funcionario_ti_registro,estado_custodia)
+VALUES (?, ?, ?, 'Vigente'::public.asignacion_estado_custodia)
+RETURNING id_asignacion
+
+Hibernate: UPDATE public.activo_inventario
+SET estado_operativo=CAST(? AS public.activo_estado_operativo), id_bodega=?
+WHERE id_activo=?
+
+Hibernate: INSERT INTO public.historial_activo
+    (id_activo, id_funcionario, id_funcionario_ti_registro, id_bodega,
+     id_asignacion, tipo_movimiento, observacion)
+VALUES (?, ?, ?, ?, ?, CAST(? AS public.activo_tipo_movimiento), ?)
+
+Hibernate: SELECT id_asignacion, id_funcionario
+FROM public.asignacion_activo
+WHERE id_activo=? AND estado_custodia IN (
+    'Vigente'::public.asignacion_estado_custodia,
+    CASE WHEN ? THEN 'Pendiente_Correccion'::public.asignacion_estado_custodia
+         ELSE 'Vigente'::public.asignacion_estado_custodia END)
+ORDER BY id_asignacion FOR UPDATE
+
+]]></system-out>
+  </testcase>
+  <testcase name="rnf02AssignmentAuditStoresOperationAffectedAssetTimestampAndResponsible" classname="cl.gorearaucania.dti.modules.activo.ActivoJpaPostgresIntegrationTest" time="0.053">
+    <system-out><![CDATA[Hibernate: SELECT estado_operativo::text FROM public.funcionario WHERE id_funcionario=? FOR UPDATE
+Hibernate: SELECT id_activo, estado_operativo::text, id_bodega
+FROM public.activo_inventario WHERE id_activo=? FOR UPDATE
+
+Hibernate: SELECT id_asignacion, id_funcionario
+FROM public.asignacion_activo
+WHERE id_activo=? AND estado_custodia IN (
+    'Vigente'::public.asignacion_estado_custodia,
+    CASE WHEN ? THEN 'Pendiente_Correccion'::public.asignacion_estado_custodia
+         ELSE 'Vigente'::public.asignacion_estado_custodia END)
+ORDER BY id_asignacion FOR UPDATE
+
+Hibernate: INSERT INTO public.asignacion_activo
+    (id_funcionario,id_activo,id_funcionario_ti_registro,estado_custodia)
+VALUES (?, ?, ?, 'Vigente'::public.asignacion_estado_custodia)
+RETURNING id_asignacion
+
+Hibernate: UPDATE public.activo_inventario
+SET estado_operativo=CAST(? AS public.activo_estado_operativo), id_bodega=?
+WHERE id_activo=?
+
+Hibernate: INSERT INTO public.historial_activo
+    (id_activo, id_funcionario, id_funcionario_ti_registro, id_bodega,
+     id_asignacion, tipo_movimiento, observacion)
+VALUES (?, ?, ?, ?, ?, CAST(? AS public.activo_tipo_movimiento), ?)
+
+]]></system-out>
+  </testcase>
+  <testcase name="concurrentWarehouseTransfersKeepLocationAndHistoryInSequence" classname="cl.gorearaucania.dti.modules.activo.ActivoJpaPostgresIntegrationTest" time="0.148">
+    <system-out><![CDATA[Hibernate: SELECT estado_operativo::text AS estado_operativo, id_bodega
+FROM public.activo_inventario WHERE id_activo = ? FOR UPDATE
+
+Hibernate: SELECT estado_operativo::text AS estado_operativo, id_bodega
+FROM public.activo_inventario WHERE id_activo = ? FOR UPDATE
+
+Hibernate: SELECT COUNT(*) FROM public.ubicacion_bodega WHERE id_bodega = ?
+Hibernate: SELECT EXISTS (SELECT 1 FROM public.asignacion_activo
+               WHERE id_activo = ? AND estado_custodia = 'Vigente')
+
+Hibernate: SELECT id_bodega, nombre_bodega, descripcion_ubicacion
+FROM public.ubicacion_bodega ORDER BY nombre_bodega
+
+Hibernate: SELECT id_bodega, nombre_bodega, descripcion_ubicacion
+FROM public.ubicacion_bodega ORDER BY nombre_bodega
+
+Hibernate: UPDATE public.activo_inventario
+SET estado_operativo = CAST(? AS public.activo_estado_operativo), id_bodega = ?
+WHERE id_activo = ?
+
+Hibernate: INSERT INTO public.historial_activo
+    (id_activo, id_funcionario, id_funcionario_ti_registro, id_bodega, tipo_movimiento, observacion)
+VALUES (?, ?, ?, ?, CAST(? AS public.activo_tipo_movimiento), ?)
+
+Hibernate: SELECT ai.id_activo, ai.identificador_visual, te.nombre_tipo AS tipo_equipo,
+       te.requiere_detalle_pc, ai.categoria_equipo::text AS categoria_equipo,
+       ai.marca, ai.modelo, ai.numero_serie, ai.estado_operativo::text AS estado_operativo,
+       ai.fecha_ingreso, ai.id_bodega, ub.nombre_bodega AS ubicacion_bodega,
+       ai.numero_resolucion_baja, ai.fecha_resolucion_baja,
+       cp.marca AS marca_procesador, cp.modelo_familia AS modelo_familia_procesador,
+       cp.modelo_especifico AS modelo_especifico_procesador,
+       dc.memoria_ram_gb, dc.almacenamiento_disco, dc.sistema_operativo,
+       dc.version_so, dc.antivirus, dc.id_activo AS id_detalle_computador,
+       ultimo.ultima_observacion
+FROM public.activo_inventario ai
+JOIN public.tipo_equipo te ON te.id_tipo_equipo = ai.id_tipo_equipo
+LEFT JOIN public.ubicacion_bodega ub ON ub.id_bodega = ai.id_bodega
+LEFT JOIN public.detalle_computador dc ON dc.id_activo = ai.id_activo
+LEFT JOIN public.cat_procesador cp ON cp.id_procesador = dc.id_procesador
+LEFT JOIN LATERAL (
+    SELECT NULLIF(BTRIM(h.observacion), '') AS ultima_observacion
+    FROM public.historial_activo h
+    WHERE h.id_activo = ai.id_activo AND NULLIF(BTRIM(h.observacion), '') IS NOT NULL
+    ORDER BY h.fecha_movimiento DESC, h.id_historial_activo DESC
+    LIMIT 1
+) ultimo ON TRUE
+ WHERE ai.id_activo = ?
+Hibernate: SELECT COUNT(*) FROM public.ubicacion_bodega WHERE id_bodega = ?
+Hibernate: SELECT EXISTS (SELECT 1 FROM public.asignacion_activo
+               WHERE id_activo = ? AND estado_custodia = 'Vigente')
+
+Hibernate: SELECT id_bodega, nombre_bodega, descripcion_ubicacion
+FROM public.ubicacion_bodega ORDER BY nombre_bodega
+
+Hibernate: SELECT id_bodega, nombre_bodega, descripcion_ubicacion
+FROM public.ubicacion_bodega ORDER BY nombre_bodega
+
+Hibernate: UPDATE public.activo_inventario
+SET estado_operativo = CAST(? AS public.activo_estado_operativo), id_bodega = ?
+WHERE id_activo = ?
+
+Hibernate: INSERT INTO public.historial_activo
+    (id_activo, id_funcionario, id_funcionario_ti_registro, id_bodega, tipo_movimiento, observacion)
+VALUES (?, ?, ?, ?, CAST(? AS public.activo_tipo_movimiento), ?)
+
+Hibernate: SELECT ai.id_activo, ai.identificador_visual, te.nombre_tipo AS tipo_equipo,
+       te.requiere_detalle_pc, ai.categoria_equipo::text AS categoria_equipo,
+       ai.marca, ai.modelo, ai.numero_serie, ai.estado_operativo::text AS estado_operativo,
+       ai.fecha_ingreso, ai.id_bodega, ub.nombre_bodega AS ubicacion_bodega,
+       ai.numero_resolucion_baja, ai.fecha_resolucion_baja,
+       cp.marca AS marca_procesador, cp.modelo_familia AS modelo_familia_procesador,
+       cp.modelo_especifico AS modelo_especifico_procesador,
+       dc.memoria_ram_gb, dc.almacenamiento_disco, dc.sistema_operativo,
+       dc.version_so, dc.antivirus, dc.id_activo AS id_detalle_computador,
+       ultimo.ultima_observacion
+FROM public.activo_inventario ai
+JOIN public.tipo_equipo te ON te.id_tipo_equipo = ai.id_tipo_equipo
+LEFT JOIN public.ubicacion_bodega ub ON ub.id_bodega = ai.id_bodega
+LEFT JOIN public.detalle_computador dc ON dc.id_activo = ai.id_activo
+LEFT JOIN public.cat_procesador cp ON cp.id_procesador = dc.id_procesador
+LEFT JOIN LATERAL (
+    SELECT NULLIF(BTRIM(h.observacion), '') AS ultima_observacion
+    FROM public.historial_activo h
+    WHERE h.id_activo = ai.id_activo AND NULLIF(BTRIM(h.observacion), '') IS NOT NULL
+    ORDER BY h.fecha_movimiento DESC, h.id_historial_activo DESC
+    LIMIT 1
+) ultimo ON TRUE
+ WHERE ai.id_activo = ?
+]]></system-out>
+  </testcase>
+  <testcase name="nativeJpaQueriesPreserveAssetAssignmentWarehouseCorrectionAndHistoryFlows" classname="cl.gorearaucania.dti.modules.activo.ActivoJpaPostgresIntegrationTest" time="0.365">
+    <system-out><![CDATA[Hibernate: INSERT INTO public.tipo_equipo(nombre_tipo,requiere_detalle_pc,categoria_predeterminada) VALUES (?,?,CAST(? AS public.activo_categoria_equipo)) RETURNING id_tipo_equipo,nombre_tipo,requiere_detalle_pc,categoria_predeterminada::text
+Hibernate: select tee1_0.id_tipo_equipo,tee1_0.categoria_predeterminada,tee1_0.nombre_tipo,tee1_0.requiere_detalle_pc from public.tipo_equipo tee1_0 where tee1_0.id_tipo_equipo=?
+Hibernate: INSERT INTO public.cat_procesador(marca,modelo_familia,modelo_especifico) VALUES (?,?,?) RETURNING id_procesador,marca,modelo_familia,modelo_especifico
+Hibernate: INSERT INTO public.activo_inventario(id_tipo_equipo,id_bodega,numero_serie,categoria_equipo,marca,modelo,estado_operativo,fecha_ingreso,identificador_visual) VALUES (?,NULL,?,CAST(? AS public.activo_categoria_equipo),?,?,'Disponible'::public.activo_estado_operativo,?,?) RETURNING id_activo
+Hibernate: INSERT INTO public.detalle_computador(id_activo,id_procesador,memoria_ram_gb,almacenamiento_disco,sistema_operativo,version_so,antivirus) VALUES (?,?,?,?,?,?,?) ON CONFLICT(id_activo) DO UPDATE SET id_procesador=EXCLUDED.id_procesador,memoria_ram_gb=EXCLUDED.memoria_ram_gb,almacenamiento_disco=EXCLUDED.almacenamiento_disco,sistema_operativo=EXCLUDED.sistema_operativo,version_so=EXCLUDED.version_so,antivirus=EXCLUDED.antivirus
+Hibernate: SELECT id_interfaz FROM public.interfaz_red WHERE id_activo=? ORDER BY id_interfaz FOR UPDATE
+Hibernate: INSERT INTO public.interfaz_red(id_activo,tipo_interfaz,direccion_mac,direccion_ip) VALUES (?,CAST(? AS public.interfaz_tipo),CAST(? AS macaddr),CAST(? AS inet))
+Hibernate: INSERT INTO public.historial_activo(id_activo,id_funcionario_ti_registro,tipo_movimiento,observacion) VALUES (?,?,'Registro_Inicial'::public.activo_tipo_movimiento,'Alta de activo desde RF-ACT-02')
+Hibernate: select aie1_0.id_activo,aie1_0.id_bodega,aie1_0.categoria_equipo,aie1_0.estado_operativo,aie1_0.fecha_ingreso,aie1_0.fecha_resolucion_baja,aie1_0.identificador_visual,aie1_0.marca,aie1_0.modelo,aie1_0.numero_resolucion_baja,aie1_0.numero_serie,aie1_0.id_tipo_equipo from public.activo_inventario aie1_0 where aie1_0.id_activo=?
+Hibernate: SELECT ai.id_activo, ai.identificador_visual, ai.id_tipo_equipo, te.nombre_tipo,
+       te.requiere_detalle_pc, ai.categoria_equipo::text AS categoria_equipo,
+       ai.marca, ai.modelo, ai.numero_serie, ai.estado_operativo::text AS estado_operativo,
+       ai.fecha_ingreso, ai.id_bodega, ub.nombre_bodega,
+       dc.id_procesador, cp.marca AS marca_procesador, cp.modelo_familia,
+       cp.modelo_especifico, dc.memoria_ram_gb, dc.almacenamiento_disco,
+       dc.sistema_operativo, dc.version_so, dc.antivirus
+FROM public.activo_inventario ai
+JOIN public.tipo_equipo te ON te.id_tipo_equipo = ai.id_tipo_equipo
+LEFT JOIN public.ubicacion_bodega ub ON ub.id_bodega = ai.id_bodega
+LEFT JOIN public.detalle_computador dc ON dc.id_activo = ai.id_activo
+LEFT JOIN public.cat_procesador cp ON cp.id_procesador = dc.id_procesador
+ WHERE ai.id_activo = ?
+Hibernate: SELECT COUNT(*) FROM public.activo_inventario ai JOIN public.tipo_equipo te ON te.id_tipo_equipo=ai.id_tipo_equipo  WHERE ai.estado_operativo='Disponible'::public.activo_estado_operativo AND ai.id_bodega IS NULL AND NOT EXISTS (SELECT 1 FROM public.asignacion_activo aa WHERE aa.id_activo=ai.id_activo AND aa.estado_custodia='Vigente'::public.asignacion_estado_custodia) AND ai.id_tipo_equipo = ? AND ai.categoria_equipo::text = ? AND (CONCAT_WS(' ', ai.id_activo::text, ai.identificador_visual, ai.numero_serie, ai.marca, ai.modelo, te.nombre_tipo) ILIKE ? OR EXISTS (SELECT 1 FROM public.detalle_computador dc JOIN public.cat_procesador cp ON cp.id_procesador=dc.id_procesador WHERE dc.id_activo=ai.id_activo AND CONCAT_WS(' ', cp.marca, cp.modelo_familia, cp.modelo_especifico, dc.memoria_ram_gb::text, dc.almacenamiento_disco::text, dc.sistema_operativo, dc.version_so, dc.antivirus) ILIKE ?) OR EXISTS (SELECT 1 FROM public.interfaz_red ir WHERE ir.id_activo=ai.id_activo AND CONCAT_WS(' ', ir.tipo_interfaz::text, ir.direccion_mac::text, ir.direccion_ip::text) ILIKE ?))
+Hibernate: SELECT id_interfaz,tipo_interfaz::text,direccion_mac::text,direccion_ip::text FROM public.interfaz_red WHERE id_activo=? ORDER BY id_interfaz
+Hibernate: SELECT ai.id_activo, ai.identificador_visual, ai.id_tipo_equipo, te.nombre_tipo,
+       te.requiere_detalle_pc, ai.categoria_equipo::text AS categoria_equipo,
+       ai.marca, ai.modelo, ai.numero_serie, ai.estado_operativo::text AS estado_operativo,
+       ai.fecha_ingreso, ai.id_bodega, ub.nombre_bodega,
+       dc.id_procesador, cp.marca AS marca_procesador, cp.modelo_familia,
+       cp.modelo_especifico, dc.memoria_ram_gb, dc.almacenamiento_disco,
+       dc.sistema_operativo, dc.version_so, dc.antivirus
+FROM public.activo_inventario ai
+JOIN public.tipo_equipo te ON te.id_tipo_equipo = ai.id_tipo_equipo
+LEFT JOIN public.ubicacion_bodega ub ON ub.id_bodega = ai.id_bodega
+LEFT JOIN public.detalle_computador dc ON dc.id_activo = ai.id_activo
+LEFT JOIN public.cat_procesador cp ON cp.id_procesador = dc.id_procesador
+ WHERE ai.id_activo = ? FOR UPDATE OF ai
+Hibernate: SELECT unnest(enum_range(NULL::public.activo_categoria_equipo))::text
+Hibernate: SELECT estado_operativo::text FROM public.funcionario WHERE id_funcionario=? FOR UPDATE
+Hibernate: SELECT id_activo, estado_operativo::text, id_bodega
+FROM public.activo_inventario WHERE id_activo=? FOR UPDATE
+
+Hibernate: INSERT INTO public.asignacion_activo
+    (id_funcionario,id_activo,id_funcionario_ti_registro,estado_custodia)
+VALUES (?, ?, ?, 'Vigente'::public.asignacion_estado_custodia)
+RETURNING id_asignacion
+
+Hibernate: select aae1_0.id_asignacion,aae1_0.id_activo,aae1_0.estado_custodia,aae1_0.fecha_entrega,aae1_0.id_funcionario,aae1_0.id_solicitud,aae1_0.id_funcionario_ti_registro from public.asignacion_activo aae1_0 where aae1_0.id_asignacion=?
+Hibernate: UPDATE public.activo_inventario
+SET estado_operativo=CAST(? AS public.activo_estado_operativo), id_bodega=?
+WHERE id_activo=?
+
+Hibernate: INSERT INTO public.historial_activo
+    (id_activo, id_funcionario, id_funcionario_ti_registro, id_bodega,
+     id_asignacion, tipo_movimiento, observacion)
+VALUES (?, ?, ?, ?, ?, CAST(? AS public.activo_tipo_movimiento), ?)
+
+Hibernate: SELECT COUNT(*) FROM public.asignacion_activo aa
+JOIN public.activo_inventario ai ON ai.id_activo=aa.id_activo
+JOIN public.tipo_equipo te ON te.id_tipo_equipo=ai.id_tipo_equipo
+JOIN public.funcionario f ON f.id_funcionario=aa.id_funcionario
+WHERE aa.estado_custodia='Vigente'::public.asignacion_estado_custodia
+  AND (NOT ? OR te.requiere_detalle_pc)
+  AND (?='' OR CONCAT_WS(' ', aa.id_asignacion::text, ai.id_activo::text,
+      ai.identificador_visual, ai.numero_serie, ai.marca, ai.modelo, te.nombre_tipo,
+      f.rut, f.primer_nombre, f.segundo_nombre, f.primer_apellido, f.segundo_apellido) ILIKE ?)
+
+Hibernate: SELECT aa.id_asignacion, aa.fecha_entrega,
+       ai.id_activo, ai.identificador_visual,
+       te.nombre_tipo AS tipo_equipo, te.requiere_detalle_pc,
+       ai.categoria_equipo::text AS categoria,
+       ai.marca, ai.modelo, ai.numero_serie,
+       ai.estado_operativo::text AS estado_operativo,
+       ai.fecha_ingreso, ub.nombre_bodega AS ubicacion_bodega,
+       cp.marca AS marca_procesador, cp.modelo_familia AS modelo_familia_procesador,
+       cp.modelo_especifico AS modelo_especifico_procesador,
+       dc.id_activo AS id_detalle_computador,
+       dc.memoria_ram_gb, dc.almacenamiento_disco,
+       dc.sistema_operativo, dc.version_so, dc.antivirus
+FROM public.asignacion_activo aa
+JOIN public.activo_inventario ai ON ai.id_activo = aa.id_activo
+JOIN public.tipo_equipo te ON te.id_tipo_equipo = ai.id_tipo_equipo
+LEFT JOIN public.ubicacion_bodega ub ON ub.id_bodega = ai.id_bodega
+LEFT JOIN public.detalle_computador dc ON dc.id_activo = ai.id_activo
+LEFT JOIN public.cat_procesador cp ON cp.id_procesador = dc.id_procesador
+WHERE aa.id_funcionario = ?
+  AND aa.estado_custodia = 'Vigente'::public.asignacion_estado_custodia
+ORDER BY ai.categoria_equipo::text, te.nombre_tipo, ai.marca, ai.modelo,
+         ai.numero_serie NULLS LAST, ai.id_activo
+
+Hibernate: SELECT COUNT(*)
+FROM public.historial_activo h
+WHERE h.id_funcionario = ?
+  AND h.tipo_movimiento IN (
+      'Asignacion'::public.activo_tipo_movimiento,
+      'Devolucion'::public.activo_tipo_movimiento,
+      'Ingreso_Bodega'::public.activo_tipo_movimiento)
+  AND NOT (h.tipo_movimiento='Asignacion'::public.activo_tipo_movimiento
+      AND EXISTS (SELECT 1 FROM public.solicitud_correccion sc
+          WHERE sc.id_asignacion=h.id_asignacion
+            AND sc.estado_solicitud='Aprobada'::public.correccion_estado))
+
+Hibernate: SELECT aa.id_asignacion, aa.id_activo, aa.id_funcionario, aa.estado_custodia::text,
+       ai.estado_operativo::text, ai.id_bodega
+FROM public.asignacion_activo aa
+JOIN public.activo_inventario ai ON ai.id_activo=aa.id_activo
+WHERE aa.id_asignacion=? FOR UPDATE OF aa
+
+Hibernate: INSERT INTO public.solicitud_correccion
+    (id_asignacion,id_funcionario_solicita,estado_solicitud,fecha_solicitud,motivo_correccion)
+VALUES (?,?,'Pendiente'::public.correccion_estado,NOW(),?) RETURNING id_correccion
+
+Hibernate: select sce1_0.id_correccion,sce1_0.id_funcionario_aprueba,sce1_0.id_asignacion,sce1_0.estado_solicitud,sce1_0.fecha_respuesta,sce1_0.fecha_solicitud,sce1_0.motivo_correccion,sce1_0.id_funcionario_solicita from public.solicitud_correccion sce1_0 where sce1_0.id_correccion=?
+Hibernate: SELECT EXISTS(SELECT 1 FROM public.solicitud_correccion
+ WHERE id_asignacion=? AND estado_solicitud='Pendiente'::public.correccion_estado)
+
+Hibernate: SELECT sc.id_correccion, sc.id_asignacion, aa.id_activo, aa.id_funcionario,
+       sc.id_funcionario_solicita, sc.estado_solicitud::text, sc.motivo_correccion
+FROM public.solicitud_correccion sc
+JOIN public.asignacion_activo aa ON aa.id_asignacion=sc.id_asignacion
+WHERE sc.id_correccion=? FOR UPDATE OF sc
+
+Hibernate: SELECT COUNT(*) FROM public.solicitud_correccion WHERE estado_solicitud=CAST(? AS public.correccion_estado)
+Hibernate: UPDATE public.solicitud_correccion
+SET estado_solicitud=CAST(? AS public.correccion_estado),
+    id_funcionario_aprueba=?, fecha_respuesta=NOW()
+WHERE id_correccion=? AND estado_solicitud='Pendiente'::public.correccion_estado
+
+Hibernate: INSERT INTO public.historial_activo
+    (id_activo, id_funcionario, id_funcionario_ti_registro, id_asignacion,
+     id_correccion, tipo_movimiento, observacion)
+VALUES (?, ?, ?, ?, ?, 'Correccion_Admin'::public.activo_tipo_movimiento, ?)
+
+Hibernate: UPDATE public.asignacion_activo SET estado_custodia='Devuelto'::public.asignacion_estado_custodia
+WHERE id_asignacion=? AND estado_custodia IN (
+    'Vigente'::public.asignacion_estado_custodia,
+    CASE WHEN ? THEN 'Pendiente_Correccion'::public.asignacion_estado_custodia
+         ELSE 'Vigente'::public.asignacion_estado_custodia END)
+
+Hibernate: UPDATE public.activo_inventario
+SET estado_operativo=CAST(? AS public.activo_estado_operativo), id_bodega=?
+WHERE id_activo=?
+
+Hibernate: INSERT INTO public.historial_activo
+    (id_activo, id_funcionario, id_funcionario_ti_registro, id_bodega, tipo_movimiento, observacion)
+VALUES (?, ?, ?, ?, CAST(? AS public.activo_tipo_movimiento), ?)
+
+Hibernate: SELECT COUNT(*) FROM public.activo_inventario ai JOIN public.tipo_equipo te ON te.id_tipo_equipo = ai.id_tipo_equipo  WHERE ai.id_bodega IS NOT NULL AND ai.estado_operativo::text <> 'Dado de Baja' AND ai.id_bodega = ? AND ai.estado_operativo::text = ? AND CONCAT_WS(' ', ai.identificador_visual, ai.numero_serie, ai.marca, ai.modelo, te.nombre_tipo) ILIKE ?
+Hibernate: SELECT COUNT(*) FROM public.historial_activo WHERE id_activo = ?
+Hibernate: select hae1_0.id_historial_activo,hae1_0.id_activo,hae1_0.id_asignacion,hae1_0.id_bodega,hae1_0.id_correccion,hae1_0.fecha_movimiento,hae1_0.id_funcionario,hae1_0.observacion,hae1_0.id_funcionario_ti_registro,hae1_0.tipo_movimiento from public.historial_activo hae1_0
+Hibernate: SELECT EXISTS(SELECT 1 FROM public.solicitud_correccion
+ WHERE id_asignacion=? AND estado_solicitud='Pendiente'::public.correccion_estado)
+
+]]></system-out>
+  </testcase>
+  <testcase name="assignmentRollsBackWhenHistoryInsertFailsAfterBeingExecuted" classname="cl.gorearaucania.dti.modules.activo.ActivoJpaPostgresIntegrationTest" time="0.061">
+    <system-out><![CDATA[Hibernate: SELECT estado_operativo::text FROM public.funcionario WHERE id_funcionario=? FOR UPDATE
+Hibernate: SELECT id_activo, estado_operativo::text, id_bodega
+FROM public.activo_inventario WHERE id_activo=? FOR UPDATE
+
+Hibernate: SELECT id_asignacion, id_funcionario
+FROM public.asignacion_activo
+WHERE id_activo=? AND estado_custodia IN (
+    'Vigente'::public.asignacion_estado_custodia,
+    CASE WHEN ? THEN 'Pendiente_Correccion'::public.asignacion_estado_custodia
+         ELSE 'Vigente'::public.asignacion_estado_custodia END)
+ORDER BY id_asignacion FOR UPDATE
+
+Hibernate: INSERT INTO public.asignacion_activo
+    (id_funcionario,id_activo,id_funcionario_ti_registro,estado_custodia)
+VALUES (?, ?, ?, 'Vigente'::public.asignacion_estado_custodia)
+RETURNING id_asignacion
+
+Hibernate: UPDATE public.activo_inventario
+SET estado_operativo=CAST(? AS public.activo_estado_operativo), id_bodega=?
+WHERE id_activo=?
+
+Hibernate: INSERT INTO public.historial_activo
+    (id_activo, id_funcionario, id_funcionario_ti_registro, id_bodega,
+     id_asignacion, tipo_movimiento, observacion)
+VALUES (?, ?, ?, ?, ?, CAST(? AS public.activo_tipo_movimiento), ?)
+
+]]></system-out>
+  </testcase>
+  <testcase name="warehouseMetricsAggregateStoredAssetsByLocationCategoryAndBrand" classname="cl.gorearaucania.dti.modules.activo.ActivoJpaPostgresIntegrationTest" time="0.044">
+    <system-out><![CDATA[Hibernate: INSERT INTO public.tipo_equipo(nombre_tipo,requiere_detalle_pc,categoria_predeterminada) VALUES (?,?,CAST(? AS public.activo_categoria_equipo)) RETURNING id_tipo_equipo,nombre_tipo,requiere_detalle_pc,categoria_predeterminada::text
+Hibernate: SELECT ub.nombre_bodega AS nombre, COUNT(ai.id_activo) AS cantidad
+FROM public.ubicacion_bodega ub
+LEFT JOIN public.activo_inventario ai ON ai.id_bodega = ub.id_bodega
+ GROUP BY ub.id_bodega, ub.nombre_bodega ORDER BY ub.nombre_bodega
+Hibernate: SELECT ai.categoria_equipo::text AS nombre, COUNT(*) AS cantidad
+FROM public.activo_inventario ai WHERE ai.id_bodega IS NOT NULL
+GROUP BY ai.categoria_equipo ORDER BY cantidad DESC, nombre
+
+Hibernate: SELECT ai.marca AS nombre, COUNT(*) AS cantidad
+FROM public.activo_inventario ai WHERE ai.id_bodega IS NOT NULL
+ GROUP BY ai.marca ORDER BY cantidad DESC, nombre
+Hibernate: SELECT te.nombre_tipo AS nombre, COUNT(*) AS cantidad
+FROM public.activo_inventario ai
+JOIN public.tipo_equipo te ON te.id_tipo_equipo = ai.id_tipo_equipo
+WHERE ai.id_bodega IS NOT NULL
+ GROUP BY te.nombre_tipo ORDER BY LOWER(te.nombre_tipo), te.nombre_tipo
+Hibernate: SELECT COALESCE(NULLIF(BTRIM(ai.marca), ''), 'Sin marca') AS nombre,
+       COUNT(*) FILTER (WHERE LOWER(ub.nombre_bodega) LIKE '%dti%') AS dti,
+       COUNT(*) FILTER (WHERE LOWER(ub.nombre_bodega) LIKE '%maquehue%') AS maquehue
+FROM public.activo_inventario ai
+JOIN public.ubicacion_bodega ub ON ub.id_bodega = ai.id_bodega
+WHERE ai.id_bodega IS NOT NULL
+ GROUP BY COALESCE(NULLIF(BTRIM(ai.marca), ''), 'Sin marca') ORDER BY COALESCE(NULLIF(BTRIM(ai.marca), ''), 'Sin marca')
+Hibernate: SELECT ub.nombre_bodega AS ubicacion, ai.categoria_equipo::text AS categoria,
+       COUNT(ai.id_activo) AS cantidad
+FROM public.ubicacion_bodega ub
+JOIN public.activo_inventario ai ON ai.id_bodega = ub.id_bodega
+WHERE TRUE
+ GROUP BY ub.nombre_bodega, ai.categoria_equipo ORDER BY ub.nombre_bodega, ai.categoria_equipo::text
+Hibernate: SELECT ub.nombre_bodega AS ubicacion, te.nombre_tipo AS nombre, COUNT(*) AS cantidad
+FROM public.activo_inventario ai
+JOIN public.ubicacion_bodega ub ON ub.id_bodega = ai.id_bodega
+JOIN public.tipo_equipo te ON te.id_tipo_equipo = ai.id_tipo_equipo
+WHERE ai.id_bodega IS NOT NULL
+ GROUP BY ub.nombre_bodega, te.nombre_tipo ORDER BY ub.nombre_bodega, LOWER(te.nombre_tipo), te.nombre_tipo
+Hibernate: SELECT ub.nombre_bodega AS ubicacion, ai.categoria_equipo::text AS categoria, COALESCE(NULLIF(BTRIM(ai.marca), ''), 'Sin marca') AS nombre, COUNT(*) AS cantidad FROM public.activo_inventario ai JOIN public.ubicacion_bodega ub ON ub.id_bodega = ai.id_bodega WHERE ai.id_bodega IS NOT NULL GROUP BY ub.nombre_bodega, ai.categoria_equipo, COALESCE(NULLIF(BTRIM(ai.marca), ''), 'Sin marca') ORDER BY ub.nombre_bodega, ai.categoria_equipo::text, COALESCE(NULLIF(BTRIM(ai.marca), ''), 'Sin marca')
+Hibernate: SELECT COUNT(*) FROM public.activo_inventario WHERE estado_operativo::text = ?
+Hibernate: SELECT COUNT(*) FROM public.activo_inventario ai
+WHERE ai.estado_operativo = 'Disponible'::public.activo_estado_operativo
+  AND ai.id_bodega IS NULL
+  AND NOT EXISTS (SELECT 1 FROM public.asignacion_activo aa
+                  WHERE aa.id_activo = ai.id_activo AND aa.estado_custodia = 'Vigente')
+
+]]></system-out>
+  </testcase>
+  <testcase name="assignmentRollsBackWhenAssetUpdateFails" classname="cl.gorearaucania.dti.modules.activo.ActivoJpaPostgresIntegrationTest" time="0.046">
+    <system-out><![CDATA[Hibernate: SELECT estado_operativo::text FROM public.funcionario WHERE id_funcionario=? FOR UPDATE
+Hibernate: SELECT id_activo, estado_operativo::text, id_bodega
+FROM public.activo_inventario WHERE id_activo=? FOR UPDATE
+
+Hibernate: SELECT id_asignacion, id_funcionario
+FROM public.asignacion_activo
+WHERE id_activo=? AND estado_custodia IN (
+    'Vigente'::public.asignacion_estado_custodia,
+    CASE WHEN ? THEN 'Pendiente_Correccion'::public.asignacion_estado_custodia
+         ELSE 'Vigente'::public.asignacion_estado_custodia END)
+ORDER BY id_asignacion FOR UPDATE
+
+Hibernate: INSERT INTO public.asignacion_activo
+    (id_funcionario,id_activo,id_funcionario_ti_registro,estado_custodia)
+VALUES (?, ?, ?, 'Vigente'::public.asignacion_estado_custodia)
+RETURNING id_asignacion
+
+]]></system-out>
+  </testcase>
+</testsuite>

@@ -78,7 +78,7 @@ public final class BodegaDtos {
 
     public record ObservacionRequest(@NotBlank @Size(max = 2000) String observacion) {}
 
-    public record SalidaStockRequest(@Size(max = 2000) String observacion, boolean esReparacionMantenimiento) {}
+    public record SalidaStockRequest(@NotBlank @Size(max = 2000) String observacion, boolean esReparacionMantenimiento) {}
 
     public record BajaActivoRequest(
             @NotBlank @Size(max = 1000) String motivoFormal,

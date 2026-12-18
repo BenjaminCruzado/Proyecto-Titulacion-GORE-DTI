@@ -156,8 +156,8 @@ public class BodegaService {
         }
         if (repository.tieneAsignacionVigente(id)) throw conflicto("El activo tiene una asignación vigente.");
         String observacion = limpiar(request.observacion());
-        if (request.esReparacionMantenimiento() && observacion.isBlank()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La observación es obligatoria para registrar una reparación o mantenimiento técnico.");
+        if (observacion.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La observación es obligatoria para enviar el activo al stock operativo.");
         }
         if ("En Mantención".equals(activo.estado()) && !request.esReparacionMantenimiento()) {
             throw conflicto("Confirma la reparación o el mantenimiento técnico antes de enviar el activo a Stock operativo.");

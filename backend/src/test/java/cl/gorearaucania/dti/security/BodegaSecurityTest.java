@@ -87,6 +87,17 @@ class BodegaSecurityTest {
         mvc.perform(post("/api/activos/procesadores").with(user("operador").roles("PersonalDTI")).with(csrf())).andExpect(status().isOk());
     }
 
+    @Test void jefeDtiPuedeConsultarYGestionarOperacionesDeBodega() throws Exception {
+        var jefe = user("jefe").roles("JefeDTI");
+        mvc.perform(get("/api/bodega/activos").with(jefe)).andExpect(status().isOk());
+        mvc.perform(get("/api/bodega/activos/candidatos-ingreso").with(jefe)).andExpect(status().isOk());
+        mvc.perform(get("/api/bodega/metricas").with(jefe)).andExpect(status().isOk());
+        mvc.perform(post("/api/bodega/ingresos").with(jefe).with(csrf())).andExpect(status().isOk());
+        mvc.perform(post("/api/bodega/activos/6/traslados").with(jefe).with(csrf())).andExpect(status().isOk());
+        mvc.perform(post("/api/bodega/activos/6/baja").with(jefe).with(csrf())).andExpect(status().isOk());
+        mvc.perform(post("/api/bodega/activos/6/salida-stock").with(jefe).with(csrf())).andExpect(status().isOk());
+    }
+
     @Test void practicanteNoRecibeAccesoAConsultasDeOtrosModulos() throws Exception {
         mvc.perform(get("/api/solicitudes-ficha/test").with(user("practicante").roles("Practicante"))).andExpect(status().isForbidden());
         mvc.perform(get("/api/sistemas-institucionales/test").with(user("practicante").roles("Practicante"))).andExpect(status().isForbidden());
@@ -140,6 +151,9 @@ class BodegaSecurityTest {
         @PutMapping("/api/activos/{id}") String editarActivo() { return "ok"; }
         @PatchMapping("/api/activos/{id}/clasificacion") String clasificacion() { return "ok"; }
         @PostMapping("/api/bodega/ingresos") String ingresoBodega() { return "ok"; }
+        @PostMapping("/api/bodega/activos/{id}/traslados") String trasladoBodega() { return "ok"; }
+        @PostMapping("/api/bodega/activos/{id}/baja") String bajaBodega() { return "ok"; }
+        @PostMapping("/api/bodega/activos/{id}/salida-stock") String salidaStockBodega() { return "ok"; }
         @GetMapping("/api/solicitudes-ficha/test") String solicitud() { return "ok"; }
         @GetMapping("/api/sistemas-institucionales/test") String sistema() { return "ok"; }
         @GetMapping("/api/licencias") String licencias() { return "ok"; }

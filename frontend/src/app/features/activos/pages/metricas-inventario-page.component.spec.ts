@@ -73,4 +73,39 @@ describe('MetricasInventarioPageComponent', () => {
     expect(component.tiposUbicacion(metrics, 'Bodega Satélite')).toEqual([{ nombre: 'Proyector', cantidad: 2 }]);
     expect(component.marcasUbicacionCategoria(metrics, 'Bodega Satélite', 'Especial')).toEqual([{ nombre: 'Marca nueva', cantidad: 2 }]);
   });
+
+  it('presents warehouse totals grouped by location, category and brand', () => {
+    const metrics: MetricasBodega = {
+      porUbicacion: [{ nombre: 'Bodega DTI', cantidad: 3 }, { nombre: 'Bodega Maquehue', cantidad: 2 }],
+      porCategoria: [{ nombre: 'Principal', cantidad: 4 }, { nombre: 'Accesorio', cantidad: 1 }],
+      porMarca: [], porTipoEquipo: [], marcasPorBodega: [],
+      porUbicacionCategoria: [
+        { ubicacion: 'Bodega DTI', categoria: 'Principal', cantidad: 2 },
+        { ubicacion: 'Bodega DTI', categoria: 'Accesorio', cantidad: 1 },
+        { ubicacion: 'Bodega Maquehue', categoria: 'Principal', cantidad: 2 },
+      ],
+      porTipoUbicacion: [
+        { ubicacion: 'Bodega DTI', nombre: 'All in One', cantidad: 2 },
+        { ubicacion: 'Bodega DTI', nombre: 'Notebook', cantidad: 1 },
+        { ubicacion: 'Bodega Maquehue', nombre: 'Notebook', cantidad: 2 },
+      ],
+      porMarcaUbicacionCategoria: [
+        { ubicacion: 'Bodega DTI', categoria: 'Principal', nombre: 'Dell', cantidad: 2 },
+        { ubicacion: 'Bodega DTI', categoria: 'Accesorio', nombre: 'Logitech', cantidad: 1 },
+        { ubicacion: 'Bodega Maquehue', categoria: 'Principal', nombre: 'Lenovo', cantidad: 2 },
+      ],
+      enReparacion: 0, stockOperativo: 0,
+    };
+
+    expect(component.ubicacionesBodega(metrics).map(row => [row.nombre, row.cantidad])).toEqual([
+      ['Bodega DTI', 3], ['Bodega Maquehue', 2],
+    ]);
+    expect(component.categoriasUbicacion(metrics, 'Bodega DTI')).toEqual([
+      { nombre: 'Principal', cantidad: 2 }, { nombre: 'Accesorio', cantidad: 1 },
+    ]);
+    expect(component.tiposUbicacion(metrics, 'Bodega Maquehue')).toEqual([{ nombre: 'Notebook', cantidad: 2 }]);
+    expect(component.marcasUbicacionCategoria(metrics, 'Bodega DTI', 'Principal')).toEqual([
+      { nombre: 'Dell', cantidad: 2 },
+    ]);
+  });
 });

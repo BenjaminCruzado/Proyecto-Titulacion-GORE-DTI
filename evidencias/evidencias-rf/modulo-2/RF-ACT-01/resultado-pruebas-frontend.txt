@@ -1,0 +1,16 @@
+
+> gore-dti-frontend@0.0.0 test
+> ng test --watch=false --include src/app/features/bodega/services/bodega-api.service.spec.ts --include src/app/features/bodega/components/operacion-bodega-dialog.component.spec.ts --include src/app/features/activos/pages/metricas-inventario-page.component.spec.ts
+
+> Building...
+√ Building...
+Application bundle generation complete. [3.379 seconds] - 2026-12-18T06:39:28.283Z
+
+
+ RUN  v4.1.12 C:/Users/jared/OneDrive/Documents/Proyecto-Titulacion-GORE-DTI/frontend
+
+
+ Test Files  3 passed (3)
+      Tests  16 passed (16)
+   Start at  03:39:28
+   Duration  2.43s (transform 392ms, setup 993ms, import 552ms, tests 606ms, environment 3.55s)

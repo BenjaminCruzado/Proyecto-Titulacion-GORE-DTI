@@ -165,6 +165,38 @@ class ActivoJpaPostgresIntegrationTest {
     }
 
     @Test
+    void warehouseMetricsAggregateStoredAssetsByLocationCategoryAndBrand() {
+        String suffix = UUID.randomUUID().toString().substring(0, 8);
+        String dtiName = "Bodega DTI evidencia " + suffix;
+        String maquehueName = "Bodega Maquehue evidencia " + suffix;
+        int type = activos.crearTipo("RF-ACT-01 métricas " + suffix, false, "Principal").id();
+        int dti = insertWarehouse(dtiName);
+        int maquehue = insertWarehouse(maquehueName);
+
+        insertWarehouseAsset(type, dti, "Dell", "ACT-" + suffix + "-1");
+        insertWarehouseAsset(type, dti, "Dell", "ACT-" + suffix + "-2");
+        insertWarehouseAsset(type, maquehue, "Lenovo", "ACT-" + suffix + "-3");
+
+        var metrics = bodegaService.metricas(null);
+
+        assertEquals(2, metrics.porUbicacion().stream().filter(row -> row.nombre().equals(dtiName))
+                .findFirst().orElseThrow().cantidad());
+        assertEquals(1, metrics.porUbicacion().stream().filter(row -> row.nombre().equals(maquehueName))
+                .findFirst().orElseThrow().cantidad());
+        assertEquals(2, metrics.porUbicacionCategoria().stream()
+                .filter(row -> row.ubicacion().equals(dtiName) && row.categoria().equals("Principal"))
+                .findFirst().orElseThrow().cantidad());
+        assertEquals(2, metrics.porMarcaUbicacionCategoria().stream()
+                .filter(row -> row.ubicacion().equals(dtiName) && row.categoria().equals("Principal")
+                        && row.nombre().equals("Dell"))
+                .findFirst().orElseThrow().cantidad());
+        assertEquals(1, metrics.porMarcaUbicacionCategoria().stream()
+                .filter(row -> row.ubicacion().equals(maquehueName) && row.categoria().equals("Principal")
+                        && row.nombre().equals("Lenovo"))
+                .findFirst().orElseThrow().cantidad());
+    }
+
+    @Test
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     void rnf02AssignmentAuditStoresOperationAffectedAssetTimestampAndResponsible() {
         Fixture fixture = createFixture(false);
@@ -438,6 +470,16 @@ class ActivoJpaPostgresIntegrationTest {
     private int insertWarehouse(String name) {
         return jdbc.queryForObject("INSERT INTO public.ubicacion_bodega(nombre_bodega) VALUES (?) RETURNING id_bodega",
                 Integer.class, name);
+    }
+
+    private int insertWarehouseAsset(int type, int warehouse, String brand, String identifier) {
+        return jdbc.queryForObject("""
+                INSERT INTO public.activo_inventario(id_tipo_equipo,id_bodega,numero_serie,categoria_equipo,
+                    marca,modelo,estado_operativo,fecha_ingreso,identificador_visual)
+                VALUES (?, ?, ?, 'Principal'::public.activo_categoria_equipo, ?, 'Modelo métricas',
+                    'En Bodega'::public.activo_estado_operativo, CURRENT_DATE, ?)
+                RETURNING id_activo
+                """, Integer.class, type, warehouse, identifier, brand, identifier);
     }
 
     private String assetState(int asset) {
