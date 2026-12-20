@@ -12,4 +12,4 @@ Ejecutar desde la raíz del repositorio con:
 mvn -f backend/pom.xml "-Dtest=SessionInactivityTimeoutIntegrationTest" test
 ```
 
-El reporte JUnit (`.txt` y `.xml`) de la ejecución se conserva en esta carpeta. La prueba verifica el ciclo de actividad y expiración del contenedor Servlet con una sesión autenticada de prueba. Para describir el tiempo de 30 minutos del sistema, comprobar además el valor efectivo de `SESSION_TIMEOUT` en el entorno evaluado.
+El reporte JUnit (`.txt` y `.xml`) de la ejecución del 20-12-2026 se conserva en esta carpeta. La prueba aportó 1 caso aprobado al conjunto RNF-01, ejecutado en OpenJDK 21.0.13.0.2, rama `prototipo7`, commit `8bf08a9511b1b6ba480bde23427d18f96b7a5d20`. Verifica el ciclo de actividad y expiración del contenedor Servlet con una sesión autenticada de prueba. Para describir el tiempo de 30 minutos del sistema, comprobar además el valor efectivo de `SESSION_TIMEOUT` en el entorno evaluado.

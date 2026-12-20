@@ -1,72 +1,72 @@
 [INFO] Scanning for projects...
-[INFO] Loaded 24906 auto-discovered prefixes for remote repository central (prefixes-central.txt)
-[INFO] 
+[INFO] Loaded 24980 auto-discovered prefixes for remote repository central (prefixes-central.txt)
+[INFO]
 [INFO] -------------------< cl.gorearaucania:gore-dti-api >--------------------
 [INFO] Building gore-dti-api 0.0.1-SNAPSHOT
 [INFO]   from pom.xml
 [INFO] --------------------------------[ jar ]---------------------------------
 [INFO] Loaded 64 auto-discovered prefixes for remote repository apache.snapshots (prefixes-apache.snapshots.txt)
-[INFO] Loaded 24906 auto-discovered prefixes for remote repository maven-central (prefixes-maven-central.txt)
+[INFO] Loaded 24980 auto-discovered prefixes for remote repository maven-central (prefixes-maven-central.txt)
 [WARNING] Could not transfer metadata /.meta/prefixes.txt from/to flyway-community-db-support (https://maven.pkg.github.com/flyway/flyway-community-db-support): HTTP Status: 401
-[INFO] 
+[INFO]
 [INFO] --- resources:3.3.1:resources (default-resources) @ gore-dti-api ---
 [INFO] Copying 2 resources from src\main\resources to target\classes
-[INFO] Copying 61 resources from src\main\resources to target\classes
-[INFO] 
+[INFO] Copying 62 resources from src\main\resources to target\classes
+[INFO]
 [INFO] --- compiler:3.14.1:compile (default-compile) @ gore-dti-api ---
 [INFO] Recompiling the module because of changed source code.
-[INFO] Compiling 262 source files with javac [debug parameters release 21] to target\classes
+[INFO] Compiling 263 source files with javac [debug parameters release 21] to target\classes
 [INFO] /C:/Users/jared/OneDrive/Documents/Proyecto-Titulacion-GORE-DTI/backend/src/main/java/cl/gorearaucania/dti/modules/contrato/service/ExpedienteAnalysisService.java: Some input files use or override a deprecated API.
 [INFO] /C:/Users/jared/OneDrive/Documents/Proyecto-Titulacion-GORE-DTI/backend/src/main/java/cl/gorearaucania/dti/modules/contrato/service/ExpedienteAnalysisService.java: Recompile with -Xlint:deprecation for details.
 [INFO] /C:/Users/jared/OneDrive/Documents/Proyecto-Titulacion-GORE-DTI/backend/src/main/java/cl/gorearaucania/dti/common/persistence/JpaQueryExecutor.java: Some input files use unchecked or unsafe operations.
 [INFO] /C:/Users/jared/OneDrive/Documents/Proyecto-Titulacion-GORE-DTI/backend/src/main/java/cl/gorearaucania/dti/common/persistence/JpaQueryExecutor.java: Recompile with -Xlint:unchecked for details.
-[INFO] 
+[INFO]
 [INFO] --- resources:3.3.1:testResources (default-testResources) @ gore-dti-api ---
 [INFO] skip non existing resourceDirectory C:\Users\jared\OneDrive\Documents\Proyecto-Titulacion-GORE-DTI\backend\src\test\resources
-[INFO] 
+[INFO]
 [INFO] --- compiler:3.14.1:testCompile (default-testCompile) @ gore-dti-api ---
 [INFO] Recompiling the module because of changed dependency.
-[INFO] Compiling 110 source files with javac [debug parameters release 21] to target\test-classes
+[INFO] Compiling 111 source files with javac [debug parameters release 21] to target\test-classes
 [INFO] /C:/Users/jared/OneDrive/Documents/Proyecto-Titulacion-GORE-DTI/backend/src/test/java/cl/gorearaucania/dti/modules/activo/service/AsignacionServiceTest.java: Some input files use or override a deprecated API.
 [INFO] /C:/Users/jared/OneDrive/Documents/Proyecto-Titulacion-GORE-DTI/backend/src/test/java/cl/gorearaucania/dti/modules/activo/service/AsignacionServiceTest.java: Recompile with -Xlint:deprecation for details.
 [INFO] /C:/Users/jared/OneDrive/Documents/Proyecto-Titulacion-GORE-DTI/backend/src/test/java/cl/gorearaucania/dti/modules/acceso/repository/AccesoRepositoryTest.java: Some input files use unchecked or unsafe operations.
 [INFO] /C:/Users/jared/OneDrive/Documents/Proyecto-Titulacion-GORE-DTI/backend/src/test/java/cl/gorearaucania/dti/modules/acceso/repository/AccesoRepositoryTest.java: Recompile with -Xlint:unchecked for details.
-[INFO] 
+[INFO]
 [INFO] --- surefire:3.5.6:test (default-test) @ gore-dti-api ---
 [INFO] Using auto detected provider org.apache.maven.surefire.junitplatform.JUnitPlatformProvider
-[INFO] 
+[INFO]
 [INFO] -------------------------------------------------------
 [INFO]  T E S T S
 [INFO] -------------------------------------------------------
-23:31:13.441 [main] INFO org.testcontainers.DockerClientFactory -- Testcontainers version: 2.0.5
-23:31:13.931 [main] INFO org.testcontainers.dockerclient.DockerClientProviderStrategy -- Loaded org.testcontainers.dockerclient.NpipeSocketClientProviderStrategy from ~/.testcontainers.properties, will try it first
-23:31:14.640 [main] INFO org.testcontainers.dockerclient.DockerClientProviderStrategy -- Found Docker environment with local Npipe socket (npipe:////./pipe/docker_engine)
-23:31:14.644 [main] INFO org.testcontainers.DockerClientFactory -- Docker host IP address is localhost
-23:31:14.673 [main] INFO org.testcontainers.DockerClientFactory -- Connected to docker: 
+20:21:59.596 [main] INFO org.testcontainers.DockerClientFactory -- Testcontainers version: 2.0.5
+20:21:59.883 [main] INFO org.testcontainers.dockerclient.DockerClientProviderStrategy -- Loaded org.testcontainers.dockerclient.NpipeSocketClientProviderStrategy from ~/.testcontainers.properties, will try it first
+20:22:00.311 [main] INFO org.testcontainers.dockerclient.DockerClientProviderStrategy -- Found Docker environment with local Npipe socket (npipe:////./pipe/docker_engine)
+20:22:00.312 [main] INFO org.testcontainers.DockerClientFactory -- Docker host IP address is localhost
+20:22:00.332 [main] INFO org.testcontainers.DockerClientFactory -- Connected to docker:
   Server Version: 29.9.2
   API Version: 1.56
   Operating System: Docker Desktop
   Total Memory: 7591 MB
-  Labels: 
+  Labels:
     com.docker.desktop.address=npipe://\\.\pipe\docker_cli
-23:31:14.687 [main] INFO org.testcontainers.images.PullPolicy -- Image pull policy will be performed by: DefaultPullPolicy()
-23:31:14.690 [main] INFO org.testcontainers.utility.ImageNameSubstitutor -- Image name substitution will be performed by: DefaultImageNameSubstitutor (composite of 'ConfigurationFileImageNameSubstitutor' and 'PrefixingImageNameSubstitutor')
-23:31:14.802 [main] INFO tc.testcontainers/ryuk:0.14.0 -- Creating container for image: testcontainers/ryuk:0.14.0
-23:31:14.935 [main] INFO org.testcontainers.utility.RegistryAuthLocator -- Credential helper/store (docker-credential-desktop) does not have credentials for https://index.docker.io/v1/
-23:31:15.122 [main] INFO tc.testcontainers/ryuk:0.14.0 -- Container testcontainers/ryuk:0.14.0 is starting: c46f9c0e6b5eab49db5e2fe282db042f2c7b11ef234d09273d784f7960ff8084
-23:31:15.539 [main] INFO tc.testcontainers/ryuk:0.14.0 -- Container testcontainers/ryuk:0.14.0 started in PT0.7378472S
-23:31:15.547 [main] INFO org.testcontainers.utility.RyukResourceReaper -- Ryuk started - will monitor and terminate Testcontainers containers on JVM exit
-23:31:15.548 [main] INFO org.testcontainers.DockerClientFactory -- Checking the system...
-23:31:15.549 [main] INFO org.testcontainers.DockerClientFactory -- ✔︎ Docker server version should be at least 1.6.0
+20:22:00.341 [main] INFO org.testcontainers.images.PullPolicy -- Image pull policy will be performed by: DefaultPullPolicy()
+20:22:00.343 [main] INFO org.testcontainers.utility.ImageNameSubstitutor -- Image name substitution will be performed by: DefaultImageNameSubstitutor (composite of 'ConfigurationFileImageNameSubstitutor' and 'PrefixingImageNameSubstitutor')
+20:22:00.439 [main] INFO tc.testcontainers/ryuk:0.14.0 -- Creating container for image: testcontainers/ryuk:0.14.0
+20:22:00.549 [main] INFO org.testcontainers.utility.RegistryAuthLocator -- Credential helper/store (docker-credential-desktop) does not have credentials for https://index.docker.io/v1/
+20:22:00.682 [main] INFO tc.testcontainers/ryuk:0.14.0 -- Container testcontainers/ryuk:0.14.0 is starting: 3bb15beb4b118fc8d6196660730e4f4fb16a09c8e3e905df715068153c125ff9
+20:22:01.006 [main] INFO tc.testcontainers/ryuk:0.14.0 -- Container testcontainers/ryuk:0.14.0 started in PT0.5670896S
+20:22:01.013 [main] INFO org.testcontainers.utility.RyukResourceReaper -- Ryuk started - will monitor and terminate Testcontainers containers on JVM exit
+20:22:01.014 [main] INFO org.testcontainers.DockerClientFactory -- Checking the system...
+20:22:01.014 [main] INFO org.testcontainers.DockerClientFactory -- ✔︎ Docker server version should be at least 1.6.0
 [INFO] Running cl.gorearaucania.dti.modules.integridad.IntegridadDatosPostgresIntegrationTest
-23:31:15.574 [main] INFO tc.postgres:16-alpine -- Creating container for image: postgres:16-alpine
-23:31:15.653 [main] INFO tc.postgres:16-alpine -- Container postgres:16-alpine is starting: 5d94723f4072377d71015bcd5073827ffc9c2577e42d6537ef1ce7c51820e34c
-23:31:17.245 [main] INFO tc.postgres:16-alpine -- Container postgres:16-alpine started in PT1.6717551S
-23:31:17.246 [main] INFO tc.postgres:16-alpine -- Container is started (JDBC URL: jdbc:postgresql://localhost:59655/test?loggerLevel=OFF)
-23:31:17.433 [main] INFO org.springframework.test.context.support.AnnotationConfigContextLoaderUtils -- Could not detect default configuration classes for test class [cl.gorearaucania.dti.modules.integridad.IntegridadDatosPostgresIntegrationTest]: IntegridadDatosPostgresIntegrationTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
-23:31:17.758 [main] INFO org.springframework.boot.test.context.SpringBootTestContextBootstrapper -- Found @SpringBootConfiguration cl.gorearaucania.dti.GoreDtiApplication for test class cl.gorearaucania.dti.modules.integridad.IntegridadDatosPostgresIntegrationTest
-23:31:17.763 [main] INFO org.springframework.test.context.support.AnnotationConfigContextLoaderUtils -- Could not detect default configuration classes for test class [cl.gorearaucania.dti.modules.integridad.IntegridadDatosPostgresIntegrationTest]: IntegridadDatosPostgresIntegrationTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
-23:31:17.799 [main] INFO org.springframework.boot.test.context.SpringBootTestContextBootstrapper -- Found @SpringBootConfiguration cl.gorearaucania.dti.GoreDtiApplication for test class cl.gorearaucania.dti.modules.integridad.IntegridadDatosPostgresIntegrationTest
+20:22:01.028 [main] INFO tc.postgres:16-alpine -- Creating container for image: postgres:16-alpine
+20:22:01.104 [main] INFO tc.postgres:16-alpine -- Container postgres:16-alpine is starting: 54497d55347d7df80c2f3a901b4f56fb76e149c38173908b42c4115395ede4d2
+20:22:02.608 [main] INFO tc.postgres:16-alpine -- Container postgres:16-alpine started in PT1.5805692S
+20:22:02.609 [main] INFO tc.postgres:16-alpine -- Container is started (JDBC URL: jdbc:postgresql://localhost:57223/test?loggerLevel=OFF)
+20:22:02.713 [main] INFO org.springframework.test.context.support.AnnotationConfigContextLoaderUtils -- Could not detect default configuration classes for test class [cl.gorearaucania.dti.modules.integridad.IntegridadDatosPostgresIntegrationTest]: IntegridadDatosPostgresIntegrationTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+20:22:02.903 [main] INFO org.springframework.boot.test.context.SpringBootTestContextBootstrapper -- Found @SpringBootConfiguration cl.gorearaucania.dti.GoreDtiApplication for test class cl.gorearaucania.dti.modules.integridad.IntegridadDatosPostgresIntegrationTest
+20:22:02.907 [main] INFO org.springframework.test.context.support.AnnotationConfigContextLoaderUtils -- Could not detect default configuration classes for test class [cl.gorearaucania.dti.modules.integridad.IntegridadDatosPostgresIntegrationTest]: IntegridadDatosPostgresIntegrationTest does not declare any static, non-private, non-final, nested classes annotated with @Configuration.
+20:22:02.928 [main] INFO org.springframework.boot.test.context.SpringBootTestContextBootstrapper -- Found @SpringBootConfiguration cl.gorearaucania.dti.GoreDtiApplication for test class cl.gorearaucania.dti.modules.integridad.IntegridadDatosPostgresIntegrationTest
 
   .   ____          _            __ _ _
  /\\ / ___'_ __ _ _(_)_ __  __ _ \ \ \ \
@@ -77,91 +77,92 @@
 
  :: Spring Boot ::                (v4.0.9)
 
-2026-12-16T23:31:18.534-03:00  INFO 48776 --- [gore-dti-api] [           main] i.IntegridadDatosPostgresIntegrationTest : Starting IntegridadDatosPostgresIntegrationTest using Java 21.0.13.0.2 with PID 48776 (started by jared in C:\Users\jared\OneDrive\Documents\Proyecto-Titulacion-GORE-DTI\backend)
-2026-12-16T23:31:18.538-03:00  INFO 48776 --- [gore-dti-api] [           main] i.IntegridadDatosPostgresIntegrationTest : No active profile set, falling back to 1 default profile: "default"
-2026-12-16T23:31:19.574-03:00  INFO 48776 --- [gore-dti-api] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data JPA repositories in DEFAULT mode.
-2026-12-16T23:31:19.867-03:00  INFO 48776 --- [gore-dti-api] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 272 ms. Found 23 JPA repository interfaces.
-2026-12-16T23:31:21.037-03:00  INFO 48776 --- [gore-dti-api] [           main] org.flywaydb.core.FlywayExecutor         : Database: jdbc:postgresql://localhost:59655/test?loggerLevel=OFF (PostgreSQL 16.16)
-2026-12-16T23:31:21.165-03:00  INFO 48776 --- [gore-dti-api] [           main] o.f.c.i.s.JdbcTableSchemaHistory         : Schema history table "public"."flyway_schema_history" does not exist yet
-2026-12-16T23:31:21.171-03:00  INFO 48776 --- [gore-dti-api] [           main] o.f.core.internal.command.DbValidate     : Successfully validated 60 migrations (execution time 00:00.076s)
-2026-12-16T23:31:21.195-03:00  INFO 48776 --- [gore-dti-api] [           main] o.f.c.i.s.JdbcTableSchemaHistory         : Creating Schema History table "public"."flyway_schema_history" ...
-2026-12-16T23:31:21.279-03:00  INFO 48776 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Current version of schema "public": << Empty Schema >>
-2026-12-16T23:31:21.326-03:00  INFO 48776 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "1 - create gore dti schema"
-2026-12-16T23:31:21.590-03:00  INFO 48776 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "2 - enforce required histories"
-2026-12-16T23:31:21.642-03:00  INFO 48776 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "3 - modify asset and system catalog"
-2026-12-16T23:31:21.664-03:00  INFO 48776 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "4 - update unidad tipo nivel enum"
-2026-12-16T23:31:21.683-03:00  INFO 48776 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "5 - add unique funcionario sistema access"
-2026-12-16T23:31:21.704-03:00  INFO 48776 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "6 - add janis access fields and mail groups"
-2026-12-16T23:31:21.732-03:00  INFO 48776 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "7 - add solicitud preparacion json"
-2026-12-16T23:31:21.750-03:00  INFO 48776 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "8 - add specific processor model"
-2026-12-16T23:31:21.765-03:00  INFO 48776 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "9 - add stock exit asset movement"
-2026-12-16T23:31:21.781-03:00  INFO 48776 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "10 - add asset modification movement"
-2026-12-16T23:31:21.796-03:00  INFO 48776 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "11 - unique asset serial per brand"
-2026-12-16T23:31:21.818-03:00  INFO 48776 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "12 - link asset history to assignment"
-2026-12-16T23:31:21.841-03:00  INFO 48776 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "13 - create google drive credencial"
-2026-12-16T23:31:21.862-03:00  INFO 48776 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "14 - modulo3 registros y alertas"
-2026-12-16T23:31:21.914-03:00  INFO 48776 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "15 - rf con 01 expedientes analisis"
-2026-12-16T23:31:21.960-03:00  INFO 48776 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "16 - link expedientes to confirmed contracts"
-2026-12-16T23:31:21.984-03:00  INFO 48776 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "17 - rf con 01 analysis progress"
-2026-12-16T23:31:22.001-03:00  INFO 48776 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "18 - rf con 01 analysis partial status"
-2026-12-16T23:31:22.015-03:00  INFO 48776 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "19 - rf con 01 confirmed record changes"
-2026-12-16T23:31:22.041-03:00  INFO 48776 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "20 - rf con 01 process consolidation"
-2026-12-16T23:31:22.076-03:00  INFO 48776 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "21 - rf con 01 document tracking and review history"
-2026-12-16T23:31:22.110-03:00  INFO 48776 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "22 - rf con 01 extraction integrity"
-2026-12-16T23:31:22.145-03:00  INFO 48776 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "23 - rf con 01 drive snapshot integrity"
-2026-12-16T23:31:22.181-03:00  INFO 48776 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "24 - rf con 01 folder analysis context"
-2026-12-16T23:31:22.208-03:00  INFO 48776 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "25 - rf con 01 folder lock and registry snapshots"
-2026-12-16T23:31:22.215-03:00  INFO 48776 --- [gore-dti-api] [           main] o.f.c.i.s.DefaultSqlScriptExecutor       : DB: constraint "ck_contrato_tipo_relacion_origen" of relation "contrato" does not exist, skipping
-2026-12-16T23:31:22.258-03:00  INFO 48776 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "26 - rf con 01 analysis error history"
-2026-12-16T23:31:22.284-03:00  INFO 48776 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "27 - rf con 01 sequential document selection"
-2026-12-16T23:31:22.311-03:00  INFO 48776 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "28 - rf con 01 catalog exclusion reasons"
-2026-12-16T23:31:22.329-03:00  INFO 48776 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "29 - rf con 01 catalog manifest"
-2026-12-16T23:31:22.353-03:00  INFO 48776 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "30 - rf con 01 selection batches"
-2026-12-16T23:31:22.383-03:00  INFO 48776 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "31 - rf con 01 groq quota coordination"
-2026-12-16T23:31:22.415-03:00  INFO 48776 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "32 - add solicitud recibida state"
-2026-12-16T23:31:22.429-03:00  INFO 48776 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "33 - rename solicitud estado procesado to procesada"
-2026-12-16T23:31:22.443-03:00  INFO 48776 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "34 - make funcionario fecha ingreso optional"
-2026-12-16T23:31:22.457-03:00  INFO 48776 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "35 - create funcionario verification codes"
-2026-12-16T23:31:22.478-03:00  INFO 48776 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "36 - create disablement operational checklist"
-2026-12-16T23:31:22.512-03:00  INFO 48776 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "37 - add cancelled correction state"
-2026-12-16T23:31:22.525-03:00  INFO 48776 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "38 - make baja resolution fields optional"
-2026-12-16T23:31:22.540-03:00  INFO 48776 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "39 - centralize asset category by equipment type"
-2026-12-16T23:31:22.561-03:00  INFO 48776 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "40 - make type category a default"
-2026-12-16T23:31:22.580-03:00  INFO 48776 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "41 - restore default equipment categories"
-2026-12-16T23:31:22.598-03:00  INFO 48776 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "42 - remove repair history events"
-2026-12-16T23:31:22.635-03:00  INFO 48776 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "43 - add license soft deactivation"
-2026-12-16T23:31:22.651-03:00  INFO 48776 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "44 - add license reactivation event"
-2026-12-16T23:31:22.665-03:00  INFO 48776 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "45 - create support gmail oauth credential"
-2026-12-16T23:31:22.682-03:00  INFO 48776 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "46 - support ticket email ingestion"
-2026-12-16T23:31:22.725-03:00  INFO 48776 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "47 - persist original support email sent at"
-2026-12-16T23:31:22.740-03:00  INFO 48776 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "48 - support ticket management"
-2026-12-16T23:31:22.772-03:00  INFO 48776 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "49 - support communication mode history notifications"
-2026-12-16T23:31:22.809-03:00  INFO 48776 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "50 - support ticket communication channels"
-2026-12-16T23:31:22.871-03:00  INFO 48776 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "51 - support historical notification chronology"
-2026-12-16T23:31:22.893-03:00  INFO 48776 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "52 - support ticket multicriteria search"
-2026-12-16T23:31:22.915-03:00  INFO 48776 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "53 - support gmail label sync"
-2026-12-16T23:31:22.953-03:00  INFO 48776 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "54 - support manual review ticket creation and discard"
-2026-12-16T23:31:22.972-03:00  INFO 48776 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "55 - support ticket assignment resolution attribution"
-2026-12-16T23:31:23.003-03:00  INFO 48776 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "56 - support explicit email discard decisions"
-2026-12-16T23:31:23.019-03:00  INFO 48776 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "57 - reconcile existing support gmail thread labels"
-2026-12-16T23:31:23.022-03:00  INFO 48776 --- [gore-dti-api] [           main] o.f.c.i.s.DefaultSqlScriptExecutor       : +-----------------------+
+2026-12-20T20:22:03.362-03:00  INFO 81564 --- [gore-dti-api] [           main] i.IntegridadDatosPostgresIntegrationTest : Starting IntegridadDatosPostgresIntegrationTest using Java 21.0.13.0.2 with PID 81564 (started by jared in C:\Users\jared\OneDrive\Documents\Proyecto-Titulacion-GORE-DTI\backend)
+2026-12-20T20:22:03.363-03:00  INFO 81564 --- [gore-dti-api] [           main] i.IntegridadDatosPostgresIntegrationTest : No active profile set, falling back to 1 default profile: "default"
+2026-12-20T20:22:04.217-03:00  INFO 81564 --- [gore-dti-api] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Bootstrapping Spring Data JPA repositories in DEFAULT mode.
+2026-12-20T20:22:04.398-03:00  INFO 81564 --- [gore-dti-api] [           main] .s.d.r.c.RepositoryConfigurationDelegate : Finished Spring Data repository scanning in 170 ms. Found 23 JPA repository interfaces.
+2026-12-20T20:22:05.231-03:00  INFO 81564 --- [gore-dti-api] [           main] org.flywaydb.core.FlywayExecutor         : Database: jdbc:postgresql://localhost:57223/test?loggerLevel=OFF (PostgreSQL 16.16)
+2026-12-20T20:22:05.327-03:00  INFO 81564 --- [gore-dti-api] [           main] o.f.c.i.s.JdbcTableSchemaHistory         : Schema history table "public"."flyway_schema_history" does not exist yet
+2026-12-20T20:22:05.331-03:00  INFO 81564 --- [gore-dti-api] [           main] o.f.core.internal.command.DbValidate     : Successfully validated 61 migrations (execution time 00:00.063s)
+2026-12-20T20:22:05.347-03:00  INFO 81564 --- [gore-dti-api] [           main] o.f.c.i.s.JdbcTableSchemaHistory         : Creating Schema History table "public"."flyway_schema_history" ...
+2026-12-20T20:22:05.410-03:00  INFO 81564 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Current version of schema "public": << Empty Schema >>
+2026-12-20T20:22:05.438-03:00  INFO 81564 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "1 - create gore dti schema"
+2026-12-20T20:22:05.677-03:00  INFO 81564 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "2 - enforce required histories"
+2026-12-20T20:22:05.724-03:00  INFO 81564 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "3 - modify asset and system catalog"
+2026-12-20T20:22:05.748-03:00  INFO 81564 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "4 - update unidad tipo nivel enum"
+2026-12-20T20:22:05.764-03:00  INFO 81564 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "5 - add unique funcionario sistema access"
+2026-12-20T20:22:05.780-03:00  INFO 81564 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "6 - add janis access fields and mail groups"
+2026-12-20T20:22:05.810-03:00  INFO 81564 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "7 - add solicitud preparacion json"
+2026-12-20T20:22:05.824-03:00  INFO 81564 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "8 - add specific processor model"
+2026-12-20T20:22:05.836-03:00  INFO 81564 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "9 - add stock exit asset movement"
+2026-12-20T20:22:05.850-03:00  INFO 81564 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "10 - add asset modification movement"
+2026-12-20T20:22:05.864-03:00  INFO 81564 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "11 - unique asset serial per brand"
+2026-12-20T20:22:05.884-03:00  INFO 81564 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "12 - link asset history to assignment"
+2026-12-20T20:22:05.904-03:00  INFO 81564 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "13 - create google drive credencial"
+2026-12-20T20:22:05.926-03:00  INFO 81564 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "14 - modulo3 registros y alertas"
+2026-12-20T20:22:05.972-03:00  INFO 81564 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "15 - rf con 01 expedientes analisis"
+2026-12-20T20:22:06.012-03:00  INFO 81564 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "16 - link expedientes to confirmed contracts"
+2026-12-20T20:22:06.033-03:00  INFO 81564 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "17 - rf con 01 analysis progress"
+2026-12-20T20:22:06.049-03:00  INFO 81564 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "18 - rf con 01 analysis partial status"
+2026-12-20T20:22:06.066-03:00  INFO 81564 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "19 - rf con 01 confirmed record changes"
+2026-12-20T20:22:06.090-03:00  INFO 81564 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "20 - rf con 01 process consolidation"
+2026-12-20T20:22:06.128-03:00  INFO 81564 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "21 - rf con 01 document tracking and review history"
+2026-12-20T20:22:06.162-03:00  INFO 81564 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "22 - rf con 01 extraction integrity"
+2026-12-20T20:22:06.194-03:00  INFO 81564 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "23 - rf con 01 drive snapshot integrity"
+2026-12-20T20:22:06.228-03:00  INFO 81564 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "24 - rf con 01 folder analysis context"
+2026-12-20T20:22:06.256-03:00  INFO 81564 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "25 - rf con 01 folder lock and registry snapshots"
+2026-12-20T20:22:06.263-03:00  INFO 81564 --- [gore-dti-api] [           main] o.f.c.i.s.DefaultSqlScriptExecutor       : DB: constraint "ck_contrato_tipo_relacion_origen" of relation "contrato" does not exist, skipping
+2026-12-20T20:22:06.305-03:00  INFO 81564 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "26 - rf con 01 analysis error history"
+2026-12-20T20:22:06.332-03:00  INFO 81564 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "27 - rf con 01 sequential document selection"
+2026-12-20T20:22:06.356-03:00  INFO 81564 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "28 - rf con 01 catalog exclusion reasons"
+2026-12-20T20:22:06.372-03:00  INFO 81564 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "29 - rf con 01 catalog manifest"
+2026-12-20T20:22:06.395-03:00  INFO 81564 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "30 - rf con 01 selection batches"
+2026-12-20T20:22:06.423-03:00  INFO 81564 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "31 - rf con 01 groq quota coordination"
+2026-12-20T20:22:06.451-03:00  INFO 81564 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "32 - add solicitud recibida state"
+2026-12-20T20:22:06.465-03:00  INFO 81564 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "33 - rename solicitud estado procesado to procesada"
+2026-12-20T20:22:06.478-03:00  INFO 81564 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "34 - make funcionario fecha ingreso optional"
+2026-12-20T20:22:06.493-03:00  INFO 81564 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "35 - create funcionario verification codes"
+2026-12-20T20:22:06.512-03:00  INFO 81564 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "36 - create disablement operational checklist"
+2026-12-20T20:22:06.544-03:00  INFO 81564 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "37 - add cancelled correction state"
+2026-12-20T20:22:06.556-03:00  INFO 81564 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "38 - make baja resolution fields optional"
+2026-12-20T20:22:06.572-03:00  INFO 81564 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "39 - centralize asset category by equipment type"
+2026-12-20T20:22:06.595-03:00  INFO 81564 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "40 - make type category a default"
+2026-12-20T20:22:06.614-03:00  INFO 81564 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "41 - restore default equipment categories"
+2026-12-20T20:22:06.630-03:00  INFO 81564 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "42 - remove repair history events"
+2026-12-20T20:22:06.663-03:00  INFO 81564 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "43 - add license soft deactivation"
+2026-12-20T20:22:06.678-03:00  INFO 81564 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "44 - add license reactivation event"
+2026-12-20T20:22:06.692-03:00  INFO 81564 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "45 - create support gmail oauth credential"
+2026-12-20T20:22:06.710-03:00  INFO 81564 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "46 - support ticket email ingestion"
+2026-12-20T20:22:06.749-03:00  INFO 81564 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "47 - persist original support email sent at"
+2026-12-20T20:22:06.771-03:00  INFO 81564 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "48 - support ticket management"
+2026-12-20T20:22:06.800-03:00  INFO 81564 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "49 - support communication mode history notifications"
+2026-12-20T20:22:06.832-03:00  INFO 81564 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "50 - support ticket communication channels"
+2026-12-20T20:22:06.876-03:00  INFO 81564 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "51 - support historical notification chronology"
+2026-12-20T20:22:06.898-03:00  INFO 81564 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "52 - support ticket multicriteria search"
+2026-12-20T20:22:06.916-03:00  INFO 81564 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "53 - support gmail label sync"
+2026-12-20T20:22:06.954-03:00  INFO 81564 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "54 - support manual review ticket creation and discard"
+2026-12-20T20:22:06.970-03:00  INFO 81564 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "55 - support ticket assignment resolution attribution"
+2026-12-20T20:22:06.997-03:00  INFO 81564 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "56 - support explicit email discard decisions"
+2026-12-20T20:22:07.011-03:00  INFO 81564 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "57 - reconcile existing support gmail thread labels"
+2026-12-20T20:22:07.013-03:00  INFO 81564 --- [gore-dti-api] [           main] o.f.c.i.s.DefaultSqlScriptExecutor       : +-----------------------+
 | pg_advisory_xact_lock |
 +-----------------------+
 |                       |
 +-----------------------+
 
-2026-12-16T23:31:23.038-03:00  INFO 48776 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "58 - support sla alerts and audit"
-2026-12-16T23:31:23.064-03:00  INFO 48776 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "59 - ficha induccion many to many categories"
-2026-12-16T23:31:23.093-03:00  INFO 48776 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "60 - add contract registration timestamp"
-2026-12-16T23:31:23.110-03:00  INFO 48776 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Successfully applied 60 migrations to schema "public", now at version v60 (execution time 00:01.072s)
-2026-12-16T23:31:23.362-03:00  INFO 48776 --- [gore-dti-api] [           main] org.hibernate.orm.jpa                    : HHH008540: Processing PersistenceUnitInfo [name: default]
-2026-12-16T23:31:23.456-03:00  INFO 48776 --- [gore-dti-api] [           main] org.hibernate.orm.core                   : HHH000001: Hibernate ORM core version 7.2.25.Final
-2026-12-16T23:31:24.229-03:00  INFO 48776 --- [gore-dti-api] [           main] o.s.o.j.p.SpringPersistenceUnitInfo      : No LoadTimeWeaver setup: ignoring JPA class transformer
-2026-12-16T23:31:24.276-03:00  INFO 48776 --- [gore-dti-api] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Starting...
-2026-12-16T23:31:24.312-03:00  INFO 48776 --- [gore-dti-api] [           main] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Added connection org.postgresql.jdbc.PgConnection@6956081d
-2026-12-16T23:31:24.315-03:00  INFO 48776 --- [gore-dti-api] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Start completed.
-2026-12-16T23:31:24.408-03:00  INFO 48776 --- [gore-dti-api] [           main] org.hibernate.orm.connections.pooling    : HHH10001005: Database info:
-	Database JDBC URL [jdbc:postgresql://localhost:59655/test?loggerLevel=OFF]
+2026-12-20T20:22:07.025-03:00  INFO 81564 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "58 - support sla alerts and audit"
+2026-12-20T20:22:07.048-03:00  INFO 81564 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "59 - ficha induccion many to many categories"
+2026-12-20T20:22:07.072-03:00  INFO 81564 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "60 - add contract registration timestamp"
+2026-12-20T20:22:07.084-03:00  INFO 81564 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Migrating schema "public" to version "61 - modulo3 habilitation and global alert thresholds"
+2026-12-20T20:22:07.113-03:00  INFO 81564 --- [gore-dti-api] [           main] o.f.core.internal.command.DbMigrate      : Successfully applied 61 migrations to schema "public", now at version v61 (execution time 00:01.015s)
+2026-12-20T20:22:07.218-03:00  INFO 81564 --- [gore-dti-api] [           main] org.hibernate.orm.jpa                    : HHH008540: Processing PersistenceUnitInfo [name: default]
+2026-12-20T20:22:07.271-03:00  INFO 81564 --- [gore-dti-api] [           main] org.hibernate.orm.core                   : HHH000001: Hibernate ORM core version 7.2.25.Final
+2026-12-20T20:22:07.712-03:00  INFO 81564 --- [gore-dti-api] [           main] o.s.o.j.p.SpringPersistenceUnitInfo      : No LoadTimeWeaver setup: ignoring JPA class transformer
+2026-12-20T20:22:07.740-03:00  INFO 81564 --- [gore-dti-api] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Starting...
+2026-12-20T20:22:07.770-03:00  INFO 81564 --- [gore-dti-api] [           main] com.zaxxer.hikari.pool.HikariPool        : HikariPool-1 - Added connection org.postgresql.jdbc.PgConnection@25630ede
+2026-12-20T20:22:07.772-03:00  INFO 81564 --- [gore-dti-api] [           main] com.zaxxer.hikari.HikariDataSource       : HikariPool-1 - Start completed.
+2026-12-20T20:22:07.840-03:00  INFO 81564 --- [gore-dti-api] [           main] org.hibernate.orm.connections.pooling    : HHH10001005: Database info:
+	Database JDBC URL [jdbc:postgresql://localhost:57223/test?loggerLevel=OFF]
 	Database driver: PostgreSQL JDBC Driver
 	Database dialect: PostgreSQLDialect
 	Database version: 16.16
@@ -172,26 +173,26 @@
 	Pool: DataSourceConnectionProvider
 	Minimum pool size: undefined/unknown
 	Maximum pool size: undefined/unknown
-2026-12-16T23:31:26.202-03:00  INFO 48776 --- [gore-dti-api] [           main] org.hibernate.orm.core                   : HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
-2026-12-16T23:31:26.215-03:00  INFO 48776 --- [gore-dti-api] [           main] j.LocalContainerEntityManagerFactoryBean : Initialized JPA EntityManagerFactory for persistence unit 'default'
-2026-12-16T23:31:26.378-03:00  INFO 48776 --- [gore-dti-api] [           main] o.s.d.j.r.query.QueryEnhancerFactories   : Hibernate is in classpath; If applicable, HQL parser will be used.
-2026-12-16T23:31:28.867-03:00  INFO 48776 --- [gore-dti-api] [           main] i.IntegridadDatosPostgresIntegrationTest : Started IntegridadDatosPostgresIntegrationTest in 10.942 seconds (process running for 16.687)
+2026-12-20T20:22:08.909-03:00  INFO 81564 --- [gore-dti-api] [           main] org.hibernate.orm.core                   : HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
+2026-12-20T20:22:08.915-03:00  INFO 81564 --- [gore-dti-api] [           main] j.LocalContainerEntityManagerFactoryBean : Initialized JPA EntityManagerFactory for persistence unit 'default'
+2026-12-20T20:22:09.011-03:00  INFO 81564 --- [gore-dti-api] [           main] o.s.d.j.r.query.QueryEnhancerFactories   : Hibernate is in classpath; If applicable, HQL parser will be used.
+2026-12-20T20:22:10.464-03:00  INFO 81564 --- [gore-dti-api] [           main] i.IntegridadDatosPostgresIntegrationTest : Started IntegridadDatosPostgresIntegrationTest in 7.462 seconds (process running for 11.676)
 Mockito is currently self-attaching to enable the inline-mock-maker. This will no longer work in future releases of the JDK. Please add Mockito as an agent to your build as described in Mockito's documentation: https://javadoc.io/doc/org.mockito/mockito-core/latest/org.mockito/org/mockito/Mockito.html#0.3
-OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
 WARNING: A Java agent has been loaded dynamically (C:\Users\jared\.m2\repository\net\bytebuddy\byte-buddy-agent\1.17.8\byte-buddy-agent-1.17.8.jar)
 WARNING: If a serviceability tool is in use, please run with -XX:+EnableDynamicAgentLoading to hide this warning
 WARNING: If a serviceability tool is not in use, please run with -Djdk.instrument.traceUsage for more information
 WARNING: Dynamic loading of agents will be disallowed by default in a future release
-2026-12-16T23:31:29.463-03:00  WARN 48776 --- [gore-dti-api] [           main] o.j.j.e.d.AbstractExtensionContext       : Type implements CloseableResource but not AutoCloseable: org.testcontainers.junit.jupiter.TestcontainersExtension$StoreAdapter
-[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 14.26 s -- in cl.gorearaucania.dti.modules.integridad.IntegridadDatosPostgresIntegrationTest
-[INFO] 
+OpenJDK 64-Bit Server VM warning: Sharing is only supported for boot loader classes because bootstrap classpath has been appended
+2026-12-20T20:22:10.889-03:00  WARN 81564 --- [gore-dti-api] [           main] o.j.j.e.d.AbstractExtensionContext       : Type implements CloseableResource but not AutoCloseable: org.testcontainers.junit.jupiter.TestcontainersExtension$StoreAdapter
+[INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 10.23 s -- in cl.gorearaucania.dti.modules.integridad.IntegridadDatosPostgresIntegrationTest
+[INFO]
 [INFO] Results:
-[INFO] 
+[INFO]
 [INFO] Tests run: 3, Failures: 0, Errors: 0, Skipped: 0
-[INFO] 
+[INFO]
 [INFO] ------------------------------------------------------------------------
 [INFO] BUILD SUCCESS
 [INFO] ------------------------------------------------------------------------
-[INFO] Total time:  37.764 s
-[INFO] Finished at: 2026-12-16T23:31:30-03:00
+[INFO] Total time:  26.162 s
+[INFO] Finished at: 2026-12-20T20:22:11-03:00
 [INFO] ------------------------------------------------------------------------

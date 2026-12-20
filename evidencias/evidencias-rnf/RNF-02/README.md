@@ -1,6 +1,6 @@
 # RNF-02 — Registro de auditoría
 
-Esta carpeta reúne evidencia del registro de operaciones auditables del historial de activos. El código de las pruebas se conserva en [`backend/src/test/java/`](../../../../backend/src/test/java/).
+Esta carpeta reúne evidencia del registro de operaciones auditables del historial de activos. El código de las pruebas se conserva en [`backend/src/test/java/`](../../../backend/src/test/java/).
 
 ## Ejecución
 
@@ -10,15 +10,15 @@ Desde la raíz del repositorio:
 mvn -f backend/pom.xml "-Dtest=ActivoJpaPostgresIntegrationTest,HistorialActivoRepositoryTest,HistorialActivoControllerTest" test
 ```
 
-La ejecución del 16-12-2026 terminó con 13 pruebas, 0 fallas y 0 errores. Se realizó con OpenJDK 21.0.13, rama `prototipo6`, sobre el commit base `4ac5ecd` y con los cambios locales de RNF-02 incluidos. La prueba de integración usa PostgreSQL mediante Testcontainers y se ejecutó sin omisiones.
+La ejecución del 20-12-2026 terminó con 19 pruebas, 0 fallas, 0 errores y 0 omitidas. Se realizó con OpenJDK 21.0.13.0.2, rama `prototipo7`, commit `8bf08a9511b1b6ba480bde23427d18f96b7a5d20`. Las pruebas de integración usan PostgreSQL mediante Testcontainers.
 
 ## Evidencia por criterio
 
 | Criterio | Evidencia automatizada | Complemento |
 |---|---|---|
-| C1. Operación y elemento afectado | [`ActivoJpaPostgresIntegrationTest.rnf02AssignmentAuditStoresOperationAffectedAssetTimestampAndResponsible`](../../../../backend/src/test/java/cl/gorearaucania/dti/modules/activo/ActivoJpaPostgresIntegrationTest.java) comprueba que una asignación genera un evento `Asignacion` asociado al activo y funcionario correspondientes. | Reporte JUnit en [`C1-operacion-y-elemento/`](C1-operacion-y-elemento/). |
+| C1. Operación y elemento afectado | [`ActivoJpaPostgresIntegrationTest.rnf02AssignmentAuditStoresOperationAffectedAssetTimestampAndResponsible`](../../../backend/src/test/java/cl/gorearaucania/dti/modules/activo/ActivoJpaPostgresIntegrationTest.java) comprueba que una asignación genera un evento `Asignacion` asociado al activo y funcionario correspondientes. | Reporte JUnit en [`C1-operacion-y-elemento/`](C1-operacion-y-elemento/). |
 | C2. Fecha, hora y responsable | La misma prueba comprueba la fecha y hora asignadas por la base de datos y el responsable autenticado que ejecutó la operación. | Reporte JUnit en [`C2-fecha-y-responsable/`](C2-fecha-y-responsable/). |
-| C3. Orden cronológico y consulta sin edición/eliminación | [`HistorialActivoRepositoryTest`](../../../../backend/src/test/java/cl/gorearaucania/dti/modules/activo/repository/HistorialActivoRepositoryTest.java) comprueba el orden descendente por fecha e identificador. [`HistorialActivoControllerTest`](../../../../backend/src/test/java/cl/gorearaucania/dti/modules/activo/controller/HistorialActivoControllerTest.java) comprueba que PUT y DELETE no están disponibles en el endpoint de historial. | Captura anonimizada de la vista en [`C3-orden-y-solo-consulta/`](C3-orden-y-solo-consulta/). |
+| C3. Orden cronológico y consulta sin edición/eliminación | [`HistorialActivoRepositoryTest`](../../../backend/src/test/java/cl/gorearaucania/dti/modules/activo/repository/HistorialActivoRepositoryTest.java) comprueba el orden descendente por fecha e identificador. [`HistorialActivoControllerTest`](../../../backend/src/test/java/cl/gorearaucania/dti/modules/activo/controller/HistorialActivoControllerTest.java) comprueba que PUT y DELETE no están disponibles en el endpoint de historial. | Captura anonimizada de la vista en [`C3-orden-y-solo-consulta/`](C3-orden-y-solo-consulta/). |
 
 ## Alcance de la evidencia
 

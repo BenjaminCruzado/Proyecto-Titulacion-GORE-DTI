@@ -1,4 +1,4 @@
 -------------------------------------------------------------------------------
 Test set: cl.gorearaucania.dti.modules.integridad.IntegridadDatosPostgresIntegrationTest
 -------------------------------------------------------------------------------
-Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 5.010 s -- in cl.gorearaucania.dti.modules.integridad.IntegridadDatosPostgresIntegrationTest
+Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 10.23 s -- in cl.gorearaucania.dti.modules.integridad.IntegridadDatosPostgresIntegrationTest
