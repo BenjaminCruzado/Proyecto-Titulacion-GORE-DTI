@@ -1,0 +1,16 @@
+Comando: npm test -- --watch=false
+
+Application bundle generation complete.
+Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+
+Test Files  50 passed (50)
+Tests       358 passed (358)
+Failures    0
+Errors      0
+
+Duración informada por Vitest: 6.96 s.
+
+Reporte JUnit regenerado con:
+npx ng test --watch=false --reporters=junit --output-file=../evidencias/verificacion-tecnica/frontend/pruebas-frontend.xml
+
+JUNIT report written to evidencias/verificacion-tecnica/frontend/pruebas-frontend.xml
