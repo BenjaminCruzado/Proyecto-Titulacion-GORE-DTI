@@ -1,4 +1,4 @@
 -------------------------------------------------------------------------------
 Test set: cl.gorearaucania.dti.modules.contrato.service.Modulo3ServiceTest
 -------------------------------------------------------------------------------
-Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.162 s -- in cl.gorearaucania.dti.modules.contrato.service.Modulo3ServiceTest
+Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.112 s -- in cl.gorearaucania.dti.modules.contrato.service.Modulo3ServiceTest

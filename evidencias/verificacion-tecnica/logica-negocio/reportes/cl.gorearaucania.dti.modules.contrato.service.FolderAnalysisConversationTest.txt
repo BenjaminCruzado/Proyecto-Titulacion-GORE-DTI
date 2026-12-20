@@ -1,4 +1,4 @@
 -------------------------------------------------------------------------------
 Test set: cl.gorearaucania.dti.modules.contrato.service.FolderAnalysisConversationTest
 -------------------------------------------------------------------------------
-Tests run: 21, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.101 s -- in cl.gorearaucania.dti.modules.contrato.service.FolderAnalysisConversationTest
+Tests run: 22, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.058 s -- in cl.gorearaucania.dti.modules.contrato.service.FolderAnalysisConversationTest

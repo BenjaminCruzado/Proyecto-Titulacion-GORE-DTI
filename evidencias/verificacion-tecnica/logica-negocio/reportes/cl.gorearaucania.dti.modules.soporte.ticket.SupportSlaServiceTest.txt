@@ -1,4 +1,4 @@
 -------------------------------------------------------------------------------
 Test set: cl.gorearaucania.dti.modules.soporte.ticket.SupportSlaServiceTest
 -------------------------------------------------------------------------------
-Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.182 s -- in cl.gorearaucania.dti.modules.soporte.ticket.SupportSlaServiceTest
+Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.110 s -- in cl.gorearaucania.dti.modules.soporte.ticket.SupportSlaServiceTest

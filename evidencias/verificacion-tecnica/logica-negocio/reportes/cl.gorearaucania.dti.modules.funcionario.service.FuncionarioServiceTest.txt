@@ -1,4 +1,4 @@
 -------------------------------------------------------------------------------
 Test set: cl.gorearaucania.dti.modules.funcionario.service.FuncionarioServiceTest
 -------------------------------------------------------------------------------
-Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.053 s -- in cl.gorearaucania.dti.modules.funcionario.service.FuncionarioServiceTest
+Tests run: 13, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.620 s -- in cl.gorearaucania.dti.modules.funcionario.service.FuncionarioServiceTest

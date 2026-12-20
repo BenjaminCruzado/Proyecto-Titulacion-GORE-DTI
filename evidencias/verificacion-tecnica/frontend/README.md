@@ -2,13 +2,14 @@
 
 La suite de Angular se ejecutó en modo no interactivo y generó un reporte JUnit.
 
-- Archivos de prueba: 48.
-- Casos ejecutados y aprobados: 312.
-- Fallos y errores: 0.
+- Archivos de prueba: 50.
+- Casos ejecutados: 358.
+- Casos aprobados: 357.
+- Casos fallidos: 1.
+- Errores: 0.
 - [Reporte JUnit](pruebas-frontend.xml).
 - [Salida de la ejecución](ejecucion-frontend.log).
 
-Para repetir la ejecución con el formato de salida habitual, desde `frontend` se puede usar `npm ci` y luego `npm test -- --watch=false`. Para regenerar el reporte JUnit incluido aquí, usar `npx ng test --watch=false --reporters=junit --output-file=../evidencias/verificacion-tecnica/frontend/pruebas-frontend.xml`.
+La prueba `OperacionBodegaDialogComponent > muestra la fecha de registro de la baja antes de confirmar` falló porque esperaba la fecha fija `18-12-2026`, mientras que el componente mostró `20-12-2026`, correspondiente a la fecha del entorno. No se modificó la prueba ni la aplicación para cambiar este resultado.
 
-El log registra una advertencia de entorno sobre `HTMLCanvasElement.getContext()`. No impidió la ejecución ni afectó el resultado aprobado de la suite.
-
+El log también registra una advertencia del entorno sobre `HTMLCanvasElement.getContext()`. No impidió la ejecución de los casos.
