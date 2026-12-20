@@ -53,17 +53,21 @@ describe('OperacionBodegaDialogComponent', () => {
   });
 
   it('muestra la fecha de registro de la baja antes de confirmar', () => {
-    const fixture = TestBed.createComponent(OperacionBodegaDialogComponent);
-    fixture.componentRef.setInput('tipo', 'baja');
-    fixture.componentRef.setInput('activoId', 7);
-    fixture.detectChanges();
-    const component = fixture.componentInstance;
-    component.fechaResolucion = '2026-12-18';
-    fixture.detectChanges();
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 11, 18, 12));
+    try {
+      const fixture = TestBed.createComponent(OperacionBodegaDialogComponent);
+      fixture.componentRef.setInput('tipo', 'baja');
+      fixture.componentRef.setInput('activoId', 7);
+      fixture.detectChanges();
 
-    expect(component.confirmando).toBe(false);
-    expect(fixture.nativeElement.textContent.replace(/\s+/g, ' ')).toContain('Registro en el sistema · 18-12-2026');
-    fixture.destroy();
+      const component = fixture.componentInstance;
+      expect(component.confirmando).toBe(false);
+      expect(fixture.nativeElement.textContent.replace(/\s+/g, ' ')).toContain('Registro en el sistema · 18-12-2026');
+      fixture.destroy();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('envía los antecedentes administrativos completos de baja sin archivos', () => {
