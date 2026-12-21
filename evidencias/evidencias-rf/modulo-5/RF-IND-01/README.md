@@ -1,6 +1,6 @@
 # RF-IND-01 — Administración de fichas de inducción
 
-La carpeta reúne las capturas y resultados de prueba para los cuatro criterios de aceptación. La ficha del requisito se conserva como referencia documental.
+La carpeta reúne las capturas funcionales y los resultados de prueba para los cuatro criterios de aceptación.
 
 ## Evidencia por criterio
 
@@ -25,12 +25,6 @@ mvn -f backend/pom.xml '-Dtest=InduccionControllerSecurityTest,InduccionPostgres
 ```
 
 ## Capturas
-
-La ficha del requisito es documental, no evidencia funcional.
-
-### Ficha del requisito
-
-![Ficha RF-IND-01](captura-00-ficha-requisito-rf-ind-01.png)
 
 ### Crear ficha
 

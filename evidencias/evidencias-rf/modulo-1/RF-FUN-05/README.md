@@ -47,13 +47,17 @@ Ejecución registrada el 18-12-2026 con Node.js 24.22.1, OpenJDK 21.0.13 y Postg
 
 ![Confirmación de una habilitación con accesos seleccionados](captura-04-confirmacion-habilitacion.png)
 
-Las capturas de [preparación](captura-03-preparacion-habilitacion.png) y [resultado aplicado](captura-05-habilitacion-procesada.png) complementan el paso de confirmación.
+![Preparación de la solicitud de habilitación](captura-03-preparacion-habilitacion.png)
+
+![Resultado de la habilitación procesada](captura-05-habilitacion-procesada.png)
 
 ### C4. Deshabilitación
 
 ![Revisión de una solicitud de deshabilitación y su checklist](captura-06-revision-deshabilitacion.png)
 
-La evidencia del resultado está en [la solicitud procesada](captura-07-deshabilitacion-procesada.png) y [el funcionario inactivo en el directorio](captura-08-funcionario-inactivo.png).
+![Solicitud de deshabilitación procesada](captura-07-deshabilitacion-procesada.png)
+
+![Funcionario inactivo en el directorio](captura-08-funcionario-inactivo.png)
 
 ### C5. Responsable y fecha
 

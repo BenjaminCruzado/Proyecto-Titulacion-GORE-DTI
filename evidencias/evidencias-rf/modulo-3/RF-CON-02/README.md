@@ -1,6 +1,6 @@
 # RF-CON-02 — Sistema de alertas de vencimientos y garantías
 
-Esta carpeta contiene la ficha del requisito y evidencia del módulo de alertas y de los registros contractuales. La ficha se conserva sin modificar.
+Esta carpeta reúne capturas funcionales y resultados de prueba del módulo de alertas y de los registros contractuales.
 
 ## Evidencia por criterio
 
@@ -23,6 +23,20 @@ Comandos ejecutados
 npm test -- --watch=false --include src/app/features/contratos/services/modulo3-api.service.spec.ts
 mvn -f backend/pom.xml '-Dtest=Modulo3AlertServiceTest,Modulo3CorePostgresIntegrationTest' test
 ```
+
+## Capturas
+
+### Configuración de umbrales
+
+![Configuración de umbrales para licitaciones, contratos y garantías](captura-01-configuracion-umbrales-anonimizada.png)
+
+### Alertas de vencimiento
+
+![Alertas de vencimiento con fechas anonimizadas](captura-02-alertas-vencimiento-anonimizadas.png)
+
+### Registros contractuales
+
+![Registros de contratos con estados y controles](captura-03-registros-contratos-anonimizados.png)
 
 ## Privacidad y alcance
 

@@ -1,6 +1,6 @@
 # RF-IND-03 — Acceso a recursos externos de inducción
 
-Esta carpeta reúne la ficha del requisito como referencia y las capturas funcionales para sus dos criterios de aceptación.
+Esta carpeta reúne capturas funcionales para los dos criterios de aceptación y los resultados de las pruebas relacionadas.
 
 ## Evidencia por criterio
 
@@ -23,12 +23,6 @@ mvn -f backend/pom.xml '-Dtest=InduccionPostgresIntegrationTest' test
 No se ejecutó una prueba de navegador de extremo a extremo. Las pruebas frontend seleccionadas no contienen una aserción del enlace externo ni de la apertura en pestaña nueva.
 
 ## Capturas
-
-La ficha del requisito se conserva como referencia documental.
-
-### Ficha del requisito
-
-![Ficha RF-IND-03](captura-00-ficha-requisito-rf-ind-03.png)
 
 ### Enlace HTTPS en una ficha editable
 

@@ -1,6 +1,6 @@
 # RF-SOP-06 — Visualización de métricas de atención
 
-Esta carpeta reúne evidencia visual y automatizada para los cinco criterios del RF-SOP-06. La ficha del requisito se adjunta como referencia. No se considera evidencia funcional.
+Esta carpeta reúne evidencia visual y automatizada para los cinco criterios del RF-SOP-06.
 
 ## Evidencia por criterio
 
@@ -27,7 +27,7 @@ mvn -f backend/pom.xml '-Dtest=SupportTicketDashboardServiceTest,SupportTicketPo
 
 La captura de gráficos por técnico se regeneró para sustituir el nombre señalado por uno ficticio. Este cambio puede producir ligeras diferencias de escala, espaciado o suavizado respecto de la captura original. No se alteraron los valores ni las barras del gráfico. No había correos visibles en las capturas.
 
-La ficha del requisito se conserva sin editar como referencia. Las capturas originales de la interfaz no se incluyen en esta carpeta.
+Las capturas de la interfaz se anonimizaron cuando mostraban datos de usuarios o técnicos.
 
 ## Capturas
 

@@ -1,6 +1,6 @@
 # RF-SOP-07 — Seguimiento visual de SLA
 
-Esta carpeta organiza capturas y pruebas para los cuatro criterios del RF-SOP-07. La ficha del requisito se adjunta como referencia y no se considera evidencia funcional.
+Esta carpeta organiza capturas y pruebas para los cuatro criterios del RF-SOP-07.
 
 ## Evidencia por criterio
 
@@ -26,7 +26,7 @@ mvn -f backend/pom.xml '-Dtest=SupportSlaServiceTest,SupportTicketPostgresIntegr
 
 En la tercera captura, el correo visible se reemplazó por `solicitante@example.invalid` y el nombre “Claudia Cruzado” por “Camila Fuentes”. Las demás capturas no contienen correos que requieran anonimización. La imagen editada se regeneró y puede presentar ligeras diferencias de escala, espaciado o suavizado. Se conservaron el grupo de alerta seleccionado y la fila resultante. No se modificaron el sistema ni sus datos.
 
-La ficha del requisito se conserva como referencia. Las capturas originales de la interfaz no se incluyen en esta carpeta.
+Las capturas se anonimizaron para proteger datos de tickets, solicitantes y técnicos.
 
 ## Capturas
 

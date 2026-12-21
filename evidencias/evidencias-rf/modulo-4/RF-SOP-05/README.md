@@ -1,6 +1,6 @@
 # RF-SOP-05 — Notificaciones por correo de eventos del ticket
 
-Esta carpeta organiza la evidencia visual y automatizada para los cinco criterios del RF-SOP-05. La ficha del requisito se adjunta como referencia. No constituye evidencia funcional.
+Esta carpeta organiza la evidencia visual y automatizada para los cinco criterios del RF-SOP-05.
 
 ## Evidencia por criterio
 
@@ -31,7 +31,7 @@ En las capturas editadas, Claudia fue sustituida por el nombre ficticio **Camila
 
 Las capturas editadas se regeneraron para cambiar estos textos y pueden presentar ligeras diferencias de escala, espaciado o suavizado respecto de las originales. Se mantuvieron los estados visibles de los controles. Los campos obligatorios vacíos de asignación, del formulario de resolución y de reapertura conservan sus acciones deshabilitadas. La confirmación de resolución mantiene la solución escrita y el botón habilitado. La casilla de acontecimientos anteriores sigue desmarcada en esa captura.
 
-La captura de la ficha del requisito se conserva sin editar como referencia. Las capturas originales de la interfaz no se incluyen en esta carpeta.
+Las capturas de la interfaz se anonimizaron para proteger los datos visibles de usuarios y tickets.
 
 ## Capturas
 

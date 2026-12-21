@@ -1,6 +1,6 @@
 # RF-CON-01 — Registro de metadatos de licitaciones y contratos asistido por IA
 
-Esta carpeta reúne la ficha del requisito como referencia y capturas del flujo de selección de expedientes, extracción y revisión de sugerencias.
+Esta carpeta reúne capturas funcionales y resultados de prueba del flujo de selección de expedientes, extracción y revisión de sugerencias.
 
 ## Evidencia por criterio
 
@@ -29,12 +29,6 @@ mvn -f backend/pom.xml '-Dtest=RfConsolidationPostgresIntegrationTest,Modulo3Cor
 
 ## Capturas
 
-La ficha del requisito se conserva sin cambios.
-
-### Ficha del requisito
-
-![Ficha RF-CON-01](captura-00-requisito-rf-con-01.png)
-
 ### Selección del expediente
 
 ![Selección de carpeta de Drive](captura-01-seleccion-expediente-anonimizado.png)
@@ -51,6 +45,6 @@ La ficha del requisito se conserva sin cambios.
 
 ## Privacidad y alcance
 
-En las capturas de la aplicación se sustituyeron el nombre de la persona usuaria, los nombres de carpetas y expedientes, los identificadores de Drive, los títulos de documentos y proyectos, el número de resolución y los montos exactos. Se conservaron la navegación, los estados, los conteos y las fechas visibles. La ficha del requisito quedó intacta.
+En las capturas de la aplicación se sustituyeron el nombre de la persona usuaria, los nombres de carpetas y expedientes, los identificadores de Drive, los títulos de documentos y proyectos, el número de resolución y los montos exactos. Se conservaron la navegación, los estados, los conteos y las fechas visibles.
 
 Las cuatro capturas de interfaz son copias editadas con una herramienta de imagen generativa. Se revisaron visualmente, aunque pueden conservar pequeñas diferencias de renderizado respecto de la pantalla original.
