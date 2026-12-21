@@ -1,0 +1,27 @@
+# Plantilla local para Docker Compose. Copiar como database/.env.google-drive.
+# Completa solo las credenciales que vayas a usar. Nunca subas el archivo local.
+
+# Google Drive OAuth. El URI de Compose se define en database/.env y por defecto
+# es http://localhost:8081/api/integraciones/google-drive/callback.
+GOOGLE_DRIVE_CLIENT_ID=REPLACE_WITH_GOOGLE_OAUTH_CLIENT_ID
+GOOGLE_DRIVE_CLIENT_SECRET=REPLACE_WITH_GOOGLE_OAUTH_CLIENT_SECRET
+GOOGLE_DRIVE_TOKEN_ENCRYPTION_KEY=REPLACE_WITH_BASE64_KEY_OF_32_BYTES
+GOOGLE_DRIVE_ROOT_FOLDER_ID=1CrpjSBSaWqByXoX5nWNDhNEek3jENpPB
+
+# Groq. El prototipo usa Qwen 3.8 27B por defecto.
+GROQ_API_KEY=REPLACE_WITH_GROQ_API_KEY
+GROQ_MODEL=qwen/qwen3.8-27b
+GROQ_BASE_URL=https://api.groq.com/openai/v1
+
+# Gmail de Mesa de Soporte. La configuración actual habilita la integración
+# OAuth, pero mantiene apagadas la ingesta, las notificaciones y la sincronización.
+# Completa primero el cliente OAuth y el buzón de prueba indicados abajo.
+SUPPORT_GMAIL_ENABLED=true
+SUPPORT_GMAIL_CLIENT_ID=REPLACE_WITH_GMAIL_OAUTH_CLIENT_ID
+SUPPORT_GMAIL_CLIENT_SECRET=REPLACE_WITH_GMAIL_OAUTH_CLIENT_SECRET
+SUPPORT_GMAIL_REDIRECT_URI=http://localhost:8080/api/support/gmail/callback
+SUPPORT_GMAIL_MAILBOX=REPLACE_WITH_TEST_MAILBOX
+SUPPORT_GMAIL_TOKEN_ENCRYPTION_KEY=REPLACE_WITH_DIFFERENT_BASE64_KEY_OF_32_BYTES
+SUPPORT_GMAIL_INGESTION_ENABLED=false
+SUPPORT_GMAIL_NOTIFICATIONS_ENABLED=false
+SUPPORT_GMAIL_LABEL_SYNC_ENABLED=false
