@@ -1,16 +1,13 @@
-Comando: npm test -- --watch=false
+Comando ejecutado desde frontend/: npm test -- --watch=false
 
-Application bundle generation complete.
-Not implemented: HTMLCanvasElement's getContext() method: without installing the @napi-rs/canvas npm package
+Rama: prototipo7
+Commit probado: d0f2454de64c11cd7e7226bdca1a4b7dc2f69954
+Estado del árbol de trabajo durante la prueba: limpio.
+El botón «Restablecer datos de prueba» estaba visible.
 
 Test Files  50 passed (50)
 Tests       358 passed (358)
 Failures    0
 Errors      0
 
-Duración informada por Vitest: 6.96 s.
-
-Reporte JUnit regenerado con:
-npx ng test --watch=false --reporters=junit --output-file=../evidencias/verificacion-tecnica/frontend/pruebas-frontend.xml
-
-JUNIT report written to evidencias/verificacion-tecnica/frontend/pruebas-frontend.xml
+La advertencia de HTMLCanvasElement.getContext() apareció durante la ejecución, pero no impidió que las pruebas finalizaran correctamente.
